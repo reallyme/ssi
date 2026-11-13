@@ -37,50 +37,56 @@ fn general_names<'a>(
     }
     let mut names = Vec::new();
     while !content.is_empty() {
-        budget.general_names = budget
-            .general_names
-            .checked_add(1)
-            .ok_or(ProjectionErrorReason::TooManyGeneralNames)?;
-        if budget.general_names > MAX_PROJECTION_GENERAL_NAMES {
-            return Err(ProjectionErrorReason::TooManyGeneralNames.into());
-        }
-        let encoded = take(&mut content)?;
-        if encoded.encoding.class != Asn1Class::ContextSpecific {
-            return Err(invalid());
-        }
-        let tag = encoded.encoding.tag_number;
-        let constructed = matches!(tag, 0 | 3 | 4 | 5);
-        require(&encoded, Asn1Class::ContextSpecific, tag, constructed)?;
-        let value = match tag {
-            0 => {
-                let mut fields = encoded.content;
-                let type_id = take(&mut fields)?;
-                require(&type_id, Asn1Class::Universal, 6, false)?;
-                oid(type_id.content)?;
-                let value = take(&mut fields)?;
-                require(&value, Asn1Class::ContextSpecific, 0, true)?;
-                let _ = one(value.content)?;
-                finish(fields)?;
-                GeneralNameValue::OtherName { type_id, value }
-            }
-            1 => GeneralNameValue::Rfc822Name(ia5(&encoded)?),
-            2 => GeneralNameValue::DnsName(ia5(&encoded)?),
-            // These ASN.1 structures remain explicit unsupported alternatives.
-            // Their original DER is retained; no policy claim is derived.
-            3 => GeneralNameValue::UnsupportedX400Address,
-            4 => GeneralNameValue::DirectoryName(name(encoded.content, budget)?),
-            5 => GeneralNameValue::UnsupportedEdiPartyName,
-            6 => GeneralNameValue::UniformResourceIdentifier(ia5(&encoded)?),
-            7 => GeneralNameValue::IpAddress(one(encoded.der)?),
-            8 => {
-                oid(encoded.content)?;
-                GeneralNameValue::RegisteredId(one(encoded.der)?)
-            }
-            _ => return Err(invalid()),
-        };
-        names.push(GeneralNameProjection { encoded, value });
+        names.push(general_name(take(&mut content)?, budget)?);
     }
     Ok(names)
+}
+
+pub(super) fn general_name<'a>(
+    encoded: EncodedValue<'a>,
+    budget: &mut Budget,
+) -> Result<GeneralNameProjection<'a>, ProjectionError> {
+    budget.general_names = budget
+        .general_names
+        .checked_add(1)
+        .ok_or(ProjectionErrorReason::TooManyGeneralNames)?;
+    if budget.general_names > MAX_PROJECTION_GENERAL_NAMES {
+        return Err(ProjectionErrorReason::TooManyGeneralNames.into());
+    }
+    if encoded.encoding.class != Asn1Class::ContextSpecific {
+        return Err(invalid());
+    }
+    let tag = encoded.encoding.tag_number;
+    let constructed = matches!(tag, 0 | 3 | 4 | 5);
+    require(&encoded, Asn1Class::ContextSpecific, tag, constructed)?;
+    let value = match tag {
+        0 => {
+            let mut fields = encoded.content;
+            let type_id = take(&mut fields)?;
+            require(&type_id, Asn1Class::Universal, 6, false)?;
+            oid(type_id.content)?;
+            let value = take(&mut fields)?;
+            require(&value, Asn1Class::ContextSpecific, 0, true)?;
+            let _ = one(value.content)?;
+            finish(fields)?;
+            GeneralNameValue::OtherName { type_id, value }
+        }
+        1 => GeneralNameValue::Rfc822Name(ia5(&encoded)?),
+        2 => GeneralNameValue::DnsName(ia5(&encoded)?),
+        // These ASN.1 structures remain explicit unsupported alternatives.
+        // Their original DER is retained; no policy claim is derived.
+        3 => GeneralNameValue::UnsupportedX400Address,
+        4 => GeneralNameValue::DirectoryName(name(encoded.content, budget)?),
+        5 => GeneralNameValue::UnsupportedEdiPartyName,
+        6 => GeneralNameValue::UniformResourceIdentifier(ia5(&encoded)?),
+        7 => GeneralNameValue::IpAddress(one(encoded.der)?),
+        8 => {
+            oid(encoded.content)?;
+            GeneralNameValue::RegisteredId(one(encoded.der)?)
+        }
+        _ => return Err(invalid()),
+    };
+    Ok(GeneralNameProjection { encoded, value })
 }
 
 fn ia5<'a>(encoded: &EncodedValue<'a>) -> Result<RedactedIa5<'a>, ProjectionError> {

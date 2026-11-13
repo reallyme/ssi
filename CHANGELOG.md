@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.1
+
+All workspace packages, internal dependency requirements, and the standalone
+fuzz workspace advance together to 0.7.1.
+
+- Add complete, bounded Authority Information Access projections through
+  `CertificateProjections::authority_information_access()`. Descriptors retain
+  original order, accessMethod OIDs, complete accessLocation GeneralNames, DER,
+  extension presence, and criticality, including unknown methods and non-URI
+  OCSP locations alongside URI locations.
+- Reuse certificate-wide name and DER-work budgets, original-DER lifetimes,
+  protected Unicode owners, and redacted diagnostics. Preserve the existing
+  URI-only profile projection and leave application service/profile policy
+  with callers.
+- Add malformed-input, duplicate, resource-limit, ownership, and redaction
+  regressions plus public consumer tests for native and WebAssembly targets.
+
 ## 0.7.0
 
 All workspace packages and internal dependency requirements advance together to

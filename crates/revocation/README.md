@@ -34,7 +34,7 @@ produces a terminal result.
 
 ```toml
 [dependencies]
-reallyme-revocation = "0.7.0"
+reallyme-revocation = "0.7.1"
 ```
 
 ## License

@@ -96,6 +96,7 @@ function assertPublicApiEvolution() {
 
 shared.assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
+  // The shared validation package has its own version, independent of SSI.
   version: "0.7.0",
 });
 shared.assertWorkflowActionsPinned();
@@ -1667,7 +1668,7 @@ assertContains(
   "conformance/dependencies.lock.json",
   '"version": "0.3.17"',
 );
-assertContains(".github/workflows/crates-package-preflight.yml", "default: 0.7.0");
+assertContains(".github/workflows/crates-package-preflight.yml", "default: 0.7.1");
 assertContains(".github/workflows/crates-package-preflight.yml", "Generate clean SSI conformance evidence");
 assertContains(".github/workflows/crates-package-preflight.yml", "reallyme-ssi-conformance-${{ inputs.version }}-${{ github.sha }}");
 assertContains(".github/workflows/crates-release.yml", "Download reviewed conformance evidence");

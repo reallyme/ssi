@@ -250,5 +250,28 @@
     ],
     "applicable": true,
     "exclusion_reason": null
+  },
+  {
+    "id": "X509-MUST-007",
+    "source": "RFC5280",
+    "section": "4.2.2.1",
+    "keyword": "MUST",
+    "feature": "lossless_authority_information_access_descriptors",
+    "implementation": [
+      "crates/trust/x509/src/projections/project_access.rs",
+      "crates/trust/x509/src/projections/describe_access.rs"
+    ],
+    "positive_tests": [
+      "aia_preserves_mixed_methods_locations_order_and_criticality",
+      "aia_retains_all_general_name_choices_including_unsupported_forms",
+      "aia_borrows_original_der_and_preserves_protected_redacted_unicode"
+    ],
+    "negative_tests": [
+      "aia_rejects_malformed_descriptors_oid_encodings_and_locations",
+      "aia_rejects_duplicate_extensions_but_keeps_duplicate_descriptors",
+      "aia_enforces_descriptor_and_shared_name_attribute_and_der_budgets"
+    ],
+    "applicable": true,
+    "exclusion_reason": null
   }
 ]

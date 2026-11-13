@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use super::project_access::authority_information_access;
 use super::project_extensions::{alternative_names, crl_points};
 use super::project_name::{name, Budget};
 use super::read_der::{finish, invalid, oid, one, require, take, validate_tree_with_budget};
@@ -55,6 +56,7 @@ pub fn project_certificate(der: &[u8]) -> Result<CertificateProjections<'_>, Pro
         san: None,
         ian: None,
         crl: None,
+        aia: None,
     };
 
     // Read the wrappers ourselves: a DEFAULT FALSE encoded explicitly is not
@@ -117,6 +119,13 @@ pub fn project_certificate(der: &[u8]) -> Result<CertificateProjections<'_>, Pro
             }
             [0x55, 0x1d, 0x1f] => {
                 result.crl = Some(crl_points(value.content, critical, &mut budget)?)
+            }
+            [0x2b, 0x06, 0x01, 0x05, 0x05, 0x07, 0x01, 0x01] => {
+                result.aia = Some(authority_information_access(
+                    value.content,
+                    critical,
+                    &mut budget,
+                )?)
             }
             _ => {}
         }

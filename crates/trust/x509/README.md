@@ -24,7 +24,7 @@ service projections.
 
 ```toml
 [dependencies]
-reallyme-trust-x509 = "0.7.0"
+reallyme-trust-x509 = "0.7.1"
 ```
 
 The default feature set supports parsing without a cryptographic provider.
@@ -74,6 +74,26 @@ elements, total attributes, total GeneralNames, extensions, and distribution
 points. The view does not authenticate the certificate, resolve a relative CRL
 name, or impose ISO/AAMVA, IACA, or OCSP-service policy. Existing path, signature,
 revocation, timestamp, SKI, and SSI mdoc APIs retain their roles.
+
+## Complete Authority Information Access (0.7.1)
+
+Version 0.7.1 adds `CertificateProjections::authority_information_access()`.
+An absent extension returns `None`; a present extension retains its criticality
+and original AuthorityInfoAccessSyntax DER.
+
+`access_descriptions()` preserves every descriptor in encoded order, including
+repeated methods. Each descriptor exposes its original DER, its validated
+`access_method()` OBJECT IDENTIFIER as exact DER/content octets, and its full
+`access_location()` GeneralName. Unknown methods and non-URI OCSP locations
+remain visible, including a non-URI descriptor alongside a URI descriptor.
+No URI normalization, network access, or OCSP/ISO service policy is applied.
+The existing URI-only `CertificateProfile::authority_information_access` remains
+available with its existing behavior.
+
+The extension has a 64-descriptor limit and shares the existing certificate-wide
+GeneralName, distinguished-name attribute, and DER-work budgets. Locations reuse
+the same GeneralName validation, borrowed original-DER views, protected Unicode
+owners, and redacted diagnostics as SAN, IAN, and CRL distribution points.
 
 ## License
 

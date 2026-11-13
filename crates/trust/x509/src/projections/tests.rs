@@ -623,3 +623,6 @@ fn binds_views_to_original_der_and_ignores_mutable_legacy_projections() {
     let view = project_certificate(&der).unwrap();
     assert!(!format!("{view:?}").contains("private-name"));
 }
+
+#[path = "access_tests.rs"]
+mod access;

@@ -10,11 +10,14 @@
 use thiserror::Error;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
+mod describe_access;
+mod project_access;
 mod project_certificate;
 mod project_extensions;
 mod project_name;
 mod read_der;
 
+pub use describe_access::{AccessDescriptionProjection, AuthorityInformationAccessProjection};
 pub use project_certificate::project_certificate;
 
 /// Maximum attributes across all names in one projection.
@@ -23,6 +26,8 @@ pub const MAX_PROJECTION_NAME_ATTRIBUTES: usize = 128;
 pub const MAX_PROJECTION_GENERAL_NAMES: usize = 128;
 /// Maximum CRL distribution points in one certificate.
 pub const MAX_PROJECTION_DISTRIBUTION_POINTS: usize = 64;
+/// Maximum AccessDescriptions retained from one Authority Information Access extension.
+pub const MAX_PROJECTION_ACCESS_DESCRIPTIONS: usize = 64;
 /// Maximum constructed DER nesting accepted by the projection boundary.
 pub const MAX_PROJECTION_DER_DEPTH: usize = 32;
 /// Maximum DER elements examined by the projection boundary.
@@ -64,6 +69,9 @@ pub enum ProjectionErrorReason {
     /// CRL distribution points exceed their budget.
     #[error("too many distribution points")]
     TooManyDistributionPoints,
+    /// AIA exceeds the descriptor budget.
+    #[error("too many access descriptions")]
+    TooManyAccessDescriptions,
     /// DER nesting or element count exceeds the structural budget.
     #[error("DER complexity limit")]
     DerComplexityLimit,
@@ -401,6 +409,7 @@ pub struct CertificateProjections<'a> {
     san: Option<AlternativeNamesProjection<'a>>,
     ian: Option<AlternativeNamesProjection<'a>>,
     crl: Option<CrlDistributionPointsProjection<'a>>,
+    aia: Option<AuthorityInformationAccessProjection<'a>>,
 }
 impl CertificateProjections<'_> {
     /// Exact original certificate DER; diagnostics never render its content.
@@ -422,6 +431,12 @@ impl CertificateProjections<'_> {
     /// IAN extension (2.5.29.18), independent of SAN.
     pub fn issuer_alternative_names(&self) -> Option<&AlternativeNamesProjection<'_>> {
         self.ian.as_ref()
+    }
+    /// Full AIA descriptors (1.3.6.1.5.5.7.1.1), or None when the extension is absent.
+    pub fn authority_information_access(
+        &self,
+    ) -> Option<&AuthorityInformationAccessProjection<'_>> {
+        self.aia.as_ref()
     }
     /// Complete CRL distribution points, distinguished from an absent extension.
     pub fn crl_distribution_points(&self) -> Option<&CrlDistributionPointsProjection<'_>> {

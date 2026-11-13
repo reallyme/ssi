@@ -32,7 +32,7 @@ server audit trail or a compliance automation service.
 
 ```toml
 [dependencies]
-reallyme-credential-audit = "0.7.0"
+reallyme-credential-audit = "0.7.1"
 ```
 
 ## License

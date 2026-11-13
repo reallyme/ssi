@@ -36,10 +36,10 @@ test("the fifteen Identity dependencies join the public release without a versio
   assert.equal(publicPackages.length, 35);
   for (const pkg of publicPackages) {
     assert.ok(pkg.name.startsWith("reallyme-"), pkg.name);
-    assert.equal(pkg.version, "0.7.0", pkg.name);
+    assert.equal(pkg.version, "0.7.1", pkg.name);
   }
   for (const pkg of metadata.packages) {
-    assert.equal(pkg.version, "0.7.0", pkg.name);
+    assert.equal(pkg.version, "0.7.1", pkg.name);
   }
   const version = byName.get("reallyme-credential").version;
   for (const name of identityPackages) {

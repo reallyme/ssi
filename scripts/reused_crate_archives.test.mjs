@@ -40,6 +40,7 @@ function approveChange(f, name, after) {
 test("version-scoped pins do not change future release packaging", () => {
   const f = fixture(); const names = new Set([f.pin.name]);
   assert.equal(parseReusePolicy(policy(f.pin), "0.7.0", names).size, 1);
+  assert.equal(parseReusePolicy(policy(f.pin), "0.7.1", new Set()).size, 0);
   assert.equal(parseReusePolicy(policy(f.pin), "0.8.0", new Set()).size, 0);
   fails(() => parseReusePolicy(policy(f.pin), "0.7.0", new Set()), "policy-package-missing");
 });
