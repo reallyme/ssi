@@ -60,7 +60,9 @@ impl<'a> Resolver<'a> {
                 Some(DisclosureContent::ObjectProperty { name, value }) => {
                     validate_disclosed_claim_name(position, name, |name| resolved.contains_key(name))?;
                     let name = name.clone();
-                    let value = self.resolve(value, ValuePosition::Nested, child_depth)?;
+                    let value = resolve_disclosed_child(depth, |child_depth| {
+                        self.resolve(value, ValuePosition::Nested, child_depth)
+                    })?;
                     resolved.insert(name, value);
                 }
                 Some(DisclosureContent::ArrayElement { .. }) => {
@@ -85,13 +87,23 @@ impl<'a> Resolver<'a> {
                     resolved.push(self.resolve(value, ValuePosition::ArrayElement, child_depth)?);
                 }
                 ArrayValue::Disclosed(value) => {
-                    resolved.push(self.resolve(value, ValuePosition::Nested, child_depth)?);
+                    resolved.push(resolve_disclosed_child(depth, |child_depth| {
+                        self.resolve(value, ValuePosition::Nested, child_depth)
+                    })?);
                 }
                 ArrayValue::Hidden => {}
             }
         }
         Ok(Value::Array(resolved))
     }
+}
+
+fn resolve_disclosed_child<T>(
+    parent_depth: usize,
+    resolve: impl FnOnce(usize) -> Result<T, IetfSdJwtVcError>,
+) -> Result<T, IetfSdJwtVcError> {
+    // The selected value occupies its authenticated parent's child slot.
+    resolve(next_depth(parent_depth)?)
 }
 
 fn validate_disclosed_claim_name(

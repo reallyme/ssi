@@ -36,6 +36,8 @@ const MAX_DISCLOSURE_SALT_BYTES: usize = 256;
 
 #[cfg(kani)]
 mod reconstruction_proof_tests;
+#[cfg(kani)]
+mod traversal_proof_tests;
 
 /// Content of one decoded disclosure.
 pub(crate) enum DisclosureContent {
@@ -207,8 +209,10 @@ pub(crate) fn process_sd_jwt_disclosures(
                 | DisclosureContent::ArrayElement { value } => value,
             };
             let mut nested = BTreeSet::new();
-            collect_digests(value, ValuePosition::Nested, 0, &mut budget, &mut nested)?;
-            merge_disclosure_digests(&mut expected, nested)?;
+            validate_disclosed_subtree(&mut budget, |depth, budget| {
+                collect_digests(value, ValuePosition::Nested, depth, budget, &mut nested)
+            })?;
+            merge_disclosure_digests(nested, |digest| expected.insert(digest))?;
             if let Some(flag) = accepted.get_mut(index) {
                 *flag = true;
             }
@@ -299,6 +303,24 @@ fn is_array_placeholder(object: &Map<String, Value>) -> bool {
     object.len() == 1 && object.contains_key(ARRAY_DIGEST_CLAIM_NAME)
 }
 
+fn validate_disclosed_subtree(
+    budget: &mut Budget,
+    visit: impl FnOnce(usize, &mut Budget) -> Result<(), IetfSdJwtVcError>,
+) -> Result<(), IetfSdJwtVcError> {
+    // Each encoded subtree has its own depth origin and shares the
+    // validation count already charged to the issuer and its disclosures.
+    visit(0, budget)
+}
+
+fn visit_validation_node(
+    depth: usize,
+    budget: &mut Budget,
+    visit_children: impl FnOnce(&mut Budget) -> Result<(), IetfSdJwtVcError>,
+) -> Result<(), IetfSdJwtVcError> {
+    budget.visit(depth)?;
+    visit_children(budget)
+}
+
 fn collect_digests(
     value: &Value,
     position: ValuePosition,
@@ -306,8 +328,7 @@ fn collect_digests(
     budget: &mut Budget,
     out: &mut BTreeSet<String>,
 ) -> Result<(), IetfSdJwtVcError> {
-    budget.visit(depth)?;
-    match value {
+    visit_validation_node(depth, budget, |budget| match value {
         Value::Object(object) => {
             if is_array_placeholder(object) {
                 if position != ValuePosition::ArrayElement {
@@ -348,7 +369,7 @@ fn collect_digests(
             Ok(())
         }
         Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(()),
-    }
+    })
 }
 
 fn insert_unique_digest(out: &mut BTreeSet<String>, digest: &str) -> Result<(), IetfSdJwtVcError> {
@@ -362,14 +383,14 @@ fn validate_new_digest(empty: bool, insert: impl FnOnce() -> bool) -> Result<(),
     Ok(())
 }
 
-fn merge_disclosure_digests(
-    expected: &mut BTreeSet<String>,
-    nested: BTreeSet<String>,
+fn merge_disclosure_digests<Digest>(
+    nested: impl IntoIterator<Item = Digest>,
+    mut insert: impl FnMut(Digest) -> bool,
 ) -> Result<(), IetfSdJwtVcError> {
     // Collection checks each tree for duplicates. The merge catches a
     // commitment reused across the issuer and revealed disclosure trees.
     for digest in nested {
-        validate_new_digest(false, || expected.insert(digest))?;
+        validate_new_digest(false, || insert(digest))?;
     }
     Ok(())
 }

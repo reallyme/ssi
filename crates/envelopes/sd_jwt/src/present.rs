@@ -10,6 +10,9 @@ use select_reconstruction_claim::{
     validate_hash_claim_placement, validate_object_member_placement,
 };
 
+#[cfg(kani)]
+mod traversal_proof_tests;
+
 include!("present/section_01.rs");
 include!("present/transform_claims.rs");
 include!("present/section_02.rs");

@@ -148,14 +148,44 @@ fn collect_disclosure_value_digests(
     };
 
     let mut nested = HashSet::new();
-    validate_value(value, ValuePosition::Nested, 0, policy, nodes, &mut nested)?;
+    validate_disclosed_subtree(nodes, |depth, nodes| {
+        validate_value(value, ValuePosition::Nested, depth, policy, nodes, &mut nested)
+    })?;
+    merge_disclosure_digests(nested, |digest| expected_digests.insert(digest))
+}
+
+fn merge_disclosure_digests<Digest>(
+    nested: impl IntoIterator<Item = Digest>,
+    mut insert: impl FnMut(Digest) -> bool,
+) -> Result<(), SdJwtEnvelopeError> {
+    // Each subtree has already checked its own uniqueness. Keep the same
+    // global set for every authenticated subtree that follows.
     for digest in nested {
-        if !expected_digests.insert(digest) {
+        if !insert(digest) {
             return Err(SdJwtEnvelopeError::DuplicateDigest);
         }
     }
 
     Ok(())
+}
+
+fn validate_disclosed_subtree(
+    nodes: &mut usize,
+    visit: impl FnOnce(usize, &mut usize) -> Result<(), SdJwtEnvelopeError>,
+) -> Result<(), SdJwtEnvelopeError> {
+    // Each encoded subtree has its own depth origin and shares the
+    // validation count already charged to the issuer and its disclosures.
+    visit(0, nodes)
+}
+
+fn visit_validation_node(
+    depth: usize,
+    policy: SdJwtProcessingPolicy,
+    nodes: &mut usize,
+    visit_children: impl FnOnce(&mut usize) -> Result<(), SdJwtEnvelopeError>,
+) -> Result<(), SdJwtEnvelopeError> {
+    count_node(depth, policy, nodes)?;
+    visit_children(nodes)
 }
 
 fn validate_value(
@@ -166,9 +196,7 @@ fn validate_value(
     nodes: &mut usize,
     seen: &mut HashSet<String>,
 ) -> Result<(), SdJwtEnvelopeError> {
-    count_node(depth, policy, nodes)?;
-
-    match value {
+    visit_validation_node(depth, policy, nodes, |nodes| match value {
         Value::Object(object) => validate_object(object, position, depth, policy, nodes, seen),
         Value::Array(array) => {
             let child_depth = next_depth(depth)?;
@@ -185,7 +213,7 @@ fn validate_value(
             Ok(())
         }
         Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(()),
-    }
+    })
 }
 
 fn validate_object(
@@ -303,13 +331,9 @@ fn resolve_object(
         {
             resolved.insert(
                 claim_name.to_owned(),
-                resolve_value_inner(
-                    claim_value,
-                    disclosures,
-                    next_depth(depth)?,
-                    policy,
-                    nodes,
-                )?,
+                resolve_disclosed_child(depth, |child_depth| {
+                    resolve_value_inner(claim_value, disclosures, child_depth, policy, nodes)
+                })?,
             );
         }
     }
@@ -333,13 +357,9 @@ fn resolve_array(
                 object.get(ARRAY_DIGEST_CLAIM_NAME),
             )? {
                 if let Some(claim_value) = select_disclosed_array_value(disclosures.get(digest))? {
-                    resolved.push(resolve_value_inner(
-                        claim_value,
-                        disclosures,
-                        next_depth(depth)?,
-                        policy,
-                        nodes,
-                    )?);
+                    resolved.push(resolve_disclosed_child(depth, |child_depth| {
+                        resolve_value_inner(claim_value, disclosures, child_depth, policy, nodes)
+                    })?);
                 }
                 continue;
             }
@@ -355,6 +375,14 @@ fn resolve_array(
     }
 
     Ok(Value::Array(resolved))
+}
+
+fn resolve_disclosed_child<T>(
+    parent_depth: usize,
+    resolve: impl FnOnce(usize) -> Result<T, SdJwtEnvelopeError>,
+) -> Result<T, SdJwtEnvelopeError> {
+    // The selected value occupies its authenticated parent's child slot.
+    resolve(next_depth(parent_depth)?)
 }
 
 fn insert_digest(seen: &mut HashSet<String>, digest: &str) -> Result<(), SdJwtEnvelopeError> {
