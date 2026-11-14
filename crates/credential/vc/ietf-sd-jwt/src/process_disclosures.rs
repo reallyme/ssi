@@ -34,7 +34,6 @@ const ARRAY_DISCLOSURE_ELEMENTS: usize = 2;
 /// Upper bound on the salt string carried by one disclosure.
 const MAX_DISCLOSURE_SALT_BYTES: usize = 256;
 
-#[cfg(test)]
 pub(crate) mod digest_queue_tests;
 #[cfg(kani)]
 mod reconstruction_proof_tests;

@@ -21,6 +21,9 @@ use super::{
 };
 
 #[cfg(kani)]
+#[path = "schedule_authenticated_disclosures/order_proof_tests.rs"]
+mod order_proof_tests;
+#[cfg(kani)]
 #[path = "schedule_authenticated_disclosures/proof_tests.rs"]
 mod proof_tests;
 
@@ -68,6 +71,17 @@ fn schedule_once(
     Ok(())
 }
 
+fn visit_ready<Q>(
+    ready: &mut Q,
+    mut pop: impl FnMut(&mut Q) -> Option<QueueEntry>,
+    mut visit: impl FnMut(QueueEntry, &mut Q) -> Result<(), SdJwtEnvelopeError>,
+) -> Result<(), SdJwtEnvelopeError> {
+    while let Some(entry) = pop(ready) {
+        visit(entry, ready)?;
+    }
+    Ok(())
+}
+
 #[cfg(all(test, feature = "native"))]
 pub(crate) fn resolve_sd_jwt_payload_queued(
     payload: &Value,
@@ -110,32 +124,37 @@ fn accept_queued_disclosures(
 
     let mut accepted = HashMap::with_capacity(count);
     let mut children = Vec::new();
-    while let Some(Reverse(entry)) = queue.pop() {
-        let (digest, disclosure) = pending
-            .get_mut(entry.slot)
-            .and_then(Option::take)
-            .ok_or(SdJwtEnvelopeError::DuplicateDisclosure)?;
-        merge_disclosure_digests(collect(&disclosure)?, |child_digest| {
-            let matching_slot = slot_by_digest.get(&child_digest).copied();
-            if !expected.insert(child_digest) {
-                return false;
-            }
-            // Digests with no supplied disclosure remain registered for the
-            // global uniqueness check, without allocating a queue entry.
-            if let Some(slot) = matching_slot {
-                children.push(slot);
-            }
-            true
-        })?;
-        for slot in children.drain(..) {
-            schedule_once(Some(slot), Some(entry), &mut scheduled, |child| {
-                queue.push(Reverse(child));
+    visit_ready(
+        &mut queue,
+        |queue| queue.pop().map(|entry| entry.0),
+        |entry, queue| {
+            let (digest, disclosure) = pending
+                .get_mut(entry.slot)
+                .and_then(Option::take)
+                .ok_or(SdJwtEnvelopeError::DuplicateDisclosure)?;
+            merge_disclosure_digests(collect(&disclosure)?, |child_digest| {
+                let matching_slot = slot_by_digest.get(&child_digest).copied();
+                if !expected.insert(child_digest) {
+                    return false;
+                }
+                // Digests with no supplied disclosure remain registered for the
+                // global uniqueness check, without allocating a queue entry.
+                if let Some(slot) = matching_slot {
+                    children.push(slot);
+                }
+                true
             })?;
-        }
-        if accepted.insert(digest, disclosure).is_some() {
-            return Err(SdJwtEnvelopeError::DuplicateDisclosure);
-        }
-    }
+            for slot in children.drain(..) {
+                schedule_once(Some(slot), Some(entry), &mut scheduled, |child| {
+                    queue.push(Reverse(child));
+                })?;
+            }
+            if accepted.insert(digest, disclosure).is_some() {
+                return Err(SdJwtEnvelopeError::DuplicateDisclosure);
+            }
+            Ok(())
+        },
+    )?;
 
     if accepted.len() == count {
         Ok(accepted)

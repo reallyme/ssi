@@ -44,5 +44,8 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 zeroize = { workspace = true }
 
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+stats_alloc = "=0.1.10"
+
 [lints]
 workspace = true

@@ -19,6 +19,7 @@ and status evaluators.
 | [SD-JWT envelope retry passes](../crates/envelopes/sd_jwt/src/present/resolve_disclosure_dependencies/proof_tests.rs) and [credential retry passes](../crates/credential/vc/ietf-sd-jwt/src/process_disclosures/resolve_disclosure_dependencies/proof_tests.rs) | A retry requires at least one previously pending disclosure to be accepted. A pass completes when every disclosure is accepted and rejects when pending entries remain without progress. | Each production pass is checked across four symbolic slot states and acceptance decisions. A four-link chain also checks the production loops for exact attempt counts and immediate rejection on the first stalled pass. The harnesses model digest reachability. |
 | [SD-JWT retry work](../crates/envelopes/sd_jwt/src/present/resolve_disclosure_dependencies/proof_tests.rs) and [credential retry work](../crates/credential/vc/ietf-sd-jwt/src/process_disclosures/resolve_disclosure_dependencies/proof_tests.rs) | At most 256 passes and 65,536 disclosure slot visits per verifier. The credential verifier can also read up to 65,536 acceptance flags in its completion checks. | Kani checks the production pass schedule for every input width and scan position. The bound charges a full-width scan for each scheduled pass. The earlier pass proofs and signed tests exercise when the scan completes, retries, or rejects. |
 | [SD-JWT authenticated-digest queue](../crates/envelopes/sd_jwt/src/present/schedule_authenticated_disclosures/proof_tests.rs) | A matched slot is enqueued at most once. A child discovered by an authenticated parent is assigned the same pass and position at which bounded retries would next attempt it. | Kani checks the prototype's scheduling transition with three symbolic slots and three observations, and checks priority arithmetic at full-width indices and pass numbers. Native tests exercise the heap with signed presentations. |
+| [Envelope queue order](../crates/envelopes/sd_jwt/src/present/schedule_authenticated_disclosures/order_proof_tests.rs) and [credential queue order](../crates/credential/vc/ietf-sd-jwt/src/process_disclosures/digest_queue_order_proof_tests.rs) | The queue and retries validate the same disclosures in the same order, including the first failing disclosure, and return the same typed outcome. | Each harness varies all forward edges of a four-node DAG, issuer roots, scan-rank permutations, and one optional malformed disclosure. It runs the production retry loop and prototype ready-drain and priority code with a finite minimum-priority frontier and modeled commitment registration. Signed tests exercise the native heaps and verifiers. |
 | [SD-JWT claim reconstruction and digest registration](../crates/credential/vc/ietf-sd-jwt/src/process_disclosures/reconstruction_proof_tests.rs) | The object resolver rejects disclosed names already present in the current object. The array resolver selects the original or committed JSON value, omits an unmatched slot, and rejects an object disclosure in an array slot. Digest registration rejects an empty digest or a duplicate reported by the set. | The harnesses call the production insertion guard and slot selector with symbolic claim-name collisions and a bounded JSON array element. They model membership and lookup. Native tests cover complete reconstruction, including array order, collisions with cleartext or other disclosures, and duplicate commitments across object and array placeholders and revealed parents. |
 | [SD-JWT envelope reconstruction](../crates/envelopes/sd_jwt/src/present/select_reconstruction_claim/proof_tests.rs) | Structural metadata is only allowed in its designated position. Reconstruction rejects wrong disclosure kinds, existing claim names, and selective disclosure of a registered root claim. A leaf in a mixed object and array tree requires both authenticated ancestors. | Kani exercises the production placement checks, reconstruction selectors, and retry loop. The mixed-tree harness supplies three digest commitments and models lookup. A [signed reference-model test](../crates/envelopes/sd_jwt/tests/sd_jwt_tests/mixed_reconstruction_tests.rs) checks the actual envelope verifier for every subset and order of the three disclosures. |
 | [SD-JWT envelope traversal](../crates/envelopes/sd_jwt/src/present/traversal_proof_tests.rs) and [credential traversal](../crates/credential/vc/ietf-sd-jwt/src/process_disclosures/traversal_proof_tests.rs) | Siblings and revealed values consume the same validation node budget. A revealed value inherits depth from its authenticated parent. A revealed subtree cannot reuse a digest from the issuer or another revealed subtree. | Kani composes the production budget transitions for a modeled sibling pair and up to two revealed values, checks reconstruction edges at full-width parent depths, and tests a two-entry merge into a modeled digest set. The signed corpus exercises the complete verifier paths. |
@@ -145,12 +146,65 @@ cargo test --locked -p identity-vc-ietf-sd-jwt --no-default-features --features 
 cargo test --locked -p identity-vc-ietf-sd-jwt --no-default-features --features native --test signed_reconstruction_parity_tests
 ```
 
+### End-to-end verification benchmarks
+
+The [envelope benchmark](../crates/envelopes/sd_jwt/src/verify/queue_benchmark_tests.rs)
+and [credential benchmark](../crates/credential/vc/ietf-sd-jwt/src/rfc9901/queue_benchmark_tests.rs)
+compare the signed input through the verifier entry point, including
+issuer signature verification, disclosure processing, and destruction of the
+result. Each verifier uses the same input bytes for both strategies.
+Key generation, signing, and construction of the input are outside the
+measurement. The credential benchmark uses the queue without heap event
+counting.
+
+Timing uses the system allocator and takes the median of 25 batch means,
+with 64 verifications per batch, an initial warm-up, and alternating
+strategy order. The allocation build runs separately and uses
+[stats_alloc 0.1.10](https://docs.rs/stats_alloc/0.1.10/stats_alloc/)
+to count allocation and reallocation requests on a single test thread.
+Bytes count fresh allocations and positive reallocation growth, averaged
+across 64 verifications. The measurement covers Rust allocator requests.
+
+```sh
+export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+cargo test --locked --release -p reallyme-sd-jwt -p identity-vc-ietf-sd-jwt \
+  --no-default-features --features native --lib benchmark_signed_disclosure_schedulers \
+  -- --ignored --nocapture --test-threads=1
+RUSTFLAGS="--cfg sd_jwt_benchmark_allocations" \
+  cargo test --locked --release -p reallyme-sd-jwt -p identity-vc-ietf-sd-jwt \
+  --no-default-features --features native --lib benchmark_signed_disclosure_schedulers \
+  -- --ignored --nocapture --test-threads=1
+```
+
+Measured on an Apple M2 Max running macOS 27.0.1 with Rust 1.99.0 on
+2026-11-15. Each latency column reports the median of three invocations.
+The delta range compares the queue with retries within each invocation.
+Allocation and reallocation counts and bytes are per verification,
+reported as retries → queue.
+
+| Verifier | Signed presentation | Latency (µs) | Queue latency delta range | Allocations + reallocations | Bytes requested |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Envelope | Flat, 4 disclosures | 357 → 326 | -8.8% to +32.3% | 108 + 2 → 115 + 2 | 9,332 → 9,844 |
+| Envelope | Reverse-order chain, 16 disclosures | 449 → 430 | -4.3% to +23.1% | 369 + 8 → 389 + 8 | 49,536 → 51,592 |
+| Envelope | Wide, 256 disclosures | 1,011 → 1,210 | -1.0% to +24.9% | 3,950 + 71 → 4,210 + 74 | 567,545 → 600,065 |
+| Envelope | Wide with an omitted parent, 255 disclosures | 761 → 750 | -17.1% to +7.2% | 3,534 + 43 → 3,793 + 46 | 493,180 → 525,640 |
+| Credential | Flat, 4 disclosures | 205 → 227 | +0.4% to +10.8% | 85 + 0 → 86 + 0 | 6,905 → 7,029 |
+| Credential | Reverse digest-order chain, 16 disclosures | 297 → 359 | -9.5% to +27.2% | 359 + 0 → 364 + 0 | 53,251 → 54,715 |
+| Credential | Wide, 256 disclosures | 1,018 → 1,048 | -1.0% to +8.6% | 4,227 + 26 → 4,270 + 29 | 596,645 → 616,893 |
+| Credential | Wide with an omitted parent, 255 disclosures | 936 → 1,047 | +7.6% to +73.6% | 2,301 + 23 → 2,344 + 26 | 321,930 → 342,147 |
+
+The flat envelope retry median ranged from 151 µs to 1,550 µs across
+invocations. The timing spread limits conclusions about small latency
+differences. The queue requested 1.8% to 6.6% more bytes across the measured
+cases. Keep bounded retries as the verifier default pending measurements
+on an isolated runner and representative application traffic.
+
 ## Next proof targets
 
 | Priority | Area | Method and proof obligation |
 | --- | --- | --- |
 | P0 | Credential evidence construction | Use Kani to check that each profile maps authentication, issuer trust, time, status, and required subject binding to the correct check and mandatory flag. |
-| P0 | SD-JWT queue adoption evidence | Check that both queue variants preserve the order of reachable validations for bounded branching DAGs. Benchmark full verification time and allocation costs on representative signed presentations before choosing a verifier default. |
+| P0 | SD-JWT queue adoption | Extend the queue comparison to representative application traffic on native and Wasm targets. Compare latency tails and peak memory, then choose whether to keep bounded retries or introduce a single shared scheduler with an explicit rollout. |
 | P0 | X.509 and trusted-list policy | Extend Kani coverage to configured root selection, candidate path construction, and the signature-to-status boundary. Model trusted service history and evaluation-time transitions in TLA+ once those state transitions are explicit in the implementation. |
 | P0 | mdoc issuer and device authentication | Use Kani for digest namespace lookup, MSO device-key authorization, and the requirement that issuer authentication, device authentication, and session transcript checks each succeed where the profile requires them. Use conformance vectors for byte-level COSE structures. |
 | P1 | Claim paths and presentation matching | Use bounded Kani proofs for canonical identity and requirement matching, with property tests for larger nested claim trees and disclosure sets. |

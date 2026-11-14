@@ -5,6 +5,9 @@
 #![cfg(feature = "native")]
 #![allow(clippy::expect_used)]
 
+#[path = "queue_benchmark_tests.rs"]
+mod queue_benchmark_tests;
+
 use core::cell::Cell;
 
 use crypto_core::Algorithm;

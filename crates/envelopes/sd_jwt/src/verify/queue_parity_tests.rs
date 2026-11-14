@@ -5,6 +5,9 @@
 #![cfg(feature = "native")]
 #![allow(clippy::expect_used)]
 
+#[path = "queue_benchmark_tests.rs"]
+mod queue_benchmark_tests;
+
 use reallyme_crypto::core::Algorithm;
 use reallyme_crypto::dispatch::generate_keypair;
 use reallyme_crypto::jwk::{ed25519_public_key_to_jwk, Jwk, JwkOptions};
