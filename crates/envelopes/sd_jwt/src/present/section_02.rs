@@ -30,7 +30,7 @@ impl Default for SdJwtProcessingPolicy {
     }
 }
 
-/// Resolve an issuer payload against its disclosures.
+/// Resolve an issuer payload against up to [`crate::MAX_SD_JWT_DISCLOSURES`] disclosures.
 ///
 /// The owned payload is zeroized before returning because it can carry
 /// plaintext claims that the caller has handed over to this function.
@@ -49,6 +49,7 @@ pub(crate) fn resolve_sd_jwt_payload(
     encoded_disclosures: &[String],
     policy: SdJwtProcessingPolicy,
 ) -> Result<Value, SdJwtEnvelopeError> {
+    crate::compact::validate_disclosure_count(encoded_disclosures.len())?;
     let policy = policy.clamped();
     let root = payload
         .as_object()

@@ -12,6 +12,17 @@ const PARENT_SALT: &str = "MDEyMzQ1Njc4OWFiY2RlZg";
 const CHILD_SALT: &str = "ZmVkY2JhOTg3NjU0MzIxMA";
 
 #[test]
+fn payload_processing_rejects_over_limit_before_decoding_disclosures() {
+    let disclosures = (0..=reallyme_sd_jwt::MAX_SD_JWT_DISCLOSURES)
+        .map(|_| String::new())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        process_sd_jwt_payload(json!({}), &disclosures, SdJwtProcessingPolicy::default()),
+        Err(SdJwtEnvelopeError::TooManyDisclosures),
+    );
+}
+
+#[test]
 fn nested_disclosure_requires_its_authenticated_parent_and_exact_encoded_bytes(
 ) -> Result<(), SdJwtEnvelopeError> {
     let child = create_object_property_disclosure(CHILD_SALT, "locality", json!("Valletta"))?;

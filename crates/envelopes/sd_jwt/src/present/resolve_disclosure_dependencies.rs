@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use core::ops::Range;
+
+use crate::compact::validate_disclosure_count;
 use crate::SdJwtEnvelopeError;
 
 #[cfg(kani)]
@@ -14,11 +17,20 @@ pub(super) fn resolve_disclosure_dependencies<T>(
     pending: &mut [Option<T>],
     mut apply: impl FnMut(T) -> Result<Option<T>, SdJwtEnvelopeError>,
 ) -> Result<(), SdJwtEnvelopeError> {
-    loop {
+    for _ in disclosure_pass_schedule(pending.len())? {
         if let DisclosurePass::Complete = apply_disclosure_pass(pending, &mut apply)? {
             return Ok(());
         }
     }
+    Err(SdJwtEnvelopeError::UnmatchedDisclosure)
+}
+
+fn disclosure_pass_schedule(slot_count: usize) -> Result<Range<usize>, SdJwtEnvelopeError> {
+    validate_disclosure_count(slot_count)?;
+    // Each pass scans the fixed-width slice at most once. A retry consumes
+    // at least one slot and leaves another pending, so a nonempty slice
+    // needs at most one pass per original slot, including the final pass.
+    Ok(0..slot_count.max(1))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

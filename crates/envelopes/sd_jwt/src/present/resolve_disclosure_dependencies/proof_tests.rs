@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{
-    apply_disclosure_pass, resolve_disclosure_dependencies, DisclosurePass, SdJwtEnvelopeError,
+    apply_disclosure_pass, disclosure_pass_schedule, resolve_disclosure_dependencies,
+    DisclosurePass, SdJwtEnvelopeError,
 };
+use crate::MAX_SD_JWT_DISCLOSURES;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct Disclosure {
@@ -165,11 +167,15 @@ fn disclosure_retry_requires_a_strict_decrease_in_pending_slots() {
     assert!(after <= before);
     match result {
         Ok(DisclosurePass::Complete) => assert_eq!(after, 0),
-        Ok(DisclosurePass::Retry) => assert!(after > 0 && after < before),
+        Ok(DisclosurePass::Retry) => {
+            assert!(after > 0 && after < before);
+        }
         Err(SdJwtEnvelopeError::UnmatchedDisclosure) => {
             assert!(after > 0 && after == before);
         }
-        Err(_) => assert!(false, "the fixture does not return a registration error"),
+        Err(_) => {
+            assert!(false, "the fixture does not return a registration error");
+        }
     }
     kani::cover!(before == 0 && matches!(result, Ok(DisclosurePass::Complete)));
     kani::cover!(before > 0 && matches!(result, Ok(DisclosurePass::Complete)));
@@ -229,4 +235,39 @@ fn disclosure_dependencies_stop_at_the_first_stalled_pass() {
     kani::cover!(reversed && reachable == LINKS && result.is_ok());
     kani::cover!(reversed && reachable == 2 && result.is_err());
     kani::cover!(!reversed && reachable == 0 && result.is_err());
+}
+
+#[kani::proof]
+fn disclosure_pass_schedule_caps_total_slot_visits() {
+    const MAX_SLOT_VISITS: usize = 65_536;
+    let width: usize = kani::any();
+    let result = disclosure_pass_schedule(width);
+    if width > MAX_SD_JWT_DISCLOSURES {
+        assert!(matches!(
+            result,
+            Err(SdJwtEnvelopeError::TooManyDisclosures)
+        ));
+        kani::cover!(width == MAX_SD_JWT_DISCLOSURES + 1 && result.is_err());
+        return;
+    }
+
+    let mut passes = result.expect("a legal width has a schedule");
+    let pass_count = passes.len();
+    assert_eq!(pass_count, width.max(1));
+    assert!(pass_count <= MAX_SD_JWT_DISCLOSURES);
+
+    // Charge the whole fixed-width scan for every pass, even if a real
+    // pass stops early or finds only empty or previously accepted slots.
+    let visits = width * MAX_SD_JWT_DISCLOSURES;
+    assert!(visits <= MAX_SLOT_VISITS);
+    kani::cover!(width == MAX_SD_JWT_DISCLOSURES && visits == MAX_SLOT_VISITS);
+    kani::cover!(width == 0 && pass_count == 1 && visits == 0);
+
+    // The scheduler consumes one item of this range per scan. Check that
+    // the range has exactly the remaining scans at every position.
+    let current: usize = kani::any();
+    kani::assume(current < pass_count);
+    assert_eq!(passes.nth(current), Some(current));
+    assert_eq!(passes.len() + current + 1, pass_count);
+    kani::cover!(width == MAX_SD_JWT_DISCLOSURES && passes.len() == 0);
 }

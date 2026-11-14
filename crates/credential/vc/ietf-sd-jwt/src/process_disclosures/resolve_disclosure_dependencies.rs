@@ -2,23 +2,39 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use core::ops::Range;
+
+use crate::sensitive::MAX_SD_JWT_DISCLOSURES;
 use crate::IetfSdJwtVcError;
 
 #[cfg(kani)]
 mod proof_tests;
 
 pub(super) fn resolve_disclosure_dependencies<'a, Digest: 'a>(
-    ordered: impl Iterator<Item = (&'a Digest, &'a usize)> + Clone,
+    ordered: impl ExactSizeIterator<Item = (&'a Digest, &'a usize)> + Clone,
     accepted: &mut [bool],
     mut apply: impl FnMut(&Digest, usize) -> Result<bool, IetfSdJwtVcError>,
 ) -> Result<(), IetfSdJwtVcError> {
-    loop {
+    if ordered.len() != accepted.len() {
+        return Err(IetfSdJwtVcError::InvalidDisclosure);
+    }
+    for _ in disclosure_pass_schedule(accepted.len())? {
         if let DisclosurePass::Complete =
             apply_disclosure_pass(ordered.clone(), accepted, &mut apply)?
         {
             return Ok(());
         }
     }
+    Err(IetfSdJwtVcError::DisclosureDigestMismatch)
+}
+
+fn disclosure_pass_schedule(slot_count: usize) -> Result<Range<usize>, IetfSdJwtVcError> {
+    if slot_count > MAX_SD_JWT_DISCLOSURES {
+        return Err(IetfSdJwtVcError::InvalidCompactFormat);
+    }
+    // Each retry consumes at least one slot and leaves another pending.
+    // A nonempty index therefore needs at most one pass per original slot.
+    Ok(0..slot_count.max(1))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,7 +49,9 @@ fn apply_disclosure_pass<'a, Digest: 'a>(
     apply: &mut impl FnMut(&Digest, usize) -> Result<bool, IetfSdJwtVcError>,
 ) -> Result<DisclosurePass, IetfSdJwtVcError> {
     let mut progressed = false;
-    for (digest, &index) in ordered {
+    // The accepted bitmap bounds both the digest scan and the completion
+    // check. Use the same width even if an internal iterator is malformed.
+    for (digest, &index) in ordered.take(accepted.len()) {
         let flag = accepted
             .get_mut(index)
             .ok_or(IetfSdJwtVcError::InvalidDisclosure)?;

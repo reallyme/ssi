@@ -12,6 +12,9 @@ use identity_vc_ietf_sd_jwt::{IetfSdJwtVcError, SdJwtArtifact};
 
 use super::{assert_credential, assert_envelope, claims, digest, Issuer, SALT};
 
+#[path = "wide_dependency_tests.rs"]
+mod wide_dependency_tests;
+
 const CHAIN_LENGTH: usize = 16;
 const MAX_FIXTURE_SALT_ATTEMPTS: u64 = 4096;
 const ORDERS: [PresentationOrder; 3] = [
@@ -108,37 +111,46 @@ fn signed_chain(issuer: &Issuer) -> (SdJwtArtifact, Vec<Disclosure>) {
     assert_eq!(digest_prefixes.clone().count(), CHAIN_LENGTH);
     for (level, prefix) in (0..CHAIN_LENGTH).rev().zip(digest_prefixes) {
         let child = child_digest.as_deref();
-        let (disclosure, commitment) = (0..MAX_FIXTURE_SALT_ATTEMPTS)
-            .find_map(|attempt| {
-                // Control the digest's sort order so the credential verifier
-                // also visits each child before its parent on the first pass.
-                // Only the signed fixture uses these deterministic salts.
-                let counter = (u128::from(prefix) << u64::BITS) | u128::from(attempt);
-                let salt = codec_base64url::bytes_to_base64url(&counter.to_be_bytes());
-                let disclosure = if level % 2 == 0 {
-                    create_object_property_disclosure(
-                        &salt,
-                        "branch",
-                        json!(["before", {"...": child.expect("object link has an array child")}, "after"]),
-                    )
-                } else {
-                    let value = match child {
-                        Some(child) => json!({"level": level, "_sd": [child]}),
-                        None => json!({"level": level, "marker": "leaf"}),
-                    };
-                    create_array_element_disclosure(&salt, value)
-                }
-                .expect("encode chain disclosure");
-                let commitment = digest(&disclosure);
-                commitment.starts_with(char::from(prefix)).then_some((disclosure, commitment))
-            })
-            .expect("find fixture digest with requested sort prefix");
+        let (disclosure, commitment) = disclosure_with_digest_prefix(prefix, |salt| {
+            if level % 2 == 0 {
+                create_object_property_disclosure(
+                    salt,
+                    "branch",
+                    json!(["before", {"...": child.expect("object link has an array child")}, "after"]),
+                )
+            } else {
+                let value = match child {
+                    Some(child) => json!({"level": level, "_sd": [child]}),
+                    None => json!({"level": level, "marker": "leaf"}),
+                };
+                create_array_element_disclosure(salt, value)
+            }
+        });
         child_digest = Some(commitment);
         from_leaf.push(disclosure);
     }
     from_leaf.reverse();
     let payload = claims(json!({"_sd": [child_digest.expect("chain has a root")]}));
     (issuer.sign(payload), from_leaf)
+}
+
+// Control the digest sort order of the signed fixture so that a child is
+// examined before its parent even when the verifier indexes by digest.
+fn disclosure_with_digest_prefix(
+    prefix: u8,
+    create: impl Fn(&str) -> Result<Disclosure, SdJwtEnvelopeError>,
+) -> (Disclosure, String) {
+    (0..MAX_FIXTURE_SALT_ATTEMPTS)
+        .find_map(|attempt| {
+            let counter = (u128::from(prefix) << u64::BITS) | u128::from(attempt);
+            let salt = codec_base64url::bytes_to_base64url(&counter.to_be_bytes());
+            let disclosure = create(&salt).expect("encode fixture disclosure");
+            let commitment = digest(&disclosure);
+            commitment
+                .starts_with(char::from(prefix))
+                .then_some((disclosure, commitment))
+        })
+        .expect("find fixture digest with requested sort prefix")
 }
 
 // Build the claims independently from the presentation encodings and the
