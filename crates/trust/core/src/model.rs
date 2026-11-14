@@ -58,6 +58,7 @@ pub struct TrustDecision {
 mod trust_decision;
 
 /// Three-state trust result used at security-sensitive authorization boundaries.
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum TrustOutcome {
@@ -70,6 +71,7 @@ pub enum TrustOutcome {
 }
 
 /// Stable purpose for which trust is being evaluated.
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum TrustPurpose {
@@ -106,6 +108,7 @@ pub enum TrustPurpose {
 }
 
 /// Stable policy identifier retained in a trust receipt.
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum TrustPolicyId {
@@ -155,6 +158,7 @@ pub struct TrustSourceEvidence {
 }
 
 /// Whether status must be established for a certificate position.
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum StatusRequirement {

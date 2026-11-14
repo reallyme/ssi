@@ -24,7 +24,10 @@ jobs:
             harnesses: 1
           - package: reallyme-vp-api
             features: ''
-            harnesses: 2
+            harnesses: 4
+          - package: reallyme-trust-core
+            features: ''
+            harnesses: 4
           - package: reallyme-revocation
             features: ''
             harnesses: 1
