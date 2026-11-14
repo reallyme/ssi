@@ -1625,6 +1625,7 @@ dependencies = [
  "reallyme-crypto-sha2-256",
  "reallyme-crypto-signer",
  "reallyme-jose",
+ "reallyme-sd-jwt",
  "reallyme-ssi-proto",
  "serde",
  "serde_json",

@@ -25,11 +25,10 @@ The aggregation proofs take check outcomes and mandatory flags as inputs. The
 presentation evidence proofs start from caller-provided facts. The
 certificate-status proofs take typed source outcomes, and the freshness
 proof takes the authenticated timestamps. The SD-JWT proofs assume
-authenticated JWT claims and correct hash primitives. Signed native tests
-exercise nested reconstruction and duplicate commitments across revealed
-parents. Arbitrarily deep reconstruction, certificate path construction,
-signature verification, network retrieval, and protocol session state require
-their own evidence and validation.
+authenticated JWT claims and correct hash primitives. Arbitrarily deep
+reconstruction, certificate path construction, signature verification,
+network retrieval, and protocol session state require their own evidence
+and validation.
 
 The report bounds match the maximum number of checks the current commands
 construct before filtering. When a command adds a check, update its report
@@ -58,12 +57,37 @@ The [Formal verification workflow](../.github/workflows/formal-verification.yml)
 runs on manual dispatch. It records the Kani results and requires every
 expected harness to pass and every coverage goal to be reachable.
 
+## Signed SD-JWT reconstruction corpus
+
+The [differential tests](../crates/credential/vc/ietf-sd-jwt/tests/signed_reconstruction_parity_tests.rs)
+feed the same issuer JWT and encoded disclosures to the RFC 9901 credential
+and compact envelope verifiers. Expected claims and exact error variants
+are asserted for both entry points.
+
+| Boundary | Credential verifier | Envelope verifier |
+| --- | --- | --- |
+| Claim depth | Fixed limit of 32 | Defaults to 64, can be set to 32, and clamps to 128. |
+| Visited nodes | Fixed limit of 16,384 | Defaults to 16,384 and clamps to 131,072. |
+| Presented disclosures | 256, with `InvalidCompactFormat` above the limit | 256, with `TooManyDisclosures` above the limit. |
+| Duplicate commitments across siblings | `InvalidSdClaim` | `DuplicateDigest`. |
+
+The corpus exercises the value below each numeric limit, the limit itself,
+and the first value above it. Depth fixtures include a leaf whose depth
+comes from joining an issuer tree and a disclosed subtree. Node fixtures
+cover the cumulative validation budget even when the reconstructed claims
+fit. A duplicate in two disclosed siblings is rejected in either disclosure
+order, even if the shared leaf remains hidden.
+
+```sh
+cargo test --locked -p identity-vc-ietf-sd-jwt --no-default-features --features native --test signed_reconstruction_parity_tests
+```
+
 ## Next proof targets
 
 | Priority | Area | Method and proof obligation |
 | --- | --- | --- |
 | P0 | Credential evidence construction | Use Kani to check that each profile maps authentication, issuer trust, time, status, and required subject binding to the correct check and mandatory flag. |
-| P0 | SD-JWT reconstruction parity and limits | Run both verification implementations against the same generated mixed trees and compare reconstructed claims and rejection classes. Cover sibling branches at the depth, node, and disclosure-count ceilings, then prove the shared budget and digest-uniqueness invariants. |
+| P0 | SD-JWT traversal budgets and digest uniqueness | Use Kani to prove that all sibling branches and accepted disclosures consume the same validation node budget, that reconstructed depth is measured from the issuer root, and that merging a revealed subtree cannot register a previously seen commitment. |
 | P0 | X.509 and trusted-list policy | Extend Kani coverage to configured root selection, candidate path construction, and the signature-to-status boundary. Model trusted service history and evaluation-time transitions in TLA+ once those state transitions are explicit in the implementation. |
 | P0 | mdoc issuer and device authentication | Use Kani for digest namespace lookup, MSO device-key authorization, and the requirement that issuer authentication, device authentication, and session transcript checks each succeed where the profile requires them. Use conformance vectors for byte-level COSE structures. |
 | P1 | Claim paths and presentation matching | Use bounded Kani proofs for canonical identity and requirement matching, with property tests for larger nested claim trees and disclosure sets. |
