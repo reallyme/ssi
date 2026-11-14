@@ -1,0 +1,92 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Formal verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kani:
+    name: Kani (${{ matrix.package }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: reallyme-credential
+            features: ''
+            harnesses: 1
+          - package: reallyme-vp-api
+            features: ''
+            harnesses: 2
+          - package: reallyme-revocation
+            features: ''
+            harnesses: 1
+          - package: reallyme-credential-status
+            features: native
+            harnesses: 1
+    env:
+      KANI_VERSION: '0.68.0'
+      KANI_BUNDLE_SHA256: 32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@2c7215f132e9ebf062739d9130488b56d53c060c # master
+        with:
+          toolchain: 1.99.0
+
+      - name: Install and verify Kani
+        shell: bash
+        run: |
+          cargo install --locked kani-verifier --version "=$KANI_VERSION"
+          bundle="kani-$KANI_VERSION-x86_64-unknown-linux-gnu.tar.gz"
+          bundle_path="$RUNNER_TEMP/$bundle"
+          curl --fail --silent --show-error --location --retry 3 --max-time 180 \
+            --output "$bundle_path" "https://github.com/model-checking/kani/releases/download/kani-$KANI_VERSION/$bundle"
+          printf '%s  %s\n' "$KANI_BUNDLE_SHA256" "$bundle_path" | sha256sum --check --strict
+          cargo kani setup --use-local-bundle "$bundle_path"
+
+      - name: Verify proof obligations and coverage goals
+        shell: bash
+        env:
+          PROOF_PACKAGE: ${{ matrix.package }}
+          PROOF_FEATURES: ${{ matrix.features }}
+          PROOF_COUNT: ${{ matrix.harnesses }}
+        run: |
+          cargo fetch --locked
+          sha256sum Cargo.lock > "$RUNNER_TEMP/workspace-lock.sha256"
+          args=(--package "$PROOF_PACKAGE" --lib --no-default-features)
+          if [[ -n "$PROOF_FEATURES" ]]; then
+            args+=(--features "$PROOF_FEATURES")
+          fi
+          results="$RUNNER_TEMP/verification.json"
+          CARGO_NET_OFFLINE=true cargo kani "${args[@]}" --output-format terse \
+            -Z unstable-options --export-json "$results"
+          sha256sum --check --strict "$RUNNER_TEMP/workspace-lock.sha256"
+          # A missing harness or unreachable coverage goal can otherwise leave
+          # the Kani command with a successful exit status.
+          jq --exit-status --argjson expected "$PROOF_COUNT" '
+            .verification_results.results
+            | length == $expected and all(.[];
+                .status == "Success"
+                and ([.checks[] | select(.category == "cover")] as $covers
+                  | ($covers | length > 0) and all($covers[]; .status == "Satisfied")))
+          ' "$results"
+
+      - name: Upload verification results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: formal-verification-${{ matrix.package }}
+          path: ${{ runner.temp }}/verification.json
+          if-no-files-found: ignore

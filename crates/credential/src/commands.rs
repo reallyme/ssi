@@ -6,3 +6,6 @@
 
 include!("commands/section_01.rs");
 include!("commands/section_02.rs");
+
+#[cfg(kani)]
+mod proof_tests;

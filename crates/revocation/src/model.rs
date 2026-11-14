@@ -15,6 +15,7 @@ pub const DEFAULT_MAX_OCSP_AGE_SECS: u64 = 86_400;
 pub const DEFAULT_OCSP_ALLOWED_SKEW_SECS: u64 = 300;
 
 /// Behavior when a revocation source cannot produce a terminal answer.
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub enum SoftFailMode {

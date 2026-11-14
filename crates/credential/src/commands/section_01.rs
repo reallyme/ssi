@@ -26,6 +26,7 @@ pub enum CredentialDecision {
 }
 
 /// Check outcome aligned with the taxonomy `CheckResult` shape.
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum CredentialCheckOutcome {
