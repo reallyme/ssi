@@ -17,3 +17,5 @@ include!("sd_jwt_tests/section_04.rs");
 
 #[path = "sd_jwt_tests/disclosure_integrity_tests.rs"]
 mod disclosure_integrity_tests;
+#[path = "sd_jwt_tests/mixed_reconstruction_tests.rs"]
+mod mixed_reconstruction_tests;

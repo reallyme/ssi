@@ -36,7 +36,7 @@ jobs:
             harnesses: 1
           - package: reallyme-sd-jwt
             features: native
-            harnesses: 6
+            harnesses: 10
           - package: identity-vc-ietf-sd-jwt
             features: native
             harnesses: 6

@@ -16,7 +16,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::disclose::{
     create_array_element_disclosure, create_object_property_disclosure, decode_disclosure,
-    validate_object_claim_name, DisclosureKind, ARRAY_DIGEST_CLAIM_NAME, SD_CLAIM_NAME,
+    DisclosureKind, ARRAY_DIGEST_CLAIM_NAME, SD_CLAIM_NAME,
 };
 use crate::registered_claims::is_non_selectively_disclosable_claim;
 use crate::sensitive::{zeroize_json_value, zeroize_strings};

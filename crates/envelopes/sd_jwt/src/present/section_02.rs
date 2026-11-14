@@ -76,6 +76,7 @@ pub(crate) fn resolve_sd_jwt_payload(
 }
 
 /// Structural position of a JSON value inside an SD-JWT payload.
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ValuePosition {
     /// The issuer payload root, the only place `_sd_alg` may appear.
@@ -195,21 +196,16 @@ fn validate_object(
     nodes: &mut usize,
     seen: &mut HashSet<String>,
 ) -> Result<(), SdJwtEnvelopeError> {
-    if is_array_digest_placeholder(object) {
-        if position != ValuePosition::ArrayElement {
-            return Err(SdJwtEnvelopeError::InvalidReservedClaimPlacement);
-        }
-        let digest = object
-            .get(ARRAY_DIGEST_CLAIM_NAME)
-            .and_then(Value::as_str)
-            .ok_or(SdJwtEnvelopeError::InvalidDigestPlaceholder)?;
+    if let Some(digest) = select_array_placeholder(
+        position,
+        object.len() == 1,
+        object.get(ARRAY_DIGEST_CLAIM_NAME),
+    )? {
         insert_digest(seen, digest)?;
         return Ok(());
     }
 
-    if position != ValuePosition::Root && object.contains_key(SD_ALG_CLAIM_NAME) {
-        return Err(SdJwtEnvelopeError::InvalidReservedClaimPlacement);
-    }
+    validate_hash_claim_placement(position, object.contains_key(SD_ALG_CLAIM_NAME))?;
 
     if let Some(sd_value) = object.get(SD_CLAIM_NAME) {
         let sd_array = sd_value
@@ -225,9 +221,7 @@ fn validate_object(
 
     let child_depth = next_depth(depth)?;
     for (key, nested) in object {
-        if key == ARRAY_DIGEST_CLAIM_NAME {
-            return Err(SdJwtEnvelopeError::InvalidReservedClaimPlacement);
-        }
+        validate_object_member_placement(key)?;
         if key == SD_CLAIM_NAME || key == SD_ALG_CLAIM_NAME {
             continue;
         }
@@ -302,35 +296,21 @@ fn resolve_object(
     };
 
     for digest in sd_digests {
-        match disclosures.get(&digest) {
-            Some(DisclosureKind::ObjectProperty {
-                claim_name,
-                claim_value,
-            }) => {
-                validate_object_claim_name(claim_name)?;
-                if depth == 0 && is_non_selectively_disclosable_claim(claim_name) {
-                    return Err(SdJwtEnvelopeError::NonSelectivelyDisclosableClaim);
-                }
-                if resolved.contains_key(claim_name) {
-                    return Err(SdJwtEnvelopeError::ConflictingDisclosureClaim);
-                }
-                resolved.insert(
-                    claim_name.clone(),
-                    resolve_value_inner(
-                        claim_value,
-                        disclosures,
-                        next_depth(depth)?,
-                        policy,
-                        nodes,
-                    )?,
-                );
-            }
-            // RFC 9901 §7.1: an array-element disclosure referenced from an
-            // object `_sd` array is malformed and must not be silently skipped.
-            Some(DisclosureKind::ArrayElement { .. }) => {
-                return Err(SdJwtEnvelopeError::InvalidDisclosureFormat);
-            }
-            None => {}
+        if let Some((claim_name, claim_value)) =
+            select_disclosed_object_claim(disclosures.get(&digest), depth == 0, |name| {
+                resolved.contains_key(name)
+            })?
+        {
+            resolved.insert(
+                claim_name.to_owned(),
+                resolve_value_inner(
+                    claim_value,
+                    disclosures,
+                    next_depth(depth)?,
+                    policy,
+                    nodes,
+                )?,
+            );
         }
     }
 
@@ -347,25 +327,19 @@ fn resolve_array(
     let mut resolved = Vec::new();
     for item in array {
         if let Value::Object(object) = item {
-            if is_array_digest_placeholder(object) {
-                let digest = object
-                    .get(ARRAY_DIGEST_CLAIM_NAME)
-                    .and_then(Value::as_str)
-                    .ok_or(SdJwtEnvelopeError::InvalidDigestPlaceholder)?;
-                match disclosures.get(digest) {
-                    Some(DisclosureKind::ArrayElement { claim_value }) => {
-                        resolved.push(resolve_value_inner(
-                            claim_value,
-                            disclosures,
-                            next_depth(depth)?,
-                            policy,
-                            nodes,
-                        )?);
-                    }
-                    Some(DisclosureKind::ObjectProperty { .. }) => {
-                        return Err(SdJwtEnvelopeError::InvalidDisclosureFormat);
-                    }
-                    None => {}
+            if let Some(digest) = select_array_placeholder(
+                ValuePosition::ArrayElement,
+                object.len() == 1,
+                object.get(ARRAY_DIGEST_CLAIM_NAME),
+            )? {
+                if let Some(claim_value) = select_disclosed_array_value(disclosures.get(digest))? {
+                    resolved.push(resolve_value_inner(
+                        claim_value,
+                        disclosures,
+                        next_depth(depth)?,
+                        policy,
+                        nodes,
+                    )?);
                 }
                 continue;
             }
@@ -381,10 +355,6 @@ fn resolve_array(
     }
 
     Ok(Value::Array(resolved))
-}
-
-fn is_array_digest_placeholder(object: &Map<String, Value>) -> bool {
-    object.len() == 1 && object.contains_key(ARRAY_DIGEST_CLAIM_NAME)
 }
 
 fn insert_digest(seen: &mut HashSet<String>, digest: &str) -> Result<(), SdJwtEnvelopeError> {
