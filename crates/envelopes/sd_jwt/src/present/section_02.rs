@@ -49,6 +49,23 @@ pub(crate) fn resolve_sd_jwt_payload(
     encoded_disclosures: &[String],
     policy: SdJwtProcessingPolicy,
 ) -> Result<Value, SdJwtEnvelopeError> {
+    resolve_sd_jwt_payload_with(payload, encoded_disclosures, policy, accept_disclosures)
+}
+
+type PendingDisclosures = Vec<Option<(String, DisclosureKind)>>;
+type AcceptedDisclosures = HashMap<String, DisclosureKind>;
+
+fn resolve_sd_jwt_payload_with(
+    payload: &Value,
+    encoded_disclosures: &[String],
+    policy: SdJwtProcessingPolicy,
+    accept: impl FnOnce(
+        PendingDisclosures,
+        &mut HashSet<String>,
+        SdJwtProcessingPolicy,
+        &mut usize,
+    ) -> Result<AcceptedDisclosures, SdJwtEnvelopeError>,
+) -> Result<Value, SdJwtEnvelopeError> {
     crate::compact::validate_disclosure_count(encoded_disclosures.len())?;
     let policy = policy.clamped();
     let root = payload
@@ -66,13 +83,8 @@ pub(crate) fn resolve_sd_jwt_payload(
         &mut nodes,
         &mut expected_digests,
     )?;
-    let disclosures = accept_disclosures(
-        encoded_disclosures,
-        hash_algorithm,
-        &mut expected_digests,
-        policy,
-        &mut nodes,
-    )?;
+    let pending = decode_pending_disclosures(encoded_disclosures, hash_algorithm)?;
+    let disclosures = accept(pending, &mut expected_digests, policy, &mut nodes)?;
     resolve_value(payload, &disclosures, policy)
 }
 
@@ -99,13 +111,10 @@ fn resolve_hash_algorithm(
     }
 }
 
-fn accept_disclosures(
+fn decode_pending_disclosures(
     encoded_disclosures: &[String],
     hash_algorithm: SdJwtHashAlgorithm,
-    expected_digests: &mut HashSet<String>,
-    policy: SdJwtProcessingPolicy,
-    nodes: &mut usize,
-) -> Result<HashMap<String, DisclosureKind>, SdJwtEnvelopeError> {
+) -> Result<PendingDisclosures, SdJwtEnvelopeError> {
     let mut pending = Vec::with_capacity(encoded_disclosures.len());
     let mut seen = HashSet::with_capacity(encoded_disclosures.len());
     for encoded in encoded_disclosures {
@@ -117,32 +126,40 @@ fn accept_disclosures(
         pending.push(Some((digest, disclosure.into_kind())));
     }
 
+    Ok(pending)
+}
+
+fn accept_disclosures(
+    mut pending: PendingDisclosures,
+    expected_digests: &mut HashSet<String>,
+    policy: SdJwtProcessingPolicy,
+    nodes: &mut usize,
+) -> Result<AcceptedDisclosures, SdJwtEnvelopeError> {
     let mut accepted = HashMap::with_capacity(pending.len());
     resolve_disclosure_dependencies(&mut pending, |(digest, disclosure)| {
         if !expected_digests.contains(&digest) {
             return Ok(Some((digest, disclosure)));
         }
-        collect_disclosure_value_digests(&disclosure, expected_digests, policy, nodes)?;
+        let nested = collect_disclosure_value_digests(&disclosure, policy, nodes)?;
+        merge_disclosure_digests(nested, |digest| expected_digests.insert(digest))?;
         if accepted.insert(digest, disclosure).is_some() {
             return Err(SdJwtEnvelopeError::DuplicateDisclosure);
         }
         Ok(None)
     })?;
-
     Ok(accepted)
 }
 
-/// Shape-validate a disclosed value and register the digests it embeds.
+/// Shape-validate a disclosed value before any embedded digests become reachable.
 ///
 /// Disclosed values obey the same structural rules as the issuer payload:
 /// `_sd_alg` is forbidden, `...` may appear only as an array placeholder, and
 /// every digest must be globally unique across the whole disclosure graph.
 fn collect_disclosure_value_digests(
     disclosure: &DisclosureKind,
-    expected_digests: &mut HashSet<String>,
     policy: SdJwtProcessingPolicy,
     nodes: &mut usize,
-) -> Result<(), SdJwtEnvelopeError> {
+) -> Result<HashSet<String>, SdJwtEnvelopeError> {
     let value = match disclosure {
         DisclosureKind::ObjectProperty { claim_value, .. }
         | DisclosureKind::ArrayElement { claim_value } => claim_value,
@@ -152,7 +169,7 @@ fn collect_disclosure_value_digests(
     validate_disclosed_subtree(nodes, |depth, nodes| {
         validate_value(value, ValuePosition::Nested, depth, policy, nodes, &mut nested)
     })?;
-    merge_disclosure_digests(nested, |digest| expected_digests.insert(digest))
+    Ok(nested)
 }
 
 fn merge_disclosure_digests<Digest>(

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 mod resolve_disclosure_dependencies;
+pub(crate) mod schedule_authenticated_disclosures_tests;
 mod select_reconstruction_claim;
 use resolve_disclosure_dependencies::resolve_disclosure_dependencies;
 use select_reconstruction_claim::{

@@ -30,6 +30,8 @@ const DEFAULT_ISSUER_TYP_VALUES: &[&str] = &["dc+sd-jwt"];
 
 #[cfg(kani)]
 mod proof_tests;
+#[cfg(test)]
+mod queue_parity_tests;
 
 /// Policy and transaction context for SD-JWT verification.
 #[derive(Debug, Clone, Copy)]
@@ -181,6 +183,22 @@ pub fn verify_sd_jwt(
     issuer_public_key: &[u8],
     options: &SdJwtVerificationOptions<'_>,
 ) -> Result<VerifiedSdJwt, SdJwtEnvelopeError> {
+    verify_sd_jwt_with(
+        compact,
+        issuer_jwk,
+        issuer_public_key,
+        options,
+        resolve_sd_jwt_payload,
+    )
+}
+
+fn verify_sd_jwt_with(
+    compact: &str,
+    issuer_jwk: &Jwk,
+    issuer_public_key: &[u8],
+    options: &SdJwtVerificationOptions<'_>,
+    resolve: impl FnOnce(&Value, &[String], SdJwtProcessingPolicy) -> Result<Value, SdJwtEnvelopeError>,
+) -> Result<VerifiedSdJwt, SdJwtEnvelopeError> {
     options.validate()?;
     let parsed = parse_sd_jwt_or_kb_compact(compact)?;
     let (issuer_signed_jwt, disclosures, key_binding_jwt) = match parsed {
@@ -231,8 +249,7 @@ pub fn verify_sd_jwt(
         binding.as_ref().map_err(|error| *error)?;
     }
 
-    let resolved_payload =
-        resolve_sd_jwt_payload(&issuer_payload, &disclosures, options.processing_policy)?;
+    let resolved_payload = resolve(&issuer_payload, &disclosures, options.processing_policy)?;
     validate_credential_temporal_claims(
         &issuer_payload,
         &resolved_payload,
