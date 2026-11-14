@@ -2,19 +2,37 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![cfg(any(kani, all(test, feature = "native")))]
+#![cfg(any(
+    kani,
+    all(
+        test,
+        any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+    )
+))]
 
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 use core::cmp::Reverse;
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 use serde_json::Value;
 
 use crate::SdJwtEnvelopeError;
 
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 use super::{
     collect_disclosure_value_digests, merge_disclosure_digests, resolve_sd_jwt_payload_with,
     AcceptedDisclosures, DisclosureKind, PendingDisclosures, SdJwtProcessingPolicy,
@@ -82,7 +100,10 @@ fn visit_ready<Q>(
     Ok(())
 }
 
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 pub(crate) fn resolve_sd_jwt_payload_queued(
     payload: &Value,
     encoded_disclosures: &[String],
@@ -100,7 +121,10 @@ pub(crate) fn resolve_sd_jwt_payload_queued(
     )
 }
 
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 fn accept_queued_disclosures(
     mut pending: PendingDisclosures,
     expected: &mut HashSet<String>,

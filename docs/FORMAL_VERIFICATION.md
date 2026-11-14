@@ -196,16 +196,121 @@ reported as retries → queue.
 The flat envelope retry median ranged from 151 µs to 1,550 µs across
 invocations. The timing spread limits conclusions about small latency
 differences. The queue requested 1.8% to 6.6% more bytes across the measured
-cases. Keep bounded retries as the verifier default pending measurements
-on an isolated runner and representative application traffic.
+cases.
+
+### Isolated native and Wasm verification
+
+The [runner](../scripts/benchmark_sd_jwt_queue.py) generates a signed Ed25519
+corpus on the native runner and passes the same compact bytes to both
+schedulers in both runtimes for each verifier. The issuer-signed bearer
+presentations cover two flat sets, a reverse-order chain, two wide graphs,
+and a wide graph whose omitted parent leaves 31 disclosures unreachable.
+Each timed call checks success or the expected typed error. The envelope
+verifier accepts compact input and parses it inside the timed call. The
+credential verifier accepts a parsed artifact, which the harness constructs
+before timing. Timing starts after fixture signing and process startup.
+
+Each observation comes from a fresh, network-disabled Linux container pinned
+to one virtual CPU, with a 512 MiB memory limit. A run takes 256 warm-up
+calls and 2,048 timed calls on a single test thread. Native uses a monotonic
+clock and Wasm uses Node's monotonic performance clock. Reported latency is
+the median of three per-process nearest-rank percentiles, with scheduler
+order reversed on the second repetition. Each verifier reads its own
+Linux RSS high-water mark from `/proc/self/status` immediately after the
+timed loop. Peak RSS is the largest of those readings across the three
+runs, including the test harness, runtime startup, and warm-up. Wasm
+linear memory is reported separately as the high-water mark of the
+module's memory through the timed loop.
+
+Build the two test artifacts with the same Rust toolchain and release
+settings. The native build runs on Linux in the same architecture as the
+measurement images. The Wasm build can run on a separate host.
+
+```sh
+export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+cargo +1.100.0 test --locked --release --no-default-features --features native \
+  -p reallyme-sd-jwt -p identity-vc-ietf-sd-jwt --lib benchmark_isolated_scheduler \
+  --no-run --message-format=json > native-artifacts.jsonl
+cargo +1.100.0 test --locked --release --target wasm32-unknown-unknown \
+  --no-default-features --features wasm -p reallyme-sd-jwt -p identity-vc-ietf-sd-jwt \
+  --lib benchmark_isolated_scheduler --no-run --message-format=json > wasm-artifacts.jsonl
+```
+
+Use the `compiler-artifact` records with `profile.test` and an `executable`
+to locate the artifacts. Copy `reallyme_sd_jwt` and
+`identity_vc_ietf_sd_jwt` to the native artifact directory as `envelope`
+and `credential`. Copy the corresponding Wasm artifacts to the Wasm
+artifact directory as `envelope.wasm` and `credential.wasm`. With
+`wasm-bindgen-test-runner` 0.2.130, Node, and Docker available on the
+host, run the following. Both container images need Python 3. The Wasm
+image also needs Node. Select a CPU from the Docker VM's allowed CPU set.
+
+```sh
+python3 scripts/benchmark_sd_jwt_queue.py \
+  --native-dir /path/to/native-artifacts --wasm-dir /path/to/wasm-artifacts \
+  --native-image rust:1.100.0-bookworm --node-image node:26-bookworm \
+  --cpu 11 --repetitions 3 --output /path/to/sd-jwt-queue-results.json
+```
+
+Measured on 2026-11-15 in a shared arm64 Linux Docker VM with kernel
+7.0.14-linuxkit, Rust 1.100.0, and Node 26.13.1. The matrix covers 144
+fresh processes and 294,912 timed verifications. Values are reported as
+retries → queue.
+
+#### Native
+
+| Verifier | Signed graph and disclosures | Compact bytes | p95 (µs) | p99 (µs) | Peak RSS (MiB) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Envelope | Flat, 4 | 701 | 164 → 171 | 190 → 201 | 2.70 → 2.70 |
+| Envelope | Flat, 32 | 3,891 | 209 → 222 | 236 → 267 | 2.78 → 2.79 |
+| Envelope | Reverse chain, 16 | 2,225 | 212 → 197 | 243 → 224 | 2.77 → 2.78 |
+| Envelope | Wide, 128 | 15,177 | 385 → 382 | 422 → 411 | 3.03 → 3.03 |
+| Envelope | Wide, 256 | 30,103 | 679 → 596 | 946 → 627 | 3.23 → 3.32 |
+| Envelope | Stalled, 255 | 27,818 | 524 → 526 | 553 → 558 | 3.23 → 3.26 |
+| Credential | Flat, 4 | 701 | 167 → 169 | 190 → 197 | 2.71 → 2.71 |
+| Credential | Flat, 32 | 3,891 | 199 → 202 | 233 → 236 | 2.76 → 2.76 |
+| Credential | Reverse chain, 16 | 2,225 | 188 → 205 | 219 → 338 | 2.76 → 2.77 |
+| Credential | Wide, 128 | 15,177 | 367 → 384 | 411 → 426 | 3.05 → 3.13 |
+| Credential | Wide, 256 | 30,103 | 677 → 740 | 1,553 → 930 | 3.36 → 3.41 |
+| Credential | Stalled, 255 | 27,818 | 448 → 498 | 482 → 534 | 3.10 → 3.20 |
+
+#### Wasm
+
+| Verifier | Signed graph and disclosures | Compact bytes | p95 (µs) | p99 (µs) | Peak RSS (MiB) | Peak linear memory (MiB) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Envelope | Flat, 4 | 701 | 444 → 572 | 1,206 → 1,230 | 64.98 → 67.87 | 1.44 → 1.44 |
+| Envelope | Flat, 32 | 3,891 | 500 → 528 | 1,002 → 1,049 | 65.34 → 66.32 | 1.44 → 1.44 |
+| Envelope | Reverse chain, 16 | 2,225 | 466 → 529 | 1,061 → 1,069 | 66.11 → 64.91 | 1.44 → 1.44 |
+| Envelope | Wide, 128 | 15,177 | 685 → 711 | 1,217 → 1,249 | 69.10 → 69.78 | 1.56 → 1.56 |
+| Envelope | Wide, 256 | 30,103 | 1,264 → 1,000 | 1,794 → 1,596 | 70.02 → 69.59 | 1.75 → 1.75 |
+| Envelope | Stalled, 255 | 27,818 | 1,154 → 910 | 1,882 → 1,909 | 68.40 → 70.54 | 1.69 → 1.69 |
+| Credential | Flat, 4 | 701 | 421 → 575 | 1,195 → 1,323 | 68.21 → 66.45 | 1.44 → 1.44 |
+| Credential | Flat, 32 | 3,891 | 462 → 470 | 972 → 1,053 | 64.37 → 66.77 | 1.44 → 1.44 |
+| Credential | Reverse chain, 16 | 2,225 | 443 → 459 | 973 → 1,077 | 66.63 → 66.98 | 1.44 → 1.44 |
+| Credential | Wide, 128 | 15,177 | 645 → 1,645 | 1,154 → 3,282 | 69.54 → 69.06 | 1.62 → 1.62 |
+| Credential | Wide, 256 | 30,103 | 912 → 952 | 1,925 → 1,387 | 70.29 → 69.86 | 1.81 → 1.81 |
+| Credential | Stalled, 255 | 27,818 | 778 → 928 | 1,428 → 1,410 | 69.46 → 69.96 | 1.69 → 1.69 |
+
+The queue lowered median p95 in 5 of 24 comparisons and median p99 in
+7 of 24. At 256 disclosures, it lowered median p99 in all four combinations
+of verifier and runtime. Only the Wasm credential verifier repeated that
+improvement in all three process pairs. The 128-disclosure Wasm credential
+case had higher queue p99 in all three pairs. Peak linear memory was
+identical between schedulers for every Wasm case. At 256 disclosures,
+native peak RSS increased by 0.09 MiB for the envelope and 0.05 MiB for
+the credential. Wasm peak RSS includes the Node runtime.
+
+Keep bounded retries as the default. A follow-up adoption measurement
+could replay holder-bound wallet presentations on a dedicated runner and
+repeat the 128- and 256-disclosure comparisons.
 
 ## Next proof targets
 
 | Priority | Area | Method and proof obligation |
 | --- | --- | --- |
 | P0 | Credential evidence construction | Use Kani to check that each profile maps authentication, issuer trust, time, status, and required subject binding to the correct check and mandatory flag. |
-| P0 | SD-JWT queue adoption | Extend the queue comparison to representative application traffic on native and Wasm targets. Compare latency tails and peak memory, then choose whether to keep bounded retries or introduce a single shared scheduler with an explicit rollout. |
 | P0 | X.509 and trusted-list policy | Extend Kani coverage to configured root selection, candidate path construction, and the signature-to-status boundary. Model trusted service history and evaluation-time transitions in TLA+ once those state transitions are explicit in the implementation. |
 | P0 | mdoc issuer and device authentication | Use Kani for digest namespace lookup, MSO device-key authorization, and the requirement that issuer authentication, device authentication, and session transcript checks each succeed where the profile requires them. Use conformance vectors for byte-level COSE structures. |
+| P1 | SD-JWT retry work | Prove how authenticated dependency depth bounds the number of scans, including the final scan of a stalled presentation. Exercise mixed object and array dependencies for both verifiers. |
 | P1 | Claim paths and presentation matching | Use bounded Kani proofs for canonical identity and requirement matching, with property tests for larger nested claim trees and disclosure sets. |
 | P1 | DID verification relationships | Use Kani to check that a resolved method is bound to the intended document and is authorized for the requested relationship. |

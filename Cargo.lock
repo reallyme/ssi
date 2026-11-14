@@ -1617,6 +1617,7 @@ dependencies = [
 name = "identity-vc-ietf-sd-jwt"
 version = "0.7.1"
 dependencies = [
+ "js-sys",
  "reallyme-codec-base64url",
  "reallyme-crypto",
  "reallyme-crypto-core",
@@ -1631,6 +1632,8 @@ dependencies = [
  "serde_json",
  "stats_alloc",
  "thiserror",
+ "wasm-bindgen",
+ "wasm-bindgen-test",
  "zeroize",
 ]
 
@@ -3431,6 +3434,7 @@ dependencies = [
 name = "reallyme-sd-jwt"
 version = "0.7.1"
 dependencies = [
+ "js-sys",
  "reallyme-codec",
  "reallyme-crypto",
  "reallyme-jose",
@@ -3438,6 +3442,8 @@ dependencies = [
  "serde_json",
  "stats_alloc",
  "thiserror",
+ "wasm-bindgen",
+ "wasm-bindgen-test",
  "zeroize",
 ]
 

@@ -2,11 +2,14 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![cfg(feature = "native")]
+#![cfg(any(feature = "native", all(target_arch = "wasm32", feature = "wasm")))]
 #![allow(clippy::expect_used)]
 
+#[cfg(not(target_arch = "wasm32"))]
 #[path = "queue_benchmark_tests.rs"]
 mod queue_benchmark_tests;
+#[path = "queue_tail_benchmark_tests.rs"]
+mod queue_tail_benchmark_tests;
 
 use reallyme_crypto::core::Algorithm;
 use reallyme_crypto::dispatch::generate_keypair;

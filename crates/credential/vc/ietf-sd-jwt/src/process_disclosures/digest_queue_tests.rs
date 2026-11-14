@@ -2,35 +2,62 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![cfg(any(kani, all(test, feature = "native")))]
+#![cfg(any(
+    kani,
+    all(
+        test,
+        any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+    )
+))]
 #![allow(clippy::expect_used)]
 
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 use core::cell::Cell;
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 use core::cmp::Reverse;
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 use std::collections::{BTreeMap, BinaryHeap};
 
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 use serde_json::Value;
 
 use super::IetfSdJwtVcError;
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 use super::{process_sd_jwt_disclosures_with, DisclosureAcceptance, ProcessedSdJwt};
 
 #[cfg(kani)]
 #[path = "digest_queue_order_proof_tests.rs"]
 mod order_proof_tests;
 
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct HeapOperations {
     pub(crate) pushes: usize,
     pub(crate) pops: usize,
 }
 
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 pub(crate) fn process_with_counted_retries(
     payload: &Value,
     disclosures: &[String],
@@ -45,7 +72,10 @@ pub(crate) fn process_with_counted_retries(
     })
 }
 
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 pub(crate) fn process_with_digest_queue(
     payload: &Value,
     disclosures: &[String],
@@ -56,7 +86,10 @@ pub(crate) fn process_with_digest_queue(
     })
 }
 
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 pub(crate) fn process_with_uninstrumented_queue(
     payload: &Value,
     disclosures: &[String],
@@ -96,13 +129,19 @@ fn visit_ready<Q>(
     Ok(())
 }
 
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 enum HeapEvent {
     Push,
     Pop,
 }
 
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 impl HeapOperations {
     fn record(&mut self, event: HeapEvent) {
         let count = match event {
@@ -113,7 +152,10 @@ impl HeapOperations {
     }
 }
 
-#[cfg(all(test, feature = "native"))]
+#[cfg(all(
+    test,
+    any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
+))]
 fn accept_with_digest_queue(
     index: &BTreeMap<String, usize>,
     acceptance: &mut DisclosureAcceptance<'_>,
