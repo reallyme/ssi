@@ -146,6 +146,27 @@ pub fn verify_rfc9901_sd_jwt(
     temporal_policy: &IetfSdJwtTemporalPolicy,
     kb_verify: Option<KbJwtVerifyParams<'_>>,
 ) -> Result<VerifiedRfc9901, IetfSdJwtVcError> {
+    verify_rfc9901_sd_jwt_with(
+        artifact,
+        issuer_jwk,
+        issuer_public_key,
+        temporal_policy,
+        kb_verify,
+        process_sd_jwt_disclosures,
+    )
+}
+
+fn verify_rfc9901_sd_jwt_with(
+    artifact: &SdJwtArtifact,
+    issuer_jwk: &Jwk,
+    issuer_public_key: &[u8],
+    temporal_policy: &IetfSdJwtTemporalPolicy,
+    kb_verify: Option<KbJwtVerifyParams<'_>>,
+    process: impl FnOnce(
+        &Value,
+        &[String],
+    ) -> Result<crate::process_disclosures::ProcessedSdJwt, IetfSdJwtVcError>,
+) -> Result<VerifiedRfc9901, IetfSdJwtVcError> {
     // Validate every caller-supplied policy bound before any signature work.
     temporal_policy.validate()?;
     if let Some(kb) = kb_verify.as_ref() {
@@ -176,7 +197,7 @@ pub fn verify_rfc9901_sd_jwt(
         validate_confirmation_key(payload_obj, kb)?;
     }
 
-    let mut processed = process_sd_jwt_disclosures(&payload, &artifact.disclosures)?;
+    let mut processed = process(&payload, &artifact.disclosures)?;
     validate_credential_temporal_claims(&payload, &processed.resolved, temporal_policy)?;
 
     if let Some((kb_jwt, kb)) = binding {

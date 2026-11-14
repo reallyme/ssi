@@ -8,5 +8,7 @@ include!("rfc9901/section_02.rs");
 include!("rfc9901/section_03.rs");
 include!("rfc9901/section_04.rs");
 
+#[cfg(test)]
+mod credential_queue_tests;
 #[cfg(kani)]
 mod proof_tests;

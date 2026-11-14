@@ -10,13 +10,16 @@ use serde_json::{json, Value};
 
 use identity_vc_ietf_sd_jwt::{IetfSdJwtVcError, SdJwtArtifact};
 
-use super::{assert_credential, assert_envelope, claims, digest, Issuer, SALT};
+use super::{assert_credential, assert_envelope, claims, Issuer, SALT};
 
+#[path = "digest_fixtures.rs"]
+mod digest_fixtures;
 #[path = "wide_dependency_tests.rs"]
 mod wide_dependency_tests;
 
+use digest_fixtures::disclosure_with_digest_prefix;
+
 const CHAIN_LENGTH: usize = 16;
-const MAX_FIXTURE_SALT_ATTEMPTS: u64 = 4096;
 const ORDERS: [PresentationOrder; 3] = [
     PresentationOrder::AncestorFirst,
     PresentationOrder::DescendantFirst,
@@ -132,25 +135,6 @@ fn signed_chain(issuer: &Issuer) -> (SdJwtArtifact, Vec<Disclosure>) {
     from_leaf.reverse();
     let payload = claims(json!({"_sd": [child_digest.expect("chain has a root")]}));
     (issuer.sign(payload), from_leaf)
-}
-
-// Control the digest sort order of the signed fixture so that a child is
-// examined before its parent even when the verifier indexes by digest.
-fn disclosure_with_digest_prefix(
-    prefix: u8,
-    create: impl Fn(&str) -> Result<Disclosure, SdJwtEnvelopeError>,
-) -> (Disclosure, String) {
-    (0..MAX_FIXTURE_SALT_ATTEMPTS)
-        .find_map(|attempt| {
-            let counter = (u128::from(prefix) << u64::BITS) | u128::from(attempt);
-            let salt = codec_base64url::bytes_to_base64url(&counter.to_be_bytes());
-            let disclosure = create(&salt).expect("encode fixture disclosure");
-            let commitment = digest(&disclosure);
-            commitment
-                .starts_with(char::from(prefix))
-                .then_some((disclosure, commitment))
-        })
-        .expect("find fixture digest with requested sort prefix")
 }
 
 // Build the claims independently from the presentation encodings and the

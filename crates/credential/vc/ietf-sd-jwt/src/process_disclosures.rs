@@ -34,6 +34,8 @@ const ARRAY_DISCLOSURE_ELEMENTS: usize = 2;
 /// Upper bound on the salt string carried by one disclosure.
 const MAX_DISCLOSURE_SALT_BYTES: usize = 256;
 
+#[cfg(test)]
+pub(crate) mod digest_queue_tests;
 #[cfg(kani)]
 mod reconstruction_proof_tests;
 mod resolve_disclosure_dependencies;
@@ -169,6 +171,19 @@ pub(crate) fn process_sd_jwt_disclosures(
     payload: &Value,
     encoded_disclosures: &[String],
 ) -> Result<ProcessedSdJwt, IetfSdJwtVcError> {
+    process_sd_jwt_disclosures_with(payload, encoded_disclosures, |index, acceptance| {
+        acceptance.resolve_with_retries(index.iter())
+    })
+}
+
+fn process_sd_jwt_disclosures_with(
+    payload: &Value,
+    encoded_disclosures: &[String],
+    accept: impl FnOnce(
+        &BTreeMap<String, usize>,
+        &mut DisclosureAcceptance<'_>,
+    ) -> Result<(), IetfSdJwtVcError>,
+) -> Result<ProcessedSdJwt, IetfSdJwtVcError> {
     let root = payload.as_object().ok_or(IetfSdJwtVcError::InvalidInput)?;
     let hash_algorithm = parse_sd_alg(root)?;
     if encoded_disclosures.len() > MAX_SD_JWT_DISCLOSURES {
@@ -192,28 +207,14 @@ pub(crate) fn process_sd_jwt_disclosures(
         decoded.push(decode_disclosure(encoded)?);
     }
 
-    let mut accepted = vec![false; decoded.len()];
-    // The digest index has exactly one entry for every decoded disclosure.
-    // Keep digest traversal order and preserve the original disclosure order
-    // in the verified output.
-    resolve_disclosure_dependencies(digest_index.iter(), &mut accepted, |digest, index| {
-        if !expected.contains(digest) {
-            return Ok(false);
-        }
-        let disclosure = decoded
-            .get(index)
-            .ok_or(IetfSdJwtVcError::InvalidDisclosure)?;
-        let value = match &disclosure.content {
-            DisclosureContent::ObjectProperty { value, .. }
-            | DisclosureContent::ArrayElement { value } => value,
-        };
-        let mut nested = BTreeSet::new();
-        validate_disclosed_subtree(&mut budget, |depth, budget| {
-            collect_digests(value, ValuePosition::Nested, depth, budget, &mut nested)
-        })?;
-        merge_disclosure_digests(nested, |digest| expected.insert(digest))?;
-        Ok(true)
-    })?;
+    accept(
+        &digest_index,
+        &mut DisclosureAcceptance {
+            expected: &mut expected,
+            decoded: &decoded,
+            budget: &mut budget,
+        },
+    )?;
 
     let mut resolver = Resolver {
         disclosures: &decoded,
@@ -225,6 +226,53 @@ pub(crate) fn process_sd_jwt_disclosures(
         resolved,
         disclosures: decoded,
     })
+}
+
+struct DisclosureAcceptance<'a> {
+    expected: &'a mut BTreeSet<String>,
+    decoded: &'a [DecodedDisclosure],
+    budget: &'a mut Budget,
+}
+
+impl DisclosureAcceptance<'_> {
+    fn resolve_with_retries<'a>(
+        &mut self,
+        ordered: impl ExactSizeIterator<Item = (&'a String, &'a usize)> + Clone,
+    ) -> Result<(), IetfSdJwtVcError> {
+        let mut accepted = vec![false; self.decoded.len()];
+        // The digest index drives acceptance order. Decoded entries retain
+        // their presentation order for reconstruction and verified output.
+        resolve_disclosure_dependencies(ordered, &mut accepted, |digest, index| {
+            if !self.expected.contains(digest) {
+                return Ok(false);
+            }
+            self.register(index, |_| {})?;
+            Ok(true)
+        })
+    }
+
+    fn register(
+        &mut self,
+        index: usize,
+        observe: impl FnOnce(&BTreeSet<String>),
+    ) -> Result<(), IetfSdJwtVcError> {
+        let disclosure = self
+            .decoded
+            .get(index)
+            .ok_or(IetfSdJwtVcError::InvalidDisclosure)?;
+        let value = match &disclosure.content {
+            DisclosureContent::ObjectProperty { value, .. }
+            | DisclosureContent::ArrayElement { value } => value,
+        };
+        let mut nested = BTreeSet::new();
+        validate_disclosed_subtree(self.budget, |depth, budget| {
+            collect_digests(value, ValuePosition::Nested, depth, budget, &mut nested)
+        })?;
+        // An observer can inspect validated candidates. Only a successful
+        // merge authorizes use of the newly registered commitments.
+        observe(&nested);
+        merge_disclosure_digests(nested, |digest| self.expected.insert(digest))
+    }
 }
 
 fn decode_disclosure(encoded: &str) -> Result<DecodedDisclosure, IetfSdJwtVcError> {

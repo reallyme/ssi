@@ -118,6 +118,29 @@ The corpus also checks a signed graph at the 256-disclosure cap.
 cargo test --locked -p reallyme-sd-jwt --no-default-features --features native --lib queue_parity_tests
 ```
 
+The credential [queue](../crates/credential/vc/ietf-sd-jwt/src/process_disclosures/digest_queue_tests.rs)
+uses the digest index's lexical rank as the position within a pass. It
+reuses the verifier's issuer authentication, disclosure validation, and
+claim reconstruction. [Signed tests](../crates/credential/vc/ietf-sd-jwt/src/rfc9901/credential_queue_tests.rs)
+generate all six rankings of a parent, its malformed child, and a sibling
+with a duplicate commitment. Both strategies return the same first typed
+error for both presentation orders in each graph.
+
+| Signed credential fixture | Supplied disclosures | Retry slot visits | Heap pushes | Heap pops |
+| --- | ---: | ---: | ---: | ---: |
+| Eight reachable branches | 256 | 512 | 256 | 256 |
+| Wide graph with one omitted parent | 255 | 765 | 224 | 224 |
+| Reverse digest-order chain | 16 | 256 | 16 | 16 |
+
+Retry counts include visits to already accepted digest-index rows. They
+exclude the separate scan of acceptance flags. Heap counts record successful
+push and pop calls. The counts exclude heap comparisons, digest lookup,
+and allocation. Each row gives the same counts in both wire orders.
+
+```sh
+cargo test --locked -p identity-vc-ietf-sd-jwt --no-default-features --features native --lib credential_queue_tests
+```
+
 ```sh
 cargo test --locked -p identity-vc-ietf-sd-jwt --no-default-features --features native --test signed_reconstruction_parity_tests
 ```
@@ -127,7 +150,7 @@ cargo test --locked -p identity-vc-ietf-sd-jwt --no-default-features --features 
 | Priority | Area | Method and proof obligation |
 | --- | --- | --- |
 | P0 | Credential evidence construction | Use Kani to check that each profile maps authentication, issuer trust, time, status, and required subject binding to the correct check and mandatory flag. |
-| P0 | SD-JWT queue parity before adoption | Exercise the queue under the credential verifier's digest-sorted traversal policy. Compare typed error precedence on generated signed graphs with simultaneous failures, and measure heap operations on wide and reverse-ordered graphs before changing verifier defaults. |
+| P0 | SD-JWT queue adoption evidence | Check that both queue variants preserve the order of reachable validations for bounded branching DAGs. Benchmark full verification time and allocation costs on representative signed presentations before choosing a verifier default. |
 | P0 | X.509 and trusted-list policy | Extend Kani coverage to configured root selection, candidate path construction, and the signature-to-status boundary. Model trusted service history and evaluation-time transitions in TLA+ once those state transitions are explicit in the implementation. |
 | P0 | mdoc issuer and device authentication | Use Kani for digest namespace lookup, MSO device-key authorization, and the requirement that issuer authentication, device authentication, and session transcript checks each succeed where the profile requires them. Use conformance vectors for byte-level COSE structures. |
 | P1 | Claim paths and presentation matching | Use bounded Kani proofs for canonical identity and requirement matching, with property tests for larger nested claim trees and disclosure sets. |
