@@ -15,21 +15,37 @@ pub(super) fn resolve_disclosure_dependencies<T>(
     mut apply: impl FnMut(T) -> Result<Option<T>, SdJwtEnvelopeError>,
 ) -> Result<(), SdJwtEnvelopeError> {
     loop {
-        let mut progressed = false;
-        let mut has_deferred = false;
-        for slot in pending.iter_mut() {
-            let Some(disclosure) = slot.take() else {
-                continue;
-            };
-            *slot = apply(disclosure)?;
-            progressed |= slot.is_none();
-            has_deferred |= slot.is_some();
-        }
-        if !has_deferred {
+        if let DisclosurePass::Complete = apply_disclosure_pass(pending, &mut apply)? {
             return Ok(());
         }
-        if !progressed {
-            return Err(SdJwtEnvelopeError::UnmatchedDisclosure);
-        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DisclosurePass {
+    Complete,
+    Retry,
+}
+
+fn apply_disclosure_pass<T>(
+    pending: &mut [Option<T>],
+    apply: &mut impl FnMut(T) -> Result<Option<T>, SdJwtEnvelopeError>,
+) -> Result<DisclosurePass, SdJwtEnvelopeError> {
+    let mut progressed = false;
+    let mut has_deferred = false;
+    for slot in pending {
+        let Some(disclosure) = slot.take() else {
+            continue;
+        };
+        *slot = apply(disclosure)?;
+        progressed |= slot.is_none();
+        has_deferred |= slot.is_some();
+    }
+    // Every retry has fewer pending slots. With deferred slots and no
+    // acceptance, no newly registered commitment can unblock another pass.
+    match (has_deferred, progressed) {
+        (false, _) => Ok(DisclosurePass::Complete),
+        (true, true) => Ok(DisclosurePass::Retry),
+        (true, false) => Err(SdJwtEnvelopeError::UnmatchedDisclosure),
     }
 }

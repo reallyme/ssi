@@ -36,8 +36,11 @@ const MAX_DISCLOSURE_SALT_BYTES: usize = 256;
 
 #[cfg(kani)]
 mod reconstruction_proof_tests;
+mod resolve_disclosure_dependencies;
 #[cfg(kani)]
 mod traversal_proof_tests;
+
+use resolve_disclosure_dependencies::resolve_disclosure_dependencies;
 
 /// Content of one decoded disclosure.
 pub(crate) enum DisclosureContent {
@@ -190,38 +193,27 @@ pub(crate) fn process_sd_jwt_disclosures(
     }
 
     let mut accepted = vec![false; decoded.len()];
-    let mut progress = true;
-    while progress {
-        progress = false;
-        for (digest, &index) in &digest_index {
-            let already_accepted = accepted
-                .get(index)
-                .copied()
-                .ok_or(IetfSdJwtVcError::InvalidDisclosure)?;
-            if already_accepted || !expected.contains(digest) {
-                continue;
-            }
-            let disclosure = decoded
-                .get(index)
-                .ok_or(IetfSdJwtVcError::InvalidDisclosure)?;
-            let value = match &disclosure.content {
-                DisclosureContent::ObjectProperty { value, .. }
-                | DisclosureContent::ArrayElement { value } => value,
-            };
-            let mut nested = BTreeSet::new();
-            validate_disclosed_subtree(&mut budget, |depth, budget| {
-                collect_digests(value, ValuePosition::Nested, depth, budget, &mut nested)
-            })?;
-            merge_disclosure_digests(nested, |digest| expected.insert(digest))?;
-            if let Some(flag) = accepted.get_mut(index) {
-                *flag = true;
-            }
-            progress = true;
+    // The digest index has exactly one entry for every decoded disclosure.
+    // Keep digest traversal order and preserve the original disclosure order
+    // in the verified output.
+    resolve_disclosure_dependencies(digest_index.iter(), &mut accepted, |digest, index| {
+        if !expected.contains(digest) {
+            return Ok(false);
         }
-    }
-    if accepted.iter().any(|flag| !flag) {
-        return Err(IetfSdJwtVcError::DisclosureDigestMismatch);
-    }
+        let disclosure = decoded
+            .get(index)
+            .ok_or(IetfSdJwtVcError::InvalidDisclosure)?;
+        let value = match &disclosure.content {
+            DisclosureContent::ObjectProperty { value, .. }
+            | DisclosureContent::ArrayElement { value } => value,
+        };
+        let mut nested = BTreeSet::new();
+        validate_disclosed_subtree(&mut budget, |depth, budget| {
+            collect_digests(value, ValuePosition::Nested, depth, budget, &mut nested)
+        })?;
+        merge_disclosure_digests(nested, |digest| expected.insert(digest))?;
+        Ok(true)
+    })?;
 
     let mut resolver = Resolver {
         disclosures: &decoded,

@@ -2,7 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::{resolve_disclosure_dependencies, SdJwtEnvelopeError};
+use super::{
+    apply_disclosure_pass, resolve_disclosure_dependencies, DisclosurePass, SdJwtEnvelopeError,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct Disclosure {
@@ -120,4 +122,111 @@ fn symbolic_disclosure() -> Disclosure {
         digest: kani::any(),
         child_digest: kani::any(),
     }
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn disclosure_retry_requires_a_strict_decrease_in_pending_slots() {
+    const SLOTS: usize = 4;
+    let initially_pending: [bool; SLOTS] = kani::any();
+    let ready: [bool; SLOTS] = kani::any();
+    let mut pending: [Option<usize>; SLOTS] = core::array::from_fn(|index| {
+        initially_pending
+            .get(index)
+            .copied()
+            .unwrap_or_default()
+            .then_some(index)
+    });
+    let mut calls = [false; SLOTS];
+
+    let result = apply_disclosure_pass(&mut pending, &mut |index| {
+        let called = calls.get_mut(index).expect("fixture index");
+        assert!(!*called);
+        *called = true;
+        let ready = *ready.get(index).expect("fixture index");
+        Ok((!ready).then_some(index))
+    });
+
+    let mut before = 0;
+    let mut after = 0;
+    for (index, (((was_pending, is_ready), entry), called)) in initially_pending
+        .into_iter()
+        .zip(ready)
+        .zip(pending)
+        .zip(calls)
+        .enumerate()
+    {
+        assert_eq!(called, was_pending);
+        assert_eq!(entry, (was_pending && !is_ready).then_some(index));
+        before += usize::from(was_pending);
+        after += usize::from(entry.is_some());
+    }
+
+    assert!(after <= before);
+    match result {
+        Ok(DisclosurePass::Complete) => assert_eq!(after, 0),
+        Ok(DisclosurePass::Retry) => assert!(after > 0 && after < before),
+        Err(SdJwtEnvelopeError::UnmatchedDisclosure) => {
+            assert!(after > 0 && after == before);
+        }
+        Err(_) => assert!(false, "the fixture does not return a registration error"),
+    }
+    kani::cover!(before == 0 && matches!(result, Ok(DisclosurePass::Complete)));
+    kani::cover!(before > 0 && matches!(result, Ok(DisclosurePass::Complete)));
+    kani::cover!(matches!(result, Ok(DisclosurePass::Retry)));
+    kani::cover!(matches!(
+        result,
+        Err(SdJwtEnvelopeError::UnmatchedDisclosure)
+    ));
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn disclosure_dependencies_stop_at_the_first_stalled_pass() {
+    const LINKS: usize = 4;
+    let reachable: usize = kani::any();
+    kani::assume(reachable <= LINKS);
+    let reversed: bool = kani::any();
+    let mut pending = if reversed {
+        [Some(3), Some(2), Some(1), Some(0)]
+    } else {
+        [Some(0), Some(1), Some(2), Some(3)]
+    };
+    let mut prefix = 0;
+    let mut attempts = 0;
+    let result = resolve_disclosure_dependencies(&mut pending, |index| {
+        attempts += 1;
+        if index != prefix || prefix == reachable {
+            return Ok(Some(index));
+        }
+        prefix += 1;
+        Ok(None)
+    });
+
+    // A successful pass consumes at least one link. A stalled pass visits
+    // the remaining links once, even when some parents were accepted earlier.
+    assert_eq!(prefix, reachable);
+    assert_eq!(
+        result,
+        if reachable == LINKS {
+            Ok(())
+        } else {
+            Err(SdJwtEnvelopeError::UnmatchedDisclosure)
+        }
+    );
+    let mut expected_attempts = LINKS;
+    if reversed {
+        for pass in 1..reachable {
+            expected_attempts += LINKS - pass;
+        }
+        if reachable > 0 && reachable < LINKS {
+            expected_attempts += LINKS - reachable;
+        }
+    } else if reachable > 0 && reachable < LINKS {
+        expected_attempts += LINKS - reachable;
+    }
+    assert_eq!(attempts, expected_attempts);
+    kani::cover!(reversed && reachable == LINKS && result.is_ok());
+    kani::cover!(reversed && reachable == 2 && result.is_err());
+    kani::cover!(!reversed && reachable == 0 && result.is_err());
 }

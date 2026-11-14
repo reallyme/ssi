@@ -22,6 +22,9 @@ use reallyme_sd_jwt::{
 use serde_json::{json, Map, Value};
 use zeroize::Zeroizing;
 
+#[path = "signed_reconstruction_parity/dependency_tests.rs"]
+mod dependency_tests;
+
 const ISSUER: &str = "https://issuer.example";
 const VCT: &str = "urn:example:reconstruction";
 const VERIFY_NOW_UNIX: u64 = 1_738_100_100;
