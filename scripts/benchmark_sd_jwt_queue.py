@@ -17,13 +17,19 @@ import subprocess
 import sys
 import tempfile
 
-CASES = {
-    "flat-4": 4,
-    "flat-32": 32,
-    "reverse-16": 16,
-    "wide-128": 128,
-    "wide-256": 256,
-    "stalled-255": 255,
+CORPORA = {
+    "bearer": {
+        "flat-4": 4,
+        "flat-32": 32,
+        "reverse-16": 16,
+        "wide-128": 128,
+        "wide-256": 256,
+        "stalled-255": 255,
+    },
+    "wallet": {
+        "holder-wide-128": 128,
+        "holder-wide-256": 256,
+    },
 }
 VERIFIERS = ("envelope", "credential")
 SCHEDULERS = ("retry", "queue")
@@ -130,19 +136,27 @@ def run(args: argparse.Namespace, scratch: Path) -> dict:
     (scratch / "wasm").mkdir()
     (scratch / "fixtures").mkdir()
     fixtures = []
+    cases = CORPORA[args.corpus]
     for verifier in VERIFIERS:
         generated = scratch / "wasm" / verifier
         generated.mkdir()
         prepare_wasm(args.wasm_dir / f"{verifier}.wasm", generated)
         fixture_dir = scratch / "fixtures" / verifier
         fixture_dir.mkdir()
-        for case, count in CASES.items():
+        for case, count in cases.items():
             output = container(args, scratch, "native", verifier, case, "fixture")
             fixture = read_record(output, "SD_JWT_FIXTURE ")
             compact = fixture.get("compact")
             if (fixture.get("case") != case or not isinstance(compact, str)
-                    or compact.count("~") != count + 1 or not compact.endswith("~")):
+                    or compact.count("~") != count + 1):
                 raise ValueError(f"invalid signed fixture for {verifier} {case}")
+            final_segment = compact.rsplit("~", 1)[-1]
+            if args.corpus == "wallet":
+                parts = final_segment.split(".")
+                if len(parts) != 3 or not all(parts):
+                    raise ValueError(f"missing compact key-binding JWT for {verifier} {case}")
+            elif final_segment:
+                raise ValueError(f"expected a bearer fixture for {verifier} {case}")
             encoded = compact.encode("utf-8")
             (fixture_dir / case).write_bytes(encoded)
             fixtures.append({
@@ -158,7 +172,7 @@ def run(args: argparse.Namespace, scratch: Path) -> dict:
         schedulers = SCHEDULERS if repetition % 2 == 0 else tuple(reversed(SCHEDULERS))
         for runtime in ("native", "wasm"):
             for verifier in VERIFIERS:
-                for case in CASES:
+                for case in cases:
                     for scheduler in schedulers:
                         output = container(args, scratch, runtime, verifier, case, scheduler)
                         result = read_record(output, "SD_JWT_RESULT ")
@@ -169,6 +183,7 @@ def run(args: argparse.Namespace, scratch: Path) -> dict:
 
     return {
         "cpu": args.cpu,
+        "corpus": args.corpus,
         "native_image": args.native_image,
         "node_image": args.node_image,
         "fixtures": fixtures,
@@ -186,6 +201,7 @@ def main() -> None:
     parser.add_argument("--native-image", required=True)
     parser.add_argument("--node-image", default="node:26-bookworm")
     parser.add_argument("--cpu", required=True, type=int)
+    parser.add_argument("--corpus", choices=tuple(CORPORA), default="bearer")
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()

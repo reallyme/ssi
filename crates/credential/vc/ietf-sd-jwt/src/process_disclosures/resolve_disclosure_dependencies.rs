@@ -8,17 +8,29 @@ use crate::sensitive::MAX_SD_JWT_DISCLOSURES;
 use crate::IetfSdJwtVcError;
 
 #[cfg(kani)]
+mod depth_proof_tests;
+#[cfg(kani)]
 mod proof_tests;
 
 pub(super) fn resolve_disclosure_dependencies<'a, Digest: 'a>(
     ordered: impl ExactSizeIterator<Item = (&'a Digest, &'a usize)> + Clone,
     accepted: &mut [bool],
-    mut apply: impl FnMut(&Digest, usize) -> Result<bool, IetfSdJwtVcError>,
+    apply: impl FnMut(&Digest, usize) -> Result<bool, IetfSdJwtVcError>,
 ) -> Result<(), IetfSdJwtVcError> {
     if ordered.len() != accepted.len() {
         return Err(IetfSdJwtVcError::InvalidDisclosure);
     }
-    for _ in disclosure_pass_schedule(accepted.len())? {
+    let schedule = disclosure_pass_schedule(accepted.len())?;
+    resolve_scheduled_disclosure_passes(schedule, ordered, accepted, apply)
+}
+
+fn resolve_scheduled_disclosure_passes<'a, Digest: 'a>(
+    schedule: impl Iterator<Item = usize>,
+    ordered: impl Iterator<Item = (&'a Digest, &'a usize)> + Clone,
+    accepted: &mut [bool],
+    mut apply: impl FnMut(&Digest, usize) -> Result<bool, IetfSdJwtVcError>,
+) -> Result<(), IetfSdJwtVcError> {
+    for _ in schedule {
         if let DisclosurePass::Complete =
             apply_disclosure_pass(ordered.clone(), accepted, &mut apply)?
         {

@@ -8,26 +8,41 @@ use std::hint::black_box;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
 
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::{JsCast, JsValue};
 
 use super::super::{
     verify_rfc9901_sd_jwt, verify_rfc9901_sd_jwt_with, IetfSdJwtTemporalPolicy, IetfSdJwtVcError,
-    SdJwtArtifact,
+    KbJwtVerifyParams, SdJwtArtifact,
 };
 use super::{disclosure_with_digest_prefix, hash, object, Issuer, FIXTURE_SALT, VERIFY_TIME};
 use crate::process_disclosures::digest_queue_tests::process_with_uninstrumented_queue;
 use envelopes_jwk::{Jwk, OkpJwk};
 use reallyme_sd_jwt::{
-    create_array_element_disclosure, create_object_property_disclosure, serialize_sd_jwt_compact,
+    build_key_binding_jwt, create_array_element_disclosure, create_object_property_disclosure,
+    serialize_sd_jwt_compact, serialize_sd_jwt_kb_compact, KeyBindingJwtBuildOptions,
 };
 use zeroize::Zeroizing;
 
 const WARMUP: usize = 256;
 const SAMPLES: usize = 2048;
-const PUBLIC_KEY: &str = "6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw";
+const ISSUER_PUBLIC_KEY: &str = "6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw";
+const HOLDER_PUBLIC_KEY: &str = "Zr5-Myx6RTMyvZ0Kf32wVfXF7xoGraZtmLOftoEMRzo";
+const AUDIENCE: &str = "https://verifier.example";
+const NONCE: &str = "wallet-benchmark-transaction";
+const MAX_BINDING_AGE: u64 = 60;
+const WALLET_GROUPS: [&str; 8] = [
+    "identity",
+    "residence",
+    "licenses",
+    "affiliations",
+    "qualifications",
+    "authorizations",
+    "entitlements",
+    "account_attributes",
+];
 
 #[derive(Clone, Copy)]
 enum Case {
@@ -37,6 +52,8 @@ enum Case {
     Wide128,
     Wide256,
     Stalled255,
+    HolderWide128,
+    HolderWide256,
 }
 
 impl Case {
@@ -48,8 +65,14 @@ impl Case {
             "wide-128" => Some(Self::Wide128),
             "wide-256" => Some(Self::Wide256),
             "stalled-255" => Some(Self::Stalled255),
+            "holder-wide-128" => Some(Self::HolderWide128),
+            "holder-wide-256" => Some(Self::HolderWide256),
             _ => None,
         }
+    }
+
+    fn holder_bound(self) -> bool {
+        matches!(self, Self::HolderWide128 | Self::HolderWide256)
     }
 
     fn stalled(self) -> bool {
@@ -84,13 +107,16 @@ fn benchmark_isolated_scheduler() {
     }
     let case_name = env("SD_JWT_BENCH_CASE").expect("benchmark case");
     let case = Case::parse(&case_name).expect("known benchmark case");
-    let issuer = fixture_issuer();
+    let issuer = fixture_signer(7, ISSUER_PUBLIC_KEY);
+    let holder = case
+        .holder_bound()
+        .then(|| fixture_signer(11, HOLDER_PUBLIC_KEY));
     if mode == "fixture" {
         report(
             "FIXTURE",
             &json!({
                 "case": case_name,
-                "compact": signed_fixture(&issuer, case),
+                "compact": signed_fixture(&issuer, holder.as_ref(), case),
             }),
         );
         return;
@@ -108,14 +134,14 @@ fn benchmark_isolated_scheduler() {
                 &issuer.jwk,
                 &issuer.public,
                 &options,
-                None,
+                holder.as_ref().map(binding_options),
             ),
             Scheduler::Queue => verify_rfc9901_sd_jwt_with(
                 black_box(&artifact),
                 &issuer.jwk,
                 &issuer.public,
                 &options,
-                None,
+                holder.as_ref().map(binding_options),
                 process_with_uninstrumented_queue,
             ),
         };
@@ -169,7 +195,49 @@ fn benchmark_isolated_scheduler() {
     );
 }
 
-fn signed_fixture(issuer: &Issuer, case: Case) -> String {
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+fn wallet_benchmark_corpus_requires_holder_binding() {
+    let issuer = fixture_signer(7, ISSUER_PUBLIC_KEY);
+    let holder = fixture_signer(11, HOLDER_PUBLIC_KEY);
+    for case in [Case::HolderWide128, Case::HolderWide256] {
+        let compact = signed_fixture(&issuer, Some(&holder), case);
+        let mut artifact = SdJwtArtifact::from_compact(&compact).expect("parse fixture");
+        let temporal = IetfSdJwtTemporalPolicy::new(VERIFY_TIME);
+        let retry = verify_rfc9901_sd_jwt(
+            &artifact,
+            &issuer.jwk,
+            &issuer.public,
+            &temporal,
+            Some(binding_options(&holder)),
+        )
+        .expect("verify the bound fixture with retries");
+        let queue = verify_rfc9901_sd_jwt_with(
+            &artifact,
+            &issuer.jwk,
+            &issuer.public,
+            &temporal,
+            Some(binding_options(&holder)),
+            process_with_uninstrumented_queue,
+        )
+        .expect("verify the bound fixture with the queue");
+        assert_eq!(retry.resolved_payload(), queue.resolved_payload());
+
+        assert!(artifact.kb_jwt.take().is_some());
+        assert!(matches!(
+            verify_rfc9901_sd_jwt(
+                &artifact,
+                &issuer.jwk,
+                &issuer.public,
+                &temporal,
+                Some(binding_options(&holder)),
+            ),
+            Err(IetfSdJwtVcError::MissingKeyBinding)
+        ));
+    }
+}
+
+fn signed_fixture(issuer: &Issuer, holder: Option<&Issuer>, case: Case) -> String {
     let (roots, disclosures) = match case {
         Case::Flat4 | Case::Flat32 => {
             let count = if matches!(case, Case::Flat4) { 4 } else { 32 };
@@ -193,13 +261,27 @@ fn signed_fixture(issuer: &Issuer, case: Case) -> String {
             }
             (vec![next.expect("chain root")], entries)
         }
-        Case::Wide128 | Case::Wide256 | Case::Stalled255 => {
-            let parent_count = if matches!(case, Case::Wide128) { 4 } else { 8 };
+        Case::Wide128
+        | Case::Wide256
+        | Case::Stalled255
+        | Case::HolderWide128
+        | Case::HolderWide256 => {
+            let parent_count = if matches!(case, Case::Wide128 | Case::HolderWide128) {
+                4
+            } else {
+                8
+            };
             let (mut leaves, mut parents) = (Vec::new(), Vec::with_capacity(parent_count));
-            for branch in 0..parent_count {
+            for (branch, group) in WALLET_GROUPS.iter().take(parent_count).enumerate() {
                 let mut slots = Vec::new();
                 for slot in 0..31 {
-                    let value = json!([branch, slot]);
+                    let value = if case.holder_bound() {
+                        // Use synthetic attributes with wallet-like structure
+                        // and no personal data in the replayable corpus.
+                        json!({"attribute": slot, "value": group})
+                    } else {
+                        json!([branch, slot])
+                    };
                     let leaf = if branch == 0 && slot == 0 {
                         disclosure_with_digest_prefix(b'A', |salt| {
                             create_array_element_disclosure(salt, value.clone())
@@ -212,7 +294,7 @@ fn signed_fixture(issuer: &Issuer, case: Case) -> String {
                     slots.push(json!({"...": hash(&leaf)}));
                     leaves.push(leaf);
                 }
-                let name = format!("branch_{branch}");
+                let name = claim_group(case, branch, group);
                 parents.push(if branch == 0 {
                     disclosure_with_digest_prefix(b'Z', |salt| {
                         create_object_property_disclosure(salt, &name, json!(slots))
@@ -231,28 +313,57 @@ fn signed_fixture(issuer: &Issuer, case: Case) -> String {
             (roots, leaves)
         }
     };
-    let jwt = issuer.sign(&json!({
-        "iss": "https://issuer.example",
-        "vct": "urn:example:isolated-scheduler-benchmark",
-        "_sd": roots,
-    }));
-    serialize_sd_jwt_compact(
-        &jwt,
-        &disclosures
-            .iter()
-            .map(|item| item.encoded().to_owned())
-            .collect::<Vec<_>>(),
-    )
-    .expect("compact signed benchmark fixture")
+    let mut payload = Map::from_iter([
+        ("iss".to_owned(), json!("https://issuer.example")),
+        (
+            "vct".to_owned(),
+            json!("urn:example:isolated-scheduler-benchmark"),
+        ),
+        ("_sd".to_owned(), json!(roots)),
+    ]);
+    if let Some(holder) = holder {
+        payload.insert("cnf".to_owned(), json!({"jwk": holder.jwk}));
+        payload.insert("iat".to_owned(), json!(VERIFY_TIME));
+    }
+    let jwt = issuer.sign(&Value::Object(payload));
+    let encoded: Vec<_> = disclosures
+        .iter()
+        .map(|item| item.encoded().to_owned())
+        .collect();
+    if let Some(holder) = holder {
+        let binding = build_key_binding_jwt(
+            &jwt,
+            &encoded,
+            &KeyBindingJwtBuildOptions {
+                holder_jwk: &holder.jwk,
+                holder_private_key: &holder.private,
+                audience: AUDIENCE,
+                nonce: NONCE,
+                issued_at_unix: VERIFY_TIME,
+            },
+        )
+        .expect("sign the presentation's key binding");
+        serialize_sd_jwt_kb_compact(&jwt, &encoded, &binding).expect("bound benchmark fixture")
+    } else {
+        serialize_sd_jwt_compact(&jwt, &encoded).expect("bearer benchmark fixture")
+    }
 }
 
-fn fixture_issuer() -> Issuer {
-    // The public key corresponds to this fixed synthetic Ed25519 test seed.
-    let public = codec_base64url::base64url_to_bytes(PUBLIC_KEY).expect("fixture key");
+fn claim_group(case: Case, branch: usize, group: &str) -> String {
+    if case.holder_bound() {
+        group.to_owned()
+    } else {
+        format!("branch_{branch}")
+    }
+}
+
+fn fixture_signer(seed: u8, public_key: &str) -> Issuer {
+    // Callers supply matching public keys and distinct synthetic Ed25519 seeds.
+    let public = codec_base64url::base64url_to_bytes(public_key).expect("fixture key");
     let jwk = Jwk::Okp(OkpJwk {
         kty: "OKP".to_owned(),
         crv: "Ed25519".to_owned(),
-        x: PUBLIC_KEY.to_owned(),
+        x: public_key.to_owned(),
         alg: Some("EdDSA".to_owned()),
         kid: None,
         use_: None,
@@ -260,7 +371,19 @@ fn fixture_issuer() -> Issuer {
     Issuer {
         jwk,
         public,
-        private: Zeroizing::new(vec![7; 32]),
+        private: Zeroizing::new(vec![seed; 32]),
+    }
+}
+
+fn binding_options(holder: &Issuer) -> KbJwtVerifyParams<'_> {
+    KbJwtVerifyParams {
+        holder_jwk: &holder.jwk,
+        holder_public_key: &holder.public,
+        expected_audience: AUDIENCE,
+        expected_nonce: NONCE,
+        now_unix: VERIFY_TIME,
+        max_iat_age_seconds: MAX_BINDING_AGE,
+        max_future_iat_skew_seconds: 0,
     }
 }
 

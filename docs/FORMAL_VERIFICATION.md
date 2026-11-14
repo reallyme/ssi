@@ -18,6 +18,7 @@ and status evaluators.
 | [SD-JWT disclosure dependencies](../crates/envelopes/sd_jwt/src/present/resolve_disclosure_dependencies/proof_tests.rs) | The resolver consumes every supplied disclosure through an issuer-rooted reference or rejects. It retries a child presented before its parent and propagates duplicate-registration errors. | The production retry loop is checked against a two-disclosure reference graph with symbolic digest identities and edges. The harness supplies digest lookup and nested registration. Native tests exercise real hashing and reconstruction, including missing parents and changes to salts, names, and values. |
 | [SD-JWT envelope retry passes](../crates/envelopes/sd_jwt/src/present/resolve_disclosure_dependencies/proof_tests.rs) and [credential retry passes](../crates/credential/vc/ietf-sd-jwt/src/process_disclosures/resolve_disclosure_dependencies/proof_tests.rs) | A retry requires at least one previously pending disclosure to be accepted. A pass completes when every disclosure is accepted and rejects when pending entries remain without progress. | Each production pass is checked across four symbolic slot states and acceptance decisions. A four-link chain also checks the production loops for exact attempt counts and immediate rejection on the first stalled pass. The harnesses model digest reachability. |
 | [SD-JWT retry work](../crates/envelopes/sd_jwt/src/present/resolve_disclosure_dependencies/proof_tests.rs) and [credential retry work](../crates/credential/vc/ietf-sd-jwt/src/process_disclosures/resolve_disclosure_dependencies/proof_tests.rs) | At most 256 passes and 65,536 disclosure slot visits per verifier. The credential verifier can also read up to 65,536 acceptance flags in its completion checks. | Kani checks the production pass schedule for every input width and scan position. The bound charges a full-width scan for each scheduled pass. The earlier pass proofs and signed tests exercise when the scan completes, retries, or rejects. |
+| [Envelope dependency depth](../crates/envelopes/sd_jwt/src/present/resolve_disclosure_dependencies/depth_proof_tests.rs) and [credential dependency depth](../crates/credential/vc/ietf-sd-jwt/src/process_disclosures/resolve_disclosure_dependencies/depth_proof_tests.rs) | Each completed scan accepts every still-pending reachable disclosure whose authenticated dependency depth is at most the scan number. An unreachable disclosure causes at most one additional scan. | The same scan loops used by verification check every modeled rooted forest and scan permutation of four disclosures, including branching, a reverse chain, and a final stalled scan. The general argument below applies to any supported disclosure count. |
 | [SD-JWT authenticated-digest queue](../crates/envelopes/sd_jwt/src/present/schedule_authenticated_disclosures/proof_tests.rs) | A matched slot is enqueued at most once. A child discovered by an authenticated parent is assigned the same pass and position at which bounded retries would next attempt it. | Kani checks the prototype's scheduling transition with three symbolic slots and three observations, and checks priority arithmetic at full-width indices and pass numbers. Native tests exercise the heap with signed presentations. |
 | [Envelope queue order](../crates/envelopes/sd_jwt/src/present/schedule_authenticated_disclosures/order_proof_tests.rs) and [credential queue order](../crates/credential/vc/ietf-sd-jwt/src/process_disclosures/digest_queue_order_proof_tests.rs) | The queue and retries validate the same disclosures in the same order, including the first failing disclosure, and return the same typed outcome. | Each harness varies all forward edges of a four-node DAG, issuer roots, scan-rank permutations, and one optional malformed disclosure. It runs the production retry loop and prototype ready-drain and priority code with a finite minimum-priority frontier and modeled commitment registration. Signed tests exercise the native heaps and verifiers. |
 | [SD-JWT claim reconstruction and digest registration](../crates/credential/vc/ietf-sd-jwt/src/process_disclosures/reconstruction_proof_tests.rs) | The object resolver rejects disclosed names already present in the current object. The array resolver selects the original or committed JSON value, omits an unmatched slot, and rejects an object disclosure in an array slot. Digest registration rejects an empty digest or a duplicate reported by the set. | The harnesses call the production insertion guard and slot selector with symbolic claim-name collisions and a bounded JSON array element. They model membership and lookup. Native tests cover complete reconstruction, including array order, collisions with cleartext or other disclosures, and duplicate commitments across object and array placeholders and revealed parents. |
@@ -98,6 +99,46 @@ branch with an omitted parent. The verifiers reject the two leaves under
 that parent after processing the reachable branches. Restoring the parent
 while keeping the presentation size constant reconstructs the expected
 claims.
+
+## SD-JWT retry bound by authenticated dependency depth
+
+A disclosure directly committed by the issuer has dependency depth one.
+A disclosure committed by a revealed value has depth one greater than the
+disclosure that revealed it. Both `_sd` object entries and array placeholders
+register commitments through the same acceptance step. Duplicate registration
+aborts, so every successfully registered commitment has a unique source.
+Disclosures without a path from an issuer commitment cannot be accepted.
+
+Let `N` be the supplied disclosure count and `H` the greatest authenticated
+dependency depth in the reachable supplied set, with `H = 0` for an empty set.
+After scan `k` completes, every reachable disclosure of depth at most `k`
+has been accepted. For the first scan, issuer commitments are ready before
+the scan starts. For scan `k + 1`, every parent of a depth-`k + 1` disclosure
+was accepted by the previous scan, so the child's slot is ready when
+visited. A scan can also accept deeper disclosures whose parents appear
+earlier in the same scan. Once all reachable slots have been consumed,
+remaining unreachable slots cause a single no-progress rejection. An
+earlier validation error ends the current scan immediately.
+
+| Outcome | Maximum number of scans |
+| --- | --- |
+| Every supplied disclosure is reachable | `max(1, H)` |
+| Some supplied disclosures are unreachable | `H + 1` |
+
+The existing `max(1, N)` schedule caps both bounds. Multiplying the scan
+bound by `N` bounds retry slot visits and separately bounds credential
+completion-flag reads. A depth-three forest with unreachable slots therefore
+takes at most four scans even at 256 disclosures.
+
+The dependency bound describes the acceptance loop. Issuer-rooted JSON
+depth is checked later, during reconstruction. An encoded subtree begins
+its own depth count when validated for commitment registration. Consequently
+a graph that will fail reconstruction may still authenticate more disclosure
+hops than the configured JSON-depth limit. The [signed mixed-chain
+regression](../crates/credential/vc/ietf-sd-jwt/tests/signed_reconstruction_parity/dependency_tests.rs)
+checks both outcomes. With all commitments reachable, both verifiers return
+their reconstruction depth error. Adding one unrooted disclosure makes
+acceptance return its typed stall error first.
 
 ## Authenticated-digest queue prototype
 
@@ -300,9 +341,26 @@ identical between schedulers for every Wasm case. At 256 disclosures,
 native peak RSS increased by 0.09 MiB for the envelope and 0.05 MiB for
 the credential. Wasm peak RSS includes the Node runtime.
 
-Keep bounded retries as the default. A follow-up adoption measurement
-could replay holder-bound wallet presentations on a dedicated runner and
-repeat the 128- and 256-disclosure comparisons.
+Keep bounded retries as the default pending holder-bound measurements on
+a dedicated runner. The wallet corpus covers 128 and 256 disclosures in
+named attribute groups. Each presentation has an Ed25519 issuer signature,
+an issuer-confirmed holder key, and an Ed25519 KB-JWT binding the exact
+presentation bytes to the verifier audience and nonce. The fixture tests
+compare resolved claims under both schedulers and check rejection when
+the KB-JWT is removed.
+
+Build the artifacts as above on a reserved Linux runner and select the
+wallet corpus. Keep other jobs off the runner while sampling. Ten fresh
+processes per runtime, verifier, graph, and scheduler expose variation
+across launches. Capture p95 and p99 per run, peak process RSS, and, for
+Wasm, peak linear memory.
+
+```sh
+python3 scripts/benchmark_sd_jwt_queue.py \
+  --native-dir /path/to/native-artifacts --wasm-dir /path/to/wasm-artifacts \
+  --native-image rust:1.100.0-bookworm --node-image node:26-bookworm \
+  --cpu 11 --corpus wallet --repetitions 10 --output /path/to/sd-jwt-wallet-results.json
+```
 
 ## Next proof targets
 
@@ -311,6 +369,5 @@ repeat the 128- and 256-disclosure comparisons.
 | P0 | Credential evidence construction | Use Kani to check that each profile maps authentication, issuer trust, time, status, and required subject binding to the correct check and mandatory flag. |
 | P0 | X.509 and trusted-list policy | Extend Kani coverage to configured root selection, candidate path construction, and the signature-to-status boundary. Model trusted service history and evaluation-time transitions in TLA+ once those state transitions are explicit in the implementation. |
 | P0 | mdoc issuer and device authentication | Use Kani for digest namespace lookup, MSO device-key authorization, and the requirement that issuer authentication, device authentication, and session transcript checks each succeed where the profile requires them. Use conformance vectors for byte-level COSE structures. |
-| P1 | SD-JWT retry work | Prove how authenticated dependency depth bounds the number of scans, including the final scan of a stalled presentation. Exercise mixed object and array dependencies for both verifiers. |
 | P1 | Claim paths and presentation matching | Use bounded Kani proofs for canonical identity and requirement matching, with property tests for larger nested claim trees and disclosure sets. |
 | P1 | DID verification relationships | Use Kani to check that a resolved method is bound to the intended document and is authorized for the requested relationship. |

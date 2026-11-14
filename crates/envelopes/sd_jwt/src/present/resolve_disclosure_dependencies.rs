@@ -8,6 +8,8 @@ use crate::compact::validate_disclosure_count;
 use crate::SdJwtEnvelopeError;
 
 #[cfg(kani)]
+mod depth_proof_tests;
+#[cfg(kani)]
 mod proof_tests;
 
 /// Retry deferred disclosures only after a successful application could
@@ -15,9 +17,18 @@ mod proof_tests;
 /// empty, so a retry preserves presentation order without reallocating.
 pub(super) fn resolve_disclosure_dependencies<T>(
     pending: &mut [Option<T>],
+    apply: impl FnMut(T) -> Result<Option<T>, SdJwtEnvelopeError>,
+) -> Result<(), SdJwtEnvelopeError> {
+    let schedule = disclosure_pass_schedule(pending.len())?;
+    resolve_scheduled_disclosure_passes(schedule, pending, apply)
+}
+
+fn resolve_scheduled_disclosure_passes<T>(
+    schedule: impl Iterator<Item = usize>,
+    pending: &mut [Option<T>],
     mut apply: impl FnMut(T) -> Result<Option<T>, SdJwtEnvelopeError>,
 ) -> Result<(), SdJwtEnvelopeError> {
-    for _ in disclosure_pass_schedule(pending.len())? {
+    for _ in schedule {
         if let DisclosurePass::Complete = apply_disclosure_pass(pending, &mut apply)? {
             return Ok(());
         }

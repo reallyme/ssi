@@ -10,7 +10,9 @@ use serde_json::{json, Value};
 
 use identity_vc_ietf_sd_jwt::{IetfSdJwtVcError, SdJwtArtifact};
 
-use super::{assert_credential, assert_envelope, claims, Issuer, SALT};
+use super::{
+    above, assert_credential, assert_envelope, claims, Issuer, CREDENTIAL_MAX_DEPTH, SALT,
+};
 
 #[path = "digest_fixtures.rs"]
 mod digest_fixtures;
@@ -29,7 +31,7 @@ const ORDERS: [PresentationOrder; 3] = [
 #[test]
 fn signed_long_chain_reconstructs_every_valid_prefix_in_each_order() {
     let issuer = Issuer::new();
-    let (mut artifact, chain) = signed_chain(&issuer);
+    let (mut artifact, chain) = signed_chain(&issuer, CHAIN_LENGTH);
     for prefix in 0..=chain.len() {
         let expected = expected_claims(prefix);
         for order in ORDERS {
@@ -50,7 +52,7 @@ fn signed_long_chain_reconstructs_every_valid_prefix_in_each_order() {
 #[test]
 fn signed_long_chain_rejects_descendants_without_their_ancestors() {
     let issuer = Issuer::new();
-    let (mut artifact, chain) = signed_chain(&issuer);
+    let (mut artifact, chain) = signed_chain(&issuer, CHAIN_LENGTH);
     // Omitting the last link is a valid prefix because there is no descendant
     // left to authenticate. Exercise every other gap, including the root link.
     for (missing, _) in chain.iter().enumerate().take(chain.len().saturating_sub(1)) {
@@ -72,6 +74,50 @@ fn signed_long_chain_rejects_descendants_without_their_ancestors() {
         "complete signed chain followed by an unrelated disclosure",
         &issuer,
         &artifact,
+    );
+}
+
+#[test]
+fn signed_over_depth_chain_stalls_before_reconstruction_when_a_slot_is_unreachable() {
+    let issuer = Issuer::new();
+    let policy = SdJwtProcessingPolicy {
+        max_depth: CREDENTIAL_MAX_DEPTH,
+        ..SdJwtProcessingPolicy::default()
+    };
+    // The mixed chain uses an even number of links so its innermost
+    // disclosure is an array element. Both scan orders encounter its
+    // descendants before their parents.
+    let (mut artifact, chain) = signed_chain(&issuer, above(above(CREDENTIAL_MAX_DEPTH)));
+    artifact.disclosures = encoded_in_order(&chain, PresentationOrder::DescendantFirst, |_| true);
+    assert_credential(
+        "reachable over-depth chain",
+        &issuer,
+        &artifact,
+        Err(IetfSdJwtVcError::ProcessingLimitExceeded),
+    );
+    assert_envelope(
+        "reachable over-depth chain",
+        &issuer,
+        &artifact,
+        policy,
+        Err(SdJwtEnvelopeError::ProcessingDepthExceeded),
+    );
+
+    let unrooted = create_array_element_disclosure(SALT, json!("unrooted sibling"))
+        .expect("encode unrooted disclosure");
+    artifact.disclosures.push(unrooted.encoded().to_owned());
+    assert_credential(
+        "over-depth chain with a stalled slot",
+        &issuer,
+        &artifact,
+        Err(IetfSdJwtVcError::DisclosureDigestMismatch),
+    );
+    assert_envelope(
+        "over-depth chain with a stalled slot",
+        &issuer,
+        &artifact,
+        policy,
+        Err(SdJwtEnvelopeError::UnmatchedDisclosure),
     );
 }
 
@@ -107,12 +153,15 @@ fn encoded_in_order(
         .collect()
 }
 
-fn signed_chain(issuer: &Issuer) -> (SdJwtArtifact, Vec<Disclosure>) {
-    let mut from_leaf = Vec::with_capacity(CHAIN_LENGTH);
+fn signed_chain(issuer: &Issuer, length: usize) -> (SdJwtArtifact, Vec<Disclosure>) {
+    // Select one strictly increasing digest prefix for every link, starting
+    // at the leaf. This makes digest-sorted acceptance visit descendants
+    // before parents independent of presentation order.
+    const PREFIXES: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    assert!(length > 0 && length <= PREFIXES.len() && length.is_multiple_of(2));
+    let mut from_leaf = Vec::with_capacity(length);
     let mut child_digest = None;
-    let digest_prefixes = b'A'..=b'P';
-    assert_eq!(digest_prefixes.clone().count(), CHAIN_LENGTH);
-    for (level, prefix) in (0..CHAIN_LENGTH).rev().zip(digest_prefixes) {
+    for (level, &prefix) in (0..length).rev().zip(PREFIXES) {
         let child = child_digest.as_deref();
         let (disclosure, commitment) = disclosure_with_digest_prefix(prefix, |salt| {
             if level % 2 == 0 {
