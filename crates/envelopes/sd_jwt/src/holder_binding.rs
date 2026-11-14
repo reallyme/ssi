@@ -30,6 +30,9 @@ pub const MAX_KB_JWT_AGE_SECONDS: u64 = 86_400;
 pub const MAX_KB_JWT_FUTURE_IAT_SKEW_SECONDS: u64 = 300;
 const MAX_ISSUER_PAYLOAD_BYTES: usize = 262_144;
 
+#[cfg(kani)]
+mod proof_tests;
+
 /// Options controlling key binding verification.
 #[derive(Clone, Copy)]
 pub struct KeyBindingVerificationOptions<'a> {
@@ -159,12 +162,7 @@ pub(crate) fn verify_key_binding_jwt(
         .get("iat")
         .and_then(Value::as_u64)
         .ok_or(SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
-    let stale_after = issued_at
-        .checked_add(options.max_iat_age_seconds)
-        .ok_or(SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
-    if stale_after < options.now_unix {
-        return Err(SdJwtEnvelopeError::InvalidKeyBindingJwt);
-    }
+    validate_binding_age(issued_at, options.now_unix, options.max_iat_age_seconds)?;
 
     let compact_without_kb = serialize_sd_jwt_compact(issuer_signed_jwt, disclosures)?;
     let expected_sd_hash = bytes_to_base64url(&hash_digest(
@@ -175,24 +173,44 @@ pub(crate) fn verify_key_binding_jwt(
     let object = payload
         .as_object()
         .ok_or(SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
-    if object
-        .get(SD_HASH_CLAIM_NAME)
-        .and_then(Value::as_str)
-        .filter(|value| constant_time_equal(value.as_bytes(), expected_sd_hash.as_bytes()))
-        .is_none()
-    {
-        return Err(SdJwtEnvelopeError::InvalidKeyBindingJwt);
-    }
-    if object
-        .get(NONCE_CLAIM_NAME)
-        .and_then(Value::as_str)
-        .filter(|value| constant_time_equal(value.as_bytes(), options.expected_nonce.as_bytes()))
-        .is_none()
-    {
-        return Err(SdJwtEnvelopeError::InvalidKeyBindingJwt);
-    }
+    validate_binding_context(
+        object
+            .get(SD_HASH_CLAIM_NAME)
+            .and_then(Value::as_str)
+            .map(str::as_bytes),
+        object
+            .get(NONCE_CLAIM_NAME)
+            .and_then(Value::as_str)
+            .map(str::as_bytes),
+        expected_sd_hash.as_bytes(),
+        options.expected_nonce.as_bytes(),
+    )?;
 
     Ok(payload)
+}
+
+fn validate_binding_age(issued_at: u64, now: u64, max_age: u64) -> Result<(), SdJwtEnvelopeError> {
+    let stale_after = issued_at
+        .checked_add(max_age)
+        .ok_or(SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
+    if stale_after < now {
+        return Err(SdJwtEnvelopeError::InvalidKeyBindingJwt);
+    }
+    Ok(())
+}
+
+fn validate_binding_context(
+    sd_hash: Option<&[u8]>,
+    nonce: Option<&[u8]>,
+    expected_sd_hash: &[u8],
+    expected_nonce: &[u8],
+) -> Result<(), SdJwtEnvelopeError> {
+    if !sd_hash.is_some_and(|value| constant_time_equal(value, expected_sd_hash))
+        || !nonce.is_some_and(|value| constant_time_equal(value, expected_nonce))
+    {
+        return Err(SdJwtEnvelopeError::InvalidKeyBindingJwt);
+    }
+    Ok(())
 }
 
 pub(crate) fn hash_algorithm_from_payload(
@@ -252,13 +270,23 @@ pub(crate) fn validate_key_binding_confirmation(
     // verification bytes to that authenticated confirmation key.
     let confirmation_thumbprint = jwk_thumbprint_sha256(&confirmation_jwk)?;
     let supplied_thumbprint = jwk_thumbprint_sha256(options.holder_jwk)?;
-    if !constant_time_equal(&confirmation_thumbprint, &supplied_thumbprint) {
-        return Err(SdJwtEnvelopeError::InvalidKeyBindingJwt);
-    }
-    if !constant_time_equal(
+    validate_confirmation_material(
+        &confirmation_thumbprint,
+        &supplied_thumbprint,
         confirmation_public_key.as_slice(),
         options.holder_public_key,
-    ) {
+    )
+}
+
+fn validate_confirmation_material(
+    confirmation_thumbprint: &[u8; 32],
+    supplied_thumbprint: &[u8; 32],
+    confirmation_public_key: &[u8],
+    supplied_public_key: &[u8],
+) -> Result<(), SdJwtEnvelopeError> {
+    if !constant_time_equal(confirmation_thumbprint, supplied_thumbprint)
+        || !constant_time_equal(confirmation_public_key, supplied_public_key)
+    {
         return Err(SdJwtEnvelopeError::InvalidKeyBindingJwt);
     }
 

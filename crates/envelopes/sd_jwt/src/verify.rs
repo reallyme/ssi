@@ -28,6 +28,9 @@ use crate::{
 
 const DEFAULT_ISSUER_TYP_VALUES: &[&str] = &["dc+sd-jwt"];
 
+#[cfg(kani)]
+mod proof_tests;
+
 /// Policy and transaction context for SD-JWT verification.
 #[derive(Debug, Clone, Copy)]
 pub struct SdJwtVerificationOptions<'a> {
@@ -215,16 +218,17 @@ pub fn verify_sd_jwt(
     }
     let hash_algorithm = hash_algorithm_from_payload(&issuer_payload)?;
 
-    let issuer_requires_key_binding = issuer_payload.get("cnf").is_some();
-    if issuer_requires_key_binding
-        && (!options.require_key_binding
-            || key_binding_jwt.is_none()
-            || options.key_binding.is_none())
-    {
-        // RFC 9901 §§3.3, 4.1.2, and 7.3: an issuer-signed `cnf` makes the
-        // credential holder-bound. Caller configuration cannot safely demote
-        // it to a bearer credential by omitting or stripping the KB-JWT.
-        return Err(SdJwtEnvelopeError::InvalidKeyBindingJwt);
+    let issuer_bound = issuer_payload.get("cnf").is_some();
+    let binding = select_key_binding(
+        issuer_bound,
+        options.require_key_binding,
+        key_binding_jwt.as_deref(),
+        options.key_binding,
+    );
+    if issuer_bound {
+        // Fail closed before processing disclosures if an issuer-bound
+        // credential cannot proceed to holder verification.
+        binding.as_ref().map_err(|error| *error)?;
     }
 
     let resolved_payload =
@@ -237,12 +241,8 @@ pub fn verify_sd_jwt(
         options.require_exp,
     )?;
 
-    let key_binding_payload = match (&key_binding_jwt, options.key_binding) {
-        (Some(kb_jwt), Some(kb_options)) => {
-            // A KB-JWT is meaningful only when the issuer authenticated the
-            // confirmation key. Accepting a caller-selected key without
-            // `cnf` would let a presenter manufacture holder binding for a
-            // bearer credential.
+    let key_binding_payload = match binding? {
+        Some((kb_jwt, kb_options)) => {
             validate_key_binding_confirmation(&issuer_payload, &kb_options)?;
             Some(verify_key_binding_jwt(
                 &issuer_signed_jwt,
@@ -252,10 +252,7 @@ pub fn verify_sd_jwt(
                 hash_algorithm,
             )?)
         }
-        (Some(_), None) => {
-            return Err(SdJwtEnvelopeError::InvalidKeyBindingJwt);
-        }
-        (None, _) => None,
+        None => None,
     };
 
     Ok(VerifiedSdJwt {
@@ -266,6 +263,22 @@ pub fn verify_sd_jwt(
         key_binding_jwt,
         key_binding_payload,
     })
+}
+
+fn select_key_binding<Jwt, Policy>(
+    issuer_bound: bool,
+    verifier_requires_binding: bool,
+    jwt: Option<Jwt>,
+    policy: Option<Policy>,
+) -> Result<Option<(Jwt, Policy)>, SdJwtEnvelopeError> {
+    // The issuer's authenticated confirmation claim and the verifier's
+    // policy jointly determine which path is permitted. A presenter cannot
+    // manufacture key binding by attaching a KB-JWT to a bearer credential.
+    match (issuer_bound, verifier_requires_binding, jwt, policy) {
+        (true, true, Some(jwt), Some(policy)) => Ok(Some((jwt, policy))),
+        (false, false, None, _) => Ok(None),
+        _ => Err(SdJwtEnvelopeError::InvalidKeyBindingJwt),
+    }
 }
 
 fn issuer_typ_requires_vct(compact_jwt: &str) -> Result<bool, SdJwtEnvelopeError> {

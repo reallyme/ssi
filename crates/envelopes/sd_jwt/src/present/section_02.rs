@@ -112,33 +112,20 @@ fn accept_disclosures(
         if !seen.insert(digest.clone()) {
             return Err(SdJwtEnvelopeError::DuplicateDisclosure);
         }
-        pending.push((digest, disclosure.into_kind()));
+        pending.push(Some((digest, disclosure.into_kind())));
     }
 
     let mut accepted = HashMap::with_capacity(pending.len());
-    let mut progress = true;
-    while progress {
-        progress = false;
-        let mut next = Vec::with_capacity(pending.len());
-
-        for (digest, disclosure) in pending {
-            if expected_digests.contains(&digest) {
-                collect_disclosure_value_digests(&disclosure, expected_digests, policy, nodes)?;
-                if accepted.insert(digest, disclosure).is_some() {
-                    return Err(SdJwtEnvelopeError::DuplicateDisclosure);
-                }
-                progress = true;
-            } else {
-                next.push((digest, disclosure));
-            }
+    resolve_disclosure_dependencies(&mut pending, |(digest, disclosure)| {
+        if !expected_digests.contains(&digest) {
+            return Ok(Some((digest, disclosure)));
         }
-
-        pending = next;
-    }
-
-    if !pending.is_empty() {
-        return Err(SdJwtEnvelopeError::UnmatchedDisclosure);
-    }
+        collect_disclosure_value_digests(&disclosure, expected_digests, policy, nodes)?;
+        if accepted.insert(digest, disclosure).is_some() {
+            return Err(SdJwtEnvelopeError::DuplicateDisclosure);
+        }
+        Ok(None)
+    })?;
 
     Ok(accepted)
 }

@@ -167,26 +167,19 @@ pub fn verify_rfc9901_sd_jwt(
     // signal that this credential is holder-bound; allowing verification with
     // neither KB-JWT nor verification policy would make a stripped
     // presentation replayable (CVE-2026-77456).
-    match (
-        payload_obj.get("cnf"),
-        kb_verify.as_ref(),
-        artifact.kb_jwt.as_ref(),
-    ) {
-        (Some(_), Some(kb), Some(_)) => validate_confirmation_key(payload_obj, kb)?,
-        (None, None, None) => {}
-        _ => {
-            return Err(IetfSdJwtVcError::MissingKeyBinding);
-        }
+    let binding = select_key_binding(
+        payload_obj.contains_key("cnf"),
+        artifact.kb_jwt.as_deref(),
+        kb_verify,
+    )?;
+    if let Some((_, kb)) = &binding {
+        validate_confirmation_key(payload_obj, kb)?;
     }
 
     let mut processed = process_sd_jwt_disclosures(&payload, &artifact.disclosures)?;
     validate_credential_temporal_claims(&payload, &processed.resolved, temporal_policy)?;
 
-    if let Some(kb) = kb_verify {
-        let kb_jwt = artifact
-            .kb_jwt
-            .as_deref()
-            .ok_or(IetfSdJwtVcError::MissingKeyBinding)?;
+    if let Some((kb_jwt, kb)) = binding {
         let kb_payload: Value = decode_verify_jwt_signature_only_with_header_validation(
             kb_jwt,
             kb.holder_jwk,
@@ -220,14 +213,21 @@ pub fn verify_rfc9901_sd_jwt(
             .and_then(Value::as_str)
             .ok_or(IetfSdJwtVcError::InvalidInput)?;
 
-        validate_kb_jwt_time(iat, &kb)?;
+        validate_kb_jwt_time(
+            iat,
+            kb.now_unix,
+            kb.max_iat_age_seconds,
+            kb.max_future_iat_skew_seconds,
+        )?;
 
-        if !constant_time_equal(aud.as_bytes(), kb.expected_audience.as_bytes())
-            || !constant_time_equal(nonce.as_bytes(), kb.expected_nonce.as_bytes())
-            || !constant_time_equal(sd_hash.as_bytes(), expected_sd_hash.as_bytes())
-        {
-            return Err(IetfSdJwtVcError::Verification);
-        }
+        validate_binding_context(
+            [aud.as_bytes(), nonce.as_bytes(), sd_hash.as_bytes()],
+            [
+                kb.expected_audience.as_bytes(),
+                kb.expected_nonce.as_bytes(),
+                expected_sd_hash.as_bytes(),
+            ],
+        )?;
     }
 
     let provided_disclosures = processed
@@ -240,6 +240,31 @@ pub fn verify_rfc9901_sd_jwt(
         resolved_payload: core::mem::take(&mut processed.resolved),
         provided_disclosures,
     })
+}
+
+fn select_key_binding<Jwt, Policy>(
+    issuer_bound: bool,
+    jwt: Option<Jwt>,
+    policy: Option<Policy>,
+) -> Result<Option<(Jwt, Policy)>, IetfSdJwtVcError> {
+    match (issuer_bound, jwt, policy) {
+        (true, Some(jwt), Some(policy)) => Ok(Some((jwt, policy))),
+        (false, None, None) => Ok(None),
+        _ => Err(IetfSdJwtVcError::MissingKeyBinding),
+    }
+}
+
+fn validate_binding_context(
+    [audience, nonce, sd_hash]: [&[u8]; 3],
+    [expected_audience, expected_nonce, expected_sd_hash]: [&[u8]; 3],
+) -> Result<(), IetfSdJwtVcError> {
+    if !constant_time_equal(audience, expected_audience)
+        || !constant_time_equal(nonce, expected_nonce)
+        || !constant_time_equal(sd_hash, expected_sd_hash)
+    {
+        return Err(IetfSdJwtVcError::Verification);
+    }
+    Ok(())
 }
 
 /// Serializes `<issuer-jwt>~<disclosure>~...~` for the KB-JWT `sd_hash` input.
@@ -285,12 +310,14 @@ fn json_path_targets_registered_claim(path: &str) -> bool {
 
 fn validate_kb_jwt_time(
     iat: u64,
-    kb: &KbJwtVerifyParams<'_>,
+    now: u64,
+    max_age: u64,
+    future_skew: u64,
 ) -> Result<(), IetfSdJwtVcError> {
-    if kb.now_unix == 0
-        || kb.max_iat_age_seconds == 0
-        || kb.max_iat_age_seconds > MAX_KB_JWT_AGE_SECONDS
-        || kb.max_future_iat_skew_seconds > MAX_KB_JWT_FUTURE_IAT_SKEW_SECONDS
+    if now == 0
+        || max_age == 0
+        || max_age > MAX_KB_JWT_AGE_SECONDS
+        || future_skew > MAX_KB_JWT_FUTURE_IAT_SKEW_SECONDS
     {
         return Err(IetfSdJwtVcError::Verification);
     }
@@ -298,15 +325,14 @@ fn validate_kb_jwt_time(
     // RFC 9901 §4.3 requires `iat`; §7.3 requires validation within an
     // acceptable time window. Checked arithmetic makes hostile NumericDate
     // values fail closed instead of wrapping policy bounds.
-    let latest_iat = kb
-        .now_unix
-        .checked_add(kb.max_future_iat_skew_seconds)
+    let latest_iat = now
+        .checked_add(future_skew)
         .ok_or(IetfSdJwtVcError::Verification)?;
     let stale_after = iat
-        .checked_add(kb.max_iat_age_seconds)
+        .checked_add(max_age)
         .ok_or(IetfSdJwtVcError::Verification)?;
 
-    if iat > latest_iat || stale_after < kb.now_unix {
+    if iat > latest_iat || stale_after < now {
         return Err(IetfSdJwtVcError::Verification);
     }
 

@@ -15,13 +15,17 @@ and status evaluators.
 | [Direct trust and path status](../crates/trust/core/src/evaluate/proof_tests.rs) | Direct trust requires exact certificate bytes, purpose, policy, source, and snapshot. For an authenticated candidate path, required status must be good and revocation or suspension takes precedence over indeterminate evidence. | Direct trust covers one- and two-byte symbolic certificate identities, all purpose and policy values, and full-width source and snapshot identifiers. Status proofs cover position selection up to the supported chain limit, each position’s policy and typed source outcome, and each step that combines an outcome with the accumulated decision. |
 | [Certificate revocation](../crates/revocation/src/composite/proof_tests.rs) | A positive OCSP result cannot mask a later revoked or suspended CRL result. Success requires a positive result from an enabled source, and evidence errors propagate according to the configured fallback policy. | Both source slots, all typed outcomes and modes, source availability and enablement, and full-width evaluation times. Source doubles also check forwarding of certificate, time, and OCSP policy. |
 | [Status-list freshness](../crates/status/src/token_status_list/check_freshness/proof_tests.rs) | Future issuance, expiration, and stale or overflowing deadlines fail closed. | Full-width `u64` times, optional token expiration, optional TTL, and local age limits through the token freshness check. |
+| [SD-JWT disclosure dependencies](../crates/envelopes/sd_jwt/src/present/resolve_disclosure_dependencies/proof_tests.rs) | The resolver consumes every supplied disclosure through an issuer-rooted reference or rejects. It retries a child presented before its parent and propagates duplicate-registration errors. | The production retry loop is checked against a two-disclosure reference graph with symbolic digest identities and edges. The harness supplies digest lookup and nested registration. Native tests exercise real hashing and reconstruction, including missing parents and changes to salts, names, and values. |
+| [SD-JWT holder binding](../crates/envelopes/sd_jwt/src/verify/proof_tests.rs) | A holder-bound credential cannot take the bearer path. Both verification entry points require issuer confirmation and complete holder inputs. | All combinations of confirmation, KB-JWT availability, and verifier intent or binding policy in the envelope and [RFC 9901 credential](../crates/credential/vc/ietf-sd-jwt/src/rfc9901/proof_tests.rs) verifiers. |
+| [SD-JWT key, transaction, and time checks](../crates/envelopes/sd_jwt/src/holder_binding/proof_tests.rs) | Verification requires both issuer-confirmed key representations, the expected nonce and presentation hash, and a representable freshness deadline. The credential verifier independently checks audience and both issuance-time boundaries. | Symbolic 32-byte key material, short comparison inputs for authenticated transaction claims, and full-width `u64` timestamps. JOSE verifies signatures and the envelope verifier's audience and future-issuance conditions. |
 
 The aggregation proofs take check outcomes and mandatory flags as inputs. The
 presentation evidence proofs start from caller-provided facts. The
 certificate-status proofs take typed source outcomes, and the freshness
-proof takes the authenticated timestamps. Signature verification, certificate
-path construction, claim reconstruction, network retrieval, and protocol
-session state require their own evidence and validation.
+proof takes the authenticated timestamps. The SD-JWT proofs assume
+authenticated JWT claims and correct hash primitives. Full claim reconstruction,
+certificate path construction, signature verification, network retrieval, and
+protocol session state require their own evidence and validation.
 
 The report bounds match the maximum number of checks the current commands
 construct before filtering. When a command adds a check, update its report
@@ -42,6 +46,8 @@ cargo kani --package reallyme-vp-api --lib --no-default-features
 cargo kani --package reallyme-trust-core --lib --no-default-features
 cargo kani --package reallyme-revocation --lib --no-default-features
 cargo kani --package reallyme-credential-status --lib --no-default-features --features native
+cargo kani --package reallyme-sd-jwt --lib --no-default-features --features native
+cargo kani --package identity-vc-ietf-sd-jwt --lib --no-default-features --features native
 ```
 
 The [Formal verification workflow](../.github/workflows/formal-verification.yml)
@@ -53,7 +59,7 @@ expected harness to pass and every coverage goal to be reachable.
 | Priority | Area | Method and proof obligation |
 | --- | --- | --- |
 | P0 | Credential evidence construction | Use Kani to check that each profile maps authentication, issuer trust, time, status, and required subject binding to the correct check and mandatory flag. |
-| P0 | SD-JWT disclosure and holder binding | Use Kani for digest lookup, duplicate rejection, and key and context selection. Compare nested disclosure reconstruction against an independent reference model over bounded claim trees. Assume correct hash and signature primitives. |
+| P0 | SD-JWT claim reconstruction | Extend the disclosure reference model to object and array reconstruction, including claim collisions, digest registration, and reserved claim placement. |
 | P0 | X.509 and trusted-list policy | Extend Kani coverage to configured root selection, candidate path construction, and the signature-to-status boundary. Model trusted service history and evaluation-time transitions in TLA+ once those state transitions are explicit in the implementation. |
 | P0 | mdoc issuer and device authentication | Use Kani for digest namespace lookup, MSO device-key authorization, and the requirement that issuer authentication, device authentication, and session transcript checks each succeed where the profile requires them. Use conformance vectors for byte-level COSE structures. |
 | P1 | Claim paths and presentation matching | Use bounded Kani proofs for canonical identity and requirement matching, with property tests for larger nested claim trees and disclosure sets. |

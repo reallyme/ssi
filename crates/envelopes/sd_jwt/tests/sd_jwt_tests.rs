@@ -14,3 +14,6 @@ include!("sd_jwt_tests/issuance_path_tests.rs");
 include!("sd_jwt_tests/section_02.rs");
 include!("sd_jwt_tests/section_03.rs");
 include!("sd_jwt_tests/section_04.rs");
+
+#[path = "sd_jwt_tests/disclosure_integrity_tests.rs"]
+mod disclosure_integrity_tests;
