@@ -16,6 +16,7 @@ and status evaluators.
 | [Certificate revocation](../crates/revocation/src/composite/proof_tests.rs) | A positive OCSP result cannot mask a later revoked or suspended CRL result. Success requires a positive result from an enabled source, and evidence errors propagate according to the configured fallback policy. | Both source slots, all typed outcomes and modes, source availability and enablement, and full-width evaluation times. Source doubles also check forwarding of certificate, time, and OCSP policy. |
 | [Status-list freshness](../crates/status/src/token_status_list/check_freshness/proof_tests.rs) | Future issuance, expiration, and stale or overflowing deadlines fail closed. | Full-width `u64` times, optional token expiration, optional TTL, and local age limits through the token freshness check. |
 | [SD-JWT disclosure dependencies](../crates/envelopes/sd_jwt/src/present/resolve_disclosure_dependencies/proof_tests.rs) | The resolver consumes every supplied disclosure through an issuer-rooted reference or rejects. It retries a child presented before its parent and propagates duplicate-registration errors. | The production retry loop is checked against a two-disclosure reference graph with symbolic digest identities and edges. The harness supplies digest lookup and nested registration. Native tests exercise real hashing and reconstruction, including missing parents and changes to salts, names, and values. |
+| [SD-JWT claim reconstruction and digest registration](../crates/credential/vc/ietf-sd-jwt/src/process_disclosures/reconstruction_proof_tests.rs) | The object resolver rejects disclosed names already present in the current object. The array resolver selects the original or committed JSON value, omits an unmatched slot, and rejects an object disclosure in an array slot. Digest registration rejects an empty digest or a duplicate reported by the set. | The harnesses call the production insertion guard and slot selector with symbolic claim-name collisions and a bounded JSON array element. They model membership and lookup. Native tests cover complete reconstruction, including array order, collisions with cleartext or other disclosures, and duplicate commitments across object and array placeholders and revealed parents. |
 | [SD-JWT holder binding](../crates/envelopes/sd_jwt/src/verify/proof_tests.rs) | A holder-bound credential cannot take the bearer path. Both verification entry points require issuer confirmation and complete holder inputs. | All combinations of confirmation, KB-JWT availability, and verifier intent or binding policy in the envelope and [RFC 9901 credential](../crates/credential/vc/ietf-sd-jwt/src/rfc9901/proof_tests.rs) verifiers. |
 | [SD-JWT key, transaction, and time checks](../crates/envelopes/sd_jwt/src/holder_binding/proof_tests.rs) | Verification requires both issuer-confirmed key representations, the expected nonce and presentation hash, and a representable freshness deadline. The credential verifier independently checks audience and both issuance-time boundaries. | Symbolic 32-byte key material, short comparison inputs for authenticated transaction claims, and full-width `u64` timestamps. JOSE verifies signatures and the envelope verifier's audience and future-issuance conditions. |
 
@@ -23,9 +24,11 @@ The aggregation proofs take check outcomes and mandatory flags as inputs. The
 presentation evidence proofs start from caller-provided facts. The
 certificate-status proofs take typed source outcomes, and the freshness
 proof takes the authenticated timestamps. The SD-JWT proofs assume
-authenticated JWT claims and correct hash primitives. Full claim reconstruction,
-certificate path construction, signature verification, network retrieval, and
-protocol session state require their own evidence and validation.
+authenticated JWT claims and correct hash primitives. Signed native tests
+exercise nested reconstruction and duplicate commitments across revealed
+parents. Arbitrarily deep reconstruction, certificate path construction,
+signature verification, network retrieval, and protocol session state require
+their own evidence and validation.
 
 The report bounds match the maximum number of checks the current commands
 construct before filtering. When a command adds a check, update its report
@@ -59,7 +62,7 @@ expected harness to pass and every coverage goal to be reachable.
 | Priority | Area | Method and proof obligation |
 | --- | --- | --- |
 | P0 | Credential evidence construction | Use Kani to check that each profile maps authentication, issuer trust, time, status, and required subject binding to the correct check and mandatory flag. |
-| P0 | SD-JWT claim reconstruction | Extend the disclosure reference model to object and array reconstruction, including claim collisions, digest registration, and reserved claim placement. |
+| P0 | SD-JWT claim reconstruction | Extend the bounded proofs to mixed nested trees, reserved claim placement, and the envelope verifier's independent reconstruction implementation. |
 | P0 | X.509 and trusted-list policy | Extend Kani coverage to configured root selection, candidate path construction, and the signature-to-status boundary. Model trusted service history and evaluation-time transitions in TLA+ once those state transitions are explicit in the implementation. |
 | P0 | mdoc issuer and device authentication | Use Kani for digest namespace lookup, MSO device-key authorization, and the requirement that issuer authentication, device authentication, and session transcript checks each succeed where the profile requires them. Use conformance vectors for byte-level COSE structures. |
 | P1 | Claim paths and presentation matching | Use bounded Kani proofs for canonical identity and requirement matching, with property tests for larger nested claim trees and disclosure sets. |

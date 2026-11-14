@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_sd_jwt::{
-    create_object_property_disclosure, digest_disclosure, process_sd_jwt_payload,
-    SdJwtEnvelopeError, SdJwtHashAlgorithm, SdJwtProcessingPolicy,
+    create_array_element_disclosure, create_object_property_disclosure, digest_disclosure,
+    process_sd_jwt_payload, SdJwtEnvelopeError, SdJwtHashAlgorithm, SdJwtProcessingPolicy,
 };
 use serde_json::json;
 
@@ -87,6 +87,59 @@ fn nested_disclosure_requires_its_authenticated_parent_and_exact_encoded_bytes(
             policy
         ),
         Err(SdJwtEnvelopeError::DuplicateDisclosure)
+    );
+    Ok(())
+}
+
+#[test]
+fn reconstruction_preserves_array_order_and_rejects_object_collisions(
+) -> Result<(), SdJwtEnvelopeError> {
+    let first = create_array_element_disclosure(PARENT_SALT, json!(1))?;
+    let last = create_array_element_disclosure(CHILD_SALT, json!(3))?;
+    let first_digest = digest_disclosure(first.encoded(), SdJwtHashAlgorithm::Sha256)?;
+    let last_digest = digest_disclosure(last.encoded(), SdJwtHashAlgorithm::Sha256)?;
+    let payload = json!({"items": [{"...": first_digest}, 2, {"...": last_digest}]});
+    let policy = SdJwtProcessingPolicy::default();
+    assert_eq!(
+        process_sd_jwt_payload(
+            payload.clone(),
+            &[last.encoded().to_owned(), first.encoded().to_owned()],
+            policy,
+        )?,
+        json!({"items": [1, 2, 3]})
+    );
+    assert_eq!(
+        process_sd_jwt_payload(payload, &[last.encoded().to_owned()], policy)?,
+        json!({"items": [2, 3]})
+    );
+    assert_eq!(
+        process_sd_jwt_payload(
+            json!({"_sd": [first_digest], "items": [{"...": first_digest}]}),
+            &[],
+            policy,
+        ),
+        Err(SdJwtEnvelopeError::DuplicateDigest)
+    );
+
+    let first = create_object_property_disclosure(PARENT_SALT, "name", json!(1))?;
+    let second = create_object_property_disclosure(CHILD_SALT, "name", json!(2))?;
+    let first_digest = digest_disclosure(first.encoded(), SdJwtHashAlgorithm::Sha256)?;
+    let second_digest = digest_disclosure(second.encoded(), SdJwtHashAlgorithm::Sha256)?;
+    assert_eq!(
+        process_sd_jwt_payload(
+            json!({"profile": {"name": 0, "_sd": [first_digest]}}),
+            &[first.encoded().to_owned()],
+            policy,
+        ),
+        Err(SdJwtEnvelopeError::ConflictingDisclosureClaim)
+    );
+    assert_eq!(
+        process_sd_jwt_payload(
+            json!({"profile": {"_sd": [first_digest, second_digest]}}),
+            &[second.encoded().to_owned(), first.encoded().to_owned()],
+            policy,
+        ),
+        Err(SdJwtEnvelopeError::ConflictingDisclosureClaim)
     );
     Ok(())
 }

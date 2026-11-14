@@ -34,6 +34,9 @@ const ARRAY_DISCLOSURE_ELEMENTS: usize = 2;
 /// Upper bound on the salt string carried by one disclosure.
 const MAX_DISCLOSURE_SALT_BYTES: usize = 256;
 
+#[cfg(kani)]
+mod reconstruction_proof_tests;
+
 /// Content of one decoded disclosure.
 pub(crate) enum DisclosureContent {
     ObjectProperty { name: String, value: Value },
@@ -205,11 +208,7 @@ pub(crate) fn process_sd_jwt_disclosures(
             };
             let mut nested = BTreeSet::new();
             collect_digests(value, ValuePosition::Nested, 0, &mut budget, &mut nested)?;
-            for nested_digest in nested {
-                if !expected.insert(nested_digest) {
-                    return Err(IetfSdJwtVcError::InvalidSdClaim);
-                }
-            }
+            merge_disclosure_digests(&mut expected, nested)?;
             if let Some(flag) = accepted.get_mut(index) {
                 *flag = true;
             }
@@ -353,111 +352,26 @@ fn collect_digests(
 }
 
 fn insert_unique_digest(out: &mut BTreeSet<String>, digest: &str) -> Result<(), IetfSdJwtVcError> {
-    if digest.is_empty() || !out.insert(digest.to_owned()) {
+    validate_new_digest(digest.is_empty(), || out.insert(digest.to_owned()))
+}
+
+fn validate_new_digest(empty: bool, insert: impl FnOnce() -> bool) -> Result<(), IetfSdJwtVcError> {
+    if empty || !insert() {
         return Err(IetfSdJwtVcError::InvalidSdClaim);
     }
     Ok(())
 }
 
-struct Resolver<'a> {
-    disclosures: &'a [DecodedDisclosure],
-    digest_index: &'a BTreeMap<String, usize>,
-    budget: Budget,
+fn merge_disclosure_digests(
+    expected: &mut BTreeSet<String>,
+    nested: BTreeSet<String>,
+) -> Result<(), IetfSdJwtVcError> {
+    // Collection checks each tree for duplicates. The merge catches a
+    // commitment reused across the issuer and revealed disclosure trees.
+    for digest in nested {
+        validate_new_digest(false, || expected.insert(digest))?;
+    }
+    Ok(())
 }
 
-impl<'a> Resolver<'a> {
-    fn lookup(&self, digest: &str) -> Option<&'a DisclosureContent> {
-        let disclosures: &'a [DecodedDisclosure] = self.disclosures;
-        self.digest_index
-            .get(digest)
-            .and_then(|index| disclosures.get(*index))
-            .map(|disclosure| &disclosure.content)
-    }
-
-    fn resolve(
-        &mut self,
-        value: &Value,
-        position: ValuePosition,
-        depth: usize,
-    ) -> Result<Value, IetfSdJwtVcError> {
-        self.budget.visit(depth)?;
-        match value {
-            Value::Object(object) => self.resolve_object(object, position, depth),
-            Value::Array(array) => self.resolve_array(array, depth),
-            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(value.clone()),
-        }
-    }
-
-    fn resolve_object(
-        &mut self,
-        object: &Map<String, Value>,
-        position: ValuePosition,
-        depth: usize,
-    ) -> Result<Value, IetfSdJwtVcError> {
-        let child_depth = next_depth(depth)?;
-        let mut resolved = Map::new();
-        for (key, child) in object {
-            if key == SD_CLAIM_NAME || key == SD_ALG_CLAIM_NAME {
-                continue;
-            }
-            let child = self.resolve(child, ValuePosition::Nested, child_depth)?;
-            resolved.insert(key.clone(), child);
-        }
-
-        let digests = match object.get(SD_CLAIM_NAME) {
-            Some(Value::Array(digests)) => digests.as_slice(),
-            Some(_) => return Err(IetfSdJwtVcError::InvalidSdClaim),
-            None => &[],
-        };
-        for digest in digests {
-            let digest = digest.as_str().ok_or(IetfSdJwtVcError::InvalidSdClaim)?;
-            match self.lookup(digest) {
-                Some(DisclosureContent::ObjectProperty { name, value }) => {
-                    if position == ValuePosition::Root && is_non_selectively_disclosable_claim(name)
-                    {
-                        return Err(IetfSdJwtVcError::ReservedClaimKey);
-                    }
-                    if resolved.contains_key(name) {
-                        return Err(IetfSdJwtVcError::DuplicateClaimKey);
-                    }
-                    let name = name.clone();
-                    let value = self.resolve(value, ValuePosition::Nested, child_depth)?;
-                    resolved.insert(name, value);
-                }
-                Some(DisclosureContent::ArrayElement { .. }) => {
-                    return Err(IetfSdJwtVcError::InvalidDisclosure);
-                }
-                None => {}
-            }
-        }
-        Ok(Value::Object(resolved))
-    }
-
-    fn resolve_array(&mut self, array: &[Value], depth: usize) -> Result<Value, IetfSdJwtVcError> {
-        let child_depth = next_depth(depth)?;
-        let mut resolved = Vec::with_capacity(array.len());
-        for item in array {
-            if let Value::Object(object) = item {
-                if is_array_placeholder(object) {
-                    let digest = object
-                        .get(ARRAY_DIGEST_CLAIM_NAME)
-                        .and_then(Value::as_str)
-                        .ok_or(IetfSdJwtVcError::InvalidSdClaim)?;
-                    match self.lookup(digest) {
-                        Some(DisclosureContent::ArrayElement { value }) => {
-                            let value = self.resolve(value, ValuePosition::Nested, child_depth)?;
-                            resolved.push(value);
-                        }
-                        Some(DisclosureContent::ObjectProperty { .. }) => {
-                            return Err(IetfSdJwtVcError::InvalidDisclosure);
-                        }
-                        None => {}
-                    }
-                    continue;
-                }
-            }
-            resolved.push(self.resolve(item, ValuePosition::ArrayElement, child_depth)?);
-        }
-        Ok(Value::Array(resolved))
-    }
-}
+include!("process_disclosures/resolve_claims.rs");
