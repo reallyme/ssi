@@ -57,7 +57,7 @@ const listedWorkflowRun = (overrides = {}) => ({
   conclusion: "success",
   run_attempt: 1,
   path: ".github/workflows/crates-package-preflight.yml",
-  display_title: `Crates package preflight ${expected.releaseVersion} @ ${releaseSha}`,
+  display_title: `Preflight crates ${expected.releaseVersion} ${releaseSha}`,
   ...overrides,
 });
 const rustCiRun = (overrides = {}) => ({
@@ -69,12 +69,12 @@ const rustCiRun = (overrides = {}) => ({
   status: "completed",
   conclusion: "success",
   run_attempt: 1,
-  path: ".github/workflows/rust-ci.yml",
+  path: ".github/workflows/ci.yml",
   ...overrides,
 });
 const listedRustCiRun = (overrides = {}) => ({
   ...rustCiRun(),
-  display_title: "Rust CI",
+  display_title: "CI",
   ...overrides,
 });
 
@@ -184,7 +184,7 @@ test("newer failed, running, wrong-version, and rerun preflights fail closed", (
     listedWorkflowRun({ id: 124, conclusion: null, status: "in_progress" }),
     listedWorkflowRun({
       id: 124,
-      display_title: `Crates package preflight 0.2.0 @ ${releaseSha}`,
+      display_title: `Preflight crates 0.2.0 ${releaseSha}`,
     }),
     listedWorkflowRun({ id: 124, run_attempt: 2 }),
   ];

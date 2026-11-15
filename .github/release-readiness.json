@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "lanes": {
+    "policy": { "workflow": "release-readiness.yml" },
+    "code": { "workflow": "rust-ci.yml" },
+    "proto": { "workflow": "protobuf-ci.yml" }
+  },
+  "release": {
+    "tagPrefix": "reallyme-ssi-v",
+    "crates": {
+      "preflight": "crates-package-preflight.yml",
+      "publish": "crates-release.yml",
+      "artifacts": ["reallyme-ssi-crate-archives-{version}-{sha}"],
+      "tagJob": "finalize"
+    }
+  }
+}

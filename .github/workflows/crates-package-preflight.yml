@@ -4,7 +4,7 @@
 
 name: Crates Package Preflight
 
-run-name: Crates package preflight ${{ inputs.version }} @ ${{ github.sha }}
+run-name: Preflight crates ${{ inputs.version }} ${{ inputs.source_sha }}
 
 on:
   workflow_dispatch:
@@ -14,6 +14,10 @@ on:
         required: true
         type: string
         default: 0.7.1
+      source_sha:
+        description: Full commit SHA at the head of main
+        required: true
+        type: string
 
 concurrency:
   group: crates-package-preflight-${{ inputs.version }}-${{ github.sha }}
@@ -33,6 +37,7 @@ jobs:
     outputs:
       release_sha: ${{ steps.verify-source.outputs.release_sha }}
       release_version: ${{ steps.verify-source.outputs.release_version }}
+      ci_run_id: ${{ steps.candidate.outputs.ci_run_id }}
     steps:
       - name: Checkout requested release commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,6 +61,31 @@ jobs:
         working-directory: reallyme/ssi
         run: node scripts/verify_release_source.mjs
 
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: 7dffa0366a43fe9cc7b98a8040d37dd701d7955e
+          path: reallyme/ssi/.release-readiness
+          persist-credentials: false
+
+      - name: Verify release candidate
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.verify-source.outputs.release_version }}
+          RELEASE_TAG: reallyme-ssi-v${{ steps.verify-source.outputs.release_version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        working-directory: reallyme/ssi
+        run: node .release-readiness/scripts/run-consumer-check.mjs --check-release crates preflight "$RELEASE_VERSION" "$RELEASE_TAG" "$SOURCE_SHA"
+
+      - name: Record verified CI
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: release-readiness-ci-${{ github.run_attempt }}-${{ steps.candidate.outputs.ci_run_id }}
+          path: ${{ runner.temp }}/release-readiness-ci.json
+          if-no-files-found: error
+
   crates-package:
     name: Review crates.io packages
     needs: verify-source-sha
@@ -74,7 +104,7 @@ jobs:
         with:
           node-version: '26'
 
-      - name: Verify full Rust CI for the release commit
+      - name: Verify the exact CI run for the release commit
         id: rust-ci
         env:
           GH_TOKEN: ${{ github.token }}
@@ -87,10 +117,16 @@ jobs:
         working-directory: reallyme/ssi
         run: node scripts/verify_release_attestation.mjs
 
+      - name: Match CI verification receipts
+        env:
+          STANDARD_CI_RUN: ${{ needs.verify-source-sha.outputs.ci_run_id }}
+          REVIEWED_CI_RUN: ${{ steps.rust-ci.outputs.rust_ci_run_id }}
+        run: test -n "$STANDARD_CI_RUN" && test "$STANDARD_CI_RUN" = "$REVIEWED_CI_RUN"
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@2c7215f132e9ebf062739d9130488b56d53c060c # master
         with:
-          toolchain: 1.99.0
+          toolchain: 1.100.0
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
@@ -110,7 +146,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 18a6d91d99837e80f92e41fe04effb0b043d754e
+          ref: 7dffa0366a43fe9cc7b98a8040d37dd701d7955e
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 

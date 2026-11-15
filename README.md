@@ -4,7 +4,7 @@
 
 **Identity primitives for digital credentials, presentations, trust, and selective disclosure**
 
-[![Rust CI](https://github.com/reallyme/ssi/actions/workflows/rust-ci.yml/badge.svg)](https://github.com/reallyme/ssi/actions/workflows/rust-ci.yml)
+[![CI](https://github.com/reallyme/ssi/actions/workflows/ci.yml/badge.svg)](https://github.com/reallyme/ssi/actions/workflows/rust-ci.yml)
 [![Fuzz](https://github.com/reallyme/ssi/actions/workflows/fuzz.yml/badge.svg)](https://github.com/reallyme/ssi/actions/workflows/fuzz.yml)
 [![MSRV](https://img.shields.io/badge/MSRV-1.99-475569)](Cargo.toml)
 [![Security Policy](https://img.shields.io/badge/security-policy-0f766e)](SECURITY.md)
@@ -212,7 +212,7 @@ Published foundational crates—`reallyme-crypto`, `reallyme-codec`,
 `reallyme-jose`, and `reallyme-cose`—remain version-pinned dependencies.
 
 Check out the `reallyme/release-readiness` package at the SHA pinned by
-`rust-ci.yml` into `.release-readiness`, then run the repository gate and core
+`release-readiness.yml` into `.release-readiness`, then run the repository gate and core
 workspace checks before submitting changes:
 
 ```sh

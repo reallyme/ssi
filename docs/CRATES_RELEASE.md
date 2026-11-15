@@ -10,10 +10,10 @@ opt in explicitly and are checked against the approved package set.
 
 All 65 workspace packages and the standalone fuzz package use version 0.7.1.
 The approved public set remains 35 packages. This release adds complete AIA
-AccessDescription and GeneralName projections. Run the complete Rust, fuzz,
+AccessDescription and GeneralName projections. Run CI, fuzz,
 secret-scanning, and repository-security workflows for the release commit,
-then **Crates Package Preflight** with version `0.7.1`. Publish only after
-those gates pass.
+then **Crates Package Preflight** with version `0.7.1` and the full commit SHA.
+Publish only after those gates pass.
 
 All 35 packages use normal fresh-version packaging for 0.7.1. The historical
 0.7.0 reuse policy does not apply to this version.
@@ -35,11 +35,14 @@ versions, and source commits must not be rewritten for a subsequent release.
 ## Subsequent release workflows
 
 The next normal workspace release includes all 35 packages. Run **Crates
-Package Preflight** on the current main release commit with that release's
-version. Preflight verifies the approved package set and dependency order,
-builds and tests extracted package archives, and attests those archives after
-the full Rust CI run succeeds. Its archive upload selects the certified release
-version so cached archives from earlier releases are excluded.
+Package Preflight** from `main` with the release version and full source SHA.
+Preflight requires **Required CI** for that exact SHA, verifies the approved
+package set and dependency order, and builds, tests, and attests the extracted
+crate archives. Its archive upload selects the certified release version.
+
+CI and preflight use the pinned release-readiness 0.9.0 runner. The runner's
+Rust policy requires a dependency graph free of upstream Buffa. Complete the
+ReallyMe Buffa migration before qualifying a release with this policy.
 
 Run **Crates.io Release** for the same commit after preflight succeeds. It
 verifies provenance for all 35 archives, checks the approved package set and

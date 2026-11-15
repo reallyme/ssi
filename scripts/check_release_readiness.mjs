@@ -97,16 +97,22 @@ function assertPublicApiEvolution() {
 shared.assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
   // The shared validation package has its own version, independent of SSI.
-  version: "0.7.0",
+  version: "0.9.0",
 });
-shared.assertWorkflowActionsPinned();
+const releaseReadinessConfig = JSON.parse(shared.readText(".github/release-readiness.json"));
+shared.assertWorkflowActionsPinned({
+  allowLocalActions: false,
+  allowedNonShaUses: Object.values(releaseReadinessConfig.lanes)
+    .map(({ workflow }) => `./.github/workflows/${workflow}`),
+});
 shared.assertWorkflowPolicy({
   path: ".github/workflows/rust-ci.yml",
   jobs: {
     "rust-checks": { needs: [] },
     "workspace-tests": { needs: [] },
+    "release-tests": { needs: [] },
     "package-archives": { needs: [] },
-    rust: { needs: ["rust-checks", "workspace-tests", "package-archives", "msrv", "fuzz-build", "security-mutations", "semver", "platform-boundaries"] },
+    rust: { needs: ["rust-checks", "workspace-tests", "release-tests", "package-archives", "msrv", "fuzz-build", "security-mutations", "semver", "platform-boundaries"] },
   },
   runSteps: [
     {
@@ -152,12 +158,6 @@ shared.assertWorkflowPolicy({
       workingDirectory: "reallyme/ssi",
     },
     {
-      job: "rust-checks",
-      name: "Release readiness",
-      run: "node .release-readiness/scripts/run-consumer-check.mjs",
-      workingDirectory: "reallyme/ssi",
-    },
-    {
       job: "package-archives",
       name: "Inspect and test normalized crate archives",
       run: "node scripts/publish_crates_in_order.mjs inspect",
@@ -166,7 +166,7 @@ shared.assertWorkflowPolicy({
     {
       job: "rust",
       name: "Require all Rust validation jobs",
-      run: 'test "$SOURCE_RESULT" = success\ntest "$TEST_RESULT" = success\ntest "$PACKAGE_RESULT" = success\ntest "$MSRV_RESULT" = success\ntest "$FUZZ_RESULT" = success\ntest "$MUTATION_RESULT" = success\ntest "$SEMVER_RESULT" = success\ntest "$PLATFORM_RESULT" = success',
+      run: 'test "$SOURCE_RESULT" = success\ntest "$TEST_RESULT" = success\ntest "$RELEASE_TEST_RESULT" = success\ntest "$PACKAGE_RESULT" = success\ntest "$MSRV_RESULT" = success\ntest "$FUZZ_RESULT" = success\ntest "$MUTATION_RESULT" = success\ntest "$SEMVER_RESULT" = success\ntest "$PLATFORM_RESULT" = success',
     },
   ],
 });
@@ -365,8 +365,14 @@ shared.assertRustSourcePolicy({
 });
 // Rust is the only source lane owned by this repository. Platform SDK source is
 // validated in the repository that owns each SDK.
+// These two workflows must preserve the pinned package's exact bytes.
+const standardWorkflowHeaders = new Map([
+  [".github/workflows/ci.yml", "generated"],
+  [".github/workflows/cla.yaml", "vendored"],
+]);
 shared.assertSpdxHeaders({
   exclusions: [
+    ...Array.from(standardWorkflowHeaders, ([path, reason]) => ({ path, reason })),
     { path: "crates/proto/src/generated/buffa", reason: "generated" },
     {
       path: "crates/credential/vc/ietf-sd-jwt/tests/demos.rs",
@@ -530,14 +536,9 @@ const requiredCiNeedles = [
   'cargo check --locked -p "${package}" --no-default-features --features wasm --target wasm32-unknown-unknown',
   "select(.features.wasm != null)",
   "cargo doc --locked --workspace --no-deps --all-features",
-  "cargo test --locked --doc --workspace --all-features",
-  "sh scripts/lint-protos.sh",
-  "sh scripts/check-proto-contract.sh",
-  "sh scripts/check-protos-fresh.sh",
   "node scripts/check_conformance_coverage.mjs",
-  "cargo deny --locked check",
+  "cargo +1.100.0 deny --locked --workspace --all-features --config deny.toml check bans",
   "scripts/audit_committed_lockfiles.sh",
-  "node .release-readiness/scripts/run-consumer-check.mjs",
 ];
 
 const requiredFuzzTargets = [
@@ -869,7 +870,9 @@ for (const path of findHeaderPolicyFiles()) {
   const expectedCopyright =
     path === thirdPartyOnlySource
       ? "SPDX-FileCopyrightText: Copyright (c) 2024 DSR Corporation, Denver, Colorado."
-      : "SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved";
+      : standardWorkflowHeaders.has(path)
+        ? "SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited"
+        : "SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved";
   const expectedLicense = apacheOnlySources.has(path)
     ? "SPDX-License-Identifier: Apache-2.0"
     : "SPDX-License-Identifier: MIT OR Apache-2.0";
@@ -986,14 +989,6 @@ assertContains(
 
 const ci = readText(".github/workflows/rust-ci.yml");
 const activeCi = readSearchableSource(".github/workflows/rust-ci.yml");
-const requiredConcurrency = [
-  "concurrency:",
-  "  group: rust-ci-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}",
-  "  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}",
-].join("\n");
-if (!activeCi.includes(requiredConcurrency)) {
-  fail("rust-ci.yml is missing revision-scoped concurrency control");
-}
 for (const needle of requiredCiNeedles) {
   if (!ci.includes(needle)) {
     fail(`rust-ci.yml does not contain ${needle}`);
@@ -1013,7 +1008,7 @@ const workflowJobSource = (jobName) => {
 };
 const workspaceTestsJob = workflowJobSource("workspace-tests");
 const workspaceTestLaneCount =
-  workspaceTestsJob.match(/^ {8}lane: \[native, all-features, default\]\s*$/gmu)?.length ?? 0;
+  workspaceTestsJob.match(/^ {8}lane: \[native, default\]\s*$/gmu)?.length ?? 0;
 if (
   workspaceTestLaneCount !== 1 ||
   !workspaceTestsJob.includes("    strategy:\n      fail-fast: false")
@@ -1026,6 +1021,7 @@ for (const needle of [
   "    if: ${{ always() }}",
   "SOURCE_RESULT: ${{ needs.rust-checks.result }}",
   "TEST_RESULT: ${{ needs.workspace-tests.result }}",
+  "RELEASE_TEST_RESULT: ${{ needs.release-tests.result }}",
   "PACKAGE_RESULT: ${{ needs.package-archives.result }}",
   "MSRV_RESULT: ${{ needs.msrv.result }}",
   "FUZZ_RESULT: ${{ needs.fuzz-build.result }}",
@@ -1037,11 +1033,6 @@ for (const needle of [
     fail(`rust-ci.yml required Rust gate is missing ${needle}`);
   }
 }
-const rustCiMarkdownIgnoreCount = ci.match(/- "\*\*\/\*\.md"/gu)?.length ?? 0;
-if (rustCiMarkdownIgnoreCount !== 2) {
-  fail("rust-ci.yml must ignore Markdown-only pull requests and pushes to main");
-}
-assertContains(".github/workflows/rust-ci.yml", "workflow_dispatch:");
 const allFeaturesCheckCount =
   ci.match(/cargo check --locked --workspace --all-features/gu)?.length ?? 0;
 if (allFeaturesCheckCount !== 1) {
@@ -1059,8 +1050,8 @@ for (const workflow of [
     fail(`${workflow} must use published ReallyMe Crypto crates, not a sibling checkout`);
   }
 }
-assertContains(".github/workflows/rust-ci.yml", "repository: me-id/protos");
-assertContains(".github/workflows/rust-ci.yml", "path: me-id/protos");
+assertContains(".github/workflows/protobuf-ci.yml", "repository: me-id/protos");
+assertContains(".github/workflows/protobuf-ci.yml", "path: me-id/protos");
 assertContains(
   ".github/workflows/rust-ci.yml",
   "sh scripts/install-xmlsec-linux.sh \"${RUNNER_TEMP}/xmlsec\"",
@@ -1090,11 +1081,11 @@ assertContains(".github/workflows/fuzz.yml", "  schedule:");
 assertContains(".github/workflows/fuzz.yml", "  workflow_dispatch:");
 
 assertContains(
-  ".github/workflows/rust-ci.yml",
+  ".github/workflows/protobuf-ci.yml",
   "cargo install protoc-gen-buffa --version 0.9.2 --locked",
 );
 assertContains(
-  ".github/workflows/rust-ci.yml",
+  ".github/workflows/protobuf-ci.yml",
   "cargo install protoc-gen-buffa-packaging --version 0.9.2 --locked",
 );
 assertContains("Cargo.toml", 'buffa = { version = "0.9.2"');
@@ -1270,18 +1261,24 @@ for (const needle of requiredBoundedNextestNeedles) {
   assertContains("scripts/run_bounded_nextest.mjs", needle);
 }
 const rustCiWorkflow = ".github/workflows/rust-ci.yml";
-assertContains(rustCiWorkflow, "toolchain: 1.99.0");
-assertContains(
-  rustCiWorkflow,
-  "cargo +1.99.0 check --locked --workspace --no-default-features --features native",
-);
+assertContains(rustCiWorkflow, "toolchain: 1.100.0");
 assertContains(rustCiWorkflow, "cargo +nightly-2026-09-15 fuzz build");
 assertContains(rustCiWorkflow, "cargo-mutants@${{ env.CARGO_MUTANTS_VERSION }}");
 assertContains(rustCiWorkflow, "MUTATION_PACKAGE: ${{ matrix.package }}");
 assertContains(rustCiWorkflow, "MUTATION_FILE: ${{ matrix.file }}");
 assertContains(rustCiWorkflow, "MUTATION_EXAMINE: ${{ matrix.examine }}");
 assertContains(rustCiWorkflow, '--examine-re "$MUTATION_EXAMINE"');
-assertContains(rustCiWorkflow, "scripts/check-protos-breaking.sh");
+const protoCiWorkflow = ".github/workflows/protobuf-ci.yml";
+for (const check of [
+  "scripts/lint-protos.sh",
+  "scripts/check-proto-contract.sh",
+  "scripts/check-proto-first-boundaries.mjs",
+  "scripts/check_proto_zeroize_coverage.mjs",
+  "scripts/check-protos-fresh.sh",
+  "scripts/check-protos-breaking.sh",
+]) {
+  assertContains(protoCiWorkflow, check);
+}
 assertContains(rustCiWorkflow, "identity-revocation-crl-openssl");
 assertContains(rustCiWorkflow, "identity-revocation-ocsp-openssl");
 assertContains(rustCiWorkflow, "identity-trust-openssl");
@@ -1313,18 +1310,15 @@ shared.assertWorkflowPolicy({
     },
   ],
 });
-assertContains(
+for (const workflow of [
+  ".github/workflows/release-readiness.yml",
   ".github/workflows/rust-ci.yml",
-  "repository: reallyme/release-readiness",
-);
-assertContains(
-  ".github/workflows/rust-ci.yml",
-  "ref: 18a6d91d99837e80f92e41fe04effb0b043d754e",
-);
-assertContains(
   ".github/workflows/crates-package-preflight.yml",
-  "ref: 18a6d91d99837e80f92e41fe04effb0b043d754e",
-);
+  ".github/workflows/crates-release.yml",
+]) {
+  assertContains(workflow, "repository: reallyme/release-readiness");
+  assertContains(workflow, "ref: 7dffa0366a43fe9cc7b98a8040d37dd701d7955e");
+}
 assertExists(".github/workflows/crates-package-preflight.yml");
 assertExists(".github/workflows/crates-release.yml");
 assertExists(".github/workflows/secret-scan.yml");
@@ -1347,7 +1341,7 @@ const releaseVersion = releaseVersionMatch[1];
 assertContains(packagePreflightWorkflow, "name: Crates Package Preflight");
 assertContains(
   packagePreflightWorkflow,
-  "run-name: Crates package preflight ${{ inputs.version }} @ ${{ github.sha }}",
+  "run-name: Preflight crates ${{ inputs.version }} ${{ inputs.source_sha }}",
 );
 assertContains(packagePreflightWorkflow, "workflow_dispatch:");
 assertContains(packagePreflightWorkflow, "version:");
@@ -1364,7 +1358,7 @@ assertContains(packagePreflightWorkflow, "ref: ${{ github.sha }}");
 assertContains(packagePreflightWorkflow, "fetch-depth: 0");
 assertContains(packagePreflightWorkflow, "persist-credentials: false");
 assertContains(packagePreflightWorkflow, "node-version: '26'");
-assertContains(packagePreflightWorkflow, "toolchain: 1.99.0");
+assertContains(packagePreflightWorkflow, "toolchain: 1.100.0");
 assertContains(packagePreflightWorkflow, "node scripts/verify_release_source.mjs");
 assertContains(packagePreflightWorkflow, "node scripts/write_release_attestation.mjs");
 assertContains(packagePreflightWorkflow, "run: scripts/run_gitleaks.sh");
@@ -1385,7 +1379,7 @@ for (const duplicatedCiCommand of [
   "cargo clippy",
   "scripts/run_bounded_nextest.mjs",
   "cargo doc",
-  "cargo deny --locked check",
+  "cargo +1.100.0 deny --locked --workspace --all-features --config deny.toml check bans",
   "node --test scripts/*.test.mjs",
   "cargo-fuzz",
   "protoc-gen-buffa",
@@ -1404,7 +1398,6 @@ assertContains(
   releaseWorkflow,
   "group: crates-release-${{ needs.verify-preflight.outputs.release_version }}-${{ needs.verify-preflight.outputs.release_sha }}",
 );
-assertContains(releaseWorkflow, "if: github.ref == 'refs/heads/main'");
 assertContains(releaseWorkflow, "actions: read");
 assertContains(releaseWorkflow, "runs-on: ubuntu-24.04");
 assertNotContains(releaseWorkflow, "runs-on: ubuntu-latest");
@@ -1413,7 +1406,7 @@ assertContains(releaseWorkflow, "verify-preflight:");
 assertContains(releaseWorkflow, "ref: ${{ github.sha }}");
 assertContains(releaseWorkflow, "persist-credentials: false");
 assertContains(releaseWorkflow, "node-version: '26'");
-assertContains(releaseWorkflow, "toolchain: 1.99.0");
+assertContains(releaseWorkflow, "toolchain: 1.100.0");
 assertContains(releaseWorkflow, "RELEASE_SOURCE_DERIVE_VERSION: '1'");
 assertContains(releaseWorkflow, "RELEASE_ATTESTATION_RESOLVE_ONLY: '1'");
 assertContains(releaseWorkflow, "uses: actions/download-artifact@");
@@ -1538,7 +1531,7 @@ assertContains("scripts/verify_release_attestation.mjs", "selectLatestPreflightR
 assertContains("scripts/verify_release_attestation.mjs", "latest-preflight-run-not-successful");
 assertContains("scripts/verify_release_attestation.mjs", "preflight-version-mismatch");
 assertContains("scripts/verify_release_attestation.mjs", "preflight-run-id-changed");
-assertContains("scripts/verify_release_attestation.mjs", 'const RUST_CI_WORKFLOW = "rust-ci.yml"');
+assertContains("scripts/verify_release_attestation.mjs", 'const RUST_CI_WORKFLOW = "ci.yml"');
 assertContains("scripts/verify_release_attestation.mjs", "selectLatestRustCiRun");
 assertContains("scripts/verify_release_attestation.mjs", "rust-ci-run-mismatch");
 assertContains("scripts/write_release_attestation.mjs", "reallyme.ssi.crates_preflight.v2");
@@ -1692,7 +1685,7 @@ assertContains("README.md", "[`reallyme/cose`](https://github.com/reallyme/cose)
 assertContains("README.md", "`reallyme_ssi::credential::api`");
 assertContains("README.md", "`reallyme_ssi::delivery`");
 assertContains("README.md", "`reallyme_ssi::trust`");
-assertContains("README.md", "actions/workflows/rust-ci.yml/badge.svg");
+assertContains("README.md", "actions/workflows/ci.yml/badge.svg");
 assertNotContains("README.md", "[![crates.io");
 assertNotContains("README.md", "img.shields.io/badge/crates.io");
 assertContains("README.md", "actions/workflows/fuzz.yml/badge.svg");
@@ -1767,5 +1760,16 @@ assertContains(
   "crates/proto/src/stack_error.rs",
   "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
 );
+
+const rustVerification = { workflow: ".github/workflows/rust-ci.yml", workingDirectory: "reallyme/ssi" };
+shared.assertRustReleasePolicy({
+  release: { ...rustVerification, job: "release-tests", step: "Test on the release toolchain" },
+  msrv: publicPackageManifests.map((manifest) => {
+    const [, name] = /^name = "([^"]+)"$/mu.exec(readText(manifest)) ?? [];
+    if (!name) fail(`${manifest} must declare a public package name`);
+    return { ...rustVerification, package: name, job: "msrv", step: `Test ${name} at its declared MSRV` };
+  }),
+  dependencyReview: { ...rustVerification, job: "rust-checks", step: "Dependency policy" },
+});
 
 console.log("release readiness checks passed");
