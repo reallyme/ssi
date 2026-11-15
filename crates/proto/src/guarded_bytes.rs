@@ -1,0 +1,100 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use buffa::bytes::Buf;
+use buffa::json_helpers::{ProtoBytesJson, ProtoElemJson};
+use buffa::{DecodeError, FieldPayload, ProtoBytes, WirePayload};
+use reallyme_crypto_proto::SecretBytes;
+use zeroize::{Zeroize, ZeroizeOnDrop};
+
+/// Wipe-owned bytes with SSI's scalar and repeated ProtoJSON behavior.
+///
+/// Each clone has its own wipe owner. Debug delegates to the redacted Crypto
+/// representation, and binary and JSON decoding use its guarded decoders.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct GuardedBytes(SecretBytes);
+
+impl GuardedBytes {
+    /// Borrow the decoded bytes without copying the allocation.
+    #[must_use]
+    pub fn as_slice(&self) -> &[u8] {
+        self.0.as_slice()
+    }
+}
+
+impl From<Vec<u8>> for GuardedBytes {
+    fn from(bytes: Vec<u8>) -> Self {
+        Self(bytes.into())
+    }
+}
+
+impl AsRef<[u8]> for GuardedBytes {
+    fn as_ref(&self) -> &[u8] {
+        self.as_slice()
+    }
+}
+
+impl core::ops::Deref for GuardedBytes {
+    type Target = [u8];
+
+    fn deref(&self) -> &Self::Target {
+        self.as_slice()
+    }
+}
+
+impl Zeroize for GuardedBytes {
+    fn zeroize(&mut self) {
+        self.0.zeroize();
+    }
+}
+
+impl Drop for GuardedBytes {
+    fn drop(&mut self) {
+        self.zeroize();
+    }
+}
+
+impl ZeroizeOnDrop for GuardedBytes {}
+
+impl ProtoBytes for GuardedBytes {
+    fn from_wire(payload: WirePayload<'_>) -> Result<Self, DecodeError> {
+        SecretBytes::from_wire(payload).map(Self)
+    }
+
+    fn decode_length_delimited(payload: &mut FieldPayload<impl Buf>) -> Result<Self, DecodeError> {
+        SecretBytes::decode_length_delimited(payload).map(Self)
+    }
+}
+
+impl ProtoBytesJson for GuardedBytes {
+    fn serialize_json<S: serde::Serializer>(
+        value: &[u8],
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        SecretBytes::serialize_json(value, serializer)
+    }
+
+    fn deserialize_json<'de, D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Self, D::Error> {
+        SecretBytes::deserialize_json(deserializer).map(Self)
+    }
+}
+
+// The shared byte owner supplies the scalar policy. The local type also
+// supplies Buffa's element integration for guarded repeated bytes.
+impl ProtoElemJson for GuardedBytes {
+    fn serialize_proto_json<S: serde::Serializer>(
+        value: &Self,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        Self::serialize_json(value, serializer)
+    }
+
+    fn deserialize_proto_json<'de, D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Self, D::Error> {
+        Self::deserialize_json(deserializer)
+    }
+}

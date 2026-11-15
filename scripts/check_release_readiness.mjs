@@ -1088,14 +1088,14 @@ assertContains(".github/workflows/fuzz.yml", "  workflow_dispatch:");
 
 assertContains(
   ".github/workflows/protobuf-ci.yml",
-  "cargo install protoc-gen-buffa --version 0.9.2 --locked",
+  "cargo install reallyme-protoc-gen-buffa --version '=0.1.2' --locked",
 );
 assertContains(
   ".github/workflows/protobuf-ci.yml",
-  "cargo install protoc-gen-buffa-packaging --version 0.9.2 --locked",
+  "cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.2' --locked",
 );
-assertContains("Cargo.toml", 'buffa = { version = "0.9.2"');
-assertContains("Cargo.toml", 'buffa-types = { version = "0.9.2"');
+assertContains("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "=0.1.2"');
+assertContains("Cargo.toml", 'buffa-types = { package = "reallyme-buffa-types", version = "=0.1.2"');
 assertContains(".gitignore", "!crates/proto/src/generated/**");
 assertContains("buf.gen.yaml", "clean: true");
 assertContains("buf.gen.yaml", "strategy: all");
@@ -1393,7 +1393,7 @@ for (const duplicatedCiCommand of [
   "cargo +1.100.0 deny --locked --workspace --all-features --config deny.toml check bans",
   "node --test scripts/*.test.mjs",
   "cargo-fuzz",
-  "protoc-gen-buffa",
+  "protoc-gen-reallyme-buffa",
   "wasm-bindgen-cli",
   "wasm-pack",
 ]) {
@@ -1671,7 +1671,7 @@ assertContains("scripts/generate_conformance_reports.mjs", "Cargo.lock does not 
 assertContains("scripts/generate_conformance_reports.mjs", "reallyme.ssi.conformance.bundle.v1");
 assertContains(
   "conformance/dependencies.lock.json",
-  '"version": "0.3.17"',
+  '"version": "0.4.2"',
 );
 assertContains(".github/workflows/crates-package-preflight.yml", "default: 0.8.0");
 assertContains(".github/workflows/crates-package-preflight.yml", "Generate clean SSI conformance evidence");
@@ -1733,12 +1733,12 @@ assertContains("scripts/proto-workspace.sh", '"me-id/protos"');
 assertContains("scripts/check-proto-contract.sh", "reallyme.crypto.v1.CryptoAlgorithmIdentifier");
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity.common.v1");
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity_core.v1");
-assertContains("Cargo.toml", 'reallyme-codec = { version = "0.3.4"');
-assertContains("Cargo.toml", 'reallyme-crypto = { version = "0.3.17"');
-assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "0.3.17"');
+assertContains("Cargo.toml", 'reallyme-codec = { version = "0.4.3"');
+assertContains("Cargo.toml", 'reallyme-crypto = { version = "0.4.2"');
+assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "0.4.2"');
 assertContains("crates/proto/Cargo.toml", "reallyme-crypto-proto/generated");
 assertContains("Cargo.toml", 'reallyme-cose = { version = "0.3.0"');
-assertContains("Cargo.toml", 'reallyme-jose = { version = "0.4.6"');
+assertContains("Cargo.toml", 'reallyme-jose = { version = "0.5.0"');
 for (const dependency of [
   "reallyme-codec",
   "reallyme-cose",

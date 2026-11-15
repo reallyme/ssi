@@ -23,13 +23,29 @@ JSON-LD object contexts cannot be represented losslessly by that field and
 must be preserved outside the generated message or rejected through the
 bounded codec with a typed validation error.
 
-## Generated-code hardening
+## Generated-code security
 
-Sensitive generated fields use schema-owned `debug_redact` annotations and the
-generator disables owned views so regeneration cannot silently reintroduce
-diagnostic or retained-buffer copies. Buffa messages remain
-generator-compatible, and authored codecs validate SSI domain invariants before
-generated messages cross public boundaries.
+SSI uses ReallyMe Buffa 0.1.2 for Rust bindings and both generation tools.
+The holder-private subject bundle, its claim openings, and their signature
+and key-reference children use generated recursive cleanup. Guarded bytes
+reuse Crypto's bounded field decoder and ProtoJSON policies. The SSI byte
+type supplies element integration for repeated bytes. Clone gives each
+copy its own wiping allocation. The generator supplies field-level JSON
+defaults and preserves the owned ProtoJSON contract.
+
+Subject bundles and claim openings expose borrowed views with JSON export
+disabled. Applications own and clear the backing wire bytes. When accepting
+untrusted subject-bundle wire data, use bounded `buffa::DecodeOptions` with
+`reject_unknown_fields()` and decode the complete owned message before
+passing it into the domain conversion. Guarded messages omit unknown-field
+storage. Other SSI messages retain their existing unknown-field storage.
+
+Schema-owned `debug_redact` annotations, explicit cleanup owners for
+other message families, and domain validation remain in force. The
+Crypto boundary synchronization preserves the single owner of imported
+Crypto types. The credential binding tests cover fragmented input, strict
+unknown-field rejection, clone and clear, owned ProtoJSON, and view-export
+rejection.
 
 Regenerate and verify the canonical artifacts from the repository root with:
 
@@ -37,6 +53,7 @@ Regenerate and verify the canonical artifacts from the repository root with:
 sh scripts/generate-protos.sh
 cargo fmt -p reallyme-ssi-proto
 node scripts/check-proto-first-boundaries.mjs
+node scripts/check_proto_zeroize_coverage.mjs
 ```
 
 ## License

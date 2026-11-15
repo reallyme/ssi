@@ -72,7 +72,7 @@ pub fn zeroize_credential_envelope(envelope: &mut pb::CredentialEnvelope) {
     }
     envelope.qeaa_compliance = Default::default();
     if let Some(signature) = envelope.issuer_signature.as_option_mut() {
-        zeroize_signature(signature);
+        signature.zeroize();
     }
     envelope.issuer_signature = Default::default();
     envelope.__buffa_unknown_fields.clear();
@@ -89,65 +89,8 @@ pub fn zeroize_credential_status(status: &mut pb::CredentialStatus) {
 
 /// Recursively clear holder-private claim openings and copied signature material.
 pub fn zeroize_subject_private_bundle(bundle: &mut pb::SubjectPrivateBundle) {
-    if let Some(holder_key) = bundle.holder_key.as_option_mut() {
-        zeroize_public_key_ref(holder_key);
-    }
-    bundle.holder_key = Default::default();
-    bundle.envelope_hash.zeroize();
-    if let Some(signature) = bundle.issuer_signature.as_option_mut() {
-        zeroize_signature(signature);
-    }
-    bundle.issuer_signature = Default::default();
-    if let Some(tree) = bundle.tree.as_option_mut() {
-        tree.depth.zeroize();
-        tree.count.zeroize();
-        tree.__buffa_unknown_fields.clear();
-    }
-    bundle.tree = Default::default();
-    for claim in &mut bundle.claims {
-        zeroize_claim_opening(claim);
-    }
-    bundle.claims.clear();
-    bundle.__buffa_unknown_fields.clear();
+    bundle.zeroize();
 }
-
-/// Clear one holder-private claim opening in place.
-pub fn zeroize_claim_opening(claim: &mut pb::ClaimOpening) {
-    claim.claim_path.zeroize();
-    claim.salt.zeroize();
-    claim.value.zeroize();
-    claim.index.zeroize();
-    zeroize_byte_vectors(&mut claim.merkle_path);
-    claim.__buffa_unknown_fields.clear();
-}
-
-impl Zeroize for pb::SubjectPrivateBundle {
-    fn zeroize(&mut self) {
-        zeroize_subject_private_bundle(self);
-    }
-}
-
-impl Drop for pb::SubjectPrivateBundle {
-    fn drop(&mut self) {
-        self.zeroize();
-    }
-}
-
-impl zeroize::ZeroizeOnDrop for pb::SubjectPrivateBundle {}
-
-impl Zeroize for pb::ClaimOpening {
-    fn zeroize(&mut self) {
-        zeroize_claim_opening(self);
-    }
-}
-
-impl Drop for pb::ClaimOpening {
-    fn drop(&mut self) {
-        self.zeroize();
-    }
-}
-
-impl zeroize::ZeroizeOnDrop for pb::ClaimOpening {}
 
 fn zeroize_timestamp(
     timestamp: &mut buffa::MessageField<
@@ -165,80 +108,7 @@ fn zeroize_timestamp(
 
 /// Recursively clear a generated public-key reference.
 pub fn zeroize_public_key_ref(key: &mut pb::PublicKeyRef) {
-    if let Some(reference) = key.reference.as_option_mut() {
-        zeroize_key_reference(reference);
-    }
-    key.reference = Default::default();
-    if let Some(public_key) = key.public_key.as_option_mut() {
-        zeroize_public_key_material(public_key);
-    }
-    key.public_key = Default::default();
-    if let Some(assurance) = key.assurance.as_option_mut() {
-        zeroize_key_assurance(assurance);
-    }
-    key.assurance = Default::default();
-    key.__buffa_unknown_fields.clear();
-}
-
-fn zeroize_signature(signature: &mut pb::Signature) {
-    if let Some(key) = signature.verification_key.as_option_mut() {
-        zeroize_public_key_ref(key);
-    }
-    signature.verification_key = Default::default();
-    signature.raw_rs.zeroize();
-    signature.__buffa_unknown_fields.clear();
-}
-
-fn zeroize_public_key_material(key: &mut pb::PublicKeyMaterial) {
-    use pb::__buffa::oneof::public_key_material::Representation;
-
-    key.alg = Default::default();
-    if let Some(representation) = &mut key.representation {
-        match representation {
-            Representation::JwkJson(bytes)
-            | Representation::CoseKey(bytes)
-            | Representation::SubjectPublicKeyInfoDer(bytes) => bytes.zeroize(),
-            Representation::Multikey(value) => value.zeroize(),
-            Representation::Raw(raw) => {
-                raw.serialization = Default::default();
-                raw.bytes.zeroize();
-                raw.__buffa_unknown_fields.clear();
-            }
-        }
-    }
-    key.representation = None;
-    key.__buffa_unknown_fields.clear();
-}
-
-fn zeroize_key_reference(reference: &mut pb::KeyReference) {
-    use pb::__buffa::oneof::key_reference::Kind;
-
-    if let Some(kind) = &mut reference.kind {
-        match kind {
-            Kind::DidVerificationMethod(value) => value.zeroize(),
-            Kind::X509CertificateDer(value) => value.zeroize(),
-            Kind::DirectPublicKey(value) => value.__buffa_unknown_fields.clear(),
-        }
-    }
-    reference.kind = None;
-    reference.__buffa_unknown_fields.clear();
-}
-
-fn zeroize_key_assurance(assurance: &mut pb::KeyAssurance) {
-    use pb::__buffa::oneof::key_assurance::Kind;
-
-    if let Some(kind) = &mut assurance.kind {
-        match kind {
-            Kind::None(value) => value.__buffa_unknown_fields.clear(),
-            Kind::KeyAttestation(value) | Kind::HardwareAttestation(value) => value.zeroize(),
-            Kind::X509Chain(chain) => {
-                zeroize_byte_vectors(&mut chain.certificates_der);
-                chain.__buffa_unknown_fields.clear();
-            }
-        }
-    }
-    assurance.kind = None;
-    assurance.__buffa_unknown_fields.clear();
+    key.zeroize();
 }
 
 /// Recursively clear a generated party reference.
@@ -267,7 +137,7 @@ pub fn zeroize_party_reference(reference: &mut pb::PartyReference) {
                 subject.reference = None;
                 subject.__buffa_unknown_fields.clear();
             }
-            Kind::PublicKey(key) => zeroize_public_key_material(key),
+            Kind::PublicKey(key) => key.zeroize(),
             Kind::Absent(value) => value.__buffa_unknown_fields.clear(),
         }
     }

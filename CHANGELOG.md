@@ -22,7 +22,7 @@ fuzz workspace advance together to 0.8.0.
   retaining the existing 2021 API defaults and strict known-field validation.
 - Protect issuer-validation certificate/key/payload owners and partial MSO
   projections, including cleanup on signature, resolver, parsing and time errors.
-- Adopt codec 0.3.4 borrowed spans and COSE 0.3.0 protected transfers; require
+- Adopt Codec 0.4.3 borrowed spans and COSE 0.3.0 protected transfers; require
   Rust 1.100 and adapt CWT status-list header metadata to the COSE API.
 
 - Add certificate-backed status-list and identifier-list CWT verification with
@@ -33,6 +33,10 @@ fuzz workspace advance together to 0.8.0.
   reconstruction, holder binding, mdoc authentication, trust, and replay
   retention. Preserve an indeterminate trust result when the candidate limit
   leaves a configured certificate anchor unsearched.
+- Migrate the Rust Protobuf runtime and generators to ReallyMe Buffa 0.1.2.
+  Generate guarded subject bundles and claim openings, including their nested
+  key and signature fields. Preserve the schema and owned ProtoJSON forms
+  while restricting private borrowed views to binary access.
 
 ## 0.7.0
 

@@ -170,8 +170,7 @@ pub fn credential_status_from_proto(
 fn signature_to_proto(signature: &Signature) -> credential_pb::Signature {
     credential_pb::Signature {
         verification_key: MessageField::some(public_key_ref_to_proto(&signature.verification_key)),
-        raw_rs: signature.raw_rs.clone(),
-        ..credential_pb::Signature::default()
+        raw_rs: signature.raw_rs.clone().into(),
     }
 }
 
@@ -188,7 +187,7 @@ fn signature_from_proto(
     Ok(Signature {
         verification_key: public_key_ref_from_proto(verification_key)
             .map_err(CredentialError::Claims)?,
-        raw_rs: signature.raw_rs.clone(),
+        raw_rs: signature.raw_rs.to_vec(),
     })
 }
 

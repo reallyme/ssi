@@ -10,9 +10,10 @@ fn key(did_url: &str, marker: u8) -> pb::PublicKeyRef {
     pb::PublicKeyRef {
         reference: MessageField::some(pb::KeyReference {
             kind: Some(
-                pb::__buffa::oneof::key_reference::Kind::DidVerificationMethod(did_url.to_owned()),
+                pb::__buffa::oneof::key_reference::Kind::DidVerificationMethod(
+                    did_url.to_owned().into(),
+                ),
             ),
-            ..Default::default()
         }),
         public_key: MessageField::some(pb::PublicKeyMaterial {
             alg: EnumValue::from(pb::Algorithm::Ed25519),
@@ -20,18 +21,14 @@ fn key(did_url: &str, marker: u8) -> pb::PublicKeyRef {
                 pb::__buffa::oneof::public_key_material::Representation::Raw(Box::new(
                     pb::RawPublicKey {
                         serialization: EnumValue::from(pb::RawPublicKeySerialization::FixedWidth),
-                        bytes: vec![marker; 32],
-                        ..Default::default()
+                        bytes: vec![marker; 32].into(),
                     },
                 )),
             ),
-            ..Default::default()
         }),
         assurance: MessageField::some(pb::KeyAssurance {
             kind: Some(pb::__buffa::oneof::key_assurance::Kind::None(Box::default())),
-            ..Default::default()
         }),
-        ..Default::default()
     }
 }
 
@@ -74,8 +71,7 @@ fn credential_cleanup_recursively_clears_identifying_and_signature_material() {
         }),
         issuer_signature: MessageField::some(pb::Signature {
             verification_key: MessageField::some(key("did:example:sensitive-issuer#key-1", 6)),
-            raw_rs: vec![6; 64],
-            ..Default::default()
+            raw_rs: vec![6; 64].into(),
         }),
         ..Default::default()
     };
@@ -94,26 +90,21 @@ fn credential_cleanup_recursively_clears_identifying_and_signature_material() {
 fn subject_bundle_cleanup_clears_private_openings_and_signatures() {
     let mut bundle = pb::SubjectPrivateBundle {
         holder_key: MessageField::some(key("did:example:holder#key-1", 3)),
-        envelope_hash: vec![4; 32],
+        envelope_hash: vec![4; 32].into(),
         issuer_signature: MessageField::some(pb::Signature {
             verification_key: MessageField::some(key("did:example:issuer#key-1", 4)),
-            raw_rs: vec![5; 64],
-            ..Default::default()
+            raw_rs: vec![5; 64].into(),
         }),
-        tree: MessageField::some(pb::MerkleTreeInfo {
-            depth: 1,
-            count: 1,
-            ..Default::default()
-        }),
-        claims: vec![pb::ClaimOpening {
-            claim_path: "/claims/name".to_owned(),
-            salt: vec![6; 16],
-            value: b"private".to_vec(),
+        tree: MessageField::some(pb::MerkleTreeInfo { depth: 1, count: 1 }),
+        claims: [pb::ClaimOpening {
+            claim_path: "/claims/name".to_owned().into(),
+            salt: vec![6; 16].into(),
+            value: b"private".to_vec().into(),
             index: 0,
-            merkle_path: vec![vec![7; 32]],
-            __buffa_unknown_fields: Default::default(),
-        }],
-        __buffa_unknown_fields: Default::default(),
+            merkle_path: [vec![7; 32].into()].into_iter().collect(),
+        }]
+        .into_iter()
+        .collect(),
     };
 
     zeroize_subject_private_bundle(&mut bundle);
