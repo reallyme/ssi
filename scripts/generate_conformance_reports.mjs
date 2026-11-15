@@ -424,11 +424,11 @@ const buildReport = (definition) => {
       },
       "reallyme-jose": {
         source: "crates.io",
-        version: "0.4.6",
+        version: "0.5.0",
       },
       "reallyme-cose": {
         source: "crates.io",
-        version: "0.2.10",
+        version: "0.3.0",
       },
     },
     specification_sources: sources.map((source) => source.id),

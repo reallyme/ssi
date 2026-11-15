@@ -25,15 +25,16 @@ bounded codec with a typed validation error.
 
 ## Generated-code hardening
 
-Sensitive generated fields use schema-owned `debug_redact` annotations and the
-generator disables owned views so regeneration cannot silently reintroduce
-diagnostic or retained-buffer copies. Buffa messages remain
-generator-compatible, and authored codecs validate SSI domain invariants before
-generated messages cross public boundaries.
+Sensitive generated fields use schema-owned `debug_redact` annotations.
+ReallyMe Buffa emits field-level ProtoJSON defaults so private-bundle messages
+can retain their explicit drop cleanup. Authored codecs validate SSI domain
+invariants and own their buffers before messages cross public boundaries.
 
 Regenerate and verify the canonical artifacts from the repository root with:
 
 ```sh
+cargo install reallyme-protoc-gen-buffa --version '=0.1.2' --locked
+cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.2' --locked
 sh scripts/generate-protos.sh
 cargo fmt -p reallyme-ssi-proto
 node scripts/check-proto-first-boundaries.mjs

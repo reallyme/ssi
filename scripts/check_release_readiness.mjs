@@ -97,7 +97,7 @@ function assertPublicApiEvolution() {
 shared.assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
   // The shared validation package has its own version, independent of SSI.
-  version: "0.9.4",
+  version: "0.9.5",
 });
 const releaseReadinessConfig = JSON.parse(shared.readText(".github/release-readiness.json"));
 shared.assertWorkflowActionsPinned({
@@ -109,10 +109,11 @@ shared.assertWorkflowPolicy({
   path: ".github/workflows/rust-ci.yml",
   jobs: {
     "rust-checks": { needs: [] },
+    "dependency-review": { needs: [] },
     "workspace-tests": { needs: [] },
     "release-tests": { needs: [] },
     "package-archives": { needs: [] },
-    rust: { needs: ["rust-checks", "workspace-tests", "release-tests", "package-archives", "msrv", "fuzz-build", "security-mutations", "semver", "platform-boundaries"] },
+    rust: { needs: ["rust-checks", "dependency-review", "workspace-tests", "release-tests", "package-archives", "msrv", "fuzz-build", "security-mutations", "semver", "platform-boundaries"] },
   },
   runSteps: [
     {
@@ -166,7 +167,7 @@ shared.assertWorkflowPolicy({
     {
       job: "rust",
       name: "Require all Rust validation jobs",
-      run: 'test "$SOURCE_RESULT" = success\ntest "$TEST_RESULT" = success\ntest "$RELEASE_TEST_RESULT" = success\ntest "$PACKAGE_RESULT" = success\ntest "$MSRV_RESULT" = success\ntest "$FUZZ_RESULT" = success\ntest "$MUTATION_RESULT" = success\ntest "$SEMVER_RESULT" = success\ntest "$PLATFORM_RESULT" = success',
+      run: 'test "$SOURCE_RESULT" = success\ntest "$DEPENDENCY_RESULT" = success\ntest "$TEST_RESULT" = success\ntest "$RELEASE_TEST_RESULT" = success\ntest "$PACKAGE_RESULT" = success\ntest "$MSRV_RESULT" = success\ntest "$FUZZ_RESULT" = success\ntest "$MUTATION_RESULT" = success\ntest "$SEMVER_RESULT" = success\ntest "$PLATFORM_RESULT" = success',
     },
   ],
 });
@@ -416,6 +417,7 @@ const requiredPackageIncludeEntries = [
 const publicPackageManifests = [
   "crates/trust/jades/Cargo.toml",
   "crates/eudi/rp-registration/Cargo.toml",
+  "crates/eudi/etsi-eaa-conformance/Cargo.toml",
   "crates/did/core/api/Cargo.toml",
   "crates/did/core/engine/Cargo.toml",
   "crates/did/methods/cheqd/Cargo.toml",
@@ -1026,6 +1028,7 @@ for (const needle of [
   "    name: fmt, lint, test, dependency policy",
   "    if: ${{ always() }}",
   "SOURCE_RESULT: ${{ needs.rust-checks.result }}",
+  "DEPENDENCY_RESULT: ${{ needs.dependency-review.result }}",
   "TEST_RESULT: ${{ needs.workspace-tests.result }}",
   "RELEASE_TEST_RESULT: ${{ needs.release-tests.result }}",
   "PACKAGE_RESULT: ${{ needs.package-archives.result }}",
@@ -1088,14 +1091,14 @@ assertContains(".github/workflows/fuzz.yml", "  workflow_dispatch:");
 
 assertContains(
   ".github/workflows/protobuf-ci.yml",
-  "cargo install protoc-gen-buffa --version 0.9.2 --locked",
+  "cargo install reallyme-protoc-gen-buffa --version '=0.1.2' --locked",
 );
 assertContains(
   ".github/workflows/protobuf-ci.yml",
-  "cargo install protoc-gen-buffa-packaging --version 0.9.2 --locked",
+  "cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.2' --locked",
 );
-assertContains("Cargo.toml", 'buffa = { version = "0.9.2"');
-assertContains("Cargo.toml", 'buffa-types = { version = "0.9.2"');
+assertContains("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "=0.1.2"');
+assertContains("Cargo.toml", 'buffa-types = { package = "reallyme-buffa-types", version = "=0.1.2"');
 assertContains(".gitignore", "!crates/proto/src/generated/**");
 assertContains("buf.gen.yaml", "clean: true");
 assertContains("buf.gen.yaml", "strategy: all");
@@ -1323,7 +1326,7 @@ for (const workflow of [
   ".github/workflows/crates-release.yml",
 ]) {
   assertContains(workflow, "repository: reallyme/release-readiness");
-  assertContains(workflow, "ref: 5a7c5b4785a2c47589dca7f18be11ed99d5dd7b8");
+  assertContains(workflow, "ref: 55115f21d5bf9a3fbc1bb8d10484aecba6e7bd8f");
 }
 assertExists(".github/workflows/crates-package-preflight.yml");
 assertExists(".github/workflows/crates-release.yml");
@@ -1393,7 +1396,7 @@ for (const duplicatedCiCommand of [
   "cargo +1.100.0 deny --locked --workspace --all-features --config deny.toml check bans",
   "node --test scripts/*.test.mjs",
   "cargo-fuzz",
-  "protoc-gen-buffa",
+  "protoc-gen-reallyme-buffa",
   "wasm-bindgen-cli",
   "wasm-pack",
 ]) {
@@ -1671,7 +1674,7 @@ assertContains("scripts/generate_conformance_reports.mjs", "Cargo.lock does not 
 assertContains("scripts/generate_conformance_reports.mjs", "reallyme.ssi.conformance.bundle.v1");
 assertContains(
   "conformance/dependencies.lock.json",
-  '"version": "0.3.17"',
+  '"version": "0.4.2"',
 );
 assertContains(".github/workflows/crates-package-preflight.yml", "default: 0.8.0");
 assertContains(".github/workflows/crates-package-preflight.yml", "Generate clean SSI conformance evidence");
@@ -1733,12 +1736,12 @@ assertContains("scripts/proto-workspace.sh", '"me-id/protos"');
 assertContains("scripts/check-proto-contract.sh", "reallyme.crypto.v1.CryptoAlgorithmIdentifier");
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity.common.v1");
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity_core.v1");
-assertContains("Cargo.toml", 'reallyme-codec = { version = "0.3.4"');
-assertContains("Cargo.toml", 'reallyme-crypto = { version = "0.3.17"');
-assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "0.3.17"');
+assertContains("Cargo.toml", 'reallyme-codec = { version = "0.4.3"');
+assertContains("Cargo.toml", 'reallyme-crypto = { version = "0.4.2"');
+assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "0.4.2"');
 assertContains("crates/proto/Cargo.toml", "reallyme-crypto-proto/generated");
 assertContains("Cargo.toml", 'reallyme-cose = { version = "0.3.0"');
-assertContains("Cargo.toml", 'reallyme-jose = { version = "0.4.6"');
+assertContains("Cargo.toml", 'reallyme-jose = { version = "0.5.0"');
 for (const dependency of [
   "reallyme-codec",
   "reallyme-cose",
@@ -1773,7 +1776,7 @@ assertContains(
   "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
 );
 
-const rustVerification = { workflow: ".github/workflows/rust-ci.yml", workingDirectory: "reallyme/ssi" };
+const rustVerification = { workflow: ".github/workflows/rust-ci.yml" };
 shared.assertRustReleasePolicy({
   release: { ...rustVerification, job: "release-tests", step: "Test on the release toolchain" },
   msrv: publicPackageManifests.map((manifest) => {
@@ -1781,7 +1784,7 @@ shared.assertRustReleasePolicy({
     if (!name) fail(`${manifest} must declare a public package name`);
     return { ...rustVerification, package: name, job: "msrv", step: `Test ${name} at its declared MSRV` };
   }),
-  dependencyReview: { ...rustVerification, job: "rust-checks", step: "Dependency policy" },
+  dependencyReview: { ...rustVerification, job: "dependency-review", step: "Dependency policy" },
 });
 
 console.log("release readiness checks passed");

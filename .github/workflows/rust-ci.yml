@@ -29,7 +29,6 @@ jobs:
       - name: Checkout SSI
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: reallyme/ssi
           persist-credentials: false
 
       - name: Install minimum supported Rust toolchain
@@ -39,8 +38,6 @@ jobs:
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
-        with:
-          workspaces: reallyme/ssi
 
       - name: Install XMLSec build dependencies
         run: |
@@ -48,150 +45,114 @@ jobs:
           sudo apt-get install --yes build-essential curl libssl-dev libtool libxml2-dev libxslt1-dev pkg-config
 
       - name: Build pinned XMLSec OpenSSL backend
-        working-directory: reallyme/ssi
         run: |
           sh scripts/install-xmlsec-linux.sh "${RUNNER_TEMP}/xmlsec"
           echo "PKG_CONFIG_PATH=${RUNNER_TEMP}/xmlsec/lib/pkgconfig" >> "${GITHUB_ENV}"
           echo "LD_LIBRARY_PATH=${RUNNER_TEMP}/xmlsec/lib" >> "${GITHUB_ENV}"
 
       - name: Test reallyme-compression-brotli at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-compression-brotli --all-features
 
       - name: Test reallyme-credential at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-credential --all-features
 
       - name: Test reallyme-credential-audit at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-credential-audit --all-features
 
       - name: Test reallyme-credential-claims at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-credential-claims --all-features
 
       - name: Test reallyme-credential-status at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-credential-status --all-features
 
       - name: Test reallyme-data-integrity at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-data-integrity --all-features
 
       - name: Test reallyme-did-api at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-did-api --all-features
 
       - name: Test reallyme-did-core at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-did-core --all-features
 
       - name: Test reallyme-did-method-cheqd at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-did-method-cheqd --all-features
 
       - name: Test reallyme-did-method-ebsi at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-did-method-ebsi --all-features
 
       - name: Test reallyme-did-method-ion at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-did-method-ion --all-features
 
       - name: Test reallyme-did-method-jwk at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-did-method-jwk --all-features
 
       - name: Test reallyme-did-method-key at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-did-method-key --all-features
 
       - name: Test reallyme-did-method-me at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-did-method-me --all-features
 
       - name: Test reallyme-did-method-web at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-did-method-web --all-features
 
       - name: Test reallyme-did-types at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-did-types --all-features
 
       - name: Test reallyme-disclosure-policy at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-disclosure-policy --all-features
 
       - name: Test reallyme-etsi-eaa-conformance at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-etsi-eaa-conformance --all-features
 
       - name: Test reallyme-eudi-rp-registration at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-eudi-rp-registration --all-features
 
       - name: Test reallyme-keys at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-keys --all-features
 
       - name: Test reallyme-mdoc at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-mdoc --all-features
 
       - name: Test reallyme-openid-oauth at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-openid-oauth --all-features
 
       - name: Test reallyme-openid4vc-profiles at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-openid4vc-profiles --all-features
 
       - name: Test reallyme-revocation at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-revocation --all-features
 
       - name: Test reallyme-sd-jwt at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-sd-jwt --all-features
 
       - name: Test reallyme-ssi-core at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-ssi-core --all-features
 
       - name: Test reallyme-ssi-proto at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-ssi-proto --all-features
 
       - name: Test reallyme-ssi-proto-codec at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-ssi-proto-codec --all-features
 
       - name: Test reallyme-trust at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-trust --all-features
 
       - name: Test reallyme-trust-core at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-trust-core --all-features
 
       - name: Test reallyme-trust-jades at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-trust-jades --all-features
 
       - name: Test reallyme-trust-x509 at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-trust-x509 --all-features
 
       - name: Test reallyme-vp-api at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-vp-api --all-features
 
       - name: Test reallyme-vp-core at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-vp-core --all-features
 
       - name: Test reallyme-vp-policy at its declared MSRV
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 test --locked --package reallyme-vp-policy --all-features
 
   release-tests:
@@ -201,7 +162,6 @@ jobs:
       - name: Checkout SSI
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: reallyme/ssi
           persist-credentials: false
 
       - name: Install Rust toolchain
@@ -211,8 +171,6 @@ jobs:
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
-        with:
-          workspaces: reallyme/ssi
 
       - name: Install XMLSec build dependencies
         run: |
@@ -220,14 +178,12 @@ jobs:
           sudo apt-get install --yes build-essential curl libssl-dev libtool libxml2-dev libxslt1-dev pkg-config
 
       - name: Build pinned XMLSec OpenSSL backend
-        working-directory: reallyme/ssi
         run: |
           sh scripts/install-xmlsec-linux.sh "${RUNNER_TEMP}/xmlsec"
           echo "PKG_CONFIG_PATH=${RUNNER_TEMP}/xmlsec/lib/pkgconfig" >> "${GITHUB_ENV}"
           echo "LD_LIBRARY_PATH=${RUNNER_TEMP}/xmlsec/lib" >> "${GITHUB_ENV}"
 
       - name: Test on the release toolchain
-        working-directory: reallyme/ssi
         env:
           RUST_TEST_THREADS: 2
           RUSTDOCFLAGS: -D warnings
@@ -404,7 +360,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/jose
-          ref: 2d1c8706575f3d4c06dfed62ca6feddf517243cf
+          ref: 9aeae6356b65512a2c53832c46719de36e1d7e86
           path: reallyme/jose
           persist-credentials: false
 
@@ -412,7 +368,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/cose
-          ref: 0e552a396745f1c3bb90831a81228e43b03a6612
+          ref: bb42020a425ace6701873371a037ce049809b6e5
           path: reallyme/cose
           persist-credentials: false
 
@@ -420,7 +376,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 5a7c5b4785a2c47589dca7f18be11ed99d5dd7b8
+          ref: 55115f21d5bf9a3fbc1bb8d10484aecba6e7bd8f
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
@@ -568,6 +524,20 @@ jobs:
         working-directory: reallyme/ssi
         run: node --test scripts/*.test.mjs
 
+  dependency-review:
+    name: Review locked Rust dependencies
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout SSI
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@2c7215f132e9ebf062739d9130488b56d53c060c # master
+        with:
+          toolchain: 1.100.0
+
       - name: Install cargo-deny
         uses: taiki-e/install-action@41049aa56687c35e0afa74eed4f09cec4f9afabf # v2.85.2
         with:
@@ -575,15 +545,12 @@ jobs:
           fallback: none
 
       - name: Dependency policy
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 deny --locked --workspace --all-features --config deny.toml check advisories licenses sources
 
       - name: Dependency version policy
-        working-directory: reallyme/ssi
         run: cargo +1.100.0 deny --locked --workspace --all-features --config deny.toml check bans
 
       - name: Fuzz dependency policy
-        working-directory: reallyme/ssi
         run: cargo deny --locked --manifest-path fuzz/Cargo.toml --config fuzz/deny.toml check
 
       - name: Install cargo-audit
@@ -592,7 +559,6 @@ jobs:
           tool: cargo-audit@${{ env.CARGO_AUDIT_VERSION }}
 
       - name: Security advisory audit
-        working-directory: reallyme/ssi
         run: scripts/audit_committed_lockfiles.sh
 
   workspace-tests:
@@ -675,13 +641,14 @@ jobs:
     if: ${{ always() }}
     outputs:
       verified_sha: ${{ steps.verified.outputs.sha }}
-    needs: [rust-checks, workspace-tests, release-tests, package-archives, msrv, fuzz-build, security-mutations, semver, platform-boundaries]
+    needs: [rust-checks, dependency-review, workspace-tests, release-tests, package-archives, msrv, fuzz-build, security-mutations, semver, platform-boundaries]
     runs-on: ubuntu-24.04
     steps:
       # Issue the lane receipt only after every required Rust job succeeds.
       - name: Require all Rust validation jobs
         env:
           SOURCE_RESULT: ${{ needs.rust-checks.result }}
+          DEPENDENCY_RESULT: ${{ needs.dependency-review.result }}
           TEST_RESULT: ${{ needs.workspace-tests.result }}
           RELEASE_TEST_RESULT: ${{ needs.release-tests.result }}
           PACKAGE_RESULT: ${{ needs.package-archives.result }}
@@ -692,6 +659,7 @@ jobs:
           PLATFORM_RESULT: ${{ needs.platform-boundaries.result }}
         run: |
           test "$SOURCE_RESULT" = success
+          test "$DEPENDENCY_RESULT" = success
           test "$TEST_RESULT" = success
           test "$RELEASE_TEST_RESULT" = success
           test "$PACKAGE_RESULT" = success

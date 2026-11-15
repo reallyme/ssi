@@ -168,3 +168,27 @@ fn subject_private_bundle_debug_redacts_openings() {
     assert!(!debug.contains(CLAIM_PATH));
     assert!(!debug.contains("sensitive-value"));
 }
+
+#[test]
+fn subject_private_bundle_protojson_defaults_and_rejects_duplicate_fields(
+) -> Result<(), serde_json::Error> {
+    let bundle = serde_json::from_str::<SubjectPrivateBundle>(
+        r#"{"claims":[{"claimPath":"/claims/age","salt":"AQI=","value":"NDI="}]}"#,
+    )?;
+    assert!(bundle.holder_key.as_option().is_none());
+    assert!(bundle.envelope_hash.is_empty());
+    assert_eq!(bundle.claims.len(), 1);
+    let claim = &bundle.claims[0];
+    assert_eq!(claim.claim_path, "/claims/age");
+    assert_eq!(claim.salt, [1, 2]);
+    assert_eq!(claim.value, b"42");
+    assert_eq!(claim.index, 0);
+    assert!(claim.merkle_path.is_empty());
+
+    assert!(serde_json::from_str::<SubjectPrivateBundle>(r#"{"claims":[],"claims":[]}"#).is_err());
+    assert!(serde_json::from_str::<SubjectPrivateBundle>(
+        r#"{"claims":[{"value":"NDI=","value":"MQ=="}]}"#
+    )
+    .is_err());
+    Ok(())
+}

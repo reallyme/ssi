@@ -4,7 +4,6 @@
 
 use reallyme_codec::base64url::Base64UrlError;
 use reallyme_crypto::core::CryptoError;
-use reallyme_crypto::dispatch::AlgorithmError;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 
@@ -192,12 +191,6 @@ pub enum SdJwtEnvelopeError {
 impl From<Base64UrlError> for SdJwtEnvelopeError {
     fn from(_: Base64UrlError) -> Self {
         SdJwtEnvelopeError::Base64Url
-    }
-}
-
-impl From<AlgorithmError> for SdJwtEnvelopeError {
-    fn from(_: AlgorithmError) -> Self {
-        SdJwtEnvelopeError::Crypto
     }
 }
 

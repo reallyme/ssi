@@ -10,8 +10,9 @@
 use buffa::{EnumValue, MessageField};
 use reallyme_did_types::VerificationMethod;
 use reallyme_ssi_proto::generated::proto::meid::did::v1::VerificationMethod as PbVM;
+use reallyme_ssi_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto_algorithm_identifier;
 use reallyme_ssi_proto::generated::proto::reallyme::crypto::v1::{
-    crypto_algorithm_identifier, CryptoAlgorithmIdentifier, SignatureAlgorithm,
+    CryptoAlgorithmIdentifier, SignatureAlgorithm,
 };
 use reallyme_ssi_proto_codec::did::mapping::verification_method::{vm_from_proto, vm_to_proto};
 use reallyme_ssi_proto_codec::did::DidProtoCodecError;
@@ -38,12 +39,11 @@ fn json_to_proto_ed25519() {
 
 #[test]
 fn proto_to_json_p256() {
-    let algorithm = CryptoAlgorithmIdentifier {
-        algorithm: Some(crypto_algorithm_identifier::Algorithm::Signature(
-            EnumValue::from(SignatureAlgorithm::EcdsaP256Sha256),
+    let algorithm = CryptoAlgorithmIdentifier::default().with_algorithm(
+        crypto_algorithm_identifier::Algorithm::Signature(EnumValue::from(
+            SignatureAlgorithm::EcdsaP256Sha256,
         )),
-        ..CryptoAlgorithmIdentifier::default()
-    };
+    );
 
     let pb = PbVM {
         id: "#key-1".to_string(),
@@ -79,12 +79,9 @@ fn json_to_proto_missing_algorithm_fails() {
 
 #[test]
 fn proto_to_json_rejects_unknown_algorithm_instead_of_dropping_it() {
-    let algorithm = CryptoAlgorithmIdentifier {
-        algorithm: Some(crypto_algorithm_identifier::Algorithm::Signature(
-            EnumValue::Unknown(999),
-        )),
-        ..CryptoAlgorithmIdentifier::default()
-    };
+    let algorithm = CryptoAlgorithmIdentifier::default().with_algorithm(
+        crypto_algorithm_identifier::Algorithm::Signature(EnumValue::Unknown(999)),
+    );
     let proto = PbVM {
         algorithm: MessageField::some(algorithm),
         ..PbVM::default()

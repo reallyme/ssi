@@ -22,8 +22,9 @@ fuzz workspace advance together to 0.8.0.
   retaining the existing 2021 API defaults and strict known-field validation.
 - Protect issuer-validation certificate/key/payload owners and partial MSO
   projections, including cleanup on signature, resolver, parsing and time errors.
-- Adopt codec 0.3.4 borrowed spans and COSE 0.3.0 protected transfers; require
-  Rust 1.100 and adapt CWT status-list header metadata to the COSE API.
+- Use Codec 0.4.3 borrowed spans and COSE 0.3.0 protected transfers with
+  Crypto 0.4.2 and JOSE 0.5.0. Regenerate protobuf bindings with ReallyMe
+  Buffa 0.1.2 and verify the release with Release Readiness 0.9.5.
 
 - Add certificate-backed status-list and identifier-list CWT verification with
   protected x5chain, mandatory expiry, bounded claims and typed binary revocation.

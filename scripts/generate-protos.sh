@@ -10,6 +10,13 @@ SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 # shellcheck source=scripts/proto-workspace.sh
 . "${SCRIPT_DIR}/proto-workspace.sh"
 
+for generator in protoc-gen-reallyme-buffa protoc-gen-reallyme-buffa-packaging; do
+  if ! version=$("$generator" --version) || [ "$version" != "$generator 0.1.2" ]; then
+    echo "Expected $generator 0.1.2" >&2
+    exit 1
+  fi
+done
+
 # Generate every SSI-owned package in one descriptor set so imported messages
 # resolve inside the canonical Rust proto crate instead of through compatibility
 # packages. The external crypto package remains owned by its source repository.
@@ -21,7 +28,6 @@ buf generate "${BUF_WORKSPACE}" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/reallyme"
 
 node "${SSI_ROOT}/scripts/sync-did-crypto-proto-boundary.mjs"
-node "${SSI_ROOT}/scripts/harden-generated-private-protos.mjs"
 
 # Keep generated Rust byte-for-byte aligned with the repository formatter so
 # freshness checks and `cargo fmt --check` agree on the canonical output.

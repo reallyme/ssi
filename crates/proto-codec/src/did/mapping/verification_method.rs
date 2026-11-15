@@ -7,9 +7,10 @@ use identity_core_primitives::algorithm_map::{alg_str_to_alg, alg_to_did_alg_str
 use identity_core_primitives::Algorithm;
 use reallyme_did_types::VerificationMethod as JsonVM;
 use reallyme_ssi_proto::generated::proto::meid::did::v1::VerificationMethod as PbVM;
+use reallyme_ssi_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto_algorithm_identifier;
 use reallyme_ssi_proto::generated::proto::reallyme::crypto::v1::{
-    crypto_algorithm_identifier, CryptoAlgorithmIdentifier, KemAlgorithm, KeyAgreementAlgorithm,
-    MulticodecKeyAlgorithm, SignatureAlgorithm,
+    CryptoAlgorithmIdentifier, KemAlgorithm, KeyAgreementAlgorithm, MulticodecKeyAlgorithm,
+    SignatureAlgorithm,
 };
 
 use crate::did::DidProtoCodecError;
@@ -76,10 +77,7 @@ pub(crate) fn algorithm_to_proto(
         _ => return Err(DidProtoCodecError::UnsupportedAlgorithm),
     };
 
-    Ok(CryptoAlgorithmIdentifier {
-        algorithm: Some(algorithm),
-        ..CryptoAlgorithmIdentifier::default()
-    })
+    Ok(CryptoAlgorithmIdentifier::default().with_algorithm(algorithm))
 }
 
 fn algorithm_from_proto(value: &CryptoAlgorithmIdentifier) -> Result<String, DidProtoCodecError> {

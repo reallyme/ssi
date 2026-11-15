@@ -4,7 +4,7 @@
 
 use super::assign_digest_id;
 use crate::MdocEnvelopeError;
-use reallyme_crypto::core::{CryptoError, RngFailureKind, RngOutputKind};
+use reallyme_crypto::core::{CryptoError, RngOutputKind};
 use reallyme_crypto::csprng::SecureRandom;
 use std::collections::BTreeSet;
 
@@ -13,12 +13,9 @@ struct Fixed {
 }
 
 impl SecureRandom for Fixed {
-    fn fill_secure(&mut self, output: &mut [u8], kind: RngOutputKind) -> Result<(), CryptoError> {
+    fn fill_secure(&mut self, output: &mut [u8], _kind: RngOutputKind) -> Result<(), CryptoError> {
         if self.fail {
-            return Err(CryptoError::Rng {
-                output: kind,
-                kind: RngFailureKind::EntropyUnavailable,
-            });
+            return Err(CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE);
         }
         output.fill(0x42);
         Ok(())
