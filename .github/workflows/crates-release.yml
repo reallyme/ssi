@@ -8,6 +8,15 @@ run-name: Crates.io release @ ${{ github.sha }}
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Release version from the successful package preflight
+        required: true
+        type: string
+      source_sha:
+        description: Copy the full source SHA from this ecosystem's successful package preflight summary
+        required: true
+        type: string
 
 concurrency:
   group: crates-release-${{ github.sha }}
@@ -47,11 +56,11 @@ jobs:
         with:
           node-version: '26'
 
-      - name: Resolve current release SHA and version
+      - name: Match release inputs to workflow head and crate versions
         id: verify-source
         env:
-          RELEASE_SHA: ${{ github.sha }}
-          RELEASE_SOURCE_DERIVE_VERSION: '1'
+          RELEASE_SHA: ${{ inputs.source_sha }}
+          RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_SOURCE_WRITE_GITHUB_OUTPUT: '1'
         working-directory: reallyme/ssi
         run: node scripts/verify_release_source.mjs
@@ -148,7 +157,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 7dffa0366a43fe9cc7b98a8040d37dd701d7955e
+          ref: 5f30357e5c5e1cf757be793a45149c455730bdca
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 

@@ -40,15 +40,17 @@ Preflight requires **Required CI** for that exact SHA, verifies the approved
 package set and dependency order, and builds, tests, and attests the extracted
 crate archives. Its archive upload selects the certified release version.
 
-CI and preflight use the pinned release-readiness 0.9.0 runner. The runner's
-Rust policy requires a dependency graph free of upstream Buffa. Complete the
-ReallyMe Buffa migration before qualifying a release with this policy.
+CI, preflight, and publication use the pinned release-readiness 0.9.3 runner.
+Its Rust policy requires a dependency graph free of upstream Buffa. Complete
+the ReallyMe Buffa migration before qualifying a release with this policy.
 
-Run **Crates.io Release** for the same commit after preflight succeeds. It
-verifies provenance for all 35 archives, checks the approved package set and
-order again, and publishes each dependency before its consumers. The publisher
-includes optional, build, and versioned development dependencies when ordering
-packages. A failed upload stops publication before dependent packages proceed.
+After preflight succeeds, copy the version and full source SHA from its
+**Release form inputs** summary into **Crates.io Release** on `main`.
+Publication verifies that both values match the workflow head and reviewed
+preflight. It verifies provenance for all 35 archives, checks the approved
+package set and order again, and publishes each dependency before its consumers.
+The publisher includes optional, build, and versioned development dependencies
+when ordering packages. A failed upload stops publication before dependent packages proceed.
 The release summary lists every package from the publication ledger.
 
 Inspect the complete current order locally with:

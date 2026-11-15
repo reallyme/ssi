@@ -11,6 +11,7 @@ import {
   ReleaseSourceError,
   permitsRecordedRunResume,
   resolveReleaseVersion,
+  verifyReleaseSource,
 } from "./verify_release_source.mjs";
 
 test("release changelog contains exactly one exact version heading", () => {
@@ -70,7 +71,7 @@ test("only a rerun of the exact main release workflow may resume a recorded SHA"
   );
 });
 
-test("explicit preflight version remains bound to every crate manifest", () => {
+test("explicit release version remains bound to every crate manifest", () => {
   assert.equal(
     resolveReleaseVersion({
       derivesVersion: false,
@@ -90,4 +91,13 @@ test("explicit preflight version remains bound to every crate manifest", () => {
       ReleaseSourceError,
     );
   }
+});
+
+test("the submitted source SHA must match the workflow head before repository access", () => {
+  assert.throws(
+    () => verifyReleaseSource({
+      env: { RELEASE_SHA: "a".repeat(40), GITHUB_SHA: "b".repeat(40) },
+    }),
+    { name: "ReleaseSourceError", code: "workflow-head-mismatch" },
+  );
 });

@@ -97,7 +97,7 @@ function assertPublicApiEvolution() {
 shared.assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
   // The shared validation package has its own version, independent of SSI.
-  version: "0.9.0",
+  version: "0.9.3",
 });
 const releaseReadinessConfig = JSON.parse(shared.readText(".github/release-readiness.json"));
 shared.assertWorkflowActionsPinned({
@@ -218,6 +218,12 @@ shared.assertWorkflowPolicy({
     finalize: { needs: ["verify-preflight", "publish"] },
   },
   runSteps: [
+    {
+      job: "verify-preflight",
+      name: "Match release inputs to workflow head and crate versions",
+      run: "node scripts/verify_release_source.mjs",
+      workingDirectory: "reallyme/ssi",
+    },
     {
       job: "publish",
       name: "Verify approved public package set and publication order",
@@ -1317,7 +1323,7 @@ for (const workflow of [
   ".github/workflows/crates-release.yml",
 ]) {
   assertContains(workflow, "repository: reallyme/release-readiness");
-  assertContains(workflow, "ref: 7dffa0366a43fe9cc7b98a8040d37dd701d7955e");
+  assertContains(workflow, "ref: 5f30357e5c5e1cf757be793a45149c455730bdca");
 }
 assertExists(".github/workflows/crates-package-preflight.yml");
 assertExists(".github/workflows/crates-release.yml");
@@ -1361,6 +1367,7 @@ assertContains(packagePreflightWorkflow, "node-version: '26'");
 assertContains(packagePreflightWorkflow, "toolchain: 1.100.0");
 assertContains(packagePreflightWorkflow, "node scripts/verify_release_source.mjs");
 assertContains(packagePreflightWorkflow, "node scripts/write_release_attestation.mjs");
+assertContains(packagePreflightWorkflow, "- name: Show release form inputs");
 assertContains(packagePreflightWorkflow, "run: scripts/run_gitleaks.sh");
 assertContains(packagePreflightWorkflow, "uses: actions/upload-artifact@");
 assertContains(
@@ -1392,7 +1399,6 @@ for (const duplicatedCiCommand of [
 assertContains(releaseWorkflow, "name: Crates.io Release");
 assertContains(releaseWorkflow, "run-name: Crates.io release @ ${{ github.sha }}");
 assertContains(releaseWorkflow, "workflow_dispatch:");
-assertNotContains(releaseWorkflow, "${{ inputs.");
 assertContains(releaseWorkflow, "group: crates-release-${{ github.sha }}");
 assertContains(
   releaseWorkflow,
@@ -1407,7 +1413,9 @@ assertContains(releaseWorkflow, "ref: ${{ github.sha }}");
 assertContains(releaseWorkflow, "persist-credentials: false");
 assertContains(releaseWorkflow, "node-version: '26'");
 assertContains(releaseWorkflow, "toolchain: 1.100.0");
-assertContains(releaseWorkflow, "RELEASE_SOURCE_DERIVE_VERSION: '1'");
+assertContains(releaseWorkflow, "RELEASE_SHA: ${{ inputs.source_sha }}");
+assertContains(releaseWorkflow, "RELEASE_VERSION: ${{ inputs.version }}");
+assertNotContains(releaseWorkflow, "RELEASE_SOURCE_DERIVE_VERSION");
 assertContains(releaseWorkflow, "RELEASE_ATTESTATION_RESOLVE_ONLY: '1'");
 assertContains(releaseWorkflow, "uses: actions/download-artifact@");
 assertContains(
