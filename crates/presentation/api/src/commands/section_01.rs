@@ -32,6 +32,7 @@ pub enum PresentationDecision {
 }
 
 /// Presentation check outcome.
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]

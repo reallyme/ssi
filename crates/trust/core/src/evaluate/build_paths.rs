@@ -20,7 +20,8 @@ fn build_candidate_paths(
     let mut all_paths = Vec::new();
     let mut limit_reached = false;
     let mut work_steps = 0_usize;
-    for (root_index, root) in root_entries {
+    let mut roots = root_entries.into_iter();
+    while let Some((root_index, root)) = roots.next() {
         let root_index = u16::try_from(root_index).map_err(|_| TrustError::Internal)?;
         let intermediates = sorted_intermediates
             .iter()
@@ -34,7 +35,7 @@ fn build_candidate_paths(
             root,
             root_index,
             paths: Vec::new(),
-            work_steps,
+            work_steps: &mut work_steps,
             limit_reached: false,
         };
         // The in-progress path is tracked as indices into `intermediates`
@@ -43,7 +44,6 @@ fn build_candidate_paths(
         let mut current = Vec::with_capacity(MAX_X509_CHAIN_CERTIFICATES);
         let mut used = vec![false; search.intermediates.len()];
         search_paths(&mut search, &mut current, &mut used, &cfg.link_policy);
-        work_steps = search.work_steps;
         let root_search_limit_reached = search.limit_reached;
         limit_reached |= root_search_limit_reached;
         for path in search.paths {
@@ -54,6 +54,9 @@ fn build_candidate_paths(
             all_paths.push(path);
         }
         if all_paths.len() == MAX_CANDIDATE_PATHS {
+            // Hitting the cap exactly still leaves the search incomplete if
+            // another configured anchor has yet to be considered.
+            limit_reached |= roots.len() != 0;
             break;
         }
         if root_search_limit_reached {
@@ -73,17 +76,10 @@ fn search_paths(
     // Candidate material is attacker-controlled. Counting every recursive
     // state, including dead ends, bounds work even when no path reaches an
     // anchor and therefore no completed-path limit would otherwise apply.
-    if search.work_steps == MAX_PATH_SEARCH_STEPS {
+    if !take_search_step(search.work_steps) {
         search.limit_reached = true;
         return;
     }
-    search.work_steps = match search.work_steps.checked_add(1) {
-        Some(value) => value,
-        None => {
-            search.limit_reached = true;
-            return;
-        }
-    };
 
     if search.paths.len() == MAX_CANDIDATE_PATHS {
         search.limit_reached = true;
@@ -145,6 +141,17 @@ fn search_paths(
     }
 }
 
+fn take_search_step(steps: &mut usize) -> bool {
+    let Some(next) = steps.checked_add(1) else {
+        return false;
+    };
+    if next > MAX_PATH_SEARCH_STEPS {
+        return false;
+    }
+    *steps = next;
+    true
+}
+
 /// Return the last certificate of the in-progress path.
 fn path_tail<'a>(search: &PathSearch<'a>, current: &[usize]) -> Option<&'a X509Certificate> {
     match current.last() {
@@ -159,13 +166,24 @@ fn materialize_path(
     current: &[usize],
     candidate_len: usize,
 ) -> Option<X509Chain> {
-    let mut certs = Vec::with_capacity(candidate_len);
-    certs.push(search.leaf.clone());
+    collect_candidate_nodes(search.leaf, &search.intermediates, current, search.root, candidate_len)
+        .map(|certs| X509Chain { certs })
+}
+
+fn collect_candidate_nodes<T: Clone>(
+    leaf: &T,
+    intermediates: &[&T],
+    current: &[usize],
+    root: &T,
+    candidate_len: usize,
+) -> Option<Vec<T>> {
+    let mut nodes = Vec::with_capacity(candidate_len);
+    nodes.push(leaf.clone());
     for index in current {
-        certs.push(search.intermediates.get(*index).copied()?.clone());
+        nodes.push(intermediates.get(*index).copied()?.clone());
     }
-    certs.push(search.root.clone());
-    Some(X509Chain { certs })
+    nodes.push(root.clone());
+    Some(nodes)
 }
 
 fn set_used(used: &mut [bool], index: usize, value: bool) {

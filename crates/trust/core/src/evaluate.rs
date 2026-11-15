@@ -11,10 +11,16 @@ use envelopes_x509::{
 
 use crate::{
     validate_chain_links, CertificatePosition, CertificateStatus, CertificateStatusEvidence,
-    DirectTrustEntry, SignatureVerifier, SignatureVerifyError, StatusRequirement,
-    TrustAnchorEvidence, TrustAnchorKind, TrustConfig, TrustDecision, TrustError, TrustEvidence,
-    TrustFailureReason, TrustOutcome, TrustPolicyId, TrustResourceLimit,
+    SignatureVerifier, SignatureVerifyError, StatusRequirement, TrustAnchorEvidence,
+    TrustAnchorKind, TrustConfig, TrustDecision, TrustError, TrustEvidence, TrustFailureReason,
+    TrustOutcome, TrustPolicyId, TrustResourceLimit,
 };
+
+mod evaluate_direct_trust;
+#[cfg(kani)]
+mod proof_tests;
+
+use evaluate_direct_trust::evaluate_direct_trust;
 
 const MAX_CANDIDATE_PATHS: usize = 64;
 const MAX_PATH_SEARCH_STEPS: usize = 4_096;
@@ -34,7 +40,7 @@ struct PathSearch<'a> {
     root: &'a X509Certificate,
     root_index: u16,
     paths: Vec<CandidatePath>,
-    work_steps: usize,
+    work_steps: &'a mut usize,
     limit_reached: bool,
 }
 
@@ -134,8 +140,11 @@ pub fn evaluate_trust_decision(
         // binds; querying it for an unauthenticated path would let a forged
         // chain surface status results (or status-source traffic) that belong
         // to a different, genuine path.
-        match sig_verifier.verify_chain(&candidate.chain, cfg.now) {
-            Ok(()) => {}
+        let status = match status_after_path_authentication(
+            || sig_verifier.verify_chain(&candidate.chain, cfg.now),
+            || evaluate_status(&candidate.chain, cfg, status_checker),
+        ) {
+            Ok(status) => status?,
             Err(SignatureVerifyError::InvalidSignature) => {
                 push_failure(&mut failures, TrustFailureReason::Signature);
                 continue;
@@ -147,9 +156,7 @@ pub fn evaluate_trust_decision(
                 push_failure(&mut failures, TrustFailureReason::SignatureIndeterminate);
                 continue;
             }
-        }
-
-        let status = evaluate_status(&candidate.chain, cfg, status_checker)?;
+        };
         if retained_status.is_empty() || status.outcome == TrustOutcome::Indeterminate {
             retained_status.clone_from(&status.evidence);
         }
@@ -239,6 +246,14 @@ fn includes_qualified_service_baseline(policy: &X509Policy) -> bool {
             == envelopes_x509::policy::TrustAnchorRequirement::Rfc5280Ca
 }
 
+fn status_after_path_authentication<T>(
+    authenticate: impl FnOnce() -> Result<(), SignatureVerifyError>,
+    status: impl FnOnce() -> T,
+) -> Result<T, SignatureVerifyError> {
+    authenticate()?;
+    Ok(status())
+}
+
 fn candidate_terminates_at_configured_anchor(candidate: &CandidatePath, cfg: &TrustConfig) -> bool {
     let configured = cfg.trust_roots.get(usize::from(candidate.trust_root_index));
     match (candidate.chain.certs.last(), configured) {
@@ -299,54 +314,6 @@ fn decision(
     }
 }
 
-fn evaluate_direct_trust(
-    leaf: &X509Certificate,
-    cfg: &TrustConfig,
-    status_checker: Option<&dyn StatusChecker>,
-) -> Result<Option<TrustDecision>, TrustError> {
-    for (index, entry) in cfg.direct_trust.iter().enumerate() {
-        if entry.certificate.der != leaf.der || !direct_entry_matches_context(entry, cfg) {
-            continue;
-        }
-
-        let chain = X509Chain {
-            certs: vec![leaf.clone()],
-        };
-        if screen_chain_policy_only_no_path_validation(&chain, cfg.now, &cfg.policy).is_err() {
-            return Ok(Some(decision(
-                TrustOutcome::Rejected,
-                None,
-                cfg,
-                None,
-                Vec::new(),
-                vec![TrustFailureReason::Policy],
-            )));
-        }
-
-        let status = evaluate_status(&chain, cfg, status_checker)?;
-        let anchor_index = u16::try_from(index).map_err(|_| TrustError::Internal)?;
-        return Ok(Some(decision(
-            status.outcome,
-            (status.outcome == TrustOutcome::Trusted).then_some(chain),
-            cfg,
-            Some(TrustAnchorEvidence {
-                kind: TrustAnchorKind::DirectEndEntity,
-                configured_index: anchor_index,
-            }),
-            status.evidence,
-            status.failures,
-        )));
-    }
-
-    Ok(None)
-}
-
-fn direct_entry_matches_context(entry: &DirectTrustEntry, cfg: &TrustConfig) -> bool {
-    entry.purpose == cfg.evaluation.purpose
-        && entry.policy_id == cfg.evaluation.policy_id
-        && cfg.evaluation.source == Some(entry.source)
-}
-
 struct StatusEvaluation {
     outcome: TrustOutcome,
     evidence: Vec<CertificateStatusEvidence>,
@@ -366,34 +333,12 @@ fn evaluate_status(
     for (index, cert) in chain.certs.iter().enumerate() {
         let position = certificate_position(index, chain.certs.len())?;
         let requirement = status_requirement(position, cfg);
-        let status = match (requirement, checker, now_unix) {
-            (StatusRequirement::Exempt, _, _) => CertificateStatus::Exempt,
-            (StatusRequirement::Optional, None, _) => CertificateStatus::NotChecked,
-            (StatusRequirement::Required, None, _) => CertificateStatus::Unavailable,
-            (StatusRequirement::Required | StatusRequirement::Optional, Some(_), None) => {
-                push_failure(&mut failures, TrustFailureReason::InvalidEvaluationTime);
-                outcome = TrustOutcome::Indeterminate;
-                CertificateStatus::Unavailable
-            }
-            (
-                StatusRequirement::Required | StatusRequirement::Optional,
-                Some(status_checker),
-                Some(timestamp),
-            ) => match status_checker.check(cert, timestamp) {
-                Ok(()) => CertificateStatus::Good,
-                Err(error) => {
-                    let (mapped_status, mapped_failure, mapped_outcome) = map_status_error(error);
-                    push_failure(&mut failures, mapped_failure);
-                    outcome = combine_outcome(outcome, mapped_outcome);
-                    mapped_status
-                }
-            },
-        };
-
-        if requirement == StatusRequirement::Required && checker.is_none() {
-            push_failure(&mut failures, TrustFailureReason::StatusUnavailable);
-            outcome = TrustOutcome::Indeterminate;
+        let (status, failure, position_outcome) =
+            evaluate_position_status(cert, requirement, checker, now_unix);
+        if let Some(failure) = failure {
+            push_failure(&mut failures, failure);
         }
+        outcome = combine_outcome(outcome, position_outcome);
         evidence.push(CertificateStatusEvidence { position, status });
     }
 
@@ -402,6 +347,39 @@ fn evaluate_status(
         evidence,
         failures,
     })
+}
+
+fn evaluate_position_status(
+    cert: &X509Certificate,
+    requirement: StatusRequirement,
+    checker: Option<&dyn StatusChecker>,
+    now_unix: Option<u64>,
+) -> (CertificateStatus, Option<TrustFailureReason>, TrustOutcome) {
+    match (requirement, checker, now_unix) {
+        (StatusRequirement::Exempt, _, _) => {
+            (CertificateStatus::Exempt, None, TrustOutcome::Trusted)
+        }
+        (StatusRequirement::Optional, None, _) => {
+            (CertificateStatus::NotChecked, None, TrustOutcome::Trusted)
+        }
+        (StatusRequirement::Required, None, _) => (
+            CertificateStatus::Unavailable,
+            Some(TrustFailureReason::StatusUnavailable),
+            TrustOutcome::Indeterminate,
+        ),
+        (_, Some(_), None) => (
+            CertificateStatus::Unavailable,
+            Some(TrustFailureReason::InvalidEvaluationTime),
+            TrustOutcome::Indeterminate,
+        ),
+        (_, Some(checker), Some(timestamp)) => match checker.check(cert, timestamp) {
+            Ok(()) => (CertificateStatus::Good, None, TrustOutcome::Trusted),
+            Err(error) => {
+                let (status, failure, outcome) = map_status_error(error);
+                (status, Some(failure), outcome)
+            }
+        },
+    }
 }
 
 fn certificate_position(index: usize, chain_len: usize) -> Result<CertificatePosition, TrustError> {

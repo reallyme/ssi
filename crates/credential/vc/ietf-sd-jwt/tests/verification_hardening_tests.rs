@@ -26,6 +26,9 @@ use identity_vc_ietf_sd_jwt::{
 };
 use serde_json::{json, Map, Value};
 
+#[path = "verification_hardening/reconstruction_tests.rs"]
+mod reconstruction_tests;
+
 const NOW: u64 = 1_738_100_100;
 const SALT: &str = "c2FsdHNhbHRzYWx0c2FsdA";
 

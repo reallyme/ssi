@@ -5,7 +5,8 @@
 use crate::{
     validate_credential_envelope, validate_credential_with_bundle,
     verify_credential_issuer_signature, verify_credential_status, CredentialEnvelope,
-    CredentialError, CredentialIssuerVerifier, CredentialStatusListVerifier, CredentialStatusReason,
+    CredentialError, CredentialIssuerVerifier, CredentialStatusListVerifier,
+    CredentialStatusReason,
 };
 use reallyme_credential_claims::SubjectPrivateBundle;
 use reallyme_credential_status::StatusList;
@@ -26,6 +27,7 @@ pub enum CredentialDecision {
 }
 
 /// Check outcome aligned with the taxonomy `CheckResult` shape.
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum CredentialCheckOutcome {
@@ -56,6 +58,7 @@ pub enum CredentialCheckSeverity {
 }
 
 /// Local credential validation check name.
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum CredentialCheckName {
@@ -291,19 +294,13 @@ pub fn validate_credential_command(
         }
     }
 
-    if let Some(bundle) = request.subject_bundle.as_ref() {
-        match validate_credential_with_bundle(envelope, bundle) {
-            Ok(()) => checks.push(pass(CredentialCheckName::HolderBinding, true)),
-            Err(error) => checks.push(fail_with_code(
-                CredentialCheckName::HolderBinding,
-                code_from_error(&error),
-            )),
-        }
-    } else if request.policy.require_holder_binding {
-        checks.push(indeterminate(CredentialCheckName::HolderBinding, true));
-    } else {
-        checks.push(skipped(CredentialCheckName::HolderBinding, false));
-    }
+    checks.push(holder_binding_check(
+        request
+            .subject_bundle
+            .as_ref()
+            .map(|bundle| validate_credential_with_bundle(envelope, bundle)),
+        request.policy.require_holder_binding,
+    ));
 
     complete_local_validation(
         envelope,
@@ -349,19 +346,10 @@ pub fn validate_credential_envelope_command(
     checks.push(pass(CredentialCheckName::Issuer, true));
     checks.push(pass(CredentialCheckName::SubjectBinding, true));
     checks.push(pass(CredentialCheckName::Claims, true));
-    match subject_bundle {
-        Some(bundle) => match validate_credential_with_bundle(&envelope, bundle) {
-            Ok(()) => checks.push(pass(CredentialCheckName::HolderBinding, true)),
-            Err(error) => checks.push(fail_with_code(
-                CredentialCheckName::HolderBinding,
-                code_from_error(&error),
-            )),
-        },
-        None if policy.require_holder_binding => {
-            checks.push(indeterminate(CredentialCheckName::HolderBinding, true));
-        }
-        None => checks.push(skipped(CredentialCheckName::HolderBinding, false)),
-    }
+    checks.push(holder_binding_check(
+        subject_bundle.map(|bundle| validate_credential_with_bundle(&envelope, bundle)),
+        policy.require_holder_binding,
+    ));
 
     complete_local_validation(
         &envelope,

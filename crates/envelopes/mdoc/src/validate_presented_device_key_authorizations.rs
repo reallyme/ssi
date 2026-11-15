@@ -13,6 +13,13 @@ pub(crate) fn validate_presented_device_key_authorizations(
     })?;
     let namespace_entries =
         crate::cbor::expect_map(&namespaces, MdocInvalidInputReason::InvalidDeviceNameSpaces)?;
+    authorize_device_namespace_entries(authorizations, namespace_entries)
+}
+
+fn authorize_device_namespace_entries(
+    authorizations: Option<&crate::DeviceKeyAuthorizations>,
+    namespace_entries: &[(ciborium::value::Value, ciborium::value::Value)],
+) -> Result<(), MdocEnvelopeError> {
     let Some(authorizations) = authorizations else {
         return if namespace_entries.is_empty() {
             Ok(())
@@ -29,20 +36,18 @@ pub(crate) fn validate_presented_device_key_authorizations(
                 MdocInvalidInputReason::InvalidDeviceNameSpaces,
             ));
         };
-        if authorizations
-            .name_spaces
-            .iter()
-            .any(|authorized| authorized == namespace)
-        {
-            continue;
-        }
         let authorized_elements =
-            authorizations
-                .data_elements
-                .get(namespace)
-                .ok_or(MdocEnvelopeError::InvalidInput(
-                    MdocInvalidInputReason::InvalidDeviceAuthentication,
-                ))?;
+            match device_namespace_grant(&authorizations.name_spaces, namespace, |name| {
+                authorizations.data_elements.get(name).map(Vec::as_slice)
+            }) {
+                Some(DeviceNamespaceGrant::All) => continue,
+                Some(DeviceNamespaceGrant::Elements(elements)) => elements,
+                None => {
+                    return Err(MdocEnvelopeError::InvalidInput(
+                        MdocInvalidInputReason::InvalidDeviceAuthentication,
+                    ))
+                }
+            };
         let elements =
             crate::cbor::expect_map(elements, MdocInvalidInputReason::InvalidDeviceNameSpaces)?;
         for (element, _) in elements {
@@ -51,10 +56,7 @@ pub(crate) fn validate_presented_device_key_authorizations(
                     MdocInvalidInputReason::InvalidDeviceNameSpaces,
                 ));
             };
-            if !authorized_elements
-                .iter()
-                .any(|authorized| authorized == element)
-            {
+            if !device_element_allowed(authorized_elements, element) {
                 return Err(MdocEnvelopeError::InvalidInput(
                     MdocInvalidInputReason::InvalidDeviceAuthentication,
                 ));
@@ -62,4 +64,29 @@ pub(crate) fn validate_presented_device_key_authorizations(
         }
     }
     Ok(())
+}
+
+#[non_exhaustive]
+pub(crate) enum DeviceNamespaceGrant<'a> {
+    All,
+    Elements(&'a [String]),
+}
+
+pub(crate) fn device_namespace_grant<'a>(
+    whole_namespaces: &[String],
+    namespace: &str,
+    allowed_elements: impl FnOnce(&str) -> Option<&'a [String]>,
+) -> Option<DeviceNamespaceGrant<'a>> {
+    if whole_namespaces
+        .iter()
+        .any(|authorized| authorized == namespace)
+    {
+        Some(DeviceNamespaceGrant::All)
+    } else {
+        allowed_elements(namespace).map(DeviceNamespaceGrant::Elements)
+    }
+}
+
+pub(crate) fn device_element_allowed(elements: &[String], element: &str) -> bool {
+    elements.iter().any(|authorized| authorized == element)
 }

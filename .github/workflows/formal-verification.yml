@@ -1,0 +1,161 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Formal verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kani:
+    name: Kani (${{ matrix.package }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: reallyme-credential
+            features: proto
+            harnesses: 9
+          - package: reallyme-openid-oauth
+            features: ''
+            harnesses: 1
+          - package: reallyme-vp-api
+            features: ''
+            harnesses: 4
+          - package: reallyme-trust-core
+            features: ''
+            harnesses: 7
+          - package: reallyme-revocation
+            features: ''
+            harnesses: 1
+          - package: reallyme-credential-status
+            features: native
+            harnesses: 2
+          - package: reallyme-mdoc
+            features: native
+            harnesses: 3
+          - package: reallyme-credential-claims
+            features: ''
+            harnesses: 1
+          - package: reallyme-vp-policy
+            features: ''
+            harnesses: 1
+          - package: reallyme-data-integrity
+            features: ''
+            harnesses: 1
+          - package: identity-credential-trust-api
+            features: ''
+            harnesses: 1
+          - package: reallyme-sd-jwt
+            features: native
+            harnesses: 20
+          - package: identity-vc-ietf-sd-jwt
+            features: native
+            harnesses: 14
+    env:
+      KANI_VERSION: '0.68.0'
+      KANI_BUNDLE_SHA256: 32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@2c7215f132e9ebf062739d9130488b56d53c060c # master
+        with:
+          toolchain: 1.100.0
+
+      - name: Install and verify Kani
+        shell: bash
+        run: |
+          cargo install --locked kani-verifier --version "=$KANI_VERSION"
+          bundle="kani-$KANI_VERSION-x86_64-unknown-linux-gnu.tar.gz"
+          bundle_path="$RUNNER_TEMP/$bundle"
+          curl --fail --silent --show-error --location --retry 3 --max-time 180 \
+            --output "$bundle_path" "https://github.com/model-checking/kani/releases/download/kani-$KANI_VERSION/$bundle"
+          printf '%s  %s\n' "$KANI_BUNDLE_SHA256" "$bundle_path" | sha256sum --check --strict
+          cargo kani setup --use-local-bundle "$bundle_path"
+
+      - name: Verify proof obligations and coverage goals
+        shell: bash
+        env:
+          PROOF_PACKAGE: ${{ matrix.package }}
+          PROOF_FEATURES: ${{ matrix.features }}
+          PROOF_COUNT: ${{ matrix.harnesses }}
+        run: |
+          cargo fetch --locked
+          sha256sum Cargo.lock > "$RUNNER_TEMP/workspace-lock.sha256"
+          args=(--package "$PROOF_PACKAGE" --lib --no-default-features)
+          if [[ -n "$PROOF_FEATURES" ]]; then
+            args+=(--features "$PROOF_FEATURES")
+          fi
+          results="$RUNNER_TEMP/verification.json"
+          # Keep the proof command below the job budget so failed runs can upload evidence.
+          CARGO_NET_OFFLINE=true timeout --verbose --kill-after=15s 20m \
+            cargo kani "${args[@]}" --output-format terse -Z unstable-options \
+            --harness-timeout 6m --export-json "$results" 2>&1 | tee "$RUNNER_TEMP/verification.log"
+          sha256sum --check --strict "$RUNNER_TEMP/workspace-lock.sha256"
+          # A missing harness or unreachable coverage goal can otherwise leave
+          # the Kani command with a successful exit status.
+          jq --exit-status --argjson expected "$PROOF_COUNT" '
+            .verification_results.results
+            | length == $expected and all(.[];
+                .status == "Success"
+                and ([.checks[] | select(.category == "cover")] as $covers
+                  | ($covers | length > 0) and all($covers[]; .status == "Satisfied")))
+          ' "$results"
+
+      - name: Upload verification results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: formal-verification-${{ matrix.package }}
+          path: |
+            ${{ runner.temp }}/verification.log
+            ${{ runner.temp }}/verification.json
+          if-no-files-found: ignore
+
+  single-use-model:
+    name: Single-use store model (${{ matrix.model }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [SingleUse, ReplayWindow]
+    env:
+      TLC_VERSION: '1.7.4'
+      TLC_JAR_SHA256: 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the single-use state space
+        shell: bash
+        env:
+          TLC_MODEL: ${{ matrix.model }}
+        run: |
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl --fail --silent --show-error --location --retry 3 --max-time 60 --retry-max-time 75 \
+            --output "$jar" "https://github.com/tlaplus/tlaplus/releases/download/v$TLC_VERSION/tla2tools.jar"
+          printf '%s  %s\n' "$TLC_JAR_SHA256" "$jar" | sha256sum --check --strict
+          model="conformance/formal/single-use/$TLC_MODEL"
+          timeout --verbose --kill-after=10s 2m java -Xmx512m -XX:+UseParallelGC -cp "$jar" tlc2.TLC \
+            -workers 1 -metadir "$RUNNER_TEMP/tlc-states" \
+            -config "$model.cfg" "$model.tla" 2>&1 | tee "$RUNNER_TEMP/tlc.log"
+
+      - name: Upload model-checking results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: model-${{ matrix.model }}
+          path: ${{ runner.temp }}/tlc.log

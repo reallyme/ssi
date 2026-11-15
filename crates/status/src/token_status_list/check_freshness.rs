@@ -7,6 +7,9 @@ use super::model::{
     TokenStatusListInvalidReason,
 };
 
+#[cfg(kani)]
+mod proof_tests;
+
 /// Enforce `iat`, `exp`, and the relying-party freshness ceiling.
 ///
 /// A list is stale once `now >= iat + min(policy.max_age_secs, ttl)`.

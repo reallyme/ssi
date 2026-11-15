@@ -348,8 +348,8 @@ fn issuer_auth_uses_iso_tagged_mso_types() {
 fn issuer_signed_transport_embeds_es256_x5chain_cose() {
     const LEAF_CERTIFICATE_DER: &[u8] = &[0x30, 0x03, 0x02, 0x01, 0x01];
 
-    let (device_public_key, _) = generate_keypair(Algorithm::P256).unwrap();
-    let (issuer_public_key, issuer_private_key) = generate_keypair(Algorithm::P256).unwrap();
+    let (device_public_key, _) = generate_keypair(reallyme_crypto::Algorithm::P256).unwrap();
+    let (issuer_public_key, issuer_private_key) = generate_keypair(reallyme_crypto::Algorithm::P256).unwrap();
     let device_key = cose_key_to_vec(
         &cose_key_from_signature_public_bytes(CoseSignatureAlgorithm::Es256, &device_public_key)
             .unwrap(),
@@ -475,7 +475,7 @@ fn issuer_signed_transport_embeds_es256_x5chain_cose() {
 
 #[test]
 fn x5chain_issuer_signer_rejects_an_empty_certificate_path() {
-    let (_, issuer_private_key) = generate_keypair(Algorithm::P256).unwrap();
+    let (_, issuer_private_key) = generate_keypair(reallyme_crypto::Algorithm::P256).unwrap();
     let signer = CoseX5ChainIssuerAuthSigner {
         algorithm: CoseSignatureAlgorithm::Es256,
         private_key: &issuer_private_key,

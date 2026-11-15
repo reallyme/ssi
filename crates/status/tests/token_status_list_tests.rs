@@ -279,7 +279,7 @@ fn cwt_round_trip_uses_tagged_sign1_and_authenticated_type() {
         &cwt,
         CoseSignatureAlgorithm::Ed25519,
         |algorithm, kid| {
-            (algorithm == Algorithm::Ed25519 && kid == b"status-list-key-1")
+            (algorithm == reallyme_cose::Algorithm::Ed25519 && kid == b"status-list-key-1")
                 .then(|| public_key.clone())
         },
         "https://issuer.example/status/1",
@@ -308,7 +308,8 @@ fn p256_cwt_round_trip_uses_cose_signature_encoding() {
         &cwt,
         CoseSignatureAlgorithm::Es256,
         |algorithm, kid| {
-            (algorithm == Algorithm::P256 && kid == b"p256-status-key").then(|| public_key.clone())
+            (algorithm == reallyme_cose::Algorithm::P256 && kid == b"p256-status-key")
+                .then(|| public_key.clone())
         },
         "https://issuer.example/status/1",
         1_800_000_100,
@@ -331,12 +332,13 @@ fn cwt_verifier_rejects_wrong_authenticated_type() {
     let payload = cose_verify1(&valid, |_, _| Some(public_key.clone()))
         .expect("fixture payload must authenticate");
     let wrong_type = cose_sign1_with_options(
-        Algorithm::Ed25519,
+        reallyme_cose::Algorithm::Ed25519,
         &payload,
         &private_key,
         None,
-        CoseSign1EncodeOptions::tagged()
-            .with_protected_type(CoseType::MediaType("application/other+cwt".to_owned())),
+        CoseSign1EncodeOptions::tagged().with_protected_type(CoseType::MediaType(
+            "application/other+cwt".to_owned().into(),
+        )),
     )
     .expect("wrong-type fixture must sign");
 
@@ -366,12 +368,13 @@ fn cwt_verifier_rejects_untagged_sign1() {
     let payload = cose_verify1(&valid, |_, _| Some(public_key.clone()))
         .expect("fixture payload must authenticate");
     let untagged = cose_sign1_with_options(
-        Algorithm::Ed25519,
+        reallyme_cose::Algorithm::Ed25519,
         &payload,
         &private_key,
         None,
-        CoseSign1EncodeOptions::new()
-            .with_protected_type(CoseType::MediaType("application/statuslist+cwt".to_owned())),
+        CoseSign1EncodeOptions::new().with_protected_type(CoseType::MediaType(
+            "application/statuslist+cwt".to_owned().into(),
+        )),
     )
     .expect("untagged fixture must sign");
 

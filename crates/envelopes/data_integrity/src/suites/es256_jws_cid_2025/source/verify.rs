@@ -7,7 +7,7 @@ use reallyme_codec::multikey::parse_multikey;
 use reallyme_crypto::core::Algorithm as CryptoAlgorithm;
 use reallyme_crypto::dispatch::verify as dispatch_verify;
 use reallyme_crypto::p256::p256_ecdsa_jose_signature_to_der;
-use reallyme_did_types::DIDDocument;
+use reallyme_did_types::{DIDDocument, VerificationMethod};
 
 use super::suite::proof_payload;
 use super::{Es256JwsCid2025Error, CRYPTOSUITE};
@@ -43,15 +43,7 @@ pub fn verify_es256_jws_cid_2025(doc: &DIDDocument) -> Result<(), Es256JwsCid202
         .as_deref()
         .ok_or(Es256JwsCid2025Error::InvalidInput)?;
 
-    if !doc.assertion_method.iter().any(|s| s == vm_ref) {
-        return Err(Es256JwsCid2025Error::VerificationMethodNotAllowed);
-    }
-
-    let vm = doc
-        .verification_method
-        .iter()
-        .find(|v| v.id == vm_ref)
-        .ok_or(Es256JwsCid2025Error::VerificationMethodNotFound)?;
+    let vm = resolve_assertion_method(&doc.assertion_method, &doc.verification_method, vm_ref)?;
 
     let parsed = parse_multikey(&vm.public_key_multibase)
         .map_err(|_| Es256JwsCid2025Error::InvalidMultikey)?;
@@ -107,3 +99,21 @@ pub fn verify_es256_jws_cid_2025(doc: &DIDDocument) -> Result<(), Es256JwsCid202
 
     Ok(())
 }
+
+fn resolve_assertion_method<'a>(
+    assertions: &[String],
+    methods: &'a [VerificationMethod],
+    reference: &str,
+) -> Result<&'a VerificationMethod, Es256JwsCid2025Error> {
+    if !assertions.iter().any(|id| id == reference) {
+        return Err(Es256JwsCid2025Error::VerificationMethodNotAllowed);
+    }
+    methods
+        .iter()
+        .find(|method| method.id == reference)
+        .ok_or(Es256JwsCid2025Error::VerificationMethodNotFound)
+}
+
+#[cfg(kani)]
+#[path = "verify_proof_tests.rs"]
+mod proof_tests;

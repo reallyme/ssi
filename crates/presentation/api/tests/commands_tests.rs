@@ -321,7 +321,7 @@ fn verify_presentation_allows_policy_satisfying_facts() {
 
 #[test]
 fn optional_unchecked_status_is_skipped_but_adverse_status_is_terminal() {
-    let request = |status: PresentationStatusFact| {
+    let request = |status: PresentationStatusFact, checks: Vec<PresentationCheckName>| {
         let mut status_facts = facts();
         status_facts.claimset_id = "eu.age.v1".to_owned();
         status_facts.status = Some(status);
@@ -334,16 +334,19 @@ fn optional_unchecked_status_is_skipped_but_adverse_status_is_terminal() {
             },
             policy: eu_age_policy().require_claim("/given_name", DisclosureMode::Reveal),
             facts: status_facts,
-            checks: Vec::new(),
+            checks,
         }
     };
 
-    let unchecked = verify_presentation(request(PresentationStatusFact {
-        checked: false,
-        revoked: false,
-        suspended: false,
-        age_seconds: None,
-    }));
+    let unchecked = verify_presentation(request(
+        PresentationStatusFact {
+            checked: false,
+            revoked: false,
+            suspended: false,
+            age_seconds: None,
+        },
+        Vec::new(),
+    ));
     assert_eq!(unchecked.decision(), PresentationDecision::Allow);
     assert!(unchecked.presentation_checks().iter().any(|check| {
         check.name == PresentationCheckName::CredentialStatus
@@ -365,13 +368,16 @@ fn optional_unchecked_status_is_skipped_but_adverse_status_is_terminal() {
             age_seconds: None,
         },
     ] {
-        let adverse = verify_presentation(request(status));
-        assert_eq!(adverse.decision(), PresentationDecision::Deny);
-        assert!(adverse.presentation_checks().iter().any(|check| {
-            check.name == PresentationCheckName::CredentialStatus
-                && check.outcome == PresentationCheckOutcome::Fail
-                && check.mandatory
-        }));
+        for selected in [Vec::new(), vec![PresentationCheckName::Signature]] {
+            let adverse = verify_presentation(request(status, selected));
+            assert_eq!(adverse.decision(), PresentationDecision::Deny);
+            assert!(adverse.presentation_checks().iter().any(|check| {
+                check.name == PresentationCheckName::CredentialStatus
+                    && check.outcome == PresentationCheckOutcome::Fail
+                    && check.code == PresentationCheckCode::InvalidCredentialStatus
+                    && check.mandatory
+            }));
+        }
     }
 }
 

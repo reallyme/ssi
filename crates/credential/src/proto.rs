@@ -4,3 +4,7 @@
 
 include!("proto/section_01.rs");
 include!("proto/section_02.rs");
+
+#[cfg(kani)]
+#[path = "proto/proof_tests.rs"]
+mod proof_tests;

@@ -6,16 +6,16 @@ The approved release set contains 35 component packages, all using the
 source-only. The workspace defaults to `publish = false`; public components
 opt in explicitly and are checked against the approved package set.
 
-## Current release candidate: 0.7.1
+## Current release candidate: 0.8.0
 
-All 65 workspace packages and the standalone fuzz package use version 0.7.1.
+All 65 workspace packages and the standalone fuzz package use version 0.8.0.
 The approved public set remains 35 packages. This release adds complete AIA
 AccessDescription and GeneralName projections, exact-byte mdoc issuer-item
 hashing, explicit draft MSO compatibility, protected issuer-validation owners,
 and certificate-backed status/identifier CWT verification. The JWT protected-header
 allowlist stays unchanged. Run CI, fuzz,
 secret-scanning, and repository-security workflows for the release commit,
-then **Crates Package Preflight** with version `0.7.1` and the full commit SHA.
+then **Crates Package Preflight** with version `0.8.0` and the full commit SHA.
 Publish only after those gates pass.
 
 Local validation currently patches COSE 0.3.0 and its protobuf package from
@@ -26,7 +26,7 @@ update the upstream COSE evidence to its actual registry checksum and source
 commit. The existing conformance checksum gate deliberately rejects the local
 pin; local test success is not package-preflight or release evidence.
 
-All 35 packages use normal fresh-version packaging for 0.7.1. The historical
+All 35 packages use normal fresh-version packaging for 0.8.0. The historical
 0.7.0 reuse policy does not apply to this version.
 
 ## Completed 0.7.0 recovery
@@ -70,5 +70,5 @@ Inspect the complete current order locally with:
 
 ```sh
 node scripts/inspect_publishable_crates.mjs
-RELEASE_VERSION=0.7.1 node scripts/publish_crates_in_order.mjs order
+RELEASE_VERSION=0.8.0 node scripts/publish_crates_in_order.mjs order
 ```

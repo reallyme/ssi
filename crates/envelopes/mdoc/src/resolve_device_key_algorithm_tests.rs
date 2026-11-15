@@ -10,25 +10,26 @@ use crate::{MdocEnvelopeError, MdocInvalidInputReason};
 use ciborium::value::Value;
 use reallyme_cose::{cose_key_from_public_bytes, cose_key_to_vec, Algorithm};
 use reallyme_crypto::dispatch::generate_keypair;
+use reallyme_crypto::Algorithm as CryptoAlgorithm;
 
-fn cose_key_for(algorithm: Algorithm) -> Vec<u8> {
-    let (public_key, _) = generate_keypair(algorithm).unwrap();
-    let key = cose_key_from_public_bytes(algorithm, &public_key).unwrap();
+fn cose_key_for(crypto_algorithm: CryptoAlgorithm, cose_algorithm: Algorithm) -> Vec<u8> {
+    let (public_key, _) = generate_keypair(crypto_algorithm).unwrap();
+    let key = cose_key_from_public_bytes(cose_algorithm, &public_key).unwrap();
     cose_key_to_vec(&key).unwrap().to_vec()
 }
 
 #[test]
 fn binds_signature_algorithm_to_key_type_and_curve() {
-    for algorithm in [
-        Algorithm::Ed25519,
-        Algorithm::P256,
-        Algorithm::P384,
-        Algorithm::P521,
-        Algorithm::Secp256k1,
+    for (crypto_algorithm, cose_algorithm) in [
+        (CryptoAlgorithm::Ed25519, Algorithm::Ed25519),
+        (CryptoAlgorithm::P256, Algorithm::P256),
+        (CryptoAlgorithm::P384, Algorithm::P384),
+        (CryptoAlgorithm::P521, Algorithm::P521),
+        (CryptoAlgorithm::Secp256k1, Algorithm::Secp256k1),
     ] {
         assert_eq!(
-            resolve_device_key_algorithm(&cose_key_for(algorithm)),
-            Ok(algorithm)
+            resolve_device_key_algorithm(&cose_key_for(crypto_algorithm, cose_algorithm)),
+            Ok(cose_algorithm)
         );
     }
 }

@@ -97,7 +97,7 @@ fn signed_mso_identifier_list_interoperates_with_verification() {
 fn device_response_rejects_device_auth_algorithm_not_bound_to_device_key() {
     let (issuer_public_key, issuer_private_key) = issuer_keys();
     let (ed25519_device_public_key, _) = issuer_keys();
-    let (_, p256_device_private_key) = generate_keypair(Algorithm::P256).unwrap();
+    let (_, p256_device_private_key) = generate_keypair(reallyme_crypto::Algorithm::P256).unwrap();
     let kid = b"issuer-kid-1".to_vec();
     let issuer_signer = CoseIssuerAuthSigner {
         alg: Algorithm::Ed25519,

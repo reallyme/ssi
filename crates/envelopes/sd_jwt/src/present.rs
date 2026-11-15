@@ -2,6 +2,18 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+mod resolve_disclosure_dependencies;
+pub(crate) mod schedule_authenticated_disclosures_tests;
+mod select_reconstruction_claim;
+use resolve_disclosure_dependencies::resolve_disclosure_dependencies;
+use select_reconstruction_claim::{
+    select_array_placeholder, select_disclosed_array_value, select_disclosed_object_claim,
+    validate_hash_claim_placement, validate_object_member_placement,
+};
+
+#[cfg(kani)]
+mod traversal_proof_tests;
+
 include!("present/section_01.rs");
 include!("present/transform_claims.rs");
 include!("present/section_02.rs");

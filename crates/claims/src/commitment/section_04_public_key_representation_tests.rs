@@ -14,6 +14,7 @@
         cose_key_from_private_bytes, cose_key_from_public_bytes, cose_key_to_vec, Algorithm,
     };
     use reallyme_crypto::dispatch::generate_keypair;
+    use reallyme_crypto::Algorithm as CryptoAlgorithm;
 
     // Use a valid Ed25519 point so policy-negative cases cannot pass merely
     // because public-key validation rejects unrelated malformed key material.
@@ -41,8 +42,8 @@
     #[test]
     fn raw_sec1_keys_require_a_valid_curve_point() {
         for (algorithm, crypto_algorithm) in [
-            (CredentialAlgorithm::P256, Algorithm::P256),
-            (CredentialAlgorithm::Secp256k1, Algorithm::Secp256k1),
+            (CredentialAlgorithm::P256, CryptoAlgorithm::P256),
+            (CredentialAlgorithm::Secp256k1, CryptoAlgorithm::Secp256k1),
         ] {
             let (public_key, _private_key) = generate_keypair(crypto_algorithm)
                 .expect("test key generation must succeed");
@@ -128,7 +129,7 @@
     #[test]
     fn public_cose_key_is_accepted_and_private_cose_key_is_rejected() {
         let (public_key, private_key) =
-            generate_keypair(Algorithm::Ed25519).expect("test key generation must succeed");
+            generate_keypair(CryptoAlgorithm::Ed25519).expect("test key generation must succeed");
         let public_cose = cose_key_from_public_bytes(Algorithm::Ed25519, &public_key)
             .and_then(|key| cose_key_to_vec(&key))
             .expect("test public COSE_Key construction must succeed");
@@ -152,7 +153,7 @@
     #[test]
     fn cose_key_rejects_duplicate_labels_policy_mismatches_and_wrong_lengths() {
         let (public_key, _private_key) =
-            generate_keypair(Algorithm::Ed25519).expect("test key generation must succeed");
+            generate_keypair(CryptoAlgorithm::Ed25519).expect("test key generation must succeed");
         let mut valid_with_verify = vec![
             0xa5, 0x01, 0x01, 0x03, 0x32, 0x04, 0x81, 0x02, 0x20, 0x06, 0x21, 0x58,
             0x20,

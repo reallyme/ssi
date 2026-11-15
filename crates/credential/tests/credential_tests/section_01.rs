@@ -783,3 +783,6 @@ fn credential_validate_command_is_indeterminate_without_required_evidence() {
         .iter()
         .all(|check| check.name == CredentialCheckName::KeyBinding || check.mandatory));
 }
+
+#[path = "signature_filter_tests.rs"]
+mod signature_filter_tests;

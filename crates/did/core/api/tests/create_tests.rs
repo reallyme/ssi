@@ -140,13 +140,13 @@ fn manual_relationships_without_verification_methods_are_rejected() {
 
 #[test]
 fn created_pq_did_keys_round_trip_through_reallyme_cose_profile() {
+    use reallyme_cose::Algorithm;
     use reallyme_cose::{
         cose_decrypt_ml_kem, cose_encrypt_ml_kem_direct, cose_encrypt_ml_kem_key_wrap,
         cose_key_to_public_bytes, cose_sign1, cose_verify1, derive_kid_from_cose_key_public,
         multikey_to_cose_key, CoseContentEncryptionAlgorithm, CoseMlKemAlgorithm,
         CoseMlKemDecryptRequest, CoseMlKemEncryptRequest,
     };
-    use reallyme_crypto::core::Algorithm;
 
     const PLAINTEXT: &[u8] = b"ReallyMe Identity PQ DID to COSE integration";
     const SUPP_PRIV_INFO: &[u8] = b"reallyme-identity-pq-did-v1";

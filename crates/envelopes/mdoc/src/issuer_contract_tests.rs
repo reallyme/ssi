@@ -35,7 +35,8 @@ impl Fixture {
         let mut seed = Zeroizing::new([0; 32]);
         seed[31] = 2;
         let (public, private) =
-            reallyme_crypto::dispatch::derive_keypair(Algorithm::P256, &*seed).unwrap();
+            reallyme_crypto::dispatch::derive_keypair(reallyme_crypto::Algorithm::P256, &*seed)
+                .unwrap();
         // Trust is injected. This synthetic DER is not evidence of path validation.
         let chain = Zeroizing::new(vec![vec![0x30, 3, 2, 1, 1]]);
         let signer = CoseX5ChainIssuerAuthSigner {

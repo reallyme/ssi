@@ -4,11 +4,13 @@
 
 use crate::{
     error::{PolicyDecision, VpPolicyError},
-    model::VpPolicy,
+    model::{RequiredClaim, VpPolicy},
 };
 
 use identity_core_primitives::Algorithm;
-use identity_credential_claims_core::{validate_disclosure, ClaimsRegistry};
+use identity_credential_claims_core::{
+    validate_disclosure, ClaimsError, ClaimsRegistry, DisclosureMode,
+};
 use identity_credential_status_core::StatusList;
 use identity_presentation_vp_core::model::Presentation;
 use reallyme_credential::{
@@ -247,53 +249,11 @@ fn evaluate_internal(
         }
     }
 
-    for req in required_claims {
-        // Find a disclosed claim matching this requirement
-        let disclosed_claim = disclosed.iter().find(|d| d.claim_path == req.claim_path);
-
-        let disclosed_claim = match disclosed_claim {
-            Some(d) => d,
-            None => {
-                errors.push(VpPolicyError::MissingClaim);
-                continue;
-            }
-        };
-
-        // Enforce registry semantics (allowed disclosure modes)
-        match validate_disclosure(ctx.claims_registry, &req.claim_path, disclosed_claim.mode) {
-            Ok(()) => {}
-            Err(identity_credential_claims_core::ClaimsError::DisclosureNotAllowed) => {
-                errors.push(VpPolicyError::DisclosureNotAllowed);
-                continue;
-            }
-            Err(identity_credential_claims_core::ClaimsError::PredicateNotAllowed) => {
-                errors.push(VpPolicyError::PredicateNotSatisfied);
-                continue;
-            }
-            Err(identity_credential_claims_core::ClaimsError::UnknownClaim) => {
-                errors.push(VpPolicyError::MissingClaim);
-                continue;
-            }
-            Err(identity_credential_claims_core::ClaimsError::InvalidInput(
-                identity_credential_claims_core::ClaimsInvalidReason::InvalidDisclosureMode,
-            )) => {
-                // verifier policy misconfiguration
-                errors.push(VpPolicyError::PolicyMisconfiguration);
-                continue;
-            }
-            Err(identity_credential_claims_core::ClaimsError::InvalidInput(_)) => {
-                errors.push(VpPolicyError::PolicyMisconfiguration);
-                continue;
-            }
-            Err(_) => {
-                errors.push(VpPolicyError::PolicyMisconfiguration);
-                continue;
-            }
-        };
-
-        // Enforce that the disclosed mode satisfies the required mode
-        if disclosed_claim.mode != req.mode || disclosed_claim.operand != req.operand {
-            errors.push(VpPolicyError::PredicateNotSatisfied);
+    for requirement in required_claims {
+        if let Err(error) = validate_disclosed_requirement(requirement, &disclosed, |path, mode| {
+            validate_disclosure(ctx.claims_registry, path, mode)
+        }) {
+            errors.push(error);
         }
     }
 
@@ -376,3 +336,29 @@ fn qeaa_profile_rank(profile: &str) -> Option<u64> {
         .checked_mul(1_000_000)
         .and_then(|base| base.checked_add(u64::from(minor)))
 }
+
+fn validate_disclosed_requirement(
+    requirement: &RequiredClaim,
+    disclosed: &[crate::disclosure::DisclosedClaim],
+    check_registry: impl FnOnce(&str, DisclosureMode) -> Result<(), ClaimsError>,
+) -> Result<(), VpPolicyError> {
+    let claim = disclosed
+        .iter()
+        .find(|claim| claim.claim_path == requirement.claim_path)
+        .ok_or(VpPolicyError::MissingClaim)?;
+    match check_registry(&requirement.claim_path, claim.mode) {
+        Ok(()) => {}
+        Err(ClaimsError::DisclosureNotAllowed) => return Err(VpPolicyError::DisclosureNotAllowed),
+        Err(ClaimsError::PredicateNotAllowed) => return Err(VpPolicyError::PredicateNotSatisfied),
+        Err(ClaimsError::UnknownClaim) => return Err(VpPolicyError::MissingClaim),
+        Err(_) => return Err(VpPolicyError::PolicyMisconfiguration),
+    }
+    if claim.mode != requirement.mode || claim.operand != requirement.operand {
+        return Err(VpPolicyError::PredicateNotSatisfied);
+    }
+    Ok(())
+}
+
+#[cfg(kani)]
+#[path = "evaluate/requirement_proof_tests.rs"]
+mod requirement_proof_tests;

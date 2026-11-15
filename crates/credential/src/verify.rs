@@ -4,8 +4,8 @@
 
 use crate::{
     validate_credential_envelope, verify_credential_issuer_signature, CredentialEnvelope,
-    CredentialError, CredentialInvalidReason, CredentialIssuerVerifier, CredentialStatusReason,
-    CredentialValidityReason,
+    CredentialError, CredentialInvalidReason, CredentialIssuerVerifier, CredentialStatus,
+    CredentialStatusReason, CredentialValidityReason, PartyReference,
 };
 use reallyme_credential_status::{
     verify_status, CredentialStatusError, CredentialStatusInvalidReason, StatusList,
@@ -17,6 +17,10 @@ use reallyme_revocation::{
     StatusChecker, X509Certificate,
 };
 use reallyme_trust_x509::parse_cert_der;
+
+#[cfg(kani)]
+#[path = "verify/status_binding_proof_tests.rs"]
+mod status_binding_proof_tests;
 
 /// Status-list verifier that exposes the exact signer identity used for the
 /// successful signature check.
@@ -184,19 +188,27 @@ pub fn verify_credential_status(
     verifier: &dyn CredentialStatusListVerifier,
 ) -> Result<(), CredentialError> {
     validate_credential_envelope(envelope)?;
-    validate_status_pointer(envelope, status_list)?;
-    verify_status(
+    verify_bound_status_list(
+        &envelope.issuer_reference,
+        &envelope.status,
         status_list,
-        envelope.status.status_list_index,
-        now_unix,
-        verifier,
+        |index| verify_status(status_list, index, now_unix, verifier).map_err(map_status_error),
+        || verifier.verified_signer(),
     )
-    .map_err(map_status_error)?;
-    // Some verifier implementations resolve and retain the authenticated
-    // signer as part of signature verification. Querying this capability only
-    // after `verify_status` prevents stale state from a previous operation from
-    // being accepted as the identity for this status list.
-    if verifier.verified_signer() != envelope.issuer_reference {
+}
+
+fn verify_bound_status_list(
+    issuer: &PartyReference,
+    status: &CredentialStatus,
+    status_list: &StatusList,
+    verify: impl FnOnce(u64) -> Result<(), CredentialError>,
+    verified_signer: impl FnOnce() -> PartyReference,
+) -> Result<(), CredentialError> {
+    validate_status_pointer(issuer, status, status_list)?;
+    verify(status.status_list_index)?;
+    // Resolve the authenticated identity only after verification. A provider
+    // may retain the signer identity from a previous successful operation.
+    if &verified_signer() != issuer {
         return Err(CredentialError::Status(
             CredentialStatusReason::StatusPointerMismatch,
         ));
@@ -318,10 +330,11 @@ fn verify_credential_validity_window(
 }
 
 fn validate_status_pointer(
-    envelope: &CredentialEnvelope,
+    issuer: &PartyReference,
+    status: &CredentialStatus,
     status_list: &StatusList,
 ) -> Result<(), CredentialError> {
-    let textual_issuer_matches = match &envelope.issuer_reference {
+    let textual_issuer_matches = match issuer {
         crate::PartyReference::Did(value)
         | crate::PartyReference::Uri(value)
         | crate::PartyReference::FederationEntityId(value)
@@ -330,8 +343,8 @@ fn validate_status_pointer(
         crate::PartyReference::Absent => false,
     };
     if !textual_issuer_matches
-        || status_list.purpose != envelope.status.purpose
-        || status_list.list_id != Some(envelope.status.status_list_id)
+        || status_list.purpose != status.purpose
+        || status_list.list_id != Some(status.status_list_id)
     {
         return Err(CredentialError::Status(
             CredentialStatusReason::StatusPointerMismatch,

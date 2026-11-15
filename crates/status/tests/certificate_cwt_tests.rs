@@ -86,7 +86,7 @@ fn certificate_cwt_requires_tag_protected_chain_exact_algorithm_and_media_type()
             .options(STATUS_TYPE)
             .with_x5chain_header_placement(X5ChainHeaderPlacement::Unprotected),
         CoseSign1EncodeOptions::tagged()
-            .with_protected_type(CoseType::MediaType(STATUS_TYPE.into())),
+            .with_protected_type(CoseType::MediaType(STATUS_TYPE.to_owned().into())),
         fixture.options(IDENTIFIER_TYPE),
         CoseSign1EncodeOptions::tagged().with_x5chain_der(fixture.chain.to_vec()),
     ];
@@ -139,7 +139,7 @@ fn certificate_cwt_rejects_untrusted_wrong_key_and_tampered_signatures() {
     let mut secret = Zeroizing::new([0; 32]);
     secret[31] = 3;
     let (wrong, _) =
-        reallyme_crypto::dispatch::derive_keypair(reallyme_cose::Algorithm::P256, &*secret)
+        reallyme_crypto::dispatch::derive_keypair(reallyme_crypto::Algorithm::P256, &*secret)
             .unwrap();
     assert!(matches!(
         verify_token_status_list_cwt_with_x5chain(

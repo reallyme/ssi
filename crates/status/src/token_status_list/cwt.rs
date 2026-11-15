@@ -88,7 +88,9 @@ fn encode_claims(
 
 fn cwt_options() -> CoseSign1EncodeOptions {
     CoseSign1EncodeOptions::tagged()
-        .with_protected_type(CoseType::MediaType(STATUS_LIST_CWT_MEDIA_TYPE.to_owned()))
+        .with_protected_type(CoseType::MediaType(
+            STATUS_LIST_CWT_MEDIA_TYPE.to_owned().into(),
+        ))
         .with_max_cose_sign1_bytes(MAX_TOKEN_STATUS_CWT_BYTES)
 }
 

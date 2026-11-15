@@ -82,7 +82,7 @@ impl Fixture {
         let mut secret = Zeroizing::new([0; 32]);
         secret[31] = 2;
         let (public, private) =
-            reallyme_crypto::dispatch::derive_keypair(reallyme_cose::Algorithm::P256, &*secret)
+            reallyme_crypto::dispatch::derive_keypair(reallyme_crypto::Algorithm::P256, &*secret)
                 .unwrap();
         // Opaque synthetic path entries. Resolver tests represent deployment
         // trust; these fixtures make no claim of X.509 path interoperability.
@@ -97,7 +97,7 @@ impl Fixture {
             .with_max_cose_sign1_bytes(reallyme_credential_status::MAX_TOKEN_STATUS_CWT_BYTES)
             .with_x5chain_der(self.chain.to_vec())
             .with_x5chain_header_placement(X5ChainHeaderPlacement::Protected)
-            .with_protected_type(CoseType::MediaType(media_type.into()))
+            .with_protected_type(CoseType::MediaType(media_type.to_owned().into()))
     }
     pub fn sign(&self, claims: &Value, media_type: &str) -> Zeroizing<Vec<u8>> {
         self.sign_bytes(&bytes(claims), self.options(media_type))

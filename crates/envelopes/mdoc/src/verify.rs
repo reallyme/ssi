@@ -10,12 +10,18 @@ use crate::validate_presented_device_key_authorizations::validate_presented_devi
 use crate::validity::validate_validity_window;
 use crate::verify_issuer_items::verify_value_digests;
 use crate::{
-    validate_issuer_auth, IssuerNameSpaces, MdocCertificatePathValidation, MdocDeviceResponse,
-    MdocEnvelopeError, MdocInvalidInputReason, MdocIssuerSignedDocument, MobileSecurityObject,
-    MAX_MDOC_DEVICE_RESPONSE_DOCUMENTS,
+    validate_issuer_auth, IssuerNameSpaces, MdocCertificatePathValidation, MdocDeviceDocument,
+    MdocDeviceResponse, MdocEnvelopeError, MdocInvalidInputReason, MdocIssuerSignedDocument,
+    MobileSecurityObject, ValidityInfo, MAX_MDOC_DEVICE_RESPONSE_DOCUMENTS,
 };
 use reallyme_cose::Algorithm;
 use zeroize::Zeroize;
+
+include!("verify/verify_device_document.rs");
+
+#[cfg(kani)]
+#[path = "verify/proof_tests.rs"]
+mod proof_tests;
 
 /// Result of successful issuer-signed mdoc verification.
 #[derive(Eq, PartialEq)]
@@ -112,7 +118,7 @@ pub fn verify_issuer_signed_mdoc(
     now_unix: u64,
 ) -> Result<VerifiedMdoc, MdocEnvelopeError> {
     let verified = authenticate_issuer_signed_mdoc(document, issuer_public_key_resolver)?;
-    validate_mso_time(&verified.mobile_security_object, now_unix)?;
+    validate_mso_time(&verified.mobile_security_object.validity_info, now_unix)?;
     Ok(verified)
 }
 
@@ -144,7 +150,10 @@ pub fn verify_issuer_signed_mdoc_with_x5chain(
         certificate_path_resolver,
         crate::MdocValidationProfile::default(),
     )?;
-    validate_mso_time(&authenticated.verified.mobile_security_object, now_unix)?;
+    validate_mso_time(
+        &authenticated.verified.mobile_security_object.validity_info,
+        now_unix,
+    )?;
     validate_iaca_time(&authenticated, now_unix)?;
     Ok(authenticated.verified)
 }
@@ -197,7 +206,10 @@ pub fn verify_issuer_signed_mdoc_receipt_with_x5chain(
         certificate_path_resolver,
         crate::MdocValidationProfile::default(),
     )?;
-    validate_mso_time(&authenticated.verified.mobile_security_object, now_unix)?;
+    validate_mso_time(
+        &authenticated.verified.mobile_security_object.validity_info,
+        now_unix,
+    )?;
     validate_iaca_time(&authenticated, now_unix)?;
     Ok(authenticated.verified)
 }
@@ -339,41 +351,13 @@ fn verify_mdoc_device_response_with(
 
     let mut verified_documents = Vec::new();
     for document in &device_response.documents {
-        if document.doc_type.trim().is_empty() {
-            return Err(MdocEnvelopeError::InvalidInput(
-                MdocInvalidInputReason::EmptyDocType,
-            ));
-        }
-        if document.doc_type != document.issuer_signed.doc_type {
-            return Err(MdocEnvelopeError::InvalidInput(
-                MdocInvalidInputReason::DocTypeMismatch,
-            ));
-        }
-
-        let verified = issuer_auth_verifier(&document.issuer_signed)?;
-        validate_mso_time(&verified.mobile_security_object, now_unix)?;
-        // ISO/IEC 18013-5 §9.1.3.5 holder authentication is independent of
-        // issuerAuth. The MSO-authenticated device key and the caller's exact
-        // SessionTranscript are both required to prevent replay of a captured
-        // DeviceResponse (CVE-2026-77456).
-        validate_device_auth(&DeviceAuthenticationValidationInput {
-            device_auth: document.device_signed.device_auth.as_slice(),
-            device_key_cose_key_cbor: verified
-                .mobile_security_object
-                .device_key_info
-                .device_key_cose_key_cbor
-                .as_slice(),
+        let verified = verify_device_document(
+            document,
+            &issuer_auth_verifier,
             expected_session_transcript_cbor,
-            doc_type: document.doc_type.as_str(),
-            device_name_spaces_cbor: document.device_signed.name_spaces_cbor.as_slice(),
-        })?;
-        validate_presented_device_key_authorizations(
-            verified
-                .mobile_security_object
-                .device_key_info
-                .key_authorizations
-                .as_ref(),
-            document.device_signed.name_spaces_cbor.as_slice(),
+            now_unix,
+            |input| validate_device_auth(input).map(|_| ()),
+            validate_presented_device_key_authorizations,
         )?;
         verified_documents.push(verified);
     }
@@ -412,13 +396,8 @@ fn validate_device_response_header(
     Ok(())
 }
 
-fn validate_mso_time(
-    mobile_security_object: &MobileSecurityObject,
-    now_unix: u64,
-) -> Result<(), MdocEnvelopeError> {
-    if now_unix < mobile_security_object.validity_info.valid_from
-        || now_unix >= mobile_security_object.validity_info.valid_until
-    {
+fn validate_mso_time(validity: &ValidityInfo, now_unix: u64) -> Result<(), MdocEnvelopeError> {
+    if now_unix < validity.valid_from || now_unix >= validity.valid_until {
         return Err(MdocEnvelopeError::Expired);
     }
 
@@ -437,7 +416,7 @@ pub fn verify_issuer_signed_mdoc_with_profile(
         issuer_public_key_resolver,
     )?;
     let verified = verified_mdoc_from_mso_cbor_with_profile(document, &payload, profile)?;
-    validate_mso_time(&verified.mobile_security_object, now_unix)?;
+    validate_mso_time(&verified.mobile_security_object.validity_info, now_unix)?;
     Ok(verified)
 }
 
@@ -451,7 +430,10 @@ pub fn verify_issuer_signed_mdoc_with_x5chain_and_profile(
 ) -> Result<VerifiedMdoc, MdocEnvelopeError> {
     let authenticated =
         authenticate_issuer_signed_mdoc_with_x5chain(document, certificate_path_resolver, profile)?;
-    validate_mso_time(&authenticated.verified.mobile_security_object, now_unix)?;
+    validate_mso_time(
+        &authenticated.verified.mobile_security_object.validity_info,
+        now_unix,
+    )?;
     validate_iaca_time(&authenticated, now_unix)?;
     Ok(authenticated.verified)
 }

@@ -230,6 +230,8 @@ Contributor-facing crate boundaries are documented in
 evidence are documented in the executable
 [conformance inventory](conformance/README.md). Cargo metadata and release
 preflight are the authoritative package inventory.
+The [formal verification guide](docs/FORMAL_VERIFICATION.md) lists the security
+properties checked with Kani and how to run the proof harnesses.
 Publication workflows and the ordered initial component uploads are documented
 in [Publishing SSI components](docs/CRATES_RELEASE.md).
 

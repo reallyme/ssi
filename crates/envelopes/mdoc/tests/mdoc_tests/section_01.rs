@@ -46,7 +46,7 @@ fn trusted_path(public_key: Vec<u8>) -> MdocCertificatePathValidation {
 }
 
 fn issuer_keys() -> (Vec<u8>, Vec<u8>) {
-    let (public, private) = generate_keypair(Algorithm::Ed25519).unwrap();
+    let (public, private) = generate_keypair(reallyme_crypto::Algorithm::Ed25519).unwrap();
     (public, private.to_vec())
 }
 
@@ -551,7 +551,7 @@ fn device_response_rejects_duplicate_device_signed_members() {
 #[test]
 fn p256_device_signature_round_trip_matches_haip_profile() {
     let (issuer_public_key, issuer_private_key) = issuer_keys();
-    let (device_public_key, device_private_key) = generate_keypair(Algorithm::P256).unwrap();
+    let (device_public_key, device_private_key) = generate_keypair(reallyme_crypto::Algorithm::P256).unwrap();
     let device_cose_key = cose_key_to_vec(
         &cose_key_from_public_bytes(Algorithm::P256, &device_public_key).unwrap(),
     )
@@ -610,7 +610,7 @@ fn verifies_x5chain_device_response_after_leaf_expiry() {
     const CERTIFICATE_EXPIRY_UNIX: u64 = 1_700_000_001;
     const PRESENTATION_TIME_UNIX: u64 = 1_750_000_000;
 
-    let (issuer_public_key, issuer_private_key) = generate_keypair(Algorithm::P256).unwrap();
+    let (issuer_public_key, issuer_private_key) = generate_keypair(reallyme_crypto::Algorithm::P256).unwrap();
     let (device_public_key, device_private_key) = issuer_keys();
     let certificate_path = vec![LEAF_CERTIFICATE_DER.to_vec()];
     let issuer_signer = CoseX5ChainIssuerAuthSigner {

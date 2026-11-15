@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.7.1
+## 0.8.0
 
 All workspace packages, internal dependency requirements, and the standalone
-fuzz workspace advance together to 0.7.1.
+fuzz workspace advance together to 0.8.0.
 
 - Add complete, bounded Authority Information Access projections through
   `CertificateProjections::authority_information_access()`. Descriptors retain
@@ -29,6 +29,10 @@ fuzz workspace advance together to 0.7.1.
   protected x5chain, mandatory expiry, bounded claims and typed binary revocation.
   Distinguish retrieval failure, expiry and staleness; protect and redact status
   claims and receipts. Keep the JWT protected-header allowlist unchanged.
+- Add bounded Kani proofs and TLA+ models for credential acceptance, disclosure
+  reconstruction, holder binding, mdoc authentication, trust, and replay
+  retention. Preserve an indeterminate trust result when the candidate limit
+  leaves a configured certificate anchor unsearched.
 
 ## 0.7.0
 

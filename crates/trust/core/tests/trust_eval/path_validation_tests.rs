@@ -2,12 +2,60 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::{config, mock_cert, AllowAllSignatures};
+use super::{config, mock_cert, AllowAllSignatures, RejectAllSignatures};
 use envelopes_x509::{
     CertificateExtension, CertificateExtensionKind, ObjectIdentifier, X509Certificate,
 };
 use reallyme_trust_core::{evaluate_trust_decision, TrustConfig, TrustFailureReason, TrustOutcome};
 use time::OffsetDateTime;
+
+#[test]
+fn exact_candidate_limit_is_incomplete_if_another_anchor_remains() {
+    let root_id = vec![0xA0];
+    let intermediate_id = vec![0xA1];
+    let leaf = mock_cert(
+        "CN=Leaf",
+        "CN=Intermediate",
+        false,
+        None,
+        Some(intermediate_id.clone()),
+    );
+    let mut presented = vec![leaf];
+    // Four independent intermediate candidates give each of the first sixteen
+    // roots exactly four paths, filling the evaluator's 64-candidate ceiling.
+    for discriminator in 0_u8..4 {
+        let mut intermediate = mock_cert(
+            "CN=Intermediate",
+            "CN=Root",
+            true,
+            Some(intermediate_id.clone()),
+            Some(root_id.clone()),
+        );
+        intermediate.der = vec![b'i', discriminator];
+        presented.push(intermediate);
+    }
+    let mut roots = (0_u8..17).map(|discriminator| {
+        let mut root = mock_cert("CN=Root", "CN=Root", true, Some(root_id.clone()), None);
+        root.der = vec![b'r', discriminator];
+        root
+    });
+    let mut cfg = config(roots.next().expect("the fixture has a configured root"));
+    cfg.trust_roots.extend(roots);
+    let incomplete = evaluate_trust_decision(&presented, &cfg, &RejectAllSignatures, None)
+        .expect("an incomplete search is a typed trust decision");
+    assert_eq!(incomplete.outcome(), TrustOutcome::Indeterminate);
+    assert!(incomplete
+        .failures()
+        .contains(&TrustFailureReason::PathSearchLimit));
+
+    cfg.trust_roots.pop();
+    let complete = evaluate_trust_decision(&presented, &cfg, &RejectAllSignatures, None)
+        .expect("the search visits every configured anchor");
+    assert_eq!(complete.outcome(), TrustOutcome::Rejected);
+    assert!(!complete
+        .failures()
+        .contains(&TrustFailureReason::PathSearchLimit));
+}
 
 fn assert_policy_rejection(presented: &[X509Certificate], cfg: &TrustConfig) {
     let decision = evaluate_trust_decision(presented, cfg, &AllowAllSignatures, None)

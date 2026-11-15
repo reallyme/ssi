@@ -30,7 +30,7 @@ impl Default for SdJwtProcessingPolicy {
     }
 }
 
-/// Resolve an issuer payload against its disclosures.
+/// Resolve an issuer payload against up to [`crate::MAX_SD_JWT_DISCLOSURES`] disclosures.
 ///
 /// The owned payload is zeroized before returning because it can carry
 /// plaintext claims that the caller has handed over to this function.
@@ -49,6 +49,24 @@ pub(crate) fn resolve_sd_jwt_payload(
     encoded_disclosures: &[String],
     policy: SdJwtProcessingPolicy,
 ) -> Result<Value, SdJwtEnvelopeError> {
+    resolve_sd_jwt_payload_with(payload, encoded_disclosures, policy, accept_disclosures)
+}
+
+type PendingDisclosures = Vec<Option<(String, DisclosureKind)>>;
+type AcceptedDisclosures = HashMap<String, DisclosureKind>;
+
+fn resolve_sd_jwt_payload_with(
+    payload: &Value,
+    encoded_disclosures: &[String],
+    policy: SdJwtProcessingPolicy,
+    accept: impl FnOnce(
+        PendingDisclosures,
+        &mut HashSet<String>,
+        SdJwtProcessingPolicy,
+        &mut usize,
+    ) -> Result<AcceptedDisclosures, SdJwtEnvelopeError>,
+) -> Result<Value, SdJwtEnvelopeError> {
+    crate::compact::validate_disclosure_count(encoded_disclosures.len())?;
     let policy = policy.clamped();
     let root = payload
         .as_object()
@@ -65,17 +83,13 @@ pub(crate) fn resolve_sd_jwt_payload(
         &mut nodes,
         &mut expected_digests,
     )?;
-    let disclosures = accept_disclosures(
-        encoded_disclosures,
-        hash_algorithm,
-        &mut expected_digests,
-        policy,
-        &mut nodes,
-    )?;
+    let pending = decode_pending_disclosures(encoded_disclosures, hash_algorithm)?;
+    let disclosures = accept(pending, &mut expected_digests, policy, &mut nodes)?;
     resolve_value(payload, &disclosures, policy)
 }
 
 /// Structural position of a JSON value inside an SD-JWT payload.
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ValuePosition {
     /// The issuer payload root, the only place `_sd_alg` may appear.
@@ -97,13 +111,10 @@ fn resolve_hash_algorithm(
     }
 }
 
-fn accept_disclosures(
+fn decode_pending_disclosures(
     encoded_disclosures: &[String],
     hash_algorithm: SdJwtHashAlgorithm,
-    expected_digests: &mut HashSet<String>,
-    policy: SdJwtProcessingPolicy,
-    nodes: &mut usize,
-) -> Result<HashMap<String, DisclosureKind>, SdJwtEnvelopeError> {
+) -> Result<PendingDisclosures, SdJwtEnvelopeError> {
     let mut pending = Vec::with_capacity(encoded_disclosures.len());
     let mut seen = HashSet::with_capacity(encoded_disclosures.len());
     for encoded in encoded_disclosures {
@@ -112,62 +123,87 @@ fn accept_disclosures(
         if !seen.insert(digest.clone()) {
             return Err(SdJwtEnvelopeError::DuplicateDisclosure);
         }
-        pending.push((digest, disclosure.into_kind()));
+        pending.push(Some((digest, disclosure.into_kind())));
     }
 
+    Ok(pending)
+}
+
+fn accept_disclosures(
+    mut pending: PendingDisclosures,
+    expected_digests: &mut HashSet<String>,
+    policy: SdJwtProcessingPolicy,
+    nodes: &mut usize,
+) -> Result<AcceptedDisclosures, SdJwtEnvelopeError> {
     let mut accepted = HashMap::with_capacity(pending.len());
-    let mut progress = true;
-    while progress {
-        progress = false;
-        let mut next = Vec::with_capacity(pending.len());
-
-        for (digest, disclosure) in pending {
-            if expected_digests.contains(&digest) {
-                collect_disclosure_value_digests(&disclosure, expected_digests, policy, nodes)?;
-                if accepted.insert(digest, disclosure).is_some() {
-                    return Err(SdJwtEnvelopeError::DuplicateDisclosure);
-                }
-                progress = true;
-            } else {
-                next.push((digest, disclosure));
-            }
+    resolve_disclosure_dependencies(&mut pending, |(digest, disclosure)| {
+        if !expected_digests.contains(&digest) {
+            return Ok(Some((digest, disclosure)));
         }
-
-        pending = next;
-    }
-
-    if !pending.is_empty() {
-        return Err(SdJwtEnvelopeError::UnmatchedDisclosure);
-    }
-
+        let nested = collect_disclosure_value_digests(&disclosure, policy, nodes)?;
+        merge_disclosure_digests(nested, |digest| expected_digests.insert(digest))?;
+        if accepted.insert(digest, disclosure).is_some() {
+            return Err(SdJwtEnvelopeError::DuplicateDisclosure);
+        }
+        Ok(None)
+    })?;
     Ok(accepted)
 }
 
-/// Shape-validate a disclosed value and register the digests it embeds.
+/// Shape-validate a disclosed value before any embedded digests become reachable.
 ///
 /// Disclosed values obey the same structural rules as the issuer payload:
 /// `_sd_alg` is forbidden, `...` may appear only as an array placeholder, and
 /// every digest must be globally unique across the whole disclosure graph.
 fn collect_disclosure_value_digests(
     disclosure: &DisclosureKind,
-    expected_digests: &mut HashSet<String>,
     policy: SdJwtProcessingPolicy,
     nodes: &mut usize,
-) -> Result<(), SdJwtEnvelopeError> {
+) -> Result<HashSet<String>, SdJwtEnvelopeError> {
     let value = match disclosure {
         DisclosureKind::ObjectProperty { claim_value, .. }
         | DisclosureKind::ArrayElement { claim_value } => claim_value,
     };
 
     let mut nested = HashSet::new();
-    validate_value(value, ValuePosition::Nested, 0, policy, nodes, &mut nested)?;
+    validate_disclosed_subtree(nodes, |depth, nodes| {
+        validate_value(value, ValuePosition::Nested, depth, policy, nodes, &mut nested)
+    })?;
+    Ok(nested)
+}
+
+fn merge_disclosure_digests<Digest>(
+    nested: impl IntoIterator<Item = Digest>,
+    mut insert: impl FnMut(Digest) -> bool,
+) -> Result<(), SdJwtEnvelopeError> {
+    // Each subtree has already checked its own uniqueness. Keep the same
+    // global set for every authenticated subtree that follows.
     for digest in nested {
-        if !expected_digests.insert(digest) {
+        if !insert(digest) {
             return Err(SdJwtEnvelopeError::DuplicateDigest);
         }
     }
 
     Ok(())
+}
+
+fn validate_disclosed_subtree(
+    nodes: &mut usize,
+    visit: impl FnOnce(usize, &mut usize) -> Result<(), SdJwtEnvelopeError>,
+) -> Result<(), SdJwtEnvelopeError> {
+    // Each encoded subtree has its own depth origin and shares the
+    // validation count already charged to the issuer and its disclosures.
+    visit(0, nodes)
+}
+
+fn visit_validation_node(
+    depth: usize,
+    policy: SdJwtProcessingPolicy,
+    nodes: &mut usize,
+    visit_children: impl FnOnce(&mut usize) -> Result<(), SdJwtEnvelopeError>,
+) -> Result<(), SdJwtEnvelopeError> {
+    count_node(depth, policy, nodes)?;
+    visit_children(nodes)
 }
 
 fn validate_value(
@@ -178,9 +214,7 @@ fn validate_value(
     nodes: &mut usize,
     seen: &mut HashSet<String>,
 ) -> Result<(), SdJwtEnvelopeError> {
-    count_node(depth, policy, nodes)?;
-
-    match value {
+    visit_validation_node(depth, policy, nodes, |nodes| match value {
         Value::Object(object) => validate_object(object, position, depth, policy, nodes, seen),
         Value::Array(array) => {
             let child_depth = next_depth(depth)?;
@@ -197,7 +231,7 @@ fn validate_value(
             Ok(())
         }
         Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(()),
-    }
+    })
 }
 
 fn validate_object(
@@ -208,21 +242,16 @@ fn validate_object(
     nodes: &mut usize,
     seen: &mut HashSet<String>,
 ) -> Result<(), SdJwtEnvelopeError> {
-    if is_array_digest_placeholder(object) {
-        if position != ValuePosition::ArrayElement {
-            return Err(SdJwtEnvelopeError::InvalidReservedClaimPlacement);
-        }
-        let digest = object
-            .get(ARRAY_DIGEST_CLAIM_NAME)
-            .and_then(Value::as_str)
-            .ok_or(SdJwtEnvelopeError::InvalidDigestPlaceholder)?;
+    if let Some(digest) = select_array_placeholder(
+        position,
+        object.len() == 1,
+        object.get(ARRAY_DIGEST_CLAIM_NAME),
+    )? {
         insert_digest(seen, digest)?;
         return Ok(());
     }
 
-    if position != ValuePosition::Root && object.contains_key(SD_ALG_CLAIM_NAME) {
-        return Err(SdJwtEnvelopeError::InvalidReservedClaimPlacement);
-    }
+    validate_hash_claim_placement(position, object.contains_key(SD_ALG_CLAIM_NAME))?;
 
     if let Some(sd_value) = object.get(SD_CLAIM_NAME) {
         let sd_array = sd_value
@@ -238,9 +267,7 @@ fn validate_object(
 
     let child_depth = next_depth(depth)?;
     for (key, nested) in object {
-        if key == ARRAY_DIGEST_CLAIM_NAME {
-            return Err(SdJwtEnvelopeError::InvalidReservedClaimPlacement);
-        }
+        validate_object_member_placement(key)?;
         if key == SD_CLAIM_NAME || key == SD_ALG_CLAIM_NAME {
             continue;
         }
@@ -315,35 +342,17 @@ fn resolve_object(
     };
 
     for digest in sd_digests {
-        match disclosures.get(&digest) {
-            Some(DisclosureKind::ObjectProperty {
-                claim_name,
-                claim_value,
-            }) => {
-                validate_object_claim_name(claim_name)?;
-                if depth == 0 && is_non_selectively_disclosable_claim(claim_name) {
-                    return Err(SdJwtEnvelopeError::NonSelectivelyDisclosableClaim);
-                }
-                if resolved.contains_key(claim_name) {
-                    return Err(SdJwtEnvelopeError::ConflictingDisclosureClaim);
-                }
-                resolved.insert(
-                    claim_name.clone(),
-                    resolve_value_inner(
-                        claim_value,
-                        disclosures,
-                        next_depth(depth)?,
-                        policy,
-                        nodes,
-                    )?,
-                );
-            }
-            // RFC 9901 §7.1: an array-element disclosure referenced from an
-            // object `_sd` array is malformed and must not be silently skipped.
-            Some(DisclosureKind::ArrayElement { .. }) => {
-                return Err(SdJwtEnvelopeError::InvalidDisclosureFormat);
-            }
-            None => {}
+        if let Some((claim_name, claim_value)) =
+            select_disclosed_object_claim(disclosures.get(&digest), depth == 0, |name| {
+                resolved.contains_key(name)
+            })?
+        {
+            resolved.insert(
+                claim_name.to_owned(),
+                resolve_disclosed_child(depth, |child_depth| {
+                    resolve_value_inner(claim_value, disclosures, child_depth, policy, nodes)
+                })?,
+            );
         }
     }
 
@@ -360,25 +369,15 @@ fn resolve_array(
     let mut resolved = Vec::new();
     for item in array {
         if let Value::Object(object) = item {
-            if is_array_digest_placeholder(object) {
-                let digest = object
-                    .get(ARRAY_DIGEST_CLAIM_NAME)
-                    .and_then(Value::as_str)
-                    .ok_or(SdJwtEnvelopeError::InvalidDigestPlaceholder)?;
-                match disclosures.get(digest) {
-                    Some(DisclosureKind::ArrayElement { claim_value }) => {
-                        resolved.push(resolve_value_inner(
-                            claim_value,
-                            disclosures,
-                            next_depth(depth)?,
-                            policy,
-                            nodes,
-                        )?);
-                    }
-                    Some(DisclosureKind::ObjectProperty { .. }) => {
-                        return Err(SdJwtEnvelopeError::InvalidDisclosureFormat);
-                    }
-                    None => {}
+            if let Some(digest) = select_array_placeholder(
+                ValuePosition::ArrayElement,
+                object.len() == 1,
+                object.get(ARRAY_DIGEST_CLAIM_NAME),
+            )? {
+                if let Some(claim_value) = select_disclosed_array_value(disclosures.get(digest))? {
+                    resolved.push(resolve_disclosed_child(depth, |child_depth| {
+                        resolve_value_inner(claim_value, disclosures, child_depth, policy, nodes)
+                    })?);
                 }
                 continue;
             }
@@ -396,8 +395,12 @@ fn resolve_array(
     Ok(Value::Array(resolved))
 }
 
-fn is_array_digest_placeholder(object: &Map<String, Value>) -> bool {
-    object.len() == 1 && object.contains_key(ARRAY_DIGEST_CLAIM_NAME)
+fn resolve_disclosed_child<T>(
+    parent_depth: usize,
+    resolve: impl FnOnce(usize) -> Result<T, SdJwtEnvelopeError>,
+) -> Result<T, SdJwtEnvelopeError> {
+    // The selected value occupies its authenticated parent's child slot.
+    resolve(next_depth(parent_depth)?)
 }
 
 fn insert_digest(seen: &mut HashSet<String>, digest: &str) -> Result<(), SdJwtEnvelopeError> {

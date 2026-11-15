@@ -8,6 +8,9 @@ use crate::{
     CompositeRevocationPolicy, OcspStatusChecker, SoftFailMode, StatusCheckError, StatusChecker,
 };
 
+#[cfg(kani)]
+mod proof_tests;
+
 /// Composite checker that evaluates every configured X.509 revocation source.
 ///
 /// A successful source does not mask a later authoritative revocation. The

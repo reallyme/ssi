@@ -487,3 +487,6 @@ fn put_reclaims_expired_capacity_before_rejecting() {
     );
     assert_eq!(store.consume("second", NOW + 2), Ok(()));
 }
+
+#[path = "single_use/model_trace_tests.rs"]
+mod model_trace_tests;

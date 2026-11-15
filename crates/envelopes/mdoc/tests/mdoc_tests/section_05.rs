@@ -88,7 +88,7 @@ fn issuance_receipt_rejects_authenticated_malformed_validity_windows() {
     const LEAF_CERTIFICATE_DER: &[u8] = &[0x30, 0x03, 0x02, 0x01, 0x01];
 
     for validity in malformed_validity_windows() {
-        let (issuer_public_key, issuer_private_key) = generate_keypair(Algorithm::P256).unwrap();
+        let (issuer_public_key, issuer_private_key) = generate_keypair(reallyme_crypto::Algorithm::P256).unwrap();
         let certificates = vec![LEAF_CERTIFICATE_DER.to_vec()];
         let signer = CoseX5ChainIssuerAuthSigner {
             algorithm: CoseSignatureAlgorithm::Es256,
