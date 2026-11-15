@@ -1968,6 +1968,8 @@ dependencies = [
 [[package]]
 name = "reallyme-cose"
 version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c160483853db46bbbbb841ad31011c9b0e21b8cd251d7e6f9087433f411279e5"
 dependencies = [
  "ciborium",
  "coset",
@@ -1986,6 +1988,8 @@ dependencies = [
 [[package]]
 name = "reallyme-cose-proto"
 version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f6967f75d4ed8ab64de22215213c95a568eb9a0b147d9cdb6952daaaa4d23f25"
 dependencies = [
  "base64",
  "reallyme-buffa",
@@ -2579,6 +2583,8 @@ dependencies = [
 [[package]]
 name = "reallyme-jose"
 version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "11334f299163278b01df9ed75462542ec48e9f1172a0c25aac2542d240189b17"
 dependencies = [
  "flate2",
  "reallyme-buffa",
@@ -2594,6 +2600,8 @@ dependencies = [
 [[package]]
 name = "reallyme-jose-proto"
 version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "29ba277c7e06c88bdf8f64df4d31e71629836d7ca0b4c85fce98e81601ebda0d"
 dependencies = [
  "base64",
  "reallyme-buffa",

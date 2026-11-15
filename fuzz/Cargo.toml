@@ -94,10 +94,3 @@ name = "fuzz_status_tokens"
 path = "fuzz_targets/fuzz_status_tokens.rs"
 test = false
 doc = false
-
-# Match the parent workspace's temporary local COSE validation pin.
-[patch.crates-io]
-reallyme-cose = { path = "../../cose/crates/cose" }
-reallyme-cose-proto = { path = "../../cose/crates/proto" }
-reallyme-jose = { path = "../../jose/crates/jose" }
-reallyme-jose-proto = { path = "../../jose/crates/proto" }

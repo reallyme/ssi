@@ -128,4 +128,5 @@ AGENTS.md
 llms.txt
 LLMS.txt
 /.release-readiness/
+/.upstream-conformance/
 /mutants.out*/

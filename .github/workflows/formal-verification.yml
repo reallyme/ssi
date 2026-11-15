@@ -5,7 +5,10 @@
 name: Formal verification
 
 on:
-  workflow_dispatch:
+  workflow_call:
+    outputs:
+      verified_sha:
+        value: ${{ jobs.verified.outputs.verified_sha }}
 
 permissions:
   contents: read
@@ -83,34 +86,19 @@ jobs:
           printf '%s  %s\n' "$KANI_BUNDLE_SHA256" "$bundle_path" | sha256sum --check --strict
           cargo kani setup --use-local-bundle "$bundle_path"
 
-      - name: Verify proof obligations and coverage goals
+      - name: Verify proof obligations
         shell: bash
+        working-directory: .
         env:
           PROOF_PACKAGE: ${{ matrix.package }}
           PROOF_FEATURES: ${{ matrix.features }}
           PROOF_COUNT: ${{ matrix.harnesses }}
         run: |
-          cargo fetch --locked
-          sha256sum Cargo.lock > "$RUNNER_TEMP/workspace-lock.sha256"
-          args=(--package "$PROOF_PACKAGE" --lib --no-default-features)
-          if [[ -n "$PROOF_FEATURES" ]]; then
-            args+=(--features "$PROOF_FEATURES")
-          fi
-          results="$RUNNER_TEMP/verification.json"
-          # Keep the proof command below the job budget so failed runs can upload evidence.
-          CARGO_NET_OFFLINE=true timeout --verbose --kill-after=15s 20m \
-            cargo kani "${args[@]}" --output-format terse -Z unstable-options \
-            --harness-timeout 6m --export-json "$results" 2>&1 | tee "$RUNNER_TEMP/verification.log"
-          sha256sum --check --strict "$RUNNER_TEMP/workspace-lock.sha256"
-          # A missing harness or unreachable coverage goal can otherwise leave
-          # the Kani command with a successful exit status.
-          jq --exit-status --argjson expected "$PROOF_COUNT" '
-            .verification_results.results
-            | length == $expected and all(.[];
-                .status == "Success"
-                and ([.checks[] | select(.category == "cover")] as $covers
-                  | ($covers | length > 0) and all($covers[]; .status == "Satisfied")))
-          ' "$results"
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
+          bash -e -o pipefail scripts/verify-kani-package.sh
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
 
       - name: Upload verification results
         if: always()
@@ -139,19 +127,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check the single-use state space
+      - name: Verify proof obligations
         shell: bash
+        working-directory: .
         env:
           TLC_MODEL: ${{ matrix.model }}
         run: |
-          jar="$RUNNER_TEMP/tla2tools.jar"
-          curl --fail --silent --show-error --location --retry 3 --max-time 60 --retry-max-time 75 \
-            --output "$jar" "https://github.com/tlaplus/tlaplus/releases/download/v$TLC_VERSION/tla2tools.jar"
-          printf '%s  %s\n' "$TLC_JAR_SHA256" "$jar" | sha256sum --check --strict
-          model="conformance/formal/single-use/$TLC_MODEL"
-          timeout --verbose --kill-after=10s 2m java -Xmx512m -XX:+UseParallelGC -cp "$jar" tlc2.TLC \
-            -workers 1 -metadir "$RUNNER_TEMP/tlc-states" \
-            -config "$model.cfg" "$model.tla" 2>&1 | tee "$RUNNER_TEMP/tlc.log"
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
+          bash -e -o pipefail scripts/verify-single-use-model.sh
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
 
       - name: Upload model-checking results
         if: always()
@@ -159,3 +145,20 @@ jobs:
         with:
           name: model-${{ matrix.model }}
           path: ${{ runner.temp }}/tlc.log
+
+  verified:
+    name: Verify formal results
+    needs: [kani, single-use-model]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      verified_sha: ${{ github.sha }}
+    steps:
+      - name: Confirm every proof job succeeded
+        shell: bash
+        env:
+          KANI_RESULT: ${{ needs.kani.result }}
+          TLC_RESULT: ${{ needs.single-use-model.result }}
+        run: |
+          test "$KANI_RESULT" = success
+          test "$TLC_RESULT" = success

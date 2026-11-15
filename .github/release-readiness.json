@@ -3,7 +3,11 @@
   "lanes": {
     "policy": { "workflow": "release-readiness.yml" },
     "code": { "workflow": "rust-ci.yml" },
-    "proto": { "workflow": "protobuf-ci.yml" }
+    "proto": { "workflow": "protobuf-ci.yml" },
+    "formal": {
+      "workflow": "formal-verification.yml",
+      "paths": ["crates/", "conformance/formal/"]
+    }
   },
   "release": {
     "tagPrefix": "reallyme-ssi-v",

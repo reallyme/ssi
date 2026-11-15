@@ -97,7 +97,7 @@ function assertPublicApiEvolution() {
 shared.assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
   // The shared validation package has its own version, independent of SSI.
-  version: "0.9.4",
+  version: "0.9.5",
 });
 const releaseReadinessConfig = JSON.parse(shared.readText(".github/release-readiness.json"));
 shared.assertWorkflowActionsPinned({
@@ -119,37 +119,31 @@ shared.assertWorkflowPolicy({
       job: "rust-checks",
       name: "Format",
       run: "cargo fmt --check",
-      workingDirectory: "reallyme/ssi",
     },
     {
       job: "rust-checks",
       name: "Check conformance requirement coverage",
       run: "node scripts/check_conformance_coverage.mjs",
-      workingDirectory: "reallyme/ssi",
     },
     {
       job: "rust-checks",
       name: "Execute pinned upstream conformance evidence",
-      run: 'node scripts/run_upstream_conformance_tests.mjs --source reallyme-jose=../jose --source reallyme-cose=../cose --output "${RUNNER_TEMP}/upstream-conformance.json"',
-      workingDirectory: "reallyme/ssi",
+      run: 'node scripts/run_upstream_conformance_tests.mjs --source reallyme-jose=.upstream-conformance/jose --source reallyme-cose=.upstream-conformance/cose --output "${RUNNER_TEMP}/upstream-conformance.json"',
     },
     {
       job: "rust-checks",
       name: "Generate conformance evidence from the clean CI commit",
       run: 'node scripts/generate_conformance_reports.mjs --output-dir "${RUNNER_TEMP}/ssi-conformance" --upstream-results "${RUNNER_TEMP}/upstream-conformance.json"',
-      workingDirectory: "reallyme/ssi",
     },
     {
       job: "rust-checks",
       name: "Check all features with warnings denied",
       run: "cargo check --locked --workspace --all-features",
-      workingDirectory: "reallyme/ssi",
     },
     {
       job: "rust-checks",
       name: "Clippy",
       run: "cargo clippy --locked --workspace --all-targets --all-features -- -D warnings",
-      workingDirectory: "reallyme/ssi",
     },
     {
       job: "workspace-tests",
@@ -262,6 +256,8 @@ shared.assertCargoFuzzWorkflowPolicy({
   minimumInstallations: 1,
   requiredInstallSteps: [{ job: "fuzz-build", name: "Install cargo-fuzz" }],
 });
+shared.assertFuzzLockfileWorkflow(".github/workflows/rust-ci.yml", "fuzz-build");
+shared.assertFuzzLockfileWorkflow(".github/workflows/fuzz.yml", "build");
 shared.assertCargoWorkspacePolicy();
 assertProtoZeroizeCoverage();
 assertFixtureCopies();
@@ -415,6 +411,7 @@ const requiredPackageIncludeEntries = [
 
 const publicPackageManifests = [
   "crates/trust/jades/Cargo.toml",
+  "crates/eudi/etsi-eaa-conformance/Cargo.toml",
   "crates/eudi/rp-registration/Cargo.toml",
   "crates/did/core/api/Cargo.toml",
   "crates/did/core/engine/Cargo.toml",
@@ -1323,7 +1320,7 @@ for (const workflow of [
   ".github/workflows/crates-release.yml",
 ]) {
   assertContains(workflow, "repository: reallyme/release-readiness");
-  assertContains(workflow, "ref: 5a7c5b4785a2c47589dca7f18be11ed99d5dd7b8");
+  assertContains(workflow, "ref: 55115f21d5bf9a3fbc1bb8d10484aecba6e7bd8f");
 }
 assertExists(".github/workflows/crates-package-preflight.yml");
 assertExists(".github/workflows/crates-release.yml");
@@ -1773,7 +1770,7 @@ assertContains(
   "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
 );
 
-const rustVerification = { workflow: ".github/workflows/rust-ci.yml", workingDirectory: "reallyme/ssi" };
+const rustVerification = { workflow: ".github/workflows/rust-ci.yml" };
 shared.assertRustReleasePolicy({
   release: { ...rustVerification, job: "release-tests", step: "Test on the release toolchain" },
   msrv: publicPackageManifests.map((manifest) => {

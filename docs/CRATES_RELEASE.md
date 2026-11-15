@@ -18,11 +18,10 @@ secret-scanning, and repository-security workflows for the release commit,
 then **Crates Package Preflight** with version `0.8.0` and the full commit SHA.
 Publish only after those gates pass.
 
-Local validation uses sibling COSE 0.3.0 and JOSE 0.5.0 workspaces and their
-protobuf packages. Each must use the same ReallyMe Buffa 0.1.2 runtime as SSI.
-After both dependency releases are published, resolve them from crates.io,
-remove the local patch tables, and update their conformance source pins and
-registry checksums before package preflight.
+SSI resolves COSE 0.3.0 and JOSE 0.5.0 from crates.io. Rust CI checks out
+the exact source commits of those packages for conformance testing. Update
+the source commits and registry checksums in the upstream conformance
+manifest whenever a dependency version changes.
 
 All 35 packages use normal fresh-version packaging for 0.8.0. The historical
 0.7.0 reuse policy does not apply to this version.
@@ -49,7 +48,7 @@ Preflight requires **Required CI** for that exact SHA, verifies the approved
 package set and dependency order, and builds, tests, and attests the extracted
 crate archives. Its archive upload selects the certified release version.
 
-CI, preflight, and publication use the pinned release-readiness 0.9.4 runner.
+CI, preflight, and publication use the pinned release-readiness 0.9.5 runner.
 Its Rust policy requires a dependency graph free of upstream Buffa. SSI's
 runtime and both generation tools select ReallyMe Buffa 0.1.2.
 

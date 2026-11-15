@@ -149,10 +149,3 @@ unimplemented = "deny"
 unreachable = "deny"
 unwrap_used = "deny"
 wildcard_imports = "deny"
-
-# Local validation pins until COSE 0.3.0 and JOSE 0.5.0 are published.
-[patch.crates-io]
-reallyme-cose = { path = "../cose/crates/cose" }
-reallyme-cose-proto = { path = "../cose/crates/proto" }
-reallyme-jose = { path = "../jose/crates/jose" }
-reallyme-jose-proto = { path = "../jose/crates/proto" }

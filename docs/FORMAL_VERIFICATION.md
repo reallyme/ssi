@@ -75,8 +75,8 @@ cargo kani --package identity-vc-ietf-sd-jwt --lib --no-default-features --featu
 ```
 
 The [Formal verification workflow](../.github/workflows/formal-verification.yml)
-runs on manual dispatch. It records the Kani results and requires every
-expected harness to pass and every coverage goal to be reachable.
+runs in CI when proof inputs change. It records the Kani results and requires
+every expected harness to pass and every coverage goal to be reachable.
 
 ### Verification time limits
 

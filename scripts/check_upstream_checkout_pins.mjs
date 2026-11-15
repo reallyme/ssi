@@ -7,13 +7,13 @@ const PINNED_CHECKOUTS = [
     package: "reallyme-cose",
     step: "Checkout pinned COSE conformance source",
     repository: "reallyme/cose",
-    path: "reallyme/cose",
+    path: ".upstream-conformance/cose",
   },
   {
     package: "reallyme-jose",
     step: "Checkout pinned JOSE conformance source",
     repository: "reallyme/jose",
-    path: "reallyme/jose",
+    path: ".upstream-conformance/jose",
   },
 ];
 

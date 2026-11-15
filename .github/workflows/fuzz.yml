@@ -29,7 +29,6 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: reallyme/ssi
           persist-credentials: false
 
       - name: Install pinned nightly
@@ -40,20 +39,19 @@ jobs:
       - name: Cache fuzz build
         uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
         with:
-          workspaces: reallyme/ssi/fuzz
+          workspaces: fuzz
           cache-bin: false
 
       - name: Install cargo-fuzz
         run: cargo install cargo-fuzz --version "$CARGO_FUZZ_VERSION" --locked
 
+      - name: Verify fuzz lockfile is current
+        run: cargo metadata --manifest-path fuzz/Cargo.toml --locked --format-version 1 > /dev/null
+
       - name: Build all fuzz targets from the committed lockfile
-        working-directory: reallyme/ssi
-        run: |
-          cargo "+$FUZZ_TOOLCHAIN" metadata --locked --manifest-path fuzz/Cargo.toml --format-version 1
-          cargo "+$FUZZ_TOOLCHAIN" fuzz build
+        run: cargo "+$FUZZ_TOOLCHAIN" fuzz build
 
       - name: Stage fuzz executables
-        working-directory: reallyme/ssi
         run: |
           host_target="$(rustc "+$FUZZ_TOOLCHAIN" -vV | sed -n 's/^host: //p')"
           test -n "$host_target"
@@ -68,12 +66,11 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: fuzz-executables-${{ github.sha }}
-          path: reallyme/ssi/fuzz-binaries
+          path: fuzz-binaries
           if-no-files-found: error
           retention-days: 1
 
       - name: Record executable digests
-        working-directory: reallyme/ssi
         run: sha256sum fuzz-binaries/*
 
   scheduled:
