@@ -40,7 +40,7 @@ struct PathSearch<'a> {
     root: &'a X509Certificate,
     root_index: u16,
     paths: Vec<CandidatePath>,
-    work_steps: usize,
+    work_steps: &'a mut usize,
     limit_reached: bool,
 }
 

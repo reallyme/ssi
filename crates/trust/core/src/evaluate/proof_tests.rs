@@ -11,9 +11,38 @@ use time::OffsetDateTime;
 use super::evaluate_direct_trust::direct_entry_matches_leaf;
 use super::{
     certificate_position, combine_outcome, evaluate_position_status, status_requirement,
-    CertificatePosition, CertificateStatus, StatusCheckError, StatusChecker, StatusRequirement,
-    TrustConfig, TrustFailureReason, TrustOutcome, X509Certificate, MAX_X509_CHAIN_CERTIFICATES,
+    take_search_step, CertificatePosition, CertificateStatus, StatusCheckError, StatusChecker,
+    StatusRequirement, TrustConfig, TrustFailureReason, TrustOutcome, X509Certificate,
+    MAX_PATH_SEARCH_STEPS, MAX_X509_CHAIN_CERTIFICATES,
 };
+
+#[kani::proof]
+fn path_search_work_steps_are_bounded_across_anchor_searches() {
+    let before: usize = kani::any();
+    let mut steps = before;
+    let first = take_search_step(&mut steps);
+    assert_eq!(first, before < MAX_PATH_SEARCH_STEPS);
+    if first {
+        assert!(steps <= MAX_PATH_SEARCH_STEPS);
+        assert_eq!(steps.checked_sub(1), Some(before));
+    } else {
+        assert_eq!(steps, before);
+    }
+
+    // The next visit, including a new root search, receives the same counter.
+    let after_first = steps;
+    let second = take_search_step(&mut steps);
+    assert_eq!(second, after_first < MAX_PATH_SEARCH_STEPS);
+    if second {
+        assert!(steps <= MAX_PATH_SEARCH_STEPS);
+        assert_eq!(steps.checked_sub(1), Some(after_first));
+    } else {
+        assert_eq!(steps, after_first);
+    }
+    kani::cover!(first && !second && steps == MAX_PATH_SEARCH_STEPS);
+    kani::cover!(first && second && before == 0);
+    kani::cover!(!first && !second && before == usize::MAX && steps == before);
+}
 use crate::{
     CertificateStatusPolicy, DirectTrustEntry, TrustEvaluationContext, TrustSourceEvidence,
 };

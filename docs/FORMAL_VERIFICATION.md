@@ -2,8 +2,9 @@
 
 SSI uses the [Kani Rust Verifier](https://model-checking.github.io/kani/) to
 check security invariants against production Rust. The harnesses compile under
-`cfg(kani)` and exercise the production credential, presentation, trust,
-and status evaluators. A TLA+ model covers concurrent single-use operations.
+`cfg(kani)` and exercise production credential, presentation, trust,
+status, and OAuth policy. TLA+ models cover concurrent single-use operations
+and replay retention under wall-clock adjustments.
 
 ## Verified properties
 
@@ -19,6 +20,9 @@ and status evaluators. A TLA+ model covers concurrent single-use operations.
 | [Credential status binding](../crates/credential/src/verify/status_binding_proof_tests.rs) and [status-list entries](../crates/status/src/verify/entry_proof_tests.rs) | The selected list must match the pointer, purpose, and issuer. Its signer is checked after authentication and the signed index is forwarded unchanged. A set bit yields the corresponding revoked or suspended result. | Symbolic 32-byte list identifiers, full-width index, modeled authentication and signer retrieval, and all entry values in a two-byte signed list. |
 | [X.509 candidates and authentication](../crates/trust/core/src/evaluate/proof_tests.rs) | Candidate materialization preserves the chosen intermediate and configured anchor. A certificate with the same distinguished name and different DER is rejected as an anchor. Signature failure or unavailable authentication prevents status evaluation. | Symbolic path nodes and intermediate indices exercise the production materializer. Symbolic signature backend outcomes exercise the status gate. |
 | [Trusted-list service history](../crates/trust/api/src/authorize_proof_tests.rs) | The newest service state effective at the evaluation time governs. A newer withdrawal supersedes an older grant from the exact start boundary. | One current and two historical rows, both history orders, and symbolic seconds and fractions against production time selection. |
+| [X.509 path search budget](../crates/trust/core/src/evaluate/proof_tests.rs) | Each recursive visit, including a dead end, consumes one of 4,096 steps shared across configured anchors. The counter cannot advance once the cap is reached. | Full-width counter values and consecutive charges through the production step guard. Native tests exercise work exhaustion and an exact 64-candidate cap with and without an unsearched anchor. |
+| [Wallet attestation evidence freshness](../crates/oauth/src/attestation_trust_receipt/freshness/proof_tests.rs) | Trust evidence expires at the earlier of the receipt deadline and evaluation time plus the permitted age. A future evaluation, invalid age policy, stale deadline, or overflow returns a distinct typed failure. | Full-width signed times and age limits checked against a widened elapsed-time specification, including equality at both inclusive deadlines. |
+| [Protobuf credential status and time](../crates/credential/src/proto/proof_tests.rs) | The adapter preserves the signed list identity, index, and status purpose. An unknown or unspecified purpose or wrong digest length is rejected. Fractional timestamps are rejected before whole-second conversion. | Symbolic 32-byte digests, wrong lengths through 33 checked in the production digest converter, all wire purpose values, full-width indices and timestamps, and both validity fields. |
 | [mdoc authentication and claim authorization](../crates/envelopes/mdoc/src/verify/proof_tests.rs) | Device verification uses the MSO key and exact transcript after issuer authentication and time validation. Authorization requires a matching namespace or element grant. Issuer item digests remain scoped to their namespace and identifier. | Modeled issuer and device verifier results at the production boundary, bounded namespace maps, and symbolic digest bytes. Existing signed device-response tests check actual CBOR and COSE. |
 | [Claim paths](../crates/claims/src/paths/proof_tests.rs) and [presentation requirements](../crates/presentation/policy/src/evaluate/requirement_proof_tests.rs) | A numeric object field cannot select an array index or vice versa. A presentation satisfies a requirement only through the exact claim path, disclosure mode, and authenticated operand. | Kani checks the production selector with modeled field and index lookup, and exercises modeled registry outcomes and full-width numeric thresholds. Rust tests exercise mixed paths at every supported depth. |
 | [DID assertion-method authorization](../crates/envelopes/data_integrity/src/suites/es256_jws_cid_2025/source/verify_proof_tests.rs) | A did:me proof uses the exact method in the document being verified and requires that method in its assertion relationship. | The production Data Integrity key selector checks both membership and lookup with symbolic matching and unrelated method identifiers. |
@@ -55,7 +59,8 @@ from the repository root using a checkout that resolves the workspace lockfile.
 cargo install --locked kani-verifier --version '=0.68.0'
 cargo kani setup
 cargo fetch --locked
-cargo kani --package reallyme-credential --lib --no-default-features
+cargo kani --package reallyme-credential --lib --no-default-features --features proto
+cargo kani --package reallyme-openid-oauth --lib --no-default-features
 cargo kani --package reallyme-vp-api --lib --no-default-features
 cargo kani --package reallyme-trust-core --lib --no-default-features
 cargo kani --package reallyme-revocation --lib --no-default-features
@@ -73,7 +78,24 @@ The [Formal verification workflow](../.github/workflows/formal-verification.yml)
 runs on manual dispatch. It records the Kani results and requires every
 expected harness to pass and every coverage goal to be reachable.
 
-## Single-use store model
+### Verification time limits
+
+The workflow gives each Kani harness six minutes, each package proof command
+20 minutes including compilation, and each job 30 minutes including setup.
+A failed or timed-out proof fails its job. The artifact includes the console
+log and any JSON results Kani produced. The console log distinguishes a
+solver timeout from the package command reaching its deadline. A TLC process
+has two minutes within its five-minute job and writes its own console log.
+
+The largest recorded local Kani harness took about 153 seconds. The earlier
+credential package run took about ten minutes including compilation and
+build-lock wait. The replay model explored about 361,000 distinct states in
+35 seconds locally. Hosted runner timings need a separate baseline. If a
+proof routinely approaches its deadline, review the reported harness duration
+and reduce irrelevant symbolic work while retaining coverage goals and the
+intended production bound.
+
+## Single-use store models
 
 The [TLA+ specification](../conformance/formal/single-use/SingleUse.tla) gives two
 consumers one issuance of the same opaque value in each of two namespaces.
@@ -85,6 +107,16 @@ the wall clock moves backward. The model covers in-memory consumption of
 already-issued values. The [Rust tests](../crates/single-use/tests/single_use_tests.rs)
 exercise the lock and replay namespace isolation and clock rollback traces.
 
+The [replay window model](../conformance/formal/single-use/ReplayWindow.tla)
+explores repeated use of the same key in the DPoP and wallet-attestation
+namespaces. It models the monotonic sweep followed by the absolute sweep,
+including deadline deferral when one clock is ahead of the other. A recorded
+key stays live until both current deadlines are reached. A replacement can occur only
+after that sweep would remove the old record. An insertion changes only its
+own namespace beyond any pruning. The model uses wall and monotonic samples
+from zero through four and a two-tick lifetime. Production tests replay a
+clock-jump trace and race two callers against the same namespace.
+
 Run [TLC 1.7.4](https://github.com/tlaplus/tlaplus/releases/tag/v1.7.4)
 from the repository root with its verified release JAR.
 
@@ -92,6 +124,10 @@ from the repository root with its verified release JAR.
 java -Xmx512m -XX:+UseParallelGC -cp /path/to/tla2tools.jar tlc2.TLC \
   -workers 1 -metadir /path/to/temporary-state-dir \
   -config conformance/formal/single-use/SingleUse.cfg conformance/formal/single-use/SingleUse.tla
+
+java -Xmx512m -XX:+UseParallelGC -cp /path/to/tla2tools.jar tlc2.TLC \
+  -workers 1 -metadir /path/to/temporary-replay-state-dir \
+  -config conformance/formal/single-use/ReplayWindow.cfg conformance/formal/single-use/ReplayWindow.tla
 ```
 
 ## Signed SD-JWT reconstruction corpus
@@ -393,8 +429,25 @@ python3 scripts/benchmark_sd_jwt_queue.py \
   --cpu 11 --corpus wallet --repetitions 10 --output /path/to/sd-jwt-wallet-results.json
 ```
 
-## Additional proof scope
+## Assurance scope
 
-Further work can extend the checked bounds and exercise other platform
-adapters. Protocol-level session state and distributed replay storage need
-models that correspond to their own persistence and concurrency contracts.
+Use Kani for SSI-owned acceptance decisions, exact identity and authorization
+bindings, and the arithmetic that enforces resource limits. Use TLA+ for
+state transitions that depend on operation order, such as single-use storage.
+Signed reference models and differential tests exercise whole verifier
+entry points. Conformance vectors and the [fuzz targets](../fuzz/fuzz_targets)
+exercise real encodings and malformed inputs through the shipped parsers.
+
+The next SSI proof targets are DPoP and attestation proof-of-possession
+ordering at the signature and replay callbacks, mdoc CBOR scan-budget
+accounting, and the authenticated recipient binding in the delivery
+profiles. Current native tests cover representative cases in these paths.
+Add adapter obligations when an adapter changes wire semantics or introduces
+a new trust decision.
+
+The issuing and presenting protocol crates own their session-state models.
+Durable wallet or replay storage requires a model of the implementation's
+persistence and concurrency contract. Cryptographic primitives, JOSE and
+COSE verification, and zero-knowledge proof soundness belong to their
+respective providers. SSI tests their integration through the authenticated
+outputs of those interfaces.
