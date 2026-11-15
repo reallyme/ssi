@@ -140,8 +140,11 @@ pub fn evaluate_trust_decision(
         // binds; querying it for an unauthenticated path would let a forged
         // chain surface status results (or status-source traffic) that belong
         // to a different, genuine path.
-        match sig_verifier.verify_chain(&candidate.chain, cfg.now) {
-            Ok(()) => {}
+        let status = match status_after_path_authentication(
+            || sig_verifier.verify_chain(&candidate.chain, cfg.now),
+            || evaluate_status(&candidate.chain, cfg, status_checker),
+        ) {
+            Ok(status) => status?,
             Err(SignatureVerifyError::InvalidSignature) => {
                 push_failure(&mut failures, TrustFailureReason::Signature);
                 continue;
@@ -153,9 +156,7 @@ pub fn evaluate_trust_decision(
                 push_failure(&mut failures, TrustFailureReason::SignatureIndeterminate);
                 continue;
             }
-        }
-
-        let status = evaluate_status(&candidate.chain, cfg, status_checker)?;
+        };
         if retained_status.is_empty() || status.outcome == TrustOutcome::Indeterminate {
             retained_status.clone_from(&status.evidence);
         }
@@ -243,6 +244,14 @@ fn includes_qualified_service_baseline(policy: &X509Policy) -> bool {
         && policy.require_leaf_digital_signature
         && policy.trust_anchor_requirement
             == envelopes_x509::policy::TrustAnchorRequirement::Rfc5280Ca
+}
+
+fn status_after_path_authentication<T>(
+    authenticate: impl FnOnce() -> Result<(), SignatureVerifyError>,
+    status: impl FnOnce() -> T,
+) -> Result<T, SignatureVerifyError> {
+    authenticate()?;
+    Ok(status())
 }
 
 fn candidate_terminates_at_configured_anchor(candidate: &CandidatePath, cfg: &TrustConfig) -> bool {

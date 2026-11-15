@@ -6,6 +6,9 @@
 
 include!("commands/section_01.rs");
 include!("commands/section_02.rs");
+include!("commands/build_evidence_checks.rs");
 
+#[cfg(kani)]
+mod evidence_proof_tests;
 #[cfg(kani)]
 mod proof_tests;

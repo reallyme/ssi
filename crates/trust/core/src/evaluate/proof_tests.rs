@@ -292,3 +292,106 @@ fn certificate_context([head, tail]: [u8; 2], has_tail: bool) -> X509Certificate
         profile: Default::default(),
     }
 }
+
+#[kani::proof]
+#[kani::unwind(7)]
+fn candidate_materialization_preserves_path_order_and_configured_anchor() {
+    use super::{
+        candidate_terminates_at_configured_anchor, collect_candidate_nodes, CandidatePath,
+    };
+    use envelopes_x509::X509Chain;
+
+    let index: usize = kani::any();
+    let reverse: bool = kani::any();
+    let wrong_anchor: bool = kani::any();
+    let [leaf, intermediate, other, root]: [u8; 4] = kani::any();
+    let intermediates = if reverse {
+        [&other, &intermediate]
+    } else {
+        [&intermediate, &other]
+    };
+    let assembled = collect_candidate_nodes(&leaf, &intermediates, &[index], &root, 3);
+    if index == 0 || index == 1 {
+        let selected = if reverse == (index == 0) {
+            other
+        } else {
+            intermediate
+        };
+        assert_eq!(
+            assembled.as_deref(),
+            Some([leaf, selected, root].as_slice())
+        );
+    } else {
+        assert!(assembled.is_none());
+    }
+
+    let mut configured = certificate_context([2, 0], false);
+    configured.subject_der = vec![2];
+    let cfg = ManuallyDrop::new(TrustConfig {
+        trust_roots: vec![configured],
+        now: OffsetDateTime::UNIX_EPOCH,
+        policy: Default::default(),
+        link_policy: Default::default(),
+        evaluation: TrustEvaluationContext::default(),
+        direct_trust: Vec::new(),
+    });
+    let mut terminal = certificate_context([if wrong_anchor { 4 } else { 2 }, 0], false);
+    terminal.subject_der = vec![2];
+    let candidate = ManuallyDrop::new(CandidatePath {
+        chain: X509Chain {
+            certs: vec![terminal],
+        },
+        trust_root_index: 0,
+    });
+    assert_eq!(
+        candidate_terminates_at_configured_anchor(&candidate, &cfg),
+        !wrong_anchor
+    );
+    kani::cover!(index == 0 && reverse && assembled.is_some());
+    kani::cover!(index == 2 && assembled.is_none());
+    kani::cover!(wrong_anchor);
+    kani::cover!(!wrong_anchor);
+}
+
+#[kani::proof]
+fn rejected_or_unavailable_path_signatures_skip_status_evaluation() {
+    use super::{status_after_path_authentication, SignatureVerifyError};
+
+    let error = kani::any::<Option<u8>>();
+    kani::assume(error.is_none_or(|kind| kind <= 2));
+    let outcome: TrustOutcome = kani::any();
+    let stage = Cell::new(0);
+    let status = status_after_path_authentication(
+        || {
+            assert_eq!(stage.replace(1), 0);
+            match error {
+                None => Ok(()),
+                Some(0) => Err(SignatureVerifyError::InvalidSignature),
+                Some(1) => Err(SignatureVerifyError::UnsupportedAlgorithm),
+                Some(_) => Err(SignatureVerifyError::BackendFailure),
+            }
+        },
+        || {
+            assert_eq!(stage.replace(2), 1);
+            outcome
+        },
+    );
+    match error {
+        None => assert_eq!(status.ok(), Some(outcome)),
+        Some(0) => assert!(matches!(
+            status,
+            Err(SignatureVerifyError::InvalidSignature)
+        )),
+        Some(1) => assert!(matches!(
+            status,
+            Err(SignatureVerifyError::UnsupportedAlgorithm)
+        )),
+        Some(_) => assert!(matches!(status, Err(SignatureVerifyError::BackendFailure))),
+    }
+    assert_eq!(stage.get(), if error.is_none() { 2 } else { 1 });
+    kani::cover!(error == Some(0) && stage.get() == 1);
+    kani::cover!(error == Some(1) && stage.get() == 1);
+    kani::cover!(error == Some(2) && stage.get() == 1);
+    kani::cover!(error.is_none() && outcome == TrustOutcome::Rejected && stage.get() == 2);
+    kani::cover!(error.is_none() && outcome == TrustOutcome::Trusted && stage.get() == 2);
+}

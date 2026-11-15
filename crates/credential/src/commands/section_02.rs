@@ -30,57 +30,42 @@ pub fn validate_credential_with_evidence(
         }
     }
 
-    match input.subject_bundle {
-        Some(bundle) => match validate_credential_with_bundle(input.envelope, bundle) {
-            Ok(()) => checks.push(pass(CredentialCheckName::HolderBinding, true)),
-            Err(error) => checks.push(fail_with_code(
-                CredentialCheckName::HolderBinding,
-                code_from_error(&error),
-            )),
-        },
-        None if input.policy.require_holder_binding => {
-            checks.push(indeterminate(CredentialCheckName::HolderBinding, true));
-        }
-        None => checks.push(skipped(CredentialCheckName::HolderBinding, false)),
-    }
+    checks.push(holder_binding_check(
+        input
+            .subject_bundle
+            .map(|bundle| validate_credential_with_bundle(input.envelope, bundle)),
+        input.policy.require_holder_binding,
+    ));
 
     checks.push(skipped(CredentialCheckName::KeyBinding, false));
     checks.push(skipped(CredentialCheckName::Schema, false));
     checks.push(skipped(CredentialCheckName::RequiredClaims, false));
-    add_time_checks(input.envelope, input.now_unix, &mut checks);
+    add_time_checks(
+        input.envelope.valid_from,
+        input.envelope.valid_until,
+        input.now_unix,
+        &mut checks,
+    );
 
-    match verify_credential_issuer_signature(input.envelope, input.issuer_verifier) {
-        Ok(()) => checks.push(pass(CredentialCheckName::Signature, true)),
-        Err(error) => checks.push(fail_with_code(
-            CredentialCheckName::Signature,
-            code_from_error(&error),
-        )),
-    }
-
-    match u64::try_from(input.now_unix) {
-        Ok(now_unix) => match verify_credential_status(
+    checks.push(signature_check(
+        Some(verify_credential_issuer_signature(
             input.envelope,
-            input.status_list,
-            now_unix,
-            input.status_verifier,
-        ) {
-            Ok(()) => checks.push(pass(
-                CredentialCheckName::Status,
-                input.policy.require_status,
-            )),
-            Err(error) => checks.push(fail_with_code(
-                CredentialCheckName::Status,
-                code_from_error(&error),
-            )),
+            input.issuer_verifier,
+        )),
+        input.policy.require_signature,
+    ));
+    checks.push(status_evidence_check(
+        input.now_unix,
+        input.policy.require_status,
+        |now_unix| {
+            verify_credential_status(
+                input.envelope,
+                input.status_list,
+                now_unix,
+                input.status_verifier,
+            )
         },
-        Err(_) => checks.push(CredentialCheckResult {
-            name: CredentialCheckName::Status,
-            outcome: CredentialCheckOutcome::Fail,
-            severity: CredentialCheckSeverity::Error,
-            code: CredentialCheckCode::InvalidVerificationTime,
-            mandatory: input.policy.require_status,
-        }),
-    }
+    ));
 
     checks.push(skipped_or_indeterminate(
         CredentialCheckName::TrustChain,
@@ -123,7 +108,12 @@ pub fn check_credential_envelope_status_command(
 ) -> Result<CredentialStatusResult, CredentialError> {
     let mut checks = Vec::new();
     validate_credential_envelope(&envelope)?;
-    add_time_checks(&envelope, verification_context.now_unix, &mut checks);
+    add_time_checks(
+        envelope.valid_from,
+        envelope.valid_until,
+        verification_context.now_unix,
+        &mut checks,
+    );
     checks.push(skipped(CredentialCheckName::Status, false));
     Ok(CredentialStatusResult {
         status: derive_local_status(&envelope, verification_context.now_unix),
@@ -190,28 +180,19 @@ fn complete_local_validation(
     checks.push(skipped(CredentialCheckName::KeyBinding, false));
     checks.push(skipped(CredentialCheckName::Schema, false));
     checks.push(skipped(CredentialCheckName::RequiredClaims, false));
-    add_time_checks(envelope, verification_context.now_unix, &mut checks);
-    match issuer_verifier {
-        Some(verifier) => match verify_credential_issuer_signature(envelope, verifier) {
-            Ok(()) => checks.push(pass(CredentialCheckName::Signature, true)),
-            Err(error) => checks.push(fail_with_code(
-                CredentialCheckName::Signature,
-                code_from_error(&error),
-            )),
-        },
-        None => checks.push(skipped_or_indeterminate(
-            CredentialCheckName::Signature,
-            policy.require_signature,
-        )),
-    }
-    checks.push(skipped_or_indeterminate(
-        CredentialCheckName::Status,
-        policy.require_status,
+    add_time_checks(
+        envelope.valid_from,
+        envelope.valid_until,
+        verification_context.now_unix,
+        &mut checks,
+    );
+    checks.push(signature_check(
+        issuer_verifier.map(|verifier| verify_credential_issuer_signature(envelope, verifier)),
+        policy.require_signature,
     ));
-    checks.push(skipped_or_indeterminate(
-        CredentialCheckName::TrustChain,
-        policy.require_trust_chain,
-    ));
+    let [status, trust_chain, caller_policy] = local_policy_checks(policy);
+    checks.push(status);
+    checks.push(trust_chain);
     checks.push(skipped(CredentialCheckName::TrustList, false));
     push_unevaluated_policy_checks(&mut checks);
     checks.push(binding_expectation_check(
@@ -223,10 +204,7 @@ fn complete_local_validation(
         verification_context.nonce.as_deref(),
     ));
     checks.push(skipped(CredentialCheckName::CertificateChain, false));
-    checks.push(skipped_or_indeterminate(
-        CredentialCheckName::Policy,
-        policy.require_policy,
-    ));
+    checks.push(caller_policy);
     apply_requested_checks(&mut checks, requested_checks);
 
     let decision = decision_from_checks(&checks);
@@ -236,6 +214,14 @@ fn complete_local_validation(
         status: derive_local_status(envelope, verification_context.now_unix),
         checks,
     }
+}
+
+fn local_policy_checks(policy: CredentialValidationPolicy) -> [CredentialCheckResult; 3] {
+    [
+        skipped_or_indeterminate(CredentialCheckName::Status, policy.require_status),
+        skipped_or_indeterminate(CredentialCheckName::TrustChain, policy.require_trust_chain),
+        skipped_or_indeterminate(CredentialCheckName::Policy, policy.require_policy),
+    ]
 }
 
 /// Fail closed when a caller supplies a presentation binding expectation to
@@ -252,36 +238,6 @@ fn binding_expectation_check(
             fail_with_code(name, CredentialCheckCode::InvalidCredential)
         }
         Some(_) => indeterminate(name, true),
-    }
-}
-
-fn add_time_checks(
-    envelope: &CredentialEnvelope,
-    now_unix: i64,
-    checks: &mut Vec<CredentialCheckResult>,
-) {
-    if now_unix < envelope.valid_from {
-        checks.push(CredentialCheckResult {
-            name: CredentialCheckName::NotBefore,
-            outcome: CredentialCheckOutcome::Fail,
-            severity: CredentialCheckSeverity::Error,
-            code: CredentialCheckCode::NotYetValid,
-            mandatory: true,
-        });
-    } else {
-        checks.push(pass(CredentialCheckName::NotBefore, true));
-    }
-
-    if now_unix >= envelope.valid_until {
-        checks.push(CredentialCheckResult {
-            name: CredentialCheckName::Expiration,
-            outcome: CredentialCheckOutcome::Fail,
-            severity: CredentialCheckSeverity::Error,
-            code: CredentialCheckCode::Expired,
-            mandatory: true,
-        });
-    } else {
-        checks.push(pass(CredentialCheckName::Expiration, true));
     }
 }
 

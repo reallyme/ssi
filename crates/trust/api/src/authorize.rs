@@ -355,41 +355,40 @@ fn effective_service_state(
     // TS 119 612 service history is a sequence of effective-dated states. Selecting the
     // newest state first prevents an older certificate or status from remaining authorized
     // after a later rotation, withdrawal, or service-type change.
+    let states = core::iter::once(EffectiveServiceState::Current(service)).chain(
+        service
+            .history
+            .iter()
+            .map(EffectiveServiceState::Historical),
+    );
+    select_effective_state(
+        states,
+        (evaluated_at.unix_timestamp(), evaluated_at.nanosecond()),
+        |state| {
+            let timestamp = state.status_starting_time();
+            (timestamp.unix_seconds(), timestamp.nanosecond())
+        },
+    )
+}
+
+fn select_effective_state<State: Copy>(
+    states: impl IntoIterator<Item = State>,
+    evaluated_at: (i64, u32),
+    starting_at: impl Fn(State) -> (i64, u32),
+) -> Option<State> {
     let mut selected = None;
-
-    let current = EffectiveServiceState::Current(service);
-    if timestamp_not_after(current.status_starting_time(), evaluated_at) {
-        selected = Some(current);
-    }
-
-    for history in &service.history {
-        let candidate = EffectiveServiceState::Historical(history);
-        if !timestamp_not_after(candidate.status_starting_time(), evaluated_at) {
-            continue;
-        }
-        let replace = selected.is_none_or(|existing: EffectiveServiceState<'_>| {
-            timestamp_is_after(
-                candidate.status_starting_time(),
-                existing.status_starting_time(),
-            )
-        });
-        if replace {
-            selected = Some(candidate);
+    for state in states {
+        let start = starting_at(state);
+        if start <= evaluated_at && selected.is_none_or(|existing| start > starting_at(existing)) {
+            selected = Some(state);
         }
     }
-
     selected
 }
 
-fn timestamp_not_after(timestamp: TslTimestamp, evaluated_at: time::OffsetDateTime) -> bool {
-    let timestamp_parts = (timestamp.unix_seconds(), timestamp.nanosecond());
-    let evaluated_parts = (evaluated_at.unix_timestamp(), evaluated_at.nanosecond());
-    timestamp_parts <= evaluated_parts
-}
-
-fn timestamp_is_after(left: TslTimestamp, right: TslTimestamp) -> bool {
-    (left.unix_seconds(), left.nanosecond()) > (right.unix_seconds(), right.nanosecond())
-}
+#[cfg(kani)]
+#[path = "authorize_proof_tests.rs"]
+mod proof_tests;
 
 #[cfg(test)]
 #[path = "authorize_tests.rs"]

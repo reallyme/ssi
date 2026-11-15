@@ -117,12 +117,10 @@ pub fn verify_status_with_policy(
     verifier: &dyn StatusListVerifier,
 ) -> Result<(), CredentialStatusError> {
     verify_status_list_authenticity_with_policy(list, now_unix, freshness, verifier)?;
-    if index >= list.length {
-        return Err(CredentialStatusError::InvalidInput(
-            CredentialStatusInvalidReason::InvalidIndex,
-        ));
-    }
+    evaluate_status_entry(list, index)
+}
 
+fn evaluate_status_entry(list: &StatusList, index: u64) -> Result<(), CredentialStatusError> {
     let bit_set = status_bit(list, index)?;
     match list.purpose {
         StatusPurpose::Revocation if bit_set => Err(CredentialStatusError::Revoked),
@@ -207,3 +205,7 @@ fn required_status_bytes(length: u64) -> Result<usize, CredentialStatusError> {
         CredentialStatusError::InvalidInput(CredentialStatusInvalidReason::InvalidLength)
     })
 }
+
+#[cfg(kani)]
+#[path = "verify/entry_proof_tests.rs"]
+mod entry_proof_tests;

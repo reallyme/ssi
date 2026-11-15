@@ -159,13 +159,24 @@ fn materialize_path(
     current: &[usize],
     candidate_len: usize,
 ) -> Option<X509Chain> {
-    let mut certs = Vec::with_capacity(candidate_len);
-    certs.push(search.leaf.clone());
+    collect_candidate_nodes(search.leaf, &search.intermediates, current, search.root, candidate_len)
+        .map(|certs| X509Chain { certs })
+}
+
+fn collect_candidate_nodes<T: Clone>(
+    leaf: &T,
+    intermediates: &[&T],
+    current: &[usize],
+    root: &T,
+    candidate_len: usize,
+) -> Option<Vec<T>> {
+    let mut nodes = Vec::with_capacity(candidate_len);
+    nodes.push(leaf.clone());
     for index in current {
-        certs.push(search.intermediates.get(*index).copied()?.clone());
+        nodes.push(intermediates.get(*index).copied()?.clone());
     }
-    certs.push(search.root.clone());
-    Some(X509Chain { certs })
+    nodes.push(root.clone());
+    Some(nodes)
 }
 
 fn set_used(used: &mut [bool], index: usize, value: bool) {

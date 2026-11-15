@@ -9,14 +9,17 @@ use crate::present::{DEVICE_RESPONSE_STATUS_OK, DEVICE_RESPONSE_VERSION};
 use crate::validity::validate_validity_window;
 use crate::{
     validate_issuer_auth, validate_x5chain_issuer_auth, IssuerNameSpaces,
-    MdocCertificatePathValidation, MdocDeviceResponse, MdocEnvelopeError, MdocInvalidInputReason,
-    MdocIssuerSignedDocument, MobileSecurityObject, ValueDigests,
+    MdocCertificatePathValidation, MdocDeviceDocument, MdocDeviceResponse, MdocEnvelopeError,
+    MdocInvalidInputReason, MdocIssuerSignedDocument, MobileSecurityObject, ValueDigests,
     MAX_MDOC_DEVICE_RESPONSE_DOCUMENTS, MAX_MDOC_ELEMENTS_PER_NAMESPACE, MAX_MDOC_NAMESPACES,
     MSO_VERSION,
 };
 use reallyme_cose::Algorithm;
 use std::collections::BTreeSet;
 use zeroize::Zeroize;
+
+#[cfg(kani)]
+mod proof_tests;
 
 /// Result of successful issuer-signed mdoc verification.
 #[derive(Eq, PartialEq)]
@@ -101,7 +104,7 @@ pub fn verify_issuer_signed_mdoc(
     now_unix: u64,
 ) -> Result<VerifiedMdoc, MdocEnvelopeError> {
     let verified = authenticate_issuer_signed_mdoc(document, issuer_public_key_resolver)?;
-    validate_mso_time(&verified.mobile_security_object, now_unix)?;
+    validate_mso_time(&verified.mobile_security_object.validity_info, now_unix)?;
     Ok(verified)
 }
 
@@ -130,7 +133,10 @@ pub fn verify_issuer_signed_mdoc_with_x5chain(
 ) -> Result<VerifiedMdoc, MdocEnvelopeError> {
     let authenticated =
         authenticate_issuer_signed_mdoc_with_x5chain(document, certificate_path_resolver)?;
-    validate_mso_time(&authenticated.verified.mobile_security_object, now_unix)?;
+    validate_mso_time(
+        &authenticated.verified.mobile_security_object.validity_info,
+        now_unix,
+    )?;
     validate_iaca_time(&authenticated, now_unix)?;
     Ok(authenticated.verified)
 }
@@ -176,7 +182,10 @@ pub fn verify_issuer_signed_mdoc_receipt_with_x5chain(
 ) -> Result<VerifiedMdoc, MdocEnvelopeError> {
     let authenticated =
         authenticate_issuer_signed_mdoc_with_x5chain(document, certificate_path_resolver)?;
-    validate_mso_time(&authenticated.verified.mobile_security_object, now_unix)?;
+    validate_mso_time(
+        &authenticated.verified.mobile_security_object.validity_info,
+        now_unix,
+    )?;
     validate_iaca_time(&authenticated, now_unix)?;
     Ok(authenticated.verified)
 }
@@ -297,41 +306,13 @@ fn verify_mdoc_device_response_with(
 
     let mut verified_documents = Vec::new();
     for document in &device_response.documents {
-        if document.doc_type.trim().is_empty() {
-            return Err(MdocEnvelopeError::InvalidInput(
-                MdocInvalidInputReason::EmptyDocType,
-            ));
-        }
-        if document.doc_type != document.issuer_signed.doc_type {
-            return Err(MdocEnvelopeError::InvalidInput(
-                MdocInvalidInputReason::DocTypeMismatch,
-            ));
-        }
-
-        let verified = issuer_auth_verifier(&document.issuer_signed)?;
-        validate_mso_time(&verified.mobile_security_object, now_unix)?;
-        // ISO/IEC 18013-5 §9.1.3.5 holder authentication is independent of
-        // issuerAuth. The MSO-authenticated device key and the caller's exact
-        // SessionTranscript are both required to prevent replay of a captured
-        // DeviceResponse (CVE-2026-77456).
-        validate_device_auth(&DeviceAuthenticationValidationInput {
-            device_auth: document.device_signed.device_auth.as_slice(),
-            device_key_cose_key_cbor: verified
-                .mobile_security_object
-                .device_key_info
-                .device_key_cose_key_cbor
-                .as_slice(),
+        let verified = verify_device_document(
+            document,
+            &issuer_auth_verifier,
             expected_session_transcript_cbor,
-            doc_type: document.doc_type.as_str(),
-            device_name_spaces_cbor: document.device_signed.name_spaces_cbor.as_slice(),
-        })?;
-        validate_device_key_authorizations(
-            verified
-                .mobile_security_object
-                .device_key_info
-                .key_authorizations
-                .as_ref(),
-            document.device_signed.name_spaces_cbor.as_slice(),
+            now_unix,
+            |input| validate_device_auth(input).map(|_| ()),
+            validate_device_key_authorizations,
         )?;
         verified_documents.push(verified);
     }
@@ -340,66 +321,6 @@ fn verify_mdoc_device_response_with(
         device_response,
         verified_documents,
     })
-}
-
-fn validate_device_key_authorizations(
-    authorizations: Option<&crate::DeviceKeyAuthorizations>,
-    device_name_spaces_cbor: &[u8],
-) -> Result<(), MdocEnvelopeError> {
-    let namespaces = crate::cbor::cbor_bytes_to_value(device_name_spaces_cbor).map_err(|_| {
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidDeviceNameSpaces)
-    })?;
-    let namespace_entries =
-        crate::cbor::expect_map(&namespaces, MdocInvalidInputReason::InvalidDeviceNameSpaces)?;
-    let Some(authorizations) = authorizations else {
-        return if namespace_entries.is_empty() {
-            Ok(())
-        } else {
-            Err(MdocEnvelopeError::InvalidInput(
-                MdocInvalidInputReason::InvalidDeviceAuthentication,
-            ))
-        };
-    };
-    crate::validate_device_key_authorizations::validate_device_key_authorizations(authorizations)?;
-    for (namespace, elements) in namespace_entries {
-        let ciborium::value::Value::Text(namespace) = namespace else {
-            return Err(MdocEnvelopeError::InvalidInput(
-                MdocInvalidInputReason::InvalidDeviceNameSpaces,
-            ));
-        };
-        if authorizations
-            .name_spaces
-            .iter()
-            .any(|authorized| authorized == namespace)
-        {
-            continue;
-        }
-        let authorized_elements =
-            authorizations
-                .data_elements
-                .get(namespace)
-                .ok_or(MdocEnvelopeError::InvalidInput(
-                    MdocInvalidInputReason::InvalidDeviceAuthentication,
-                ))?;
-        let elements =
-            crate::cbor::expect_map(elements, MdocInvalidInputReason::InvalidDeviceNameSpaces)?;
-        for (element, _) in elements {
-            let ciborium::value::Value::Text(element) = element else {
-                return Err(MdocEnvelopeError::InvalidInput(
-                    MdocInvalidInputReason::InvalidDeviceNameSpaces,
-                ));
-            };
-            if !authorized_elements
-                .iter()
-                .any(|authorized| authorized == element)
-            {
-                return Err(MdocEnvelopeError::InvalidInput(
-                    MdocInvalidInputReason::InvalidDeviceAuthentication,
-                ));
-            }
-        }
-    }
-    Ok(())
 }
 
 fn verify_value_digests(
@@ -420,9 +341,8 @@ fn verify_value_digests(
             ));
         }
 
-        let Some(namespace_digests) = value_digests.get(namespace) else {
-            return Err(MdocEnvelopeError::InvalidDigest);
-        };
+        let namespace_digests =
+            issuer_namespace_digests(namespace, |selected| value_digests.get(selected))?;
 
         let mut digest_ids = BTreeSet::new();
         let mut element_identifiers = BTreeSet::new();
@@ -446,17 +366,31 @@ fn verify_value_digests(
                     MdocInvalidInputReason::DuplicateElementIdentifier,
                 ));
             }
-            let Some(expected) = namespace_digests.get(&item.digest_id) else {
-                return Err(MdocEnvelopeError::InvalidDigest);
-            };
-
-            if digest.as_slice() != expected.as_slice() {
-                return Err(MdocEnvelopeError::InvalidDigest);
-            }
+            verify_namespace_digest(item.digest_id, &digest, |id| {
+                namespace_digests.get(&id).map(Vec::as_slice)
+            })?;
         }
     }
 
     Ok(())
+}
+
+fn issuer_namespace_digests<T>(
+    namespace: &str,
+    by_namespace: impl FnOnce(&str) -> Option<T>,
+) -> Result<T, MdocEnvelopeError> {
+    by_namespace(namespace).ok_or(MdocEnvelopeError::InvalidDigest)
+}
+
+fn verify_namespace_digest<'a>(
+    digest_id: u64,
+    digest: &[u8],
+    by_id: impl FnOnce(u64) -> Option<&'a [u8]>,
+) -> Result<(), MdocEnvelopeError> {
+    match by_id(digest_id) {
+        Some(expected) if digest == expected => Ok(()),
+        _ => Err(MdocEnvelopeError::InvalidDigest),
+    }
 }
 
 fn validate_device_response_header(
@@ -487,14 +421,14 @@ fn validate_device_response_header(
 }
 
 fn validate_mso_time(
-    mobile_security_object: &MobileSecurityObject,
+    validity: &crate::ValidityInfo,
     now_unix: u64,
 ) -> Result<(), MdocEnvelopeError> {
-    if now_unix < mobile_security_object.validity_info.valid_from
-        || now_unix >= mobile_security_object.validity_info.valid_until
-    {
+    if now_unix < validity.valid_from || now_unix >= validity.valid_until {
         return Err(MdocEnvelopeError::Expired);
     }
 
     Ok(())
 }
+
+include!("verify/verify_device_document.rs");

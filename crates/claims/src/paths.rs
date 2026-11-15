@@ -281,3 +281,7 @@ pub fn escape_field_segment(field: &str) -> String {
     }
     out
 }
+
+#[cfg(kani)]
+#[path = "paths/proof_tests.rs"]
+mod proof_tests;

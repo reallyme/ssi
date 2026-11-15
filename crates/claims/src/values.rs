@@ -401,34 +401,7 @@ pub fn validate_date_time(value: &str) -> Result<(), ClaimsError> {
         .map_err(|_| ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidDateTime))
 }
 
-/// Resolve a canonical path inside a normalized value.
-pub fn resolve_claim_path<'a>(
-    value: &'a ClaimValue,
-    path: &ClaimPath,
-) -> Result<Option<&'a ClaimValue>, ClaimsError> {
-    let mut current = value;
-    for segment in path.segments() {
-        match (current, segment) {
-            (ClaimValue::Object(values), ClaimPathSegment::Field(field)) => {
-                let Some(next) = values.get(field) else {
-                    return Ok(None);
-                };
-                current = next;
-            }
-            (ClaimValue::Array(values), ClaimPathSegment::ArrayIndex(index)) => {
-                let index = usize::try_from(*index).map_err(|_| {
-                    ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidClaimPathSegment)
-                })?;
-                let Some(next) = values.get(index) else {
-                    return Ok(None);
-                };
-                current = next;
-            }
-            _ => return Ok(None),
-        }
-    }
-    Ok(Some(current))
-}
+include!("values/resolve_claim_path.rs");
 
 pub(crate) fn validate_string_value(value: &str) -> Result<(), ClaimsError> {
     if value.len() > MAX_CLAIM_STRING_BYTES {

@@ -3,7 +3,7 @@
 SSI uses the [Kani Rust Verifier](https://model-checking.github.io/kani/) to
 check security invariants against production Rust. The harnesses compile under
 `cfg(kani)` and exercise the production credential, presentation, trust,
-and status evaluators.
+and status evaluators. A TLA+ model covers concurrent single-use operations.
 
 ## Verified properties
 
@@ -15,6 +15,13 @@ and status evaluators.
 | [Direct trust and path status](../crates/trust/core/src/evaluate/proof_tests.rs) | Direct trust requires exact certificate bytes, purpose, policy, source, and snapshot. For an authenticated candidate path, required status must be good and revocation or suspension takes precedence over indeterminate evidence. | Direct trust covers one- and two-byte symbolic certificate identities, all purpose and policy values, and full-width source and snapshot identifiers. Status proofs cover position selection up to the supported chain limit, each position’s policy and typed source outcome, and each step that combines an outcome with the accumulated decision. |
 | [Certificate revocation](../crates/revocation/src/composite/proof_tests.rs) | A positive OCSP result cannot mask a later revoked or suspended CRL result. Success requires a positive result from an enabled source, and evidence errors propagate according to the configured fallback policy. | Both source slots, all typed outcomes and modes, source availability and enablement, and full-width evaluation times. Source doubles also check forwarding of certificate, time, and OCSP policy. |
 | [Status-list freshness](../crates/status/src/token_status_list/check_freshness/proof_tests.rs) | Future issuance, expiration, and stale or overflowing deadlines fail closed. | Full-width `u64` times, optional token expiration, optional TTL, and local age limits through the token freshness check. |
+| [Credential evidence and requested checks](../crates/credential/src/commands/evidence_proof_tests.rs) | A passing issuer signature still leaves missing mandatory holder, status, trust, and policy evidence indeterminate. Failed evidence or an invalid time window denies. Report filtering retains mandatory rows and promotes explicitly requested skipped rows to indeterminate. | Production check construction, local policy mapping, filtering, and decision functions. The filtering harness checks one symbolic row alongside a passing signature. The time proof checks full-width signed timestamps. The status proof supplies typed verification outcomes and checks invalid-time forwarding. |
+| [Credential status binding](../crates/credential/src/verify/status_binding_proof_tests.rs) and [status-list entries](../crates/status/src/verify/entry_proof_tests.rs) | The selected list must match the pointer, purpose, and issuer. Its signer is checked after authentication and the signed index is forwarded unchanged. A set bit yields the corresponding revoked or suspended result. | Symbolic 32-byte list identifiers, full-width index, modeled authentication and signer retrieval, and all entry values in a two-byte signed list. |
+| [X.509 candidates and authentication](../crates/trust/core/src/evaluate/proof_tests.rs) | Candidate materialization preserves the chosen intermediate and configured anchor. A certificate with the same distinguished name and different DER is rejected as an anchor. Signature failure or unavailable authentication prevents status evaluation. | Symbolic path nodes and intermediate indices exercise the production materializer. Symbolic signature backend outcomes exercise the status gate. |
+| [Trusted-list service history](../crates/trust/api/src/authorize_proof_tests.rs) | The newest service state effective at the evaluation time governs. A newer withdrawal supersedes an older grant from the exact start boundary. | One current and two historical rows, both history orders, and symbolic seconds and fractions against production time selection. |
+| [mdoc authentication and claim authorization](../crates/envelopes/mdoc/src/verify/proof_tests.rs) | Device verification uses the MSO key and exact transcript after issuer authentication and time validation. Authorization requires a matching namespace or element grant. Issuer item digests remain scoped to their namespace and identifier. | Modeled issuer and device verifier results at the production boundary, bounded namespace maps, and symbolic digest bytes. Existing signed device-response tests check actual CBOR and COSE. |
+| [Claim paths](../crates/claims/src/paths/proof_tests.rs) and [presentation requirements](../crates/presentation/policy/src/evaluate/requirement_proof_tests.rs) | A numeric object field cannot select an array index or vice versa. A presentation satisfies a requirement only through the exact claim path, disclosure mode, and authenticated operand. | Kani checks the production selector with modeled field and index lookup, and exercises modeled registry outcomes and full-width numeric thresholds. Rust tests exercise mixed paths at every supported depth. |
+| [DID assertion-method authorization](../crates/envelopes/data_integrity/src/suites/es256_jws_cid_2025/source/verify_proof_tests.rs) | A did:me proof uses the exact method in the document being verified and requires that method in its assertion relationship. | The production Data Integrity key selector checks both membership and lookup with symbolic matching and unrelated method identifiers. |
 | [SD-JWT disclosure dependencies](../crates/envelopes/sd_jwt/src/present/resolve_disclosure_dependencies/proof_tests.rs) | The resolver consumes every supplied disclosure through an issuer-rooted reference or rejects. It retries a child presented before its parent and propagates duplicate-registration errors. | The production retry loop is checked against a two-disclosure reference graph with symbolic digest identities and edges. The harness supplies digest lookup and nested registration. Native tests exercise real hashing and reconstruction, including missing parents and changes to salts, names, and values. |
 | [SD-JWT envelope retry passes](../crates/envelopes/sd_jwt/src/present/resolve_disclosure_dependencies/proof_tests.rs) and [credential retry passes](../crates/credential/vc/ietf-sd-jwt/src/process_disclosures/resolve_disclosure_dependencies/proof_tests.rs) | A retry requires at least one previously pending disclosure to be accepted. A pass completes when every disclosure is accepted and rejects when pending entries remain without progress. | Each production pass is checked across four symbolic slot states and acceptance decisions. A four-link chain also checks the production loops for exact attempt counts and immediate rejection on the first stalled pass. The harnesses model digest reachability. |
 | [SD-JWT retry work](../crates/envelopes/sd_jwt/src/present/resolve_disclosure_dependencies/proof_tests.rs) and [credential retry work](../crates/credential/vc/ietf-sd-jwt/src/process_disclosures/resolve_disclosure_dependencies/proof_tests.rs) | At most 256 passes and 65,536 disclosure slot visits per verifier. The credential verifier can also read up to 65,536 acceptance flags in its completion checks. | Kani checks the production pass schedule for every input width and scan position. The bound charges a full-width scan for each scheduled pass. The earlier pass proofs and signed tests exercise when the scan completes, retries, or rejects. |
@@ -31,10 +38,8 @@ The aggregation proofs take check outcomes and mandatory flags as inputs. The
 presentation evidence proofs start from caller-provided facts. The
 certificate-status proofs take typed source outcomes, and the freshness
 proof takes the authenticated timestamps. The SD-JWT proofs assume
-authenticated JWT claims and correct hash primitives. Arbitrarily deep
-reconstruction, certificate path construction, signature verification,
-network retrieval, and protocol session state require their own evidence
-and validation.
+authenticated JWT claims and correct hash primitives. Signed conformance
+vectors exercise byte encodings and cryptographic backends.
 
 The report bounds match the maximum number of checks the current commands
 construct before filtering. When a command adds a check, update its report
@@ -55,6 +60,11 @@ cargo kani --package reallyme-vp-api --lib --no-default-features
 cargo kani --package reallyme-trust-core --lib --no-default-features
 cargo kani --package reallyme-revocation --lib --no-default-features
 cargo kani --package reallyme-credential-status --lib --no-default-features --features native
+cargo kani --package reallyme-mdoc --lib --no-default-features --features native
+cargo kani --package reallyme-credential-claims --lib --no-default-features
+cargo kani --package reallyme-vp-policy --lib --no-default-features
+cargo kani --package reallyme-data-integrity --lib --no-default-features
+cargo kani --package identity-credential-trust-api --lib --no-default-features
 cargo kani --package reallyme-sd-jwt --lib --no-default-features --features native
 cargo kani --package identity-vc-ietf-sd-jwt --lib --no-default-features --features native
 ```
@@ -62,6 +72,27 @@ cargo kani --package identity-vc-ietf-sd-jwt --lib --no-default-features --featu
 The [Formal verification workflow](../.github/workflows/formal-verification.yml)
 runs on manual dispatch. It records the Kani results and requires every
 expected harness to pass and every coverage goal to be reachable.
+
+## Single-use store model
+
+The [TLA+ specification](../conformance/formal/single-use/SingleUse.tla) gives two
+consumers one issuance of the same opaque value in each of two namespaces.
+An operation prunes and consumes under the same logical lock. TLC explores
+wall-clock changes, monotonic time, explicit pruning, and both callers'
+choices. The model checks that an issuance succeeds at most once, can be
+consumed only before both deadlines, and stays absent after pruning even if
+the wall clock moves backward. The model covers in-memory consumption of
+already-issued values. The [Rust tests](../crates/single-use/tests/single_use_tests.rs)
+exercise the lock and replay namespace isolation and clock rollback traces.
+
+Run [TLC 1.7.4](https://github.com/tlaplus/tlaplus/releases/tag/v1.7.4)
+from the repository root with its verified release JAR.
+
+```sh
+java -Xmx512m -XX:+UseParallelGC -cp /path/to/tla2tools.jar tlc2.TLC \
+  -workers 1 -metadir /path/to/temporary-state-dir \
+  -config conformance/formal/single-use/SingleUse.cfg conformance/formal/single-use/SingleUse.tla
+```
 
 ## Signed SD-JWT reconstruction corpus
 
@@ -362,12 +393,8 @@ python3 scripts/benchmark_sd_jwt_queue.py \
   --cpu 11 --corpus wallet --repetitions 10 --output /path/to/sd-jwt-wallet-results.json
 ```
 
-## Next proof targets
+## Additional proof scope
 
-| Priority | Area | Method and proof obligation |
-| --- | --- | --- |
-| P0 | Credential evidence construction | Use Kani to check that each profile maps authentication, issuer trust, time, status, and required subject binding to the correct check and mandatory flag. |
-| P0 | X.509 and trusted-list policy | Extend Kani coverage to configured root selection, candidate path construction, and the signature-to-status boundary. Model trusted service history and evaluation-time transitions in TLA+ once those state transitions are explicit in the implementation. |
-| P0 | mdoc issuer and device authentication | Use Kani for digest namespace lookup, MSO device-key authorization, and the requirement that issuer authentication, device authentication, and session transcript checks each succeed where the profile requires them. Use conformance vectors for byte-level COSE structures. |
-| P1 | Claim paths and presentation matching | Use bounded Kani proofs for canonical identity and requirement matching, with property tests for larger nested claim trees and disclosure sets. |
-| P1 | DID verification relationships | Use Kani to check that a resolved method is bound to the intended document and is authorized for the requested relationship. |
+Further work can extend the checked bounds and exercise other platform
+adapters. Protocol-level session state and distributed replay storage need
+models that correspond to their own persistence and concurrency contracts.
