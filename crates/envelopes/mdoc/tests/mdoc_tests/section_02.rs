@@ -410,14 +410,14 @@ fn issuer_signed_transport_embeds_es256_x5chain_cose() {
         },
     )
     .unwrap();
-    assert_eq!(verified.x5chain_der, certificates);
+    assert_eq!(verified.x5chain_der.as_slice(), certificates.as_slice());
     let invalid_certificate_time = validate_x5chain_issuer_auth(
         &document.issuer_signed.issuer_auth,
         |presented_certificates, signing_time_unix| {
             assert_eq!(signing_time_unix, 1_700_000_000);
             (presented_certificates == certificates.as_slice()).then(|| {
                 MdocCertificatePathValidation {
-                    public_key: issuer_public_key.clone(),
+                    public_key: zeroize::Zeroizing::new(issuer_public_key.clone()),
                     not_before_unix: 1_600_000_000,
                     not_after_unix: 1_699_999_999,
                     iaca_not_before_unix: 1_600_000_000,
@@ -447,7 +447,7 @@ fn issuer_signed_transport_embeds_es256_x5chain_cose() {
             assert_eq!(signing_time_unix, 1_700_000_000);
             (presented_certificates == certificates.as_slice()).then(|| {
                 MdocCertificatePathValidation {
-                    public_key: issuer_public_key.clone(),
+                    public_key: zeroize::Zeroizing::new(issuer_public_key.clone()),
                     not_before_unix: 1_600_000_000,
                     not_after_unix: 1_710_000_000,
                     iaca_not_before_unix: 1_600_000_000,

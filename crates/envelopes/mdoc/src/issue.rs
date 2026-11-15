@@ -191,7 +191,7 @@ pub fn build_mso_mdoc_with_random(
             element_value_cbor: element.element_value_cbor.clone(),
         };
         let item_bytes = encode_issuer_signed_item(&item)?;
-        let encoded_item_bytes = encode_tagged_cbor_bytes(&item_bytes.bstr)?;
+        let encoded_item_bytes = item_bytes.encoded_cbor()?;
         let digest = value_digest(cfg.digest_algorithm.as_str(), &encoded_item_bytes)?;
 
         namespaces

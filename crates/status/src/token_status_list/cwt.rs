@@ -88,7 +88,7 @@ fn encode_claims(
 
 fn cwt_options() -> CoseSign1EncodeOptions {
     CoseSign1EncodeOptions::tagged()
-        .with_protected_type(CoseType::Text(STATUS_LIST_CWT_MEDIA_TYPE.to_owned()))
+        .with_protected_type(CoseType::MediaType(STATUS_LIST_CWT_MEDIA_TYPE.to_owned()))
         .with_max_cose_sign1_bytes(MAX_TOKEN_STATUS_CWT_BYTES)
 }
 
@@ -144,10 +144,10 @@ pub fn verify_token_status_list_cwt(
         .map_err(|_| TokenStatusListError::Authentication)?;
     let valid_type = matches!(
         verified.cose_type,
-        Some(CoseType::Text(ref value)) if value == STATUS_LIST_CWT_MEDIA_TYPE
+        Some(CoseType::MediaType(ref value)) if value == STATUS_LIST_CWT_MEDIA_TYPE
     ) || matches!(
         verified.cose_type,
-        Some(CoseType::Registered(value)) if value == STATUS_LIST_CWT_CONTENT_FORMAT
+        Some(CoseType::ContentFormat(value)) if value == STATUS_LIST_CWT_CONTENT_FORMAT
     );
     if !valid_type {
         return Err(TokenStatusListError::Authentication);

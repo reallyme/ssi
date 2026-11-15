@@ -35,38 +35,46 @@ pub(super) fn value_digests_to_cbor(value_digests: &ValueDigests) -> Value {
 }
 
 #[cfg(feature = "mdoc-crypto")]
-pub(super) fn mobile_security_object_from_cbor(
+pub(super) fn mobile_security_object_from_cbor_with_profile(
     value: &Value,
+    profile: crate::MdocValidationProfile,
 ) -> Result<MobileSecurityObject, MdocEnvelopeError> {
     let reason = MdocInvalidInputReason::MalformedMobileSecurityObject;
     let entries = expect_map(value, reason)?;
-    validate_mso_keys(entries, reason)?;
+    validate_mso_keys(entries, reason, profile)?;
 
-    let version = get_mso_text(entries, "version")?;
-    let digest_algorithm = get_mso_text(entries, "digestAlgorithm")?;
-    let doc_type = get_mso_text(entries, "docType")?;
-    let validity_info = validity_info_from_cbor(get_mso_map(entries, "validityInfo")?)?;
-    let device_key_info = device_key_info_from_cbor(get_mso_map(entries, "deviceKeyInfo")?)?;
-    let value_digests = value_digests_from_cbor(get_mso_map(entries, "valueDigests")?)?;
-    let status = map_get(entries, MOBILE_SECURITY_OBJECT_STATUS_KEY)
+    let mut mso = MobileSecurityObject {
+        version: String::new(),
+        digest_algorithm: String::new(),
+        doc_type: String::new(),
+        validity_info: ValidityInfo::default(),
+        device_key_info: DeviceKeyInfo {
+            device_key_cose_key_cbor: Vec::new(),
+            key_authorizations: None,
+            key_info_cbor: None,
+        },
+        value_digests: ValueDigests::new(),
+        status: None,
+    };
+    // The domain owner's destructor is active before the first identifying
+    // field is copied. A later malformed member cannot strand earlier copies.
+    mso.version = get_mso_text(entries, "version")?;
+    mso.digest_algorithm = get_mso_text(entries, "digestAlgorithm")?;
+    mso.doc_type = get_mso_text(entries, "docType")?;
+    mso.validity_info = validity_info_from_cbor(get_mso_map(entries, "validityInfo")?)?;
+    mso.device_key_info = device_key_info_from_cbor(get_mso_map(entries, "deviceKeyInfo")?)?;
+    mso.value_digests = value_digests_from_cbor(get_mso_map(entries, "valueDigests")?)?;
+    mso.status = map_get(entries, MOBILE_SECURITY_OBJECT_STATUS_KEY)
         .map(mso_status::status_from_cbor)
         .transpose()?;
-
-    Ok(MobileSecurityObject {
-        version,
-        digest_algorithm,
-        doc_type,
-        validity_info,
-        device_key_info,
-        value_digests,
-        status,
-    })
+    Ok(mso)
 }
 
 #[cfg(feature = "mdoc-crypto")]
 fn validate_mso_keys(
     entries: &[(Value, Value)],
     reason: MdocInvalidInputReason,
+    profile: crate::MdocValidationProfile,
 ) -> Result<(), MdocEnvelopeError> {
     let maximum_keys =
         MOBILE_SECURITY_OBJECT_KEYS
@@ -75,7 +83,10 @@ fn validate_mso_keys(
             .ok_or(MdocEnvelopeError::InvalidInput(
                 MdocInvalidInputReason::IntegerOutOfRange,
             ))?;
-    if entries.len() < MOBILE_SECURITY_OBJECT_KEYS.len() || entries.len() > maximum_keys {
+    if entries.len() < MOBILE_SECURITY_OBJECT_KEYS.len()
+        || (profile == crate::MdocValidationProfile::Iso18013_5_2021
+            && entries.len() > maximum_keys)
+    {
         return Err(MdocEnvelopeError::InvalidInput(reason));
     }
 
@@ -83,7 +94,8 @@ fn validate_mso_keys(
         let Value::Text(key) = key else {
             return Err(MdocEnvelopeError::InvalidInput(reason));
         };
-        if !MOBILE_SECURITY_OBJECT_KEYS.contains(&key.as_str())
+        if profile == crate::MdocValidationProfile::Iso18013_5_2021
+            && !MOBILE_SECURITY_OBJECT_KEYS.contains(&key.as_str())
             && key != MOBILE_SECURITY_OBJECT_STATUS_KEY
         {
             return Err(MdocEnvelopeError::InvalidInput(reason));
@@ -141,25 +153,29 @@ fn device_key_info_from_cbor(
     let device_key =
         map_get(entries, "deviceKey").ok_or(MdocEnvelopeError::InvalidInput(reason))?;
     expect_map(device_key, reason)?;
-    let key_info_cbor = map_get(entries, "keyInfo")
-        .map(|value| {
-            expect_map(value, reason)?;
-            let encoded = cbor_value_to_bytes(value)?;
-            if encoded.len() > crate::MAX_MDOC_KEY_INFO_BYTES {
-                return Err(MdocEnvelopeError::InvalidInput(
-                    MdocInvalidInputReason::KeyInfoTooLarge,
-                ));
-            }
-            Ok(encoded)
-        })
+    let mut result = DeviceKeyInfo {
+        device_key_cose_key_cbor: Vec::new(),
+        key_authorizations: None,
+        key_info_cbor: None,
+    };
+    result.device_key_cose_key_cbor = cbor_value_to_bytes(device_key)?;
+    result.key_authorizations = map_get(entries, "keyAuthorizations")
+        .map(key_authorizations_from_cbor)
         .transpose()?;
-    Ok(DeviceKeyInfo {
-        device_key_cose_key_cbor: cbor_value_to_bytes(device_key)?,
-        key_authorizations: map_get(entries, "keyAuthorizations")
-            .map(key_authorizations_from_cbor)
-            .transpose()?,
-        key_info_cbor,
-    })
+    if let Some(value) = map_get(entries, "keyInfo") {
+        expect_map(value, reason)?;
+        result.key_info_cbor = Some(cbor_value_to_bytes(value)?);
+        if result
+            .key_info_cbor
+            .as_ref()
+            .is_some_and(|encoded| encoded.len() > crate::MAX_MDOC_KEY_INFO_BYTES)
+        {
+            return Err(MdocEnvelopeError::InvalidInput(
+                MdocInvalidInputReason::KeyInfoTooLarge,
+            ));
+        }
+    }
+    Ok(result)
 }
 
 #[cfg(feature = "mdoc-crypto")]
@@ -208,11 +224,14 @@ fn key_authorizations_from_cbor(
         return Err(MdocEnvelopeError::InvalidInput(reason));
     }
     validate_optional_text_keys(entries, "", &KEY_AUTHORIZATION_KEYS, reason)?;
-    let name_spaces = map_get(entries, "nameSpaces")
+    let mut result = DeviceKeyAuthorizations {
+        name_spaces: Vec::new(),
+        data_elements: std::collections::BTreeMap::new(),
+    };
+    result.name_spaces = map_get(entries, "nameSpaces")
         .map(|value| bounded_unique_text_array(value, reason))
         .transpose()?
         .unwrap_or_default();
-    let mut data_elements = std::collections::BTreeMap::new();
     if let Some(value) = map_get(entries, "dataElements") {
         let namespace_entries = expect_map(value, reason)?;
         if namespace_entries.len() > MAX_MDOC_NAMESPACES {
@@ -224,22 +243,14 @@ fn key_authorizations_from_cbor(
             let Value::Text(namespace) = namespace else {
                 return Err(MdocEnvelopeError::InvalidInput(reason));
             };
-            if namespace.is_empty()
-                || data_elements
-                    .insert(
-                        namespace.clone(),
-                        bounded_unique_text_array(elements, reason)?,
-                    )
-                    .is_some()
-            {
+            if namespace.is_empty() || result.data_elements.contains_key(namespace) {
                 return Err(MdocEnvelopeError::InvalidInput(reason));
             }
+            let elements = bounded_unique_text_array(elements, reason)?;
+            result.data_elements.insert(namespace.clone(), elements);
         }
     }
-    Ok(DeviceKeyAuthorizations {
-        name_spaces,
-        data_elements,
-    })
+    Ok(result)
 }
 
 #[cfg(feature = "mdoc-crypto")]
@@ -251,7 +262,7 @@ fn bounded_unique_text_array(
     if values.is_empty() || values.len() > MAX_MDOC_ELEMENTS_PER_NAMESPACE {
         return Err(MdocEnvelopeError::InvalidInput(reason));
     }
-    let mut output = Vec::with_capacity(values.len());
+    let mut output = zeroize::Zeroizing::new(Vec::with_capacity(values.len()));
     for value in values {
         let text = expect_text(value, reason)?;
         if text.is_empty() || output.iter().any(|existing| existing == text) {
@@ -259,7 +270,7 @@ fn bounded_unique_text_array(
         }
         output.push(text.to_owned());
     }
-    Ok(output)
+    Ok(std::mem::take(&mut *output))
 }
 
 #[cfg(feature = "mdoc-crypto")]
@@ -299,7 +310,7 @@ fn value_digests_from_cbor(entries: &[(Value, Value)]) -> Result<ValueDigests, M
         ));
     }
 
-    let mut out = ValueDigests::new();
+    let mut out = ProtectedValueDigests(ValueDigests::new());
 
     for (namespace_value, value) in entries {
         let Value::Text(namespace) = namespace_value else {
@@ -315,7 +326,12 @@ fn value_digests_from_cbor(entries: &[(Value, Value)]) -> Result<ValueDigests, M
             ));
         }
 
-        let mut digests = std::collections::BTreeMap::new();
+        if out.0.contains_key(namespace) {
+            return Err(MdocEnvelopeError::InvalidInput(
+                MdocInvalidInputReason::MalformedMobileSecurityObject,
+            ));
+        }
+        let digests = out.0.entry(namespace.clone()).or_default();
         for (digest_id_value, digest_value) in digest_entries {
             let Value::Integer(digest_id_value) = digest_id_value else {
                 return Err(MdocEnvelopeError::InvalidInput(
@@ -328,20 +344,16 @@ fn value_digests_from_cbor(entries: &[(Value, Value)]) -> Result<ValueDigests, M
                     MdocInvalidInputReason::MalformedMobileSecurityObject,
                 ));
             };
-            if digests.insert(digest_id, digest.clone()).is_some() {
+            if digests.contains_key(&digest_id) {
                 return Err(MdocEnvelopeError::InvalidInput(
                     MdocInvalidInputReason::MalformedMobileSecurityObject,
                 ));
             }
-        }
-        if out.insert(namespace.clone(), digests).is_some() {
-            return Err(MdocEnvelopeError::InvalidInput(
-                MdocInvalidInputReason::MalformedMobileSecurityObject,
-            ));
+            digests.insert(digest_id, digest.clone());
         }
     }
 
-    Ok(out)
+    Ok(std::mem::take(&mut out.0))
 }
 
 #[cfg(feature = "mdoc-crypto")]
@@ -415,3 +427,11 @@ fn tdate_to_unix_seconds(value: &str) -> Result<u64, MdocEnvelopeError> {
         MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedMobileSecurityObject)
     })
 }
+
+struct ProtectedValueDigests(ValueDigests);
+impl Drop for ProtectedValueDigests {
+    fn drop(&mut self) {
+        crate::model::zeroize_value_digests(&mut self.0);
+    }
+}
+impl zeroize::ZeroizeOnDrop for ProtectedValueDigests {}

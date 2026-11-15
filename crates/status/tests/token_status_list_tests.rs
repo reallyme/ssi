@@ -336,7 +336,7 @@ fn cwt_verifier_rejects_wrong_authenticated_type() {
         &private_key,
         None,
         CoseSign1EncodeOptions::tagged()
-            .with_protected_type(CoseType::Text("application/other+cwt".to_owned())),
+            .with_protected_type(CoseType::MediaType("application/other+cwt".to_owned())),
     )
     .expect("wrong-type fixture must sign");
 
@@ -371,7 +371,7 @@ fn cwt_verifier_rejects_untagged_sign1() {
         &private_key,
         None,
         CoseSign1EncodeOptions::new()
-            .with_protected_type(CoseType::Text("application/statuslist+cwt".to_owned())),
+            .with_protected_type(CoseType::MediaType("application/statuslist+cwt".to_owned())),
     )
     .expect("untagged fixture must sign");
 
@@ -439,11 +439,10 @@ fn verifier_rejects_a_one_bit_list_above_the_entry_limit() {
 }
 
 fn open_ended_claims(ttl: Option<u64>) -> TokenStatusListClaims {
-    TokenStatusListClaims {
-        exp: None,
-        ttl,
-        ..claims()
-    }
+    let mut claims = claims();
+    claims.exp = None;
+    claims.ttl = ttl;
+    claims
 }
 
 fn verify_jwt_at(

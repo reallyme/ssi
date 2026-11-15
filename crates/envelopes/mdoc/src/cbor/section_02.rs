@@ -11,6 +11,7 @@ pub(crate) fn cbor_bytes_to_value(bytes: &[u8]) -> Result<ZeroizingCborValue, Md
     // Enforce depth, container, item-count, and declared-length limits before
     // the tree decoder allocates any values for untrusted input.
     scan_cbor_limits::scan_cbor_limits(bytes)?;
+    validate_tree_input::validate_tree_input(bytes)?;
     let expected_len = u64::try_from(bytes.len())
         .map_err(|_| MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::IntegerOutOfRange))?;
     let mut reader = Cursor::new(bytes);
@@ -30,29 +31,7 @@ pub(crate) fn empty_cbor_map() -> Result<Vec<u8>, MdocEnvelopeError> {
 pub(crate) fn encode_device_response_cbor(
     response: &MdocDeviceResponse,
 ) -> Result<Vec<u8>, MdocEnvelopeError> {
-    let entries = vec![
-        (
-            Value::Text("version".to_owned()),
-            Value::Text(response.version.clone()),
-        ),
-        (
-            Value::Text("documents".to_owned()),
-            Value::Array(
-                response
-                    .documents
-                    .iter()
-                    .map(device_document_to_value)
-                    .collect::<Result<Vec<_>, _>>()?,
-            ),
-        ),
-        (
-            Value::Text("status".to_owned()),
-            Value::Integer(response.status.into()),
-        ),
-    ];
-
-    let value = ZeroizingCborValue::new(Value::Map(entries));
-    cbor_value_to_bytes(&value)
+    Ok(crate::received_cbor::encode_response(response)?.to_vec())
 }
 
 pub(crate) fn decode_device_response_cbor(
@@ -79,10 +58,26 @@ pub(crate) fn decode_device_response_cbor(
             MdocInvalidInputReason::TooManyDocuments,
         ));
     }
-    let documents = documents
+    let mut documents = documents
         .iter()
         .map(value_to_device_document)
         .collect::<Result<Vec<_>, _>>()?;
+    let received = crate::received_cbor::frame(bytes)?;
+    let source =
+        crate::received_cbor::member(&received, "documents")?.ok_or(MdocEnvelopeError::Cbor)?;
+    let mut originals = source.children().map_err(|_| MdocEnvelopeError::Cbor)?;
+    for document in &mut documents {
+        let original = originals
+            .next()
+            .ok_or(MdocEnvelopeError::Cbor)?
+            .map_err(|_| MdocEnvelopeError::Cbor)?;
+        let issuer = crate::received_cbor::member(&original, "issuerSigned")?
+            .ok_or(MdocEnvelopeError::Cbor)?;
+        crate::received_cbor::retain_issuer(&mut document.issuer_signed.issuer_signed, &issuer)?;
+    }
+    if originals.next().is_some() {
+        return Err(MdocEnvelopeError::Cbor);
+    }
     let status = match map_get(entries, "status") {
         Some(Value::Integer(value)) => integer_to_u64(value)?,
         _ => {
@@ -167,23 +162,6 @@ fn validate_exact_text_keys(
     Ok(())
 }
 
-fn device_document_to_value(document: &MdocDeviceDocument) -> Result<Value, MdocEnvelopeError> {
-    Ok(Value::Map(vec![
-        (
-            Value::Text("docType".to_owned()),
-            Value::Text(document.doc_type.clone()),
-        ),
-        (
-            Value::Text("issuerSigned".to_owned()),
-            issuer_signed_to_value(&document.issuer_signed.issuer_signed)?,
-        ),
-        (
-            Value::Text("deviceSigned".to_owned()),
-            device_signed_to_value(&document.device_signed)?,
-        ),
-    ]))
-}
-
 fn value_to_device_document(value: &Value) -> Result<MdocDeviceDocument, MdocEnvelopeError> {
     let entries = expect_map(value, MdocInvalidInputReason::MalformedDeviceResponse)?;
     let doc_type = expect_text(
@@ -213,29 +191,14 @@ fn value_to_device_document(value: &Value) -> Result<MdocDeviceDocument, MdocEnv
 pub(crate) fn encode_issuer_signed_cbor(
     issuer_signed: &IssuerSigned,
 ) -> Result<Vec<u8>, MdocEnvelopeError> {
-    cbor_value_to_bytes(&issuer_signed_to_value(issuer_signed)?)
+    Ok(crate::received_cbor::encode_issuer(issuer_signed)?.to_vec())
 }
 
-pub(crate) fn decode_issuer_signed_cbor(
-    bytes: &[u8],
-) -> Result<IssuerSigned, MdocEnvelopeError> {
+pub(crate) fn decode_issuer_signed_cbor(bytes: &[u8]) -> Result<IssuerSigned, MdocEnvelopeError> {
     let value = cbor_bytes_to_value(bytes)?;
-    value_to_issuer_signed(&value)
-}
-
-fn issuer_signed_to_value(issuer_signed: &IssuerSigned) -> Result<Value, MdocEnvelopeError> {
-    let mut entries = Vec::new();
-    if let Some(name_spaces) = &issuer_signed.name_spaces {
-        entries.push((
-            Value::Text("nameSpaces".to_owned()),
-            issuer_namespaces_to_value(name_spaces),
-        ));
-    }
-    entries.push((
-        Value::Text("issuerAuth".to_owned()),
-        embedded_cose_sign1(&issuer_signed.issuer_auth)?,
-    ));
-    Ok(Value::Map(entries))
+    let mut issuer = value_to_issuer_signed(&value)?;
+    crate::received_cbor::retain_issuer(&mut issuer, &crate::received_cbor::frame(bytes)?)?;
+    Ok(issuer)
 }
 
 fn embedded_cose_sign1(bytes: &[u8]) -> Result<Value, MdocEnvelopeError> {
@@ -244,7 +207,7 @@ fn embedded_cose_sign1(bytes: &[u8]) -> Result<Value, MdocEnvelopeError> {
     Ok(value.as_value().clone())
 }
 
-fn validate_embedded_cose_sign1(
+pub(crate) fn validate_embedded_cose_sign1(
     value: &Value,
     error: MdocEnvelopeError,
 ) -> Result<(), MdocEnvelopeError> {
@@ -274,9 +237,7 @@ fn value_to_issuer_signed(value: &Value) -> Result<IssuerSigned, MdocEnvelopeErr
     let entries = expect_map(value, reason)?;
     validate_issuer_signed_keys(entries, reason)?;
     let issuer_auth = embedded_cose_sign1_to_bytes(
-        map_get(entries, "issuerAuth").ok_or(MdocEnvelopeError::InvalidInput(
-            reason,
-        ))?,
+        map_get(entries, "issuerAuth").ok_or(MdocEnvelopeError::InvalidInput(reason))?,
         reason,
     )?;
     let name_spaces = match map_get(entries, "nameSpaces") {
@@ -320,27 +281,6 @@ fn validate_issuer_signed_keys(
     Ok(())
 }
 
-fn issuer_namespaces_to_value(name_spaces: &crate::IssuerNameSpaces) -> Value {
-    Value::Map(
-        name_spaces
-            .iter()
-            .map(|(namespace, items)| {
-                (
-                    Value::Text(namespace.clone()),
-                    Value::Array(
-                        items
-                            .iter()
-                            .map(|item| {
-                                Value::Tag(item.tag, Box::new(Value::Bytes(item.bstr.clone())))
-                            })
-                            .collect(),
-                    ),
-                )
-            })
-            .collect(),
-    )
-}
-
 fn value_to_issuer_namespaces(value: &Value) -> Result<crate::IssuerNameSpaces, MdocEnvelopeError> {
     let reason = MdocInvalidInputReason::MalformedIssuerSignedDocument;
     let entries = expect_map(value, reason)?;
@@ -379,11 +319,9 @@ fn value_to_issuer_signed_item_bytes(
 ) -> Result<IssuerSignedItemBytes, MdocEnvelopeError> {
     let reason = MdocInvalidInputReason::MalformedIssuerSignedDocument;
     match value {
-        Value::Tag(tag, inner) if *tag == crate::ENCODED_CBOR_DATA_ITEM_TAG => match inner.as_ref() {
-            Value::Bytes(bytes) => Ok(IssuerSignedItemBytes {
-                tag: *tag,
-                bstr: bytes.clone(),
-            }),
+        Value::Tag(tag, inner) if *tag == crate::ENCODED_CBOR_DATA_ITEM_TAG => match inner.as_ref()
+        {
+            Value::Bytes(bytes) => Ok(IssuerSignedItemBytes::new_tag24(bytes.clone())),
             _ => Err(MdocEnvelopeError::InvalidInput(reason)),
         },
         _ => Err(MdocEnvelopeError::InvalidInput(reason)),
@@ -459,9 +397,9 @@ fn value_to_device_signed(value: &Value) -> Result<MdocDeviceSigned, MdocEnvelop
     // verifier never substitutes issuerAuth for proof of possession of the
     // MSO-authenticated device key.
     let device_auth = embedded_cose_sign1_to_bytes(
-        map_get(device_auth_entries, "deviceSignature").ok_or(
-            MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedDeviceResponse),
-        )?,
+        map_get(device_auth_entries, "deviceSignature").ok_or(MdocEnvelopeError::InvalidInput(
+            MdocInvalidInputReason::MalformedDeviceResponse,
+        ))?,
         MdocInvalidInputReason::MalformedDeviceResponse,
     )?;
 
@@ -480,4 +418,11 @@ fn integer_to_u64(value: &ciborium::value::Integer) -> Result<u64, MdocEnvelopeE
     }
     u64::try_from(value_i128)
         .map_err(|_| MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::IntegerOutOfRange))
+}
+
+pub(crate) fn encode_device_signed(
+    device: &MdocDeviceSigned,
+) -> Result<zeroize::Zeroizing<Vec<u8>>, MdocEnvelopeError> {
+    let value = ZeroizingCborValue::new(device_signed_to_value(device)?);
+    Ok(zeroize::Zeroizing::new(cbor_value_to_bytes(&value)?))
 }

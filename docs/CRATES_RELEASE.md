@@ -10,10 +10,21 @@ opt in explicitly and are checked against the approved package set.
 
 All 65 workspace packages and the standalone fuzz package use version 0.7.1.
 The approved public set remains 35 packages. This release adds complete AIA
-AccessDescription and GeneralName projections. Run CI, fuzz,
+AccessDescription and GeneralName projections, exact-byte mdoc issuer-item
+hashing, explicit draft MSO compatibility, protected issuer-validation owners,
+and certificate-backed status/identifier CWT verification. The JWT protected-header
+allowlist stays unchanged. Run CI, fuzz,
 secret-scanning, and repository-security workflows for the release commit,
 then **Crates Package Preflight** with version `0.7.1` and the full commit SHA.
 Publish only after those gates pass.
+
+Local validation currently patches COSE 0.3.0 and its protobuf package from
+`../cose` (and `../../cose` for fuzz). These patches do not propagate to an
+external consumer workspace; local consumers need the equivalent patches.
+Before release, remove both patch tables, resolve the published packages, and
+update the upstream COSE evidence to its actual registry checksum and source
+commit. The existing conformance checksum gate deliberately rejects the local
+pin; local test success is not package-preflight or release evidence.
 
 All 35 packages use normal fresh-version packaging for 0.7.1. The historical
 0.7.0 reuse policy does not apply to this version.

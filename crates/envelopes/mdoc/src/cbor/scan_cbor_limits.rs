@@ -49,7 +49,7 @@ const ITEMS_PER_MAP_ENTRY: usize = 2;
 /// The input must hold exactly one well-formed data item with no trailing
 /// bytes. Truncated or malformed encodings return [`MdocEnvelopeError::Cbor`];
 /// limit violations return the matching typed [`MdocInvalidInputReason`].
-pub(super) fn scan_cbor_limits(bytes: &[u8]) -> Result<(), MdocEnvelopeError> {
+pub(crate) fn scan_cbor_limits(bytes: &[u8]) -> Result<(), MdocEnvelopeError> {
     let mut scanner = CborLimitScanner {
         bytes,
         offset: 0,

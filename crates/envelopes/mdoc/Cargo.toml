@@ -42,7 +42,7 @@ mdoc-crypto = [
 [dependencies]
 ciborium = { workspace = true }
 reallyme-cose = { workspace = true }
-reallyme-codec = { workspace = true, features = ["base64url"] }
+reallyme-codec = { workspace = true, features = ["base64url", "cbor"] }
 reallyme-crypto = { workspace = true, features = ["csprng"] }
 reallyme-ssi-proto = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
@@ -51,6 +51,9 @@ thiserror = { workspace = true }
 time = { workspace = true, features = ["formatting", "parsing"] }
 url = { workspace = true }
 zeroize = { workspace = true, features = ["derive"] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = "0.3"
 
 [dev-dependencies]
 envelopes-x509 = { workspace = true, features = ["native"] }

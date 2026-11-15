@@ -4,6 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
+use zeroize::{Zeroize, ZeroizeOnDrop};
 
 /// Protected JWT `typ` value required by OAuth Token Status List draft-21.
 pub const STATUS_LIST_JWT_TYPE: &str = "statuslist+jwt";
@@ -105,7 +106,7 @@ impl TokenStatusBits {
 }
 
 /// JSON representation of the `status_list` claim.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Eq, PartialEq, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
 #[serde(deny_unknown_fields)]
 pub struct TokenStatusListPayload {
     /// Bits allocated to each status value.
@@ -118,10 +119,12 @@ pub struct TokenStatusListPayload {
 }
 
 /// JWT claim set for an IETF Token Status List.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+/// Cloning produces an independent zeroizing owner; diagnostics redact the claims.
+#[derive(Clone, Eq, PartialEq, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
 pub struct TokenStatusListClaims {
     /// Explicit local wire profile; it is not serialized as a token claim.
     #[serde(skip)]
+    #[zeroize(skip)]
     pub profile: TokenStatusListProfile,
     /// URI that uniquely identifies this status list.
     pub sub: String,
@@ -138,7 +141,7 @@ pub struct TokenStatusListClaims {
 }
 
 /// Authenticated and decompressed Token Status List.
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Eq, PartialEq, Zeroize, ZeroizeOnDrop)]
 pub struct VerifiedTokenStatusList {
     /// Authenticated claims.
     pub(crate) claims: TokenStatusListClaims,
@@ -208,6 +211,9 @@ pub enum TokenStatusListInvalidReason {
     /// Authenticated CWT claims do not match the required profile shape.
     #[error("invalid token status list CWT claims")]
     InvalidCwtClaims,
+    /// A requested identifier is empty or exceeds its bound.
+    #[error("invalid revocation identifier")]
+    InvalidIdentifier,
 }
 
 /// Token Status List profile error.
@@ -226,6 +232,12 @@ pub enum TokenStatusListError {
     /// The authenticated token is expired at the supplied verification time.
     #[error("token status list expired")]
     Expired,
+    /// A certificate-backed list has exceeded its authenticated TTL or local age ceiling.
+    #[error("certificate status list stale")]
+    Stale,
+    /// The transport owner could not retrieve the requested list.
+    #[error("certificate status list retrieval unavailable")]
+    RetrievalUnavailable,
     /// The authenticated token was issued after the supplied verification time.
     #[error("token status list not yet valid")]
     NotYetValid,

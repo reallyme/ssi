@@ -37,7 +37,7 @@ fn cbor_text(value: &str) -> Vec<u8> {
 
 fn trusted_path(public_key: Vec<u8>) -> MdocCertificatePathValidation {
     MdocCertificatePathValidation {
-        public_key,
+        public_key: zeroize::Zeroizing::new(public_key),
         not_before_unix: 1_600_000_000,
         not_after_unix: 1_900_000_000,
         iaca_not_before_unix: 1_600_000_000,
@@ -648,7 +648,7 @@ fn verifies_x5chain_device_response_after_leaf_expiry() {
             assert_eq!(signing_time_unix, MSO_SIGNING_TIME_UNIX);
             (presented_path == certificate_path.as_slice()).then(|| {
                 MdocCertificatePathValidation {
-                    public_key: issuer_public_key.clone(),
+                    public_key: zeroize::Zeroizing::new(issuer_public_key.clone()),
                     not_before_unix: MSO_SIGNING_TIME_UNIX,
                     not_after_unix: CERTIFICATE_EXPIRY_UNIX,
                     iaca_not_before_unix: MSO_SIGNING_TIME_UNIX,

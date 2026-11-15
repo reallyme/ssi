@@ -26,6 +26,9 @@ pub mod issuer_auth;
 /// mdoc issuer-signed data model.
 pub mod model;
 mod mso_status;
+mod received_cbor;
+mod validation_profile;
+pub use validation_profile::MdocValidationProfile;
 /// mdoc presentation entry points.
 pub mod present;
 #[cfg(feature = "mdoc-crypto")]
@@ -34,10 +37,14 @@ mod validate_device_key_authorizations;
 mod validate_item_random;
 mod validate_mso_status;
 #[cfg(feature = "mdoc-crypto")]
+mod validate_presented_device_key_authorizations;
+#[cfg(feature = "mdoc-crypto")]
 mod validity;
 #[cfg(feature = "mdoc-crypto")]
 /// mdoc verification entry points.
 pub mod verify;
+#[cfg(feature = "mdoc-crypto")]
+mod verify_issuer_items;
 #[cfg(feature = "mdoc-crypto")]
 pub use cbor::decode_issuer_signed_item;
 pub use data_element::{decode_mdoc_data_element_json, MdocDataElementJson};
@@ -60,9 +67,9 @@ pub use iso23220::{
 pub use issue::{build_mso_mdoc, issue_mdoc, IssuedMdoc, MdocElement, MdocIssueConfig};
 #[cfg(feature = "mdoc-crypto")]
 pub use issuer_auth::{
-    validate_issuer_auth, validate_x5chain_issuer_auth, CoseIssuerAuthSigner,
-    CoseX5ChainIssuerAuthSigner, IssuerAuthSigner, MdocCertificatePathValidation,
-    ValidatedX5ChainIssuerAuth,
+    validate_issuer_auth, validate_x5chain_issuer_auth, validate_x5chain_issuer_auth_with_profile,
+    CoseIssuerAuthSigner, CoseX5ChainIssuerAuthSigner, IssuerAuthSigner,
+    MdocCertificatePathValidation, ValidatedX5ChainIssuerAuth,
 };
 pub use model::{
     DeviceKeyAuthorizations, DeviceKeyInfo, IssuerNameSpaces, IssuerSigned, IssuerSignedItem,
@@ -93,6 +100,12 @@ pub use present::{
 #[cfg(feature = "mdoc-crypto")]
 pub use verify::{
     verify_issuer_signed_mdoc, verify_issuer_signed_mdoc_receipt_with_x5chain,
-    verify_issuer_signed_mdoc_with_x5chain, verify_mdoc, verify_mdoc_device_response,
-    verify_mdoc_device_response_with_x5chain, VerifiedMdoc, VerifiedMdocDeviceResponse,
+    verify_issuer_signed_mdoc_with_profile, verify_issuer_signed_mdoc_with_x5chain,
+    verify_issuer_signed_mdoc_with_x5chain_and_profile, verify_mdoc, verify_mdoc_device_response,
+    verify_mdoc_device_response_with_profile, verify_mdoc_device_response_with_x5chain,
+    verify_mdoc_device_response_with_x5chain_and_profile, VerifiedMdoc, VerifiedMdocDeviceResponse,
 };
+
+#[cfg(test)]
+#[cfg(feature = "mdoc-crypto")]
+mod issuer_contract_tests;

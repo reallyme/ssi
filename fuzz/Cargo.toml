@@ -24,7 +24,7 @@ identity-trust-tsl-xmlsec = { version = "0.7.1", path = "../crates/trust/tsl-xml
 reallyme-trust-jades = { version = "0.7.1", path = "../crates/trust/jades", default-features = false, features = ["native"] }
 reallyme-codec = { version = "0.3.2", default-features = false, features = ["base64url", "multikey"] }
 reallyme-crypto = { version = "0.3.17", default-features = false, features = ["native", "jwk"] }
-reallyme-cose = { version = "0.2.9", default-features = false, features = ["native"] }
+reallyme-cose = { version = "0.3.0", default-features = false, features = ["native"] }
 time = "0.3"
 reallyme-mdoc = { version = "0.7.1", path = "../crates/envelopes/mdoc", default-features = false }
 identity-trust-tsl-core = { version = "0.7.1", path = "../crates/trust/tsl-core" }
@@ -94,3 +94,8 @@ name = "fuzz_status_tokens"
 path = "fuzz_targets/fuzz_status_tokens.rs"
 test = false
 doc = false
+
+# Match the parent workspace's temporary local COSE validation pin.
+[patch.crates-io]
+reallyme-cose = { path = "../../cose/crates/cose" }
+reallyme-cose-proto = { path = "../../cose/crates/proto" }

@@ -7,7 +7,11 @@
 mod mso;
 #[cfg(feature = "mdoc-crypto")]
 mod mso_status;
+#[cfg(feature = "mdoc-crypto")]
+mod project_mso_fields;
 mod scan_cbor_limits;
+mod validate_tree_input;
+pub(crate) use scan_cbor_limits::scan_cbor_limits as scan_received_limits;
 
 include!("cbor/section_01.rs");
 include!("cbor/section_02.rs");

@@ -2370,9 +2370,9 @@ checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 
 [[package]]
 name = "reallyme-codec"
-version = "0.3.2"
+version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "36f6a9ed3c029a950f9d5cb5172997b67c47aa2d33d93edc125948a75ed69fdc"
+checksum = "ae315c3d9cfddd227fba255b583b73caf6123ffe1e6121b98a9f960faa0ed75a"
 dependencies = [
  "reallyme-codec-base64",
  "reallyme-codec-base64url",
@@ -2386,9 +2386,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-base64"
-version = "0.3.2"
+version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67da6f6bb7b1a8bc980f0231e14446d09a7ace495cffa5fc728480dc480e7263"
+checksum = "e26ab660f4d3b155a93bd72e81160e140c1cb65fc333463b58f42307839e993b"
 dependencies = [
  "base64 0.23.1",
  "thiserror",
@@ -2397,9 +2397,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-base64url"
-version = "0.3.2"
+version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b7357b36942dcc73b00e485659f037ae5f4e7a2ef24d76ecc32a43ff315dd3b7"
+checksum = "c9ca2853922d0f3bc59f38d7deae3e1888e12e22dd568cc8f9ade5bed823daba"
 dependencies = [
  "base64 0.23.1",
  "thiserror",
@@ -2408,11 +2408,12 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-cbor"
-version = "0.3.2"
+version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5d2fd5b8293fc31b5a6c6e19dd9f630c4d4a80c25d801d64bd4370130c57b33c"
+checksum = "a0b2d98c7af5cb6d5e1e4f8769f6d3c32adf2f96c5c8c7389597b8cc630c529f"
 dependencies = [
  "cid",
+ "half",
  "multihash",
  "multihash-codetable",
  "sha2",
@@ -2422,9 +2423,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-jcs"
-version = "0.3.2"
+version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1728274b25c9f3401e18b014b788728154f19350771b068d164299134ab886a7"
+checksum = "f9fc18c7f332a515b3bb06b5ced6e795fbbc3cbc3c12f43e09dad20a0a7726c9"
 dependencies = [
  "itoa",
  "ryu-js",
@@ -2436,9 +2437,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-multibase"
-version = "0.3.2"
+version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e1f8d1e90f33b62b6c93d969f4421c636c07fe2424ede7531cd1568776eb9224"
+checksum = "9fd15760acac470315db35571be995f6b243ffbb6b819e492f184312ae05c828"
 dependencies = [
  "base64 0.23.1",
  "bs58",
@@ -2449,18 +2450,18 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-multicodec"
-version = "0.3.2"
+version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "251987ed56bfb0ef7e328386f5d5ae9b64e80a3ee280d46d1c38e24218fbce5f"
+checksum = "3265903196e8a6a92d2d2dc6169e260d6f30b5b7e9a4913658dc32ef485a1317"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
 name = "reallyme-codec-multikey"
-version = "0.3.2"
+version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fac2cfb9b9ab2c404601f8d5bbd316d9811b3e4234372829dfa608bff2c1e2ce"
+checksum = "0260b9205d863c180c9b946ca4ac1e15f463fe85fc9c47195efb27fab99d9f82"
 dependencies = [
  "reallyme-codec-multibase",
  "reallyme-codec-multicodec",
@@ -2490,15 +2491,29 @@ dependencies = [
 
 [[package]]
 name = "reallyme-cose"
-version = "0.2.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8d83f86810206de6656aa2028e05d87144ba1520e8e3fbd42ae5600fee6161da"
+version = "0.3.0"
 dependencies = [
+ "buffa",
  "ciborium",
  "coset",
+ "half",
  "reallyme-codec",
+ "reallyme-cose-proto",
  "reallyme-crypto",
+ "secrecy",
+ "serde",
+ "serde_json",
  "thiserror",
+ "zeroize",
+]
+
+[[package]]
+name = "reallyme-cose-proto"
+version = "0.3.0"
+dependencies = [
+ "base64 0.23.1",
+ "buffa",
+ "serde",
  "zeroize",
 ]
 
@@ -2562,6 +2577,7 @@ version = "0.7.1"
 dependencies = [
  "buffa",
  "buffa-types",
+ "ciborium",
  "flate2",
  "reallyme-codec",
  "reallyme-cose",
@@ -2572,6 +2588,7 @@ dependencies = [
  "serde_json",
  "thiserror",
  "url",
+ "wasm-bindgen-test",
  "zeroize",
 ]
 
@@ -3381,6 +3398,7 @@ dependencies = [
  "thiserror",
  "time",
  "url",
+ "wasm-bindgen-test",
  "zeroize",
 ]
 

@@ -2,20 +2,19 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::cbor::{decode_device_response_cbor, decode_issuer_signed_item, decode_mso_cbor};
+use crate::cbor::decode_device_response_cbor;
 use crate::device_auth::{validate_device_auth, DeviceAuthenticationValidationInput};
-use crate::issue::{is_supported_digest_algorithm, sha256, value_digest};
-use crate::present::{DEVICE_RESPONSE_STATUS_OK, DEVICE_RESPONSE_VERSION};
+use crate::issue::is_supported_digest_algorithm;
+use crate::present::DEVICE_RESPONSE_STATUS_OK;
+use crate::validate_presented_device_key_authorizations::validate_presented_device_key_authorizations;
 use crate::validity::validate_validity_window;
+use crate::verify_issuer_items::verify_value_digests;
 use crate::{
-    validate_issuer_auth, validate_x5chain_issuer_auth, IssuerNameSpaces,
-    MdocCertificatePathValidation, MdocDeviceResponse, MdocEnvelopeError, MdocInvalidInputReason,
-    MdocIssuerSignedDocument, MobileSecurityObject, ValueDigests,
-    MAX_MDOC_DEVICE_RESPONSE_DOCUMENTS, MAX_MDOC_ELEMENTS_PER_NAMESPACE, MAX_MDOC_NAMESPACES,
-    MSO_VERSION,
+    validate_issuer_auth, IssuerNameSpaces, MdocCertificatePathValidation, MdocDeviceResponse,
+    MdocEnvelopeError, MdocInvalidInputReason, MdocIssuerSignedDocument, MobileSecurityObject,
+    MAX_MDOC_DEVICE_RESPONSE_DOCUMENTS,
 };
 use reallyme_cose::Algorithm;
-use std::collections::BTreeSet;
 use zeroize::Zeroize;
 
 /// Result of successful issuer-signed mdoc verification.
@@ -27,9 +26,21 @@ pub struct VerifiedMdoc {
     mobile_security_object: MobileSecurityObject,
     /// Disclosed issuer namespaces, when present.
     namespaces: Option<IssuerNameSpaces>,
+    signed_mso_cbor: zeroize::Zeroizing<Vec<u8>>,
+    profile: crate::MdocValidationProfile,
 }
 
 impl VerifiedMdoc {
+    /// Exact authenticated tagged MSO payload, including unknown draft members.
+    pub fn signed_mso_cbor(&self) -> &[u8] {
+        &self.signed_mso_cbor
+    }
+
+    /// Edition policy used to interpret this authenticated receipt.
+    pub fn validation_profile(&self) -> crate::MdocValidationProfile {
+        self.profile
+    }
+
     /// Borrow the authenticated mdoc document type.
     #[must_use]
     pub fn doc_type(&self) -> &str {
@@ -128,8 +139,11 @@ pub fn verify_issuer_signed_mdoc_with_x5chain(
     certificate_path_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<MdocCertificatePathValidation>,
     now_unix: u64,
 ) -> Result<VerifiedMdoc, MdocEnvelopeError> {
-    let authenticated =
-        authenticate_issuer_signed_mdoc_with_x5chain(document, certificate_path_resolver)?;
+    let authenticated = authenticate_issuer_signed_mdoc_with_x5chain(
+        document,
+        certificate_path_resolver,
+        crate::MdocValidationProfile::default(),
+    )?;
     validate_mso_time(&authenticated.verified.mobile_security_object, now_unix)?;
     validate_iaca_time(&authenticated, now_unix)?;
     Ok(authenticated.verified)
@@ -137,28 +151,32 @@ pub fn verify_issuer_signed_mdoc_with_x5chain(
 
 struct AuthenticatedX5ChainMdoc {
     verified: VerifiedMdoc,
-    iaca_not_before_unix: u64,
-    iaca_not_after_unix: u64,
+    iaca_window: zeroize::Zeroizing<[u64; 2]>,
 }
 
 fn authenticate_issuer_signed_mdoc_with_x5chain(
     document: &MdocIssuerSignedDocument,
     certificate_path_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<MdocCertificatePathValidation>,
+    profile: crate::MdocValidationProfile,
 ) -> Result<AuthenticatedX5ChainMdoc, MdocEnvelopeError> {
-    let verified = validate_x5chain_issuer_auth(
+    let verified = crate::validate_x5chain_issuer_auth_with_profile(
         document.issuer_signed.issuer_auth.as_slice(),
+        profile,
         certificate_path_resolver,
     )?;
-    let result = verified_mdoc_from_mso_cbor(document, &verified.payload)?;
-    let signed = result.mobile_security_object.validity_info.signed;
-    if signed < verified.certificate_not_before_unix || signed > verified.certificate_not_after_unix
+    let result = verified_mdoc_from_mso_cbor_with_profile(document, &verified.payload, profile)?;
+    let signed = &result.mobile_security_object.validity_info.signed;
+    if *signed < verified.certificate_not_before_unix
+        || *signed > verified.certificate_not_after_unix
     {
         return Err(MdocEnvelopeError::InvalidSignature);
     }
     Ok(AuthenticatedX5ChainMdoc {
         verified: result,
-        iaca_not_before_unix: verified.iaca_not_before_unix,
-        iaca_not_after_unix: verified.iaca_not_after_unix,
+        iaca_window: zeroize::Zeroizing::new([
+            verified.iaca_not_before_unix,
+            verified.iaca_not_after_unix,
+        ]),
     })
 }
 
@@ -174,8 +192,11 @@ pub fn verify_issuer_signed_mdoc_receipt_with_x5chain(
     certificate_path_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<MdocCertificatePathValidation>,
     now_unix: u64,
 ) -> Result<VerifiedMdoc, MdocEnvelopeError> {
-    let authenticated =
-        authenticate_issuer_signed_mdoc_with_x5chain(document, certificate_path_resolver)?;
+    let authenticated = authenticate_issuer_signed_mdoc_with_x5chain(
+        document,
+        certificate_path_resolver,
+        crate::MdocValidationProfile::default(),
+    )?;
     validate_mso_time(&authenticated.verified.mobile_security_object, now_unix)?;
     validate_iaca_time(&authenticated, now_unix)?;
     Ok(authenticated.verified)
@@ -185,8 +206,20 @@ fn verified_mdoc_from_mso_cbor(
     document: &MdocIssuerSignedDocument,
     mso_cbor: &[u8],
 ) -> Result<VerifiedMdoc, MdocEnvelopeError> {
-    let mobile_security_object = decode_mso_cbor(mso_cbor)?;
-    if mobile_security_object.version != MSO_VERSION {
+    verified_mdoc_from_mso_cbor_with_profile(
+        document,
+        mso_cbor,
+        crate::MdocValidationProfile::default(),
+    )
+}
+
+fn verified_mdoc_from_mso_cbor_with_profile(
+    document: &MdocIssuerSignedDocument,
+    mso_cbor: &[u8],
+    profile: crate::MdocValidationProfile,
+) -> Result<VerifiedMdoc, MdocEnvelopeError> {
+    let mobile_security_object = crate::cbor::decode_mso_cbor_with_profile(mso_cbor, profile)?;
+    if !profile.accepts_version(&mobile_security_object.version) {
         return Err(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::UnsupportedMsoVersion,
         ));
@@ -211,6 +244,7 @@ fn verified_mdoc_from_mso_cbor(
             namespaces,
             &mobile_security_object.value_digests,
             mobile_security_object.digest_algorithm.as_str(),
+            profile,
         )?;
     }
 
@@ -218,6 +252,8 @@ fn verified_mdoc_from_mso_cbor(
         doc_type: document.doc_type.clone(),
         mobile_security_object,
         namespaces: document.issuer_signed.name_spaces.clone(),
+        signed_mso_cbor: zeroize::Zeroizing::new(mso_cbor.to_vec()),
+        profile,
     })
 }
 
@@ -243,6 +279,7 @@ where
         |document| authenticate_issuer_signed_mdoc(document, &issuer_public_key_resolver),
         expected_session_transcript_cbor,
         now_unix,
+        crate::MdocValidationProfile::default(),
     )
 }
 
@@ -265,13 +302,17 @@ where
     verify_mdoc_device_response_with(
         device_response_cbor,
         |document| {
-            let authenticated =
-                authenticate_issuer_signed_mdoc_with_x5chain(document, &certificate_path_resolver)?;
+            let authenticated = authenticate_issuer_signed_mdoc_with_x5chain(
+                document,
+                &certificate_path_resolver,
+                crate::MdocValidationProfile::default(),
+            )?;
             validate_iaca_time(&authenticated, now_unix)?;
             Ok(authenticated.verified)
         },
         expected_session_transcript_cbor,
         now_unix,
+        crate::MdocValidationProfile::default(),
     )
 }
 
@@ -279,8 +320,8 @@ fn validate_iaca_time(
     authenticated: &AuthenticatedX5ChainMdoc,
     now_unix: u64,
 ) -> Result<(), MdocEnvelopeError> {
-    if now_unix < authenticated.iaca_not_before_unix || now_unix > authenticated.iaca_not_after_unix
-    {
+    let [not_before, not_after] = &*authenticated.iaca_window;
+    if now_unix < *not_before || now_unix > *not_after {
         return Err(MdocEnvelopeError::InvalidSignature);
     }
     Ok(())
@@ -291,9 +332,10 @@ fn verify_mdoc_device_response_with(
     issuer_auth_verifier: impl Fn(&MdocIssuerSignedDocument) -> Result<VerifiedMdoc, MdocEnvelopeError>,
     expected_session_transcript_cbor: &[u8],
     now_unix: u64,
+    profile: crate::MdocValidationProfile,
 ) -> Result<VerifiedMdocDeviceResponse, MdocEnvelopeError> {
     let device_response = decode_device_response_cbor(device_response_cbor)?;
-    validate_device_response_header(&device_response)?;
+    validate_device_response_header(&device_response, profile)?;
 
     let mut verified_documents = Vec::new();
     for document in &device_response.documents {
@@ -325,7 +367,7 @@ fn verify_mdoc_device_response_with(
             doc_type: document.doc_type.as_str(),
             device_name_spaces_cbor: document.device_signed.name_spaces_cbor.as_slice(),
         })?;
-        validate_device_key_authorizations(
+        validate_presented_device_key_authorizations(
             verified
                 .mobile_security_object
                 .device_key_info
@@ -342,127 +384,11 @@ fn verify_mdoc_device_response_with(
     })
 }
 
-fn validate_device_key_authorizations(
-    authorizations: Option<&crate::DeviceKeyAuthorizations>,
-    device_name_spaces_cbor: &[u8],
-) -> Result<(), MdocEnvelopeError> {
-    let namespaces = crate::cbor::cbor_bytes_to_value(device_name_spaces_cbor).map_err(|_| {
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidDeviceNameSpaces)
-    })?;
-    let namespace_entries =
-        crate::cbor::expect_map(&namespaces, MdocInvalidInputReason::InvalidDeviceNameSpaces)?;
-    let Some(authorizations) = authorizations else {
-        return if namespace_entries.is_empty() {
-            Ok(())
-        } else {
-            Err(MdocEnvelopeError::InvalidInput(
-                MdocInvalidInputReason::InvalidDeviceAuthentication,
-            ))
-        };
-    };
-    crate::validate_device_key_authorizations::validate_device_key_authorizations(authorizations)?;
-    for (namespace, elements) in namespace_entries {
-        let ciborium::value::Value::Text(namespace) = namespace else {
-            return Err(MdocEnvelopeError::InvalidInput(
-                MdocInvalidInputReason::InvalidDeviceNameSpaces,
-            ));
-        };
-        if authorizations
-            .name_spaces
-            .iter()
-            .any(|authorized| authorized == namespace)
-        {
-            continue;
-        }
-        let authorized_elements =
-            authorizations
-                .data_elements
-                .get(namespace)
-                .ok_or(MdocEnvelopeError::InvalidInput(
-                    MdocInvalidInputReason::InvalidDeviceAuthentication,
-                ))?;
-        let elements =
-            crate::cbor::expect_map(elements, MdocInvalidInputReason::InvalidDeviceNameSpaces)?;
-        for (element, _) in elements {
-            let ciborium::value::Value::Text(element) = element else {
-                return Err(MdocEnvelopeError::InvalidInput(
-                    MdocInvalidInputReason::InvalidDeviceNameSpaces,
-                ));
-            };
-            if !authorized_elements
-                .iter()
-                .any(|authorized| authorized == element)
-            {
-                return Err(MdocEnvelopeError::InvalidInput(
-                    MdocInvalidInputReason::InvalidDeviceAuthentication,
-                ));
-            }
-        }
-    }
-    Ok(())
-}
-
-fn verify_value_digests(
-    namespaces: &IssuerNameSpaces,
-    value_digests: &ValueDigests,
-    digest_algorithm: &str,
-) -> Result<(), MdocEnvelopeError> {
-    if namespaces.len() > MAX_MDOC_NAMESPACES {
-        return Err(MdocEnvelopeError::InvalidInput(
-            MdocInvalidInputReason::TooManyNamespaces,
-        ));
-    }
-
-    for (namespace, items) in namespaces {
-        if items.len() > MAX_MDOC_ELEMENTS_PER_NAMESPACE {
-            return Err(MdocEnvelopeError::InvalidInput(
-                MdocInvalidInputReason::TooManyElementsPerNamespace,
-            ));
-        }
-
-        let Some(namespace_digests) = value_digests.get(namespace) else {
-            return Err(MdocEnvelopeError::InvalidDigest);
-        };
-
-        let mut digest_ids = BTreeSet::new();
-        let mut element_identifiers = BTreeSet::new();
-        for tagged in items {
-            let issuer_signed_item_bytes = crate::cbor::encode_tagged_cbor_bytes(&tagged.bstr)?;
-            let digest = value_digest(digest_algorithm, &issuer_signed_item_bytes)?;
-            // A malformed disclosed item is indistinguishable from a digest
-            // mismatch at this trust boundary and must not expose parser detail.
-            let item =
-                decode_issuer_signed_item(tagged).map_err(|_| MdocEnvelopeError::InvalidDigest)?;
-            if !digest_ids.insert(item.digest_id) {
-                return Err(MdocEnvelopeError::InvalidInput(
-                    MdocInvalidInputReason::DuplicateDigestIdentifier,
-                ));
-            }
-            // Retain only a fixed-size digest for duplicate detection so the
-            // identifier is not copied into a non-zeroizing collection.
-            let element_identifier_digest = sha256(item.element_identifier.as_bytes())?;
-            if !element_identifiers.insert(element_identifier_digest) {
-                return Err(MdocEnvelopeError::InvalidInput(
-                    MdocInvalidInputReason::DuplicateElementIdentifier,
-                ));
-            }
-            let Some(expected) = namespace_digests.get(&item.digest_id) else {
-                return Err(MdocEnvelopeError::InvalidDigest);
-            };
-
-            if digest.as_slice() != expected.as_slice() {
-                return Err(MdocEnvelopeError::InvalidDigest);
-            }
-        }
-    }
-
-    Ok(())
-}
-
 fn validate_device_response_header(
     device_response: &MdocDeviceResponse,
+    profile: crate::MdocValidationProfile,
 ) -> Result<(), MdocEnvelopeError> {
-    if device_response.version != DEVICE_RESPONSE_VERSION {
+    if !profile.accepts_version(&device_response.version) {
         return Err(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::UnsupportedDeviceResponseVersion,
         ));
@@ -498,3 +424,40 @@ fn validate_mso_time(
 
     Ok(())
 }
+
+/// Verify issuer authentication, exact received item digests and time under an explicit edition policy.
+pub fn verify_issuer_signed_mdoc_with_profile(
+    document: &MdocIssuerSignedDocument,
+    profile: crate::MdocValidationProfile,
+    issuer_public_key_resolver: impl Fn(Algorithm, &[u8]) -> Option<Vec<u8>>,
+    now_unix: u64,
+) -> Result<VerifiedMdoc, MdocEnvelopeError> {
+    let payload = validate_issuer_auth(
+        &document.issuer_signed.issuer_auth,
+        issuer_public_key_resolver,
+    )?;
+    let verified = verified_mdoc_from_mso_cbor_with_profile(document, &payload, profile)?;
+    validate_mso_time(&verified.mobile_security_object, now_unix)?;
+    Ok(verified)
+}
+
+/// Verify an issuer-signed receipt through x5chain using an explicit edition policy.
+/// The path resolver and IACA/MSO time checks have the same responsibilities as the 2021 API.
+pub fn verify_issuer_signed_mdoc_with_x5chain_and_profile(
+    document: &MdocIssuerSignedDocument,
+    profile: crate::MdocValidationProfile,
+    certificate_path_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<MdocCertificatePathValidation>,
+    now_unix: u64,
+) -> Result<VerifiedMdoc, MdocEnvelopeError> {
+    let authenticated =
+        authenticate_issuer_signed_mdoc_with_x5chain(document, certificate_path_resolver, profile)?;
+    validate_mso_time(&authenticated.verified.mobile_security_object, now_unix)?;
+    validate_iaca_time(&authenticated, now_unix)?;
+    Ok(authenticated.verified)
+}
+
+#[path = "verify_response_profile.rs"]
+mod response_profile;
+pub use response_profile::{
+    verify_mdoc_device_response_with_profile, verify_mdoc_device_response_with_x5chain_and_profile,
+};

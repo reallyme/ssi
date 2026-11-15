@@ -35,7 +35,7 @@ jobs:
       - name: Install minimum supported Rust toolchain
         uses: dtolnay/rust-toolchain@2c7215f132e9ebf062739d9130488b56d53c060c # master
         with:
-          toolchain: 1.99.0
+          toolchain: 1.100.0
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
@@ -56,143 +56,143 @@ jobs:
 
       - name: Test reallyme-compression-brotli at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-compression-brotli --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-compression-brotli --all-features
 
       - name: Test reallyme-credential at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-credential --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-credential --all-features
 
       - name: Test reallyme-credential-audit at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-credential-audit --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-credential-audit --all-features
 
       - name: Test reallyme-credential-claims at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-credential-claims --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-credential-claims --all-features
 
       - name: Test reallyme-credential-status at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-credential-status --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-credential-status --all-features
 
       - name: Test reallyme-data-integrity at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-data-integrity --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-data-integrity --all-features
 
       - name: Test reallyme-did-api at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-did-api --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-did-api --all-features
 
       - name: Test reallyme-did-core at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-did-core --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-did-core --all-features
 
       - name: Test reallyme-did-method-cheqd at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-did-method-cheqd --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-did-method-cheqd --all-features
 
       - name: Test reallyme-did-method-ebsi at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-did-method-ebsi --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-did-method-ebsi --all-features
 
       - name: Test reallyme-did-method-ion at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-did-method-ion --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-did-method-ion --all-features
 
       - name: Test reallyme-did-method-jwk at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-did-method-jwk --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-did-method-jwk --all-features
 
       - name: Test reallyme-did-method-key at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-did-method-key --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-did-method-key --all-features
 
       - name: Test reallyme-did-method-me at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-did-method-me --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-did-method-me --all-features
 
       - name: Test reallyme-did-method-web at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-did-method-web --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-did-method-web --all-features
 
       - name: Test reallyme-did-types at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-did-types --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-did-types --all-features
 
       - name: Test reallyme-disclosure-policy at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-disclosure-policy --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-disclosure-policy --all-features
 
       - name: Test reallyme-etsi-eaa-conformance at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-etsi-eaa-conformance --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-etsi-eaa-conformance --all-features
 
       - name: Test reallyme-eudi-rp-registration at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-eudi-rp-registration --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-eudi-rp-registration --all-features
 
       - name: Test reallyme-keys at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-keys --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-keys --all-features
 
       - name: Test reallyme-mdoc at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-mdoc --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-mdoc --all-features
 
       - name: Test reallyme-openid-oauth at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-openid-oauth --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-openid-oauth --all-features
 
       - name: Test reallyme-openid4vc-profiles at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-openid4vc-profiles --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vc-profiles --all-features
 
       - name: Test reallyme-revocation at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-revocation --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-revocation --all-features
 
       - name: Test reallyme-sd-jwt at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-sd-jwt --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-sd-jwt --all-features
 
       - name: Test reallyme-ssi-core at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-ssi-core --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-ssi-core --all-features
 
       - name: Test reallyme-ssi-proto at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-ssi-proto --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-ssi-proto --all-features
 
       - name: Test reallyme-ssi-proto-codec at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-ssi-proto-codec --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-ssi-proto-codec --all-features
 
       - name: Test reallyme-trust at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-trust --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-trust --all-features
 
       - name: Test reallyme-trust-core at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-trust-core --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-trust-core --all-features
 
       - name: Test reallyme-trust-jades at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-trust-jades --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-trust-jades --all-features
 
       - name: Test reallyme-trust-x509 at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-trust-x509 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-trust-x509 --all-features
 
       - name: Test reallyme-vp-api at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-vp-api --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-vp-api --all-features
 
       - name: Test reallyme-vp-core at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-vp-core --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-vp-core --all-features
 
       - name: Test reallyme-vp-policy at its declared MSRV
         working-directory: reallyme/ssi
-        run: cargo +1.99.0 test --locked --package reallyme-vp-policy --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-vp-policy --all-features
 
   release-tests:
     name: Rust release toolchain tests

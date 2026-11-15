@@ -46,7 +46,9 @@ pub(crate) fn resolve_device_key_algorithm(
     let key = cose_key_from_slice(device_key_cose_key_cbor).map_err(|_| invalid_device_key())?;
     let declared = cose_key_signature_algorithm(&key)
         .map_err(|_| invalid_device_key())?
-        .map(|algorithm| algorithm.crypto_algorithm());
+        .map(|algorithm| algorithm.crypto_algorithm())
+        .transpose()
+        .map_err(|_| invalid_device_key())?;
     let curve = curve_algorithm(device_key_cose_key_cbor)?;
 
     match (curve, declared) {

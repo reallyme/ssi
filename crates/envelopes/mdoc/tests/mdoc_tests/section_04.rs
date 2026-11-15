@@ -23,7 +23,9 @@ fn issuer_signed_transport_decodes_and_verifies_through_canonical_path() {
     )
     .unwrap();
 
-    assert!(decoded == issued);
+    // A decoded document additionally owns its received wrapper provenance.
+    assert_eq!(decoded.doc_type, issued.doc_type);
+    assert_eq!(encode_mdoc_issuer_signed_cbor(&decoded).unwrap(), encoded);
     assert_eq!(verified.doc_type(), "org.iso.18013.5.1.mDL");
 }
 

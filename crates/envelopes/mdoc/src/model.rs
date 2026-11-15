@@ -114,6 +114,11 @@ pub struct IssuerSignedItemBytes {
 
     /// Encoded `IssuerSignedItem` map carried by the tag-24 byte string.
     pub bstr: Vec<u8>,
+
+    // Received wrapper bytes are part of the authenticated digest input. Keep
+    // them private and check consistency with the legacy editable projection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    received_cbor: Option<Vec<u8>>,
 }
 
 impl IssuerSignedItemBytes {
@@ -122,7 +127,32 @@ impl IssuerSignedItemBytes {
         Self {
             tag: ENCODED_CBOR_DATA_ITEM_TAG,
             bstr: item_bytes_cbor,
+            received_cbor: None,
         }
+    }
+
+    /// Decode and retain the complete received tag-24 wrapper, without normalizing it.
+    pub fn from_received_cbor(bytes: &[u8]) -> Result<Self, crate::MdocEnvelopeError> {
+        crate::received_cbor::decode_item(bytes)
+    }
+
+    /// Exact received wrapper, when this item was decoded from wire CBOR.
+    pub fn received_cbor(&self) -> Option<&[u8]> {
+        self.received_cbor.as_deref()
+    }
+
+    pub(crate) fn with_received(bstr: Vec<u8>, received: Vec<u8>) -> Self {
+        Self {
+            tag: ENCODED_CBOR_DATA_ITEM_TAG,
+            bstr,
+            received_cbor: Some(received),
+        }
+    }
+
+    /// Complete digest input. Received bytes are validated against the editable
+    /// projection so mutation cannot authenticate one item while exposing another.
+    pub fn encoded_cbor(&self) -> Result<zeroize::Zeroizing<Vec<u8>>, crate::MdocEnvelopeError> {
+        crate::received_cbor::encode_item(self)
     }
 }
 
@@ -320,7 +350,7 @@ fn zeroize_issuer_namespaces(namespaces: &mut IssuerNameSpaces) {
     }
 }
 
-fn zeroize_value_digests(value_digests: &mut ValueDigests) {
+pub(crate) fn zeroize_value_digests(value_digests: &mut ValueDigests) {
     while let Some((mut namespace, mut digest_map)) = value_digests.pop_first() {
         namespace.zeroize();
         while let Some((_digest_id, mut digest)) = digest_map.pop_first() {

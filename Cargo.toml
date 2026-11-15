@@ -77,7 +77,7 @@ members = [
 
 [workspace.package]
 edition = "2021"
-rust-version = "1.99"
+rust-version = "1.100"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/reallyme/ssi"
 publish = false
@@ -97,15 +97,14 @@ oid-registry = "0.8.1"
 pem = "4.0.0"
 secrecy = "0.10.3"
 serde = "1.0"
-serde_ignored = "0.1.14"
 serde_json = "1.0"
 thiserror = "2.0"
 time = "0.3"
 x509-parser = "0.18.1"
 zeroize = "1.9"
 
-reallyme-codec = { version = "0.3.2", default-features = false }
-reallyme-cose = { version = "0.2.10", default-features = false }
+reallyme-codec = { version = "0.3.4", default-features = false }
+reallyme-cose = { version = "0.3.0", default-features = false }
 reallyme-crypto = { version = "0.3.17", default-features = false }
 reallyme-crypto-proto = { version = "0.3.17", default-features = false }
 reallyme-jose = { version = "0.4.6", default-features = false }
@@ -116,14 +115,8 @@ identity-credential-claims-core = { package = "reallyme-credential-claims", path
 identity-core-primitives = { package = "reallyme-ssi-core", path = "crates/did/core/common", version = "0.7.1" }
 reallyme-ssi-proto = { path = "crates/proto", version = "0.7.1", features = ["generated"] }
 reallyme-ssi-proto-codec = { path = "crates/proto-codec", version = "0.7.1" }
-reallyme-did-api = { path = "crates/did/core/api", version = "0.7.1", default-features = false }
-reallyme-did-method-web = { path = "crates/did/methods/web", version = "0.7.1" }
-reallyme-did-method-ebsi = { path = "crates/did/methods/ebsi", version = "0.7.1" }
-reallyme-did-types = { path = "crates/did/core/types", version = "0.7.1" }
 identity-credential-status-core = { package = "reallyme-credential-status", path = "crates/status", version = "0.7.1", default-features = false }
 identity-revocation-core = { package = "reallyme-revocation", path = "crates/revocation", version = "0.7.1", default-features = false }
-reallyme-trust-jades = { path = "crates/trust/jades", version = "0.7.1", default-features = false }
-reallyme-eudi-rp-registration = { path = "crates/eudi/rp-registration", version = "0.7.1", default-features = false }
 identity-presentation-vp-core = { package = "reallyme-vp-core", path = "crates/presentation/core", version = "0.7.1", default-features = false }
 envelopes-x509 = { package = "reallyme-trust-x509", path = "crates/trust/x509", version = "0.7.1" }
 envelopes-jwt = { package = "reallyme-jose", version = "0.4.6", default-features = false }
@@ -155,3 +148,8 @@ unimplemented = "deny"
 unreachable = "deny"
 unwrap_used = "deny"
 wildcard_imports = "deny"
+
+# Local validation pin until the protected COSE 0.3.0 packages are published.
+[patch.crates-io]
+reallyme-cose = { path = "../cose/crates/cose" }
+reallyme-cose-proto = { path = "../cose/crates/proto" }

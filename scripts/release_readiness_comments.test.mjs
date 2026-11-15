@@ -14,7 +14,7 @@ test("readiness assertions ignore shell controls preserved only in comments", ()
   const source = `
     gh attestation verify evidence.json # --deny-self-hosted-runners
     # cargo publish --no-verify
-    cargo check # cargo +1.99.0 check
+    cargo check # cargo +1.100.0 check
   `;
   const searchable = scrubCommentsForAssertion("release.sh", source);
   assert.doesNotMatch(searchable, /--deny-self-hosted-runners/u);

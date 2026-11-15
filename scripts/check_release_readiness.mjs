@@ -850,7 +850,7 @@ const parsePackageName = (manifestPath) => {
 
 const packageRoot = (manifestPath) => dirname(manifestPath);
 
-assertContains("Cargo.toml", 'rust-version = "1.99"');
+assertContains("Cargo.toml", 'rust-version = "1.100"');
 assertContains("Cargo.toml", 'panic = "abort"');
 assertContains("Cargo.toml", 'license = "MIT OR Apache-2.0"');
 
@@ -1733,11 +1733,11 @@ assertContains("scripts/proto-workspace.sh", '"me-id/protos"');
 assertContains("scripts/check-proto-contract.sh", "reallyme.crypto.v1.CryptoAlgorithmIdentifier");
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity.common.v1");
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity_core.v1");
-assertContains("Cargo.toml", 'reallyme-codec = { version = "0.3.2"');
+assertContains("Cargo.toml", 'reallyme-codec = { version = "0.3.4"');
 assertContains("Cargo.toml", 'reallyme-crypto = { version = "0.3.17"');
 assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "0.3.17"');
 assertContains("crates/proto/Cargo.toml", "reallyme-crypto-proto/generated");
-assertContains("Cargo.toml", 'reallyme-cose = { version = "0.2.10"');
+assertContains("Cargo.toml", 'reallyme-cose = { version = "0.3.0"');
 assertContains("Cargo.toml", 'reallyme-jose = { version = "0.4.6"');
 for (const dependency of [
   "reallyme-codec",

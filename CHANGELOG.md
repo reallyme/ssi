@@ -17,6 +17,19 @@ fuzz workspace advance together to 0.7.1.
 - Add malformed-input, duplicate, resource-limit, ownership, and redaction
   regressions plus public consumer tests for native and WebAssembly targets.
 
+- Hash and forward complete received issuer-item wrappers without normalization.
+  Add explicit draft MSO RFU and known-major future-minor interpretation while
+  retaining the existing 2021 API defaults and strict known-field validation.
+- Protect issuer-validation certificate/key/payload owners and partial MSO
+  projections, including cleanup on signature, resolver, parsing and time errors.
+- Adopt codec 0.3.4 borrowed spans and COSE 0.3.0 protected transfers; require
+  Rust 1.100 and adapt CWT status-list header metadata to the COSE API.
+
+- Add certificate-backed status-list and identifier-list CWT verification with
+  protected x5chain, mandatory expiry, bounded claims and typed binary revocation.
+  Distinguish retrieval failure, expiry and staleness; protect and redact status
+  claims and receipts. Keep the JWT protected-header allowlist unchanged.
+
 ## 0.7.0
 
 All workspace packages and internal dependency requirements advance together to

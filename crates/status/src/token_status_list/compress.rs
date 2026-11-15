@@ -159,7 +159,7 @@ pub(crate) fn decompress_status_bytes(
         ));
     }
     let mut decoder = ZlibDecoder::new(compressed);
-    let mut output = Vec::new();
+    let mut output = zeroize::Zeroizing::new(Vec::new());
     let width = match bits {
         1 | 2 | 4 | 8 => usize::from(bits),
         _ => {
@@ -196,5 +196,5 @@ pub(crate) fn decompress_status_bytes(
             TokenStatusListInvalidReason::InvalidCompressedList,
         ));
     }
-    Ok(output)
+    Ok(core::mem::take(&mut *output))
 }

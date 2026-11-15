@@ -16,6 +16,11 @@ use crate::model::{
 use crate::ValueDigests;
 use crate::{MdocEnvelopeError, MdocInvalidInputReason};
 use ciborium::value::Value;
+#[cfg(feature = "mdoc-crypto")]
+use mso::{
+    key_authorizations_to_cbor, mobile_security_object_from_cbor_with_profile,
+    unix_seconds_to_tdate, value_digests_to_cbor,
+};
 use std::io::Cursor;
 use std::ops::Deref;
 #[cfg(feature = "mdoc-crypto")]
@@ -23,11 +28,6 @@ use time::{format_description::well_known::Rfc3339, OffsetDateTime};
 use zeroize::Zeroize;
 #[cfg(feature = "mdoc-crypto")]
 use zeroize::Zeroizing;
-#[cfg(feature = "mdoc-crypto")]
-use mso::{
-    key_authorizations_to_cbor, mobile_security_object_from_cbor, unix_seconds_to_tdate,
-    value_digests_to_cbor,
-};
 
 #[cfg(feature = "mdoc-crypto")]
 const ISSUER_SIGNED_ITEM_KEYS: [&str; 4] =
@@ -258,12 +258,16 @@ pub(crate) fn encode_mso_cbor(mso: &MobileSecurityObject) -> Result<Vec<u8>, Mdo
 }
 
 #[cfg(feature = "mdoc-crypto")]
-pub(crate) fn decode_mso_cbor(bytes: &[u8]) -> Result<MobileSecurityObject, MdocEnvelopeError> {
+pub(crate) fn decode_mso_cbor_with_profile(
+    bytes: &[u8],
+    profile: crate::MdocValidationProfile,
+) -> Result<MobileSecurityObject, MdocEnvelopeError> {
     let encoded_mso = decode_tagged_cbor_bytes(bytes)?;
-    let value = cbor_bytes_to_value(&encoded_mso).map_err(|_| {
+    let known = project_mso_fields::project_mso_fields(&encoded_mso, profile)?;
+    let value = cbor_bytes_to_value(known.as_bytes()).map_err(|_| {
         MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedMobileSecurityObject)
     })?;
-    mobile_security_object_from_cbor(&value)
+    mobile_security_object_from_cbor_with_profile(&value, profile)
 }
 
 #[cfg(feature = "mdoc-crypto")]
@@ -293,7 +297,7 @@ fn decode_tagged_cbor_bytes(bytes: &[u8]) -> Result<Zeroizing<Vec<u8>>, MdocEnve
 }
 
 pub(crate) fn cbor_value_to_bytes(value: &Value) -> Result<Vec<u8>, MdocEnvelopeError> {
-    let mut out = Vec::new();
-    ciborium::ser::into_writer(value, &mut out).map_err(|_| MdocEnvelopeError::Cbor)?;
-    Ok(out)
+    let mut out = zeroize::Zeroizing::new(Vec::new());
+    ciborium::ser::into_writer(value, &mut *out).map_err(|_| MdocEnvelopeError::Cbor)?;
+    Ok(std::mem::take(&mut *out))
 }

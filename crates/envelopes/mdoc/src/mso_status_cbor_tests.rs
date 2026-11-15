@@ -5,7 +5,7 @@
 #![allow(clippy::panic, clippy::unwrap_used)]
 #![cfg(feature = "mdoc-crypto")]
 
-use super::{mobile_security_object_from_cbor, Value};
+use super::{mobile_security_object_from_cbor_with_profile, Value};
 use crate::{
     MdocEnvelopeError, MdocIdentifierList, MdocInvalidInputReason, MdocStatus, MdocStatusExtension,
     MdocStatusList, MAX_MDOC_KEY_INFO_BYTES, MAX_MDOC_STATUS_CERTIFICATE_BYTES,
@@ -360,4 +360,10 @@ fn typed_status_maps_reject_extensions_that_collide_with_known_members() {
     assert!(serde_json::from_value::<MdocStatus>(top_level).is_err());
     assert!(serde_json::from_value::<MdocStatusList>(status_list).is_err());
     assert!(serde_json::from_value::<MdocIdentifierList>(identifier_list).is_err());
+}
+
+fn mobile_security_object_from_cbor(
+    value: &Value,
+) -> Result<crate::MobileSecurityObject, MdocEnvelopeError> {
+    mobile_security_object_from_cbor_with_profile(value, crate::MdocValidationProfile::default())
 }

@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/reallyme/ssi/actions/workflows/ci.yml/badge.svg)](https://github.com/reallyme/ssi/actions/workflows/rust-ci.yml)
 [![Fuzz](https://github.com/reallyme/ssi/actions/workflows/fuzz.yml/badge.svg)](https://github.com/reallyme/ssi/actions/workflows/fuzz.yml)
-[![MSRV](https://img.shields.io/badge/MSRV-1.99-475569)](Cargo.toml)
+[![MSRV](https://img.shields.io/badge/MSRV-1.100-475569)](Cargo.toml)
 [![Security Policy](https://img.shields.io/badge/security-policy-0f766e)](SECURITY.md)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 
@@ -257,7 +257,7 @@ Public enums are non-exhaustive; consumers must reject variants they do not
 understand rather than assume a newly introduced outcome is supported.
 Protobuf schemas additionally pass freshness and wire-compatibility gates
 because they form cross-language integration contracts. Public crates declare
-Rust 1.99 as their minimum supported Rust version.
+Rust 1.100 as their minimum supported Rust version.
 
 ## License
 

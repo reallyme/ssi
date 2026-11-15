@@ -43,6 +43,44 @@ Use `verify_token_status_list_jwt` for an issuer key already authenticated by a
 different trust mechanism. That raw-key API continues to reject embedded key
 material.
 
+## Certificate-backed CWT revocation
+
+`verify_token_status_list_cwt_with_x5chain` and
+`verify_identifier_list_cwt_with_x5chain` require tagged COSE Sign1, protected
+`x5chain`, an exact expected signature algorithm, and the protected media type
+`application/statuslist+cwt` or `application/identifierlist+cwt`, respectively.
+The resolver validates the leaf-first chain, certificate purpose and validity
+against deployment-controlled trust at the supplied time, and returns the
+actual authenticated leaf key as `Zeroizing<Vec<u8>>`. The presented chain
+provides no trust anchor. Unprotected chains and raw-key substitution reject.
+
+Both APIs require a matching publication `sub`, unsigned `iat`, mandatory `exp`,
+and valid optional `ttl`. Expiry is exclusive. Freshness is bounded by the
+smaller of `ttl` and the local maximum age; `Expired`, `Stale`, `NotYetValid`,
+`CertificatePathRejected`, and `Authentication` remain distinct typed errors.
+Pass borrowed token bytes directly, or `RetrievedStatusCwt::Unavailable` when
+the transport owner could not retrieve them. Unavailability returns
+`RetrievalUnavailable`; it never produces an active-status receipt.
+
+The status-list API authenticates claim 65533 with `bits = 1` and a bounded CBOR
+byte-string `lst`. Use `VerifiedTokenStatusList::revocation_status(index)` for
+`RevocationStatus::Active` or `RevocationStatus::Revoked`. Invalid indices reject.
+
+The identifier-list API authenticates claim 65530 and rejects claim 65533.
+Its `identifiers` map has byte-string keys and bounded metadata maps. A
+`VerifiedIdentifierList` retains the exact signed payload in a zeroizing owner;
+`status(identifier)` returns `Revoked` for presence and `Active` for absence.
+Identifiers are compared as exact bytes. The limits are 4096 identifiers, 256
+bytes per identifier, 32 metadata entries per identifier, 32 levels of CBOR
+nesting, and the shared codec work/node budget, within a 700000-byte envelope.
+Duplicate keys, malformed values, oversized inputs and decompression overflows
+reject with fixed typed errors. No identifying payload appears in diagnostics.
+
+Existing raw-key JWT/CWT APIs retain the generic IETF draft-21 profile, including
+its optional `exp` and supported multi-bit statuses. Their authenticated claims
+and receipts now zeroize on drop and redact diagnostics. The JWT x5c header
+allowlist remains `alg`, `typ`, and `x5c`.
+
 ## Signing payload version
 
 The proprietary `StatusList` signing payload uses the `reallyme.status-list.v2`

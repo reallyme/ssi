@@ -12,6 +12,7 @@ mod cwt;
 #[cfg(any(feature = "native", feature = "wasm"))]
 mod issue_jwt;
 mod model;
+mod redact_list_diagnostics;
 #[cfg(any(feature = "native", feature = "wasm"))]
 mod verify_jwt;
 
@@ -33,3 +34,28 @@ pub use model::{
 };
 #[cfg(any(feature = "native", feature = "wasm"))]
 pub use verify_jwt::{verify_token_status_list_jwt, verify_token_status_list_jwt_with_x5c};
+
+#[cfg(any(feature = "native", feature = "wasm"))]
+mod authenticate_certificate_cwt;
+#[cfg(any(feature = "native", feature = "wasm"))]
+mod certificate_list_model;
+#[cfg(any(feature = "native", feature = "wasm"))]
+mod read_certificate_cwt;
+#[cfg(any(feature = "native", feature = "wasm"))]
+mod verify_certificate_cwt;
+#[cfg(any(feature = "native", feature = "wasm"))]
+mod verify_identifier_cwt;
+
+#[cfg(any(feature = "native", feature = "wasm"))]
+pub use certificate_list_model::{
+    RetrievedStatusCwt, RevocationStatus, VerifiedIdentifierList, IDENTIFIER_LIST_CWT_MEDIA_TYPE,
+    MAX_IDENTIFIER_LIST_ENTRIES, MAX_IDENTIFIER_LIST_IDENTIFIER_BYTES,
+    MAX_IDENTIFIER_LIST_METADATA_ENTRIES,
+};
+#[cfg(any(feature = "native", feature = "wasm"))]
+pub use verify_certificate_cwt::verify_token_status_list_cwt_with_x5chain;
+#[cfg(any(feature = "native", feature = "wasm"))]
+pub use verify_identifier_cwt::verify_identifier_list_cwt_with_x5chain;
+
+#[cfg(any(feature = "native", feature = "wasm"))]
+pub use model::{MAX_COMPRESSED_STATUS_BYTES, MAX_TOKEN_STATUS_CWT_BYTES};
