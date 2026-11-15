@@ -13,7 +13,6 @@ fn merkle_tree_info_to_proto(tree: MerkleTreeInfo) -> pb::MerkleTreeInfo {
     pb::MerkleTreeInfo {
         depth: tree.depth,
         count: tree.count,
-        ..pb::MerkleTreeInfo::default()
     }
 }
 

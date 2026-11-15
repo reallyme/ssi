@@ -5,6 +5,23 @@
 pub mod public_key_material {
     #[allow(unused_imports)]
     use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for Representation<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::JwkJson(_) => {}
+                Self::CoseKey(_) => {}
+                Self::Multikey(_) => {}
+                Self::SubjectPublicKeyInfoDer(_) => {}
+                Self::Raw(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Representation<'a> {}
+    impl<'a> ::core::ops::Drop for Representation<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
     #[derive(Clone)]
     pub enum Representation<'a> {
         JwkJson(&'a [u8]),
@@ -19,39 +36,30 @@ pub mod public_key_material {
     }
     impl<'a> ::core::fmt::Debug for Representation<'a> {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-            match self {
-                Self::JwkJson(_) => {
-                    f.debug_tuple("JwkJson")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::CoseKey(_) => {
-                    f.debug_tuple("CoseKey")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Multikey(_) => {
-                    f.debug_tuple("Multikey")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::SubjectPublicKeyInfoDer(_) => {
-                    f.debug_tuple("SubjectPublicKeyInfoDer")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Raw(_) => {
-                    f.debug_tuple("Raw")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-            }
+            f.write_str("Representation([REDACTED])")
         }
     }
 }
 pub mod key_reference {
     #[allow(unused_imports)]
     use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for Kind<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::DidVerificationMethod(_) => {}
+                Self::X509CertificateDer(_) => {}
+                Self::DirectPublicKey(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Kind<'a> {}
+    impl<'a> ::core::ops::Drop for Kind<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
     #[derive(Clone)]
     pub enum Kind<'a> {
         DidVerificationMethod(&'a str),
@@ -66,27 +74,31 @@ pub mod key_reference {
     }
     impl<'a> ::core::fmt::Debug for Kind<'a> {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-            match self {
-                Self::DidVerificationMethod(_) => {
-                    f.debug_tuple("DidVerificationMethod")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::X509CertificateDer(_) => {
-                    f.debug_tuple("X509CertificateDer")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::DirectPublicKey(value) => {
-                    f.debug_tuple("DirectPublicKey").field(value).finish()
-                }
-            }
+            f.write_str("Kind([REDACTED])")
         }
     }
 }
 pub mod key_assurance {
     #[allow(unused_imports)]
     use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for Kind<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::None(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::KeyAttestation(_) => {}
+                Self::HardwareAttestation(_) => {}
+                Self::X509Chain(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Kind<'a> {}
+    impl<'a> ::core::ops::Drop for Kind<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
     #[derive(Clone)]
     pub enum Kind<'a> {
         None(
@@ -104,24 +116,7 @@ pub mod key_assurance {
     }
     impl<'a> ::core::fmt::Debug for Kind<'a> {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-            match self {
-                Self::None(value) => f.debug_tuple("None").field(value).finish(),
-                Self::KeyAttestation(_) => {
-                    f.debug_tuple("KeyAttestation")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::HardwareAttestation(_) => {
-                    f.debug_tuple("HardwareAttestation")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::X509Chain(_) => {
-                    f.debug_tuple("X509Chain")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-            }
+            f.write_str("Kind([REDACTED])")
         }
     }
 }

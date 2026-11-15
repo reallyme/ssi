@@ -376,19 +376,17 @@ fn generated_private_bundle_from_vector(payload: &Value) -> credential_pb::Subje
             .iter()
             .enumerate()
             .map(|(index, claim)| credential_pb::ClaimOpening {
-                claim_path: claim["path"].as_str().unwrap().to_owned(),
-                salt: Vec::new(),
-                value: serde_json::to_vec(&claim["value"]).unwrap(),
+                claim_path: claim["path"].as_str().unwrap().to_owned().into(),
+                salt: Default::default(),
+                value: serde_json::to_vec(&claim["value"]).unwrap().into(),
                 index: u32::try_from(index).unwrap(),
-                merkle_path: Vec::new(),
-                __buffa_unknown_fields: Default::default(),
+                merkle_path: Default::default(),
             })
             .collect(),
         holder_key: Default::default(),
-        envelope_hash: Vec::new(),
+        envelope_hash: Default::default(),
         issuer_signature: Default::default(),
         tree: Default::default(),
-        __buffa_unknown_fields: Default::default(),
     };
     let encoded = bundle.encode_to_vec();
     credential_pb::SubjectPrivateBundle::decode(&mut encoded.as_slice()).unwrap()

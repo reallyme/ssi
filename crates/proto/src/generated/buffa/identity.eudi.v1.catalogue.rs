@@ -29,6 +29,11 @@ impl ::core::default::Default for EudiCatalogueKind {
         Self::EUDI_CATALOGUE_KIND_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for EudiCatalogueKind {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for EudiCatalogueKind {
     fn serialize<__S: ::serde::Serializer>(
         &self,

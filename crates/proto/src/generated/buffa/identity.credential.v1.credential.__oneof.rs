@@ -7,41 +7,34 @@ pub mod public_key_material {
     use super::*;
     #[derive(Clone, PartialEq)]
     pub enum Representation {
-        JwkJson(::buffa::alloc::vec::Vec<u8>),
-        CoseKey(::buffa::alloc::vec::Vec<u8>),
-        Multikey(::buffa::alloc::string::String),
-        SubjectPublicKeyInfoDer(::buffa::alloc::vec::Vec<u8>),
+        JwkJson(crate::GuardedBytes),
+        CoseKey(crate::GuardedBytes),
+        Multikey(::reallyme_crypto_proto::SecretString),
+        SubjectPublicKeyInfoDer(crate::GuardedBytes),
         Raw(::buffa::alloc::boxed::Box<super::super::super::RawPublicKey>),
     }
     impl ::core::fmt::Debug for Representation {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Representation([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Representation {
+        fn zeroize(&mut self) {
             match self {
-                Self::JwkJson(_) => {
-                    f.debug_tuple("JwkJson")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::JwkJson(value) => ::buffa::sensitive::Zeroize::zeroize(value),
+                Self::CoseKey(value) => ::buffa::sensitive::Zeroize::zeroize(value),
+                Self::Multikey(value) => ::buffa::sensitive::Zeroize::zeroize(value),
+                Self::SubjectPublicKeyInfoDer(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
                 }
-                Self::CoseKey(_) => {
-                    f.debug_tuple("CoseKey")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Multikey(_) => {
-                    f.debug_tuple("Multikey")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::SubjectPublicKeyInfoDer(_) => {
-                    f.debug_tuple("SubjectPublicKeyInfoDer")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Raw(_) => {
-                    f.debug_tuple("Raw")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
+                Self::Raw(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
             }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Representation {}
+    impl ::core::ops::Drop for Representation {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
         }
     }
     impl ::buffa::Oneof for Representation {}
@@ -67,22 +60,33 @@ pub mod public_key_material {
                 Self::JwkJson(v) => {
                     map.serialize_entry(
                         "jwkJson",
-                        &::buffa::json_helpers::ProtoJson(v),
+                        &::buffa::json_helpers::BytesPolicyJson::<
+                            crate::GuardedBytes,
+                        >::new(::core::convert::AsRef::<[u8]>::as_ref(v)),
                     )?;
                 }
                 Self::CoseKey(v) => {
                     map.serialize_entry(
                         "coseKey",
-                        &::buffa::json_helpers::ProtoJson(v),
+                        &::buffa::json_helpers::BytesPolicyJson::<
+                            crate::GuardedBytes,
+                        >::new(::core::convert::AsRef::<[u8]>::as_ref(v)),
                     )?;
                 }
                 Self::Multikey(v) => {
-                    map.serialize_entry("multikey", v)?;
+                    map.serialize_entry(
+                        "multikey",
+                        &::buffa::json_helpers::StringPolicyJson::<
+                            ::reallyme_crypto_proto::SecretString,
+                        >::new(::core::convert::AsRef::<str>::as_ref(v)),
+                    )?;
                 }
                 Self::SubjectPublicKeyInfoDer(v) => {
                     map.serialize_entry(
                         "subjectPublicKeyInfoDer",
-                        &::buffa::json_helpers::ProtoJson(v),
+                        &::buffa::json_helpers::BytesPolicyJson::<
+                            crate::GuardedBytes,
+                        >::new(::core::convert::AsRef::<[u8]>::as_ref(v)),
                     )?;
                 }
                 Self::Raw(v) => {
@@ -98,29 +102,36 @@ pub mod key_reference {
     use super::*;
     #[derive(Clone, PartialEq)]
     pub enum Kind {
-        DidVerificationMethod(::buffa::alloc::string::String),
-        X509CertificateDer(::buffa::alloc::vec::Vec<u8>),
+        DidVerificationMethod(::reallyme_crypto_proto::SecretString),
+        X509CertificateDer(crate::GuardedBytes),
         DirectPublicKey(
             ::buffa::alloc::boxed::Box<super::super::super::DirectPublicKeyReference>,
         ),
     }
     impl ::core::fmt::Debug for Kind {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Kind([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Kind {
+        fn zeroize(&mut self) {
             match self {
-                Self::DidVerificationMethod(_) => {
-                    f.debug_tuple("DidVerificationMethod")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::DidVerificationMethod(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
                 }
-                Self::X509CertificateDer(_) => {
-                    f.debug_tuple("X509CertificateDer")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::X509CertificateDer(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
                 }
                 Self::DirectPublicKey(value) => {
-                    f.debug_tuple("DirectPublicKey").field(value).finish()
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
             }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Kind {}
+    impl ::core::ops::Drop for Kind {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
         }
     }
     impl ::buffa::Oneof for Kind {}
@@ -144,12 +155,19 @@ pub mod key_reference {
             let mut map = s.serialize_map(Some(1))?;
             match self {
                 Self::DidVerificationMethod(v) => {
-                    map.serialize_entry("didVerificationMethod", v)?;
+                    map.serialize_entry(
+                        "didVerificationMethod",
+                        &::buffa::json_helpers::StringPolicyJson::<
+                            ::reallyme_crypto_proto::SecretString,
+                        >::new(::core::convert::AsRef::<str>::as_ref(v)),
+                    )?;
                 }
                 Self::X509CertificateDer(v) => {
                     map.serialize_entry(
                         "x509CertificateDer",
-                        &::buffa::json_helpers::ProtoJson(v),
+                        &::buffa::json_helpers::BytesPolicyJson::<
+                            crate::GuardedBytes,
+                        >::new(::core::convert::AsRef::<[u8]>::as_ref(v)),
                     )?;
                 }
                 Self::DirectPublicKey(v) => {
@@ -166,30 +184,35 @@ pub mod key_assurance {
     #[derive(Clone, PartialEq)]
     pub enum Kind {
         None(::buffa::alloc::boxed::Box<super::super::super::NoKeyAssurance>),
-        KeyAttestation(::buffa::alloc::vec::Vec<u8>),
-        HardwareAttestation(::buffa::alloc::vec::Vec<u8>),
+        KeyAttestation(crate::GuardedBytes),
+        HardwareAttestation(crate::GuardedBytes),
         X509Chain(::buffa::alloc::boxed::Box<super::super::super::X509CertificateChain>),
     }
     impl ::core::fmt::Debug for Kind {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Kind([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Kind {
+        fn zeroize(&mut self) {
             match self {
-                Self::None(value) => f.debug_tuple("None").field(value).finish(),
-                Self::KeyAttestation(_) => {
-                    f.debug_tuple("KeyAttestation")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::None(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::KeyAttestation(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
                 }
-                Self::HardwareAttestation(_) => {
-                    f.debug_tuple("HardwareAttestation")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::HardwareAttestation(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
                 }
-                Self::X509Chain(_) => {
-                    f.debug_tuple("X509Chain")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::X509Chain(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
             }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Kind {}
+    impl ::core::ops::Drop for Kind {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
         }
     }
     impl ::buffa::Oneof for Kind {}
@@ -229,13 +252,17 @@ pub mod key_assurance {
                 Self::KeyAttestation(v) => {
                     map.serialize_entry(
                         "keyAttestation",
-                        &::buffa::json_helpers::ProtoJson(v),
+                        &::buffa::json_helpers::BytesPolicyJson::<
+                            crate::GuardedBytes,
+                        >::new(::core::convert::AsRef::<[u8]>::as_ref(v)),
                     )?;
                 }
                 Self::HardwareAttestation(v) => {
                     map.serialize_entry(
                         "hardwareAttestation",
-                        &::buffa::json_helpers::ProtoJson(v),
+                        &::buffa::json_helpers::BytesPolicyJson::<
+                            crate::GuardedBytes,
+                        >::new(::core::convert::AsRef::<[u8]>::as_ref(v)),
                     )?;
                 }
                 Self::X509Chain(v) => {

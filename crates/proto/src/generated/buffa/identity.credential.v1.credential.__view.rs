@@ -4,14 +4,39 @@
 
 /// PublicKeyMaterial carries one explicitly tagged public-key encoding. The
 /// representation is independent from the key's identifier and assurance.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct PublicKeyMaterialView<'a> {
     /// Field 1: `alg`
     pub alg: ::buffa::EnumValue<super::super::Algorithm>,
     pub representation: ::core::option::Option<
         super::super::__buffa::view::oneof::public_key_material::Representation<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::core::fmt::Debug for PublicKeyMaterialView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("PublicKeyMaterialView")
+            .field("alg", &::core::format_args!("[REDACTED]"))
+            .field("representation", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for PublicKeyMaterialView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::RawPublicKeyView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.alg);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.representation);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for PublicKeyMaterialView<'a> {}
+impl<'a> ::core::ops::Drop for PublicKeyMaterialView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for PublicKeyMaterialView<'a> {
     type Owned = super::super::PublicKeyMaterial;
@@ -35,7 +60,7 @@ impl<'a> ::buffa::MessageView<'a> for PublicKeyMaterialView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -128,9 +153,7 @@ impl<'a> ::buffa::MessageView<'a> for PublicKeyMaterialView<'a> {
                 }
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -152,57 +175,55 @@ impl<'a> ::buffa::MessageView<'a> for PublicKeyMaterialView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::PublicKeyMaterial {
-            alg: self.alg,
-            representation: match self.representation.as_ref() {
-                ::core::option::Option::Some(v) => {
-                    ::core::option::Option::Some(
-                        match v {
-                            super::super::__buffa::view::oneof::public_key_material::Representation::JwkJson(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::public_key_material::Representation::JwkJson(
-                                    (v).to_vec(),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::public_key_material::Representation::CoseKey(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::public_key_material::Representation::CoseKey(
-                                    (v).to_vec(),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::public_key_material::Representation::Multikey(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::public_key_material::Representation::Multikey(
-                                    v.to_string(),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::public_key_material::Representation::SubjectPublicKeyInfoDer(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::public_key_material::Representation::SubjectPublicKeyInfoDer(
-                                    (v).to_vec(),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::public_key_material::Representation::Raw(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::public_key_material::Representation::Raw(
-                                    ::buffa::alloc::boxed::Box::new(
-                                        v.to_owned_from_source(__buffa_src)?,
-                                    ),
-                                )
-                            }
-                        },
-                    )
-                }
-                ::core::option::Option::None => ::core::option::Option::None,
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::PublicKeyMaterial as ::core::default::Default>::default();
+        __owned.alg = self.alg;
+        __owned.representation = match self.representation.as_ref() {
+            ::core::option::Option::Some(v) => {
+                ::core::option::Option::Some(
+                    match v {
+                        super::super::__buffa::view::oneof::public_key_material::Representation::JwkJson(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::public_key_material::Representation::JwkJson(
+                                ::core::convert::Into::into((v).to_vec()),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::public_key_material::Representation::CoseKey(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::public_key_material::Representation::CoseKey(
+                                ::core::convert::Into::into((v).to_vec()),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::public_key_material::Representation::Multikey(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::public_key_material::Representation::Multikey(
+                                ::buffa::ProtoString::copy_from_str(v),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::public_key_material::Representation::SubjectPublicKeyInfoDer(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::public_key_material::Representation::SubjectPublicKeyInfoDer(
+                                ::core::convert::Into::into((v).to_vec()),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::public_key_material::Representation::Raw(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::public_key_material::Representation::Raw(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                    },
+                )
+            }
+            ::core::option::Option::None => ::core::option::Option::None,
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for PublicKeyMaterialView<'a> {
@@ -251,7 +272,6 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicKeyMaterialView<'a> {
                 }
             }
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -302,7 +322,6 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicKeyMaterialView<'a> {
                 }
             }
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -334,7 +353,9 @@ impl<'__a> ::serde::Serialize for PublicKeyMaterialView<'__a> {
                     __map
                         .serialize_entry(
                             "jwkJson",
-                            &::buffa::json_helpers::BytesJson(v),
+                            &::buffa::json_helpers::BytesPolicyJson::<
+                                crate::GuardedBytes,
+                            >::new(v),
                         )?;
                 }
                 super::super::__buffa::view::oneof::public_key_material::Representation::CoseKey(
@@ -343,13 +364,21 @@ impl<'__a> ::serde::Serialize for PublicKeyMaterialView<'__a> {
                     __map
                         .serialize_entry(
                             "coseKey",
-                            &::buffa::json_helpers::BytesJson(v),
+                            &::buffa::json_helpers::BytesPolicyJson::<
+                                crate::GuardedBytes,
+                            >::new(v),
                         )?;
                 }
                 super::super::__buffa::view::oneof::public_key_material::Representation::Multikey(
                     v,
                 ) => {
-                    __map.serialize_entry("multikey", v)?;
+                    __map
+                        .serialize_entry(
+                            "multikey",
+                            &::buffa::json_helpers::StringPolicyJson::<
+                                ::reallyme_crypto_proto::SecretString,
+                            >::new(v),
+                        )?;
                 }
                 super::super::__buffa::view::oneof::public_key_material::Representation::SubjectPublicKeyInfoDer(
                     v,
@@ -357,7 +386,9 @@ impl<'__a> ::serde::Serialize for PublicKeyMaterialView<'__a> {
                     __map
                         .serialize_entry(
                             "subjectPublicKeyInfoDer",
-                            &::buffa::json_helpers::BytesJson(v),
+                            &::buffa::json_helpers::BytesPolicyJson::<
+                                crate::GuardedBytes,
+                            >::new(v),
                         )?;
                 }
                 super::super::__buffa::view::oneof::public_key_material::Representation::Raw(
@@ -516,14 +547,24 @@ pub struct RawPublicKeyView<'a> {
     pub serialization: ::buffa::EnumValue<super::super::RawPublicKeySerialization>,
     /// Field 2: `bytes`
     pub bytes: &'a [u8],
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for RawPublicKeyView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("RawPublicKeyView")
-            .field("serialization", &self.serialization)
+            .field("serialization", &::core::format_args!("[REDACTED]"))
             .field("bytes", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for RawPublicKeyView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.serialization);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for RawPublicKeyView<'a> {}
+impl<'a> ::core::ops::Drop for RawPublicKeyView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for RawPublicKeyView<'a> {
@@ -548,7 +589,7 @@ impl<'a> ::buffa::MessageView<'a> for RawPublicKeyView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -573,9 +614,7 @@ impl<'a> ::buffa::MessageView<'a> for RawPublicKeyView<'a> {
                 view.bytes = ::buffa::types::borrow_bytes(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -597,12 +636,10 @@ impl<'a> ::buffa::MessageView<'a> for RawPublicKeyView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::RawPublicKey {
-            serialization: self.serialization,
-            bytes: (self.bytes).to_vec(),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::RawPublicKey as ::core::default::Default>::default();
+        __owned.serialization = self.serialization;
+        __owned.bytes = ::core::convert::Into::into((self.bytes).to_vec());
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for RawPublicKeyView<'a> {
@@ -620,7 +657,6 @@ impl<'a> ::buffa::ViewEncode<'a> for RawPublicKeyView<'a> {
         if !self.bytes.is_empty() {
             size += 1u64 + ::buffa::types::bytes_encoded_len(&self.bytes) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -640,7 +676,6 @@ impl<'a> ::buffa::ViewEncode<'a> for RawPublicKeyView<'a> {
         if !self.bytes.is_empty() {
             ::buffa::types::put_shared_bytes_field(2u32, &self.bytes, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -668,7 +703,9 @@ impl<'__a> ::serde::Serialize for RawPublicKeyView<'__a> {
             __map
                 .serialize_entry(
                     "bytes",
-                    &::buffa::json_helpers::BytesJson(self.bytes),
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::GuardedBytes,
+                    >::new(self.bytes),
                 )?;
         }
         __map.end()
@@ -804,12 +841,35 @@ impl ::serde::Serialize for RawPublicKeyOwnedView {
 /// KeyReference identifies a verification key without treating every key as a
 /// DID verification method. A direct_public_key reference is meaningful only
 /// together with PublicKeyRef.public_key.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct KeyReferenceView<'a> {
     pub kind: ::core::option::Option<
         super::super::__buffa::view::oneof::key_reference::Kind<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::core::fmt::Debug for KeyReferenceView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("KeyReferenceView")
+            .field("kind", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for KeyReferenceView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::DirectPublicKeyReferenceView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for KeyReferenceView<'a> {}
+impl<'a> ::core::ops::Drop for KeyReferenceView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for KeyReferenceView<'a> {
     type Owned = super::super::KeyReference;
@@ -833,7 +893,7 @@ impl<'a> ::buffa::MessageView<'a> for KeyReferenceView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -895,9 +955,7 @@ impl<'a> ::buffa::MessageView<'a> for KeyReferenceView<'a> {
                 }
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -919,42 +977,40 @@ impl<'a> ::buffa::MessageView<'a> for KeyReferenceView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::KeyReference {
-            kind: match self.kind.as_ref() {
-                ::core::option::Option::Some(v) => {
-                    ::core::option::Option::Some(
-                        match v {
-                            super::super::__buffa::view::oneof::key_reference::Kind::DidVerificationMethod(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::key_reference::Kind::DidVerificationMethod(
-                                    v.to_string(),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::key_reference::Kind::X509CertificateDer(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::key_reference::Kind::X509CertificateDer(
-                                    (v).to_vec(),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::key_reference::Kind::DirectPublicKey(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::key_reference::Kind::DirectPublicKey(
-                                    ::buffa::alloc::boxed::Box::new(
-                                        v.to_owned_from_source(__buffa_src)?,
-                                    ),
-                                )
-                            }
-                        },
-                    )
-                }
-                ::core::option::Option::None => ::core::option::Option::None,
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::KeyReference as ::core::default::Default>::default();
+        __owned.kind = match self.kind.as_ref() {
+            ::core::option::Option::Some(v) => {
+                ::core::option::Option::Some(
+                    match v {
+                        super::super::__buffa::view::oneof::key_reference::Kind::DidVerificationMethod(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::key_reference::Kind::DidVerificationMethod(
+                                ::buffa::ProtoString::copy_from_str(v),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::key_reference::Kind::X509CertificateDer(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::key_reference::Kind::X509CertificateDer(
+                                ::core::convert::Into::into((v).to_vec()),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::key_reference::Kind::DirectPublicKey(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::key_reference::Kind::DirectPublicKey(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                    },
+                )
+            }
+            ::core::option::Option::None => ::core::option::Option::None,
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for KeyReferenceView<'a> {
@@ -987,7 +1043,6 @@ impl<'a> ::buffa::ViewEncode<'a> for KeyReferenceView<'a> {
                 }
             }
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -1022,7 +1077,6 @@ impl<'a> ::buffa::ViewEncode<'a> for KeyReferenceView<'a> {
                 }
             }
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -1048,7 +1102,13 @@ impl<'__a> ::serde::Serialize for KeyReferenceView<'__a> {
                 super::super::__buffa::view::oneof::key_reference::Kind::DidVerificationMethod(
                     v,
                 ) => {
-                    __map.serialize_entry("didVerificationMethod", v)?;
+                    __map
+                        .serialize_entry(
+                            "didVerificationMethod",
+                            &::buffa::json_helpers::StringPolicyJson::<
+                                ::reallyme_crypto_proto::SecretString,
+                            >::new(v),
+                        )?;
                 }
                 super::super::__buffa::view::oneof::key_reference::Kind::X509CertificateDer(
                     v,
@@ -1056,7 +1116,9 @@ impl<'__a> ::serde::Serialize for KeyReferenceView<'__a> {
                     __map
                         .serialize_entry(
                             "x509CertificateDer",
-                            &::buffa::json_helpers::BytesJson(v),
+                            &::buffa::json_helpers::BytesPolicyJson::<
+                                crate::GuardedBytes,
+                            >::new(v),
                         )?;
                 }
                 super::super::__buffa::view::oneof::key_reference::Kind::DirectPublicKey(
@@ -1198,9 +1260,24 @@ impl ::serde::Serialize for KeyReferenceOwnedView {
         ::serde::Serialize::serialize(&self.0, __s)
     }
 }
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct DirectPublicKeyReferenceView<'a> {
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for DirectPublicKeyReferenceView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("DirectPublicKeyReferenceView").finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for DirectPublicKeyReferenceView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for DirectPublicKeyReferenceView<'a> {}
+impl<'a> ::core::ops::Drop for DirectPublicKeyReferenceView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for DirectPublicKeyReferenceView<'a> {
     type Owned = super::super::DirectPublicKeyReference;
@@ -1224,7 +1301,7 @@ impl<'a> ::buffa::MessageView<'a> for DirectPublicKeyReferenceView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -1233,9 +1310,7 @@ impl<'a> ::buffa::MessageView<'a> for DirectPublicKeyReferenceView<'a> {
         let mut cur = cur;
         match tag.field_number() {
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -1263,10 +1338,8 @@ impl<'a> ::buffa::MessageView<'a> for DirectPublicKeyReferenceView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::DirectPublicKeyReference {
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let __owned = <super::super::DirectPublicKeyReference as ::core::default::Default>::default();
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for DirectPublicKeyReferenceView<'a> {
@@ -1274,19 +1347,17 @@ impl<'a> ::buffa::ViewEncode<'a> for DirectPublicKeyReferenceView<'a> {
     fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        let mut size = 0u64;
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        let size = 0u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
     fn write_to(
         &self,
         _cache: &mut ::buffa::SizeCache,
-        buf: &mut impl ::buffa::EncodeSink,
+        _buf: &mut impl ::buffa::EncodeSink,
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -1437,12 +1508,38 @@ impl ::serde::Serialize for DirectPublicKeyReferenceOwnedView {
 /// KeyAssurance records evidence separately from the key identifier and public
 /// material. Evidence bytes remain opaque until an applicable policy validates
 /// their profile-specific structure and trust chain.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct KeyAssuranceView<'a> {
     pub kind: ::core::option::Option<
         super::super::__buffa::view::oneof::key_assurance::Kind<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::core::fmt::Debug for KeyAssuranceView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("KeyAssuranceView")
+            .field("kind", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for KeyAssuranceView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::NoKeyAssuranceView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::X509CertificateChainView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for KeyAssuranceView<'a> {}
+impl<'a> ::core::ops::Drop for KeyAssuranceView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for KeyAssuranceView<'a> {
     type Owned = super::super::KeyAssurance;
@@ -1466,7 +1563,7 @@ impl<'a> ::buffa::MessageView<'a> for KeyAssuranceView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -1559,9 +1656,7 @@ impl<'a> ::buffa::MessageView<'a> for KeyAssuranceView<'a> {
                 }
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -1583,51 +1678,49 @@ impl<'a> ::buffa::MessageView<'a> for KeyAssuranceView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::KeyAssurance {
-            kind: match self.kind.as_ref() {
-                ::core::option::Option::Some(v) => {
-                    ::core::option::Option::Some(
-                        match v {
-                            super::super::__buffa::view::oneof::key_assurance::Kind::None(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::key_assurance::Kind::None(
-                                    ::buffa::alloc::boxed::Box::new(
-                                        v.to_owned_from_source(__buffa_src)?,
-                                    ),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::key_assurance::Kind::KeyAttestation(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::key_assurance::Kind::KeyAttestation(
-                                    (v).to_vec(),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::key_assurance::Kind::HardwareAttestation(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::key_assurance::Kind::HardwareAttestation(
-                                    (v).to_vec(),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::key_assurance::Kind::X509Chain(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::key_assurance::Kind::X509Chain(
-                                    ::buffa::alloc::boxed::Box::new(
-                                        v.to_owned_from_source(__buffa_src)?,
-                                    ),
-                                )
-                            }
-                        },
-                    )
-                }
-                ::core::option::Option::None => ::core::option::Option::None,
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::KeyAssurance as ::core::default::Default>::default();
+        __owned.kind = match self.kind.as_ref() {
+            ::core::option::Option::Some(v) => {
+                ::core::option::Option::Some(
+                    match v {
+                        super::super::__buffa::view::oneof::key_assurance::Kind::None(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::key_assurance::Kind::None(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::key_assurance::Kind::KeyAttestation(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::key_assurance::Kind::KeyAttestation(
+                                ::core::convert::Into::into((v).to_vec()),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::key_assurance::Kind::HardwareAttestation(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::key_assurance::Kind::HardwareAttestation(
+                                ::core::convert::Into::into((v).to_vec()),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::key_assurance::Kind::X509Chain(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::key_assurance::Kind::X509Chain(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                    },
+                )
+            }
+            ::core::option::Option::None => ::core::option::Option::None,
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for KeyAssuranceView<'a> {
@@ -1668,7 +1761,6 @@ impl<'a> ::buffa::ViewEncode<'a> for KeyAssuranceView<'a> {
                 }
             }
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -1711,7 +1803,6 @@ impl<'a> ::buffa::ViewEncode<'a> for KeyAssuranceView<'a> {
                 }
             }
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -1743,7 +1834,9 @@ impl<'__a> ::serde::Serialize for KeyAssuranceView<'__a> {
                     __map
                         .serialize_entry(
                             "keyAttestation",
-                            &::buffa::json_helpers::BytesJson(v),
+                            &::buffa::json_helpers::BytesPolicyJson::<
+                                crate::GuardedBytes,
+                            >::new(v),
                         )?;
                 }
                 super::super::__buffa::view::oneof::key_assurance::Kind::HardwareAttestation(
@@ -1752,7 +1845,9 @@ impl<'__a> ::serde::Serialize for KeyAssuranceView<'__a> {
                     __map
                         .serialize_entry(
                             "hardwareAttestation",
-                            &::buffa::json_helpers::BytesJson(v),
+                            &::buffa::json_helpers::BytesPolicyJson::<
+                                crate::GuardedBytes,
+                            >::new(v),
                         )?;
                 }
                 super::super::__buffa::view::oneof::key_assurance::Kind::X509Chain(
@@ -1894,9 +1989,24 @@ impl ::serde::Serialize for KeyAssuranceOwnedView {
         ::serde::Serialize::serialize(&self.0, __s)
     }
 }
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct NoKeyAssuranceView<'a> {
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for NoKeyAssuranceView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("NoKeyAssuranceView").finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for NoKeyAssuranceView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for NoKeyAssuranceView<'a> {}
+impl<'a> ::core::ops::Drop for NoKeyAssuranceView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for NoKeyAssuranceView<'a> {
     type Owned = super::super::NoKeyAssurance;
@@ -1920,7 +2030,7 @@ impl<'a> ::buffa::MessageView<'a> for NoKeyAssuranceView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -1929,9 +2039,7 @@ impl<'a> ::buffa::MessageView<'a> for NoKeyAssuranceView<'a> {
         let mut cur = cur;
         match tag.field_number() {
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -1953,10 +2061,8 @@ impl<'a> ::buffa::MessageView<'a> for NoKeyAssuranceView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::NoKeyAssurance {
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let __owned = <super::super::NoKeyAssurance as ::core::default::Default>::default();
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for NoKeyAssuranceView<'a> {
@@ -1964,19 +2070,17 @@ impl<'a> ::buffa::ViewEncode<'a> for NoKeyAssuranceView<'a> {
     fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        let mut size = 0u64;
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        let size = 0u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
     fn write_to(
         &self,
         _cache: &mut ::buffa::SizeCache,
-        buf: &mut impl ::buffa::EncodeSink,
+        _buf: &mut impl ::buffa::EncodeSink,
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -2125,14 +2229,24 @@ impl ::serde::Serialize for NoKeyAssuranceOwnedView {
 #[derive(Clone, Default)]
 pub struct X509CertificateChainView<'a> {
     /// Field 1: `certificates_der`
-    pub certificates_der: ::buffa::RepeatedView<'a, &'a [u8]>,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    pub certificates_der: ::buffa::sensitive::RepeatedView<'a, &'a [u8]>,
 }
 impl<'a> ::core::fmt::Debug for X509CertificateChainView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("X509CertificateChainView")
             .field("certificates_der", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for X509CertificateChainView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.certificates_der);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for X509CertificateChainView<'a> {}
+impl<'a> ::core::ops::Drop for X509CertificateChainView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for X509CertificateChainView<'a> {
@@ -2157,7 +2271,7 @@ impl<'a> ::buffa::MessageView<'a> for X509CertificateChainView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -2177,9 +2291,7 @@ impl<'a> ::buffa::MessageView<'a> for X509CertificateChainView<'a> {
                 view.certificates_der.push(__elem);
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -2207,15 +2319,13 @@ impl<'a> ::buffa::MessageView<'a> for X509CertificateChainView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::X509CertificateChain {
-            certificates_der: self
-                .certificates_der
-                .iter()
-                .map(|b| (b).to_vec())
-                .collect(),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::X509CertificateChain as ::core::default::Default>::default();
+        __owned.certificates_der = self
+            .certificates_der
+            .iter()
+            .map(|b| ::core::convert::Into::into((b).to_vec()))
+            .collect();
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for X509CertificateChainView<'a> {
@@ -2227,7 +2337,6 @@ impl<'a> ::buffa::ViewEncode<'a> for X509CertificateChainView<'a> {
         for v in &self.certificates_der {
             size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -2241,7 +2350,6 @@ impl<'a> ::buffa::ViewEncode<'a> for X509CertificateChainView<'a> {
         for v in &self.certificates_der {
             ::buffa::types::put_shared_bytes_field(1u32, v, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -2266,7 +2374,9 @@ impl<'__a> ::serde::Serialize for X509CertificateChainView<'__a> {
             __map
                 .serialize_entry(
                     "certificatesDer",
-                    &::buffa::json_helpers::BytesSeqJson(&self.certificates_der),
+                    &::buffa::json_helpers::BytesPolicySeqJson::<
+                        crate::GuardedBytes,
+                    >::new(&self.certificates_der),
                 )?;
         }
         __map.end()
@@ -2367,7 +2477,7 @@ impl X509CertificateChainOwnedView {
     }
     /// Field 1: `certificates_der`
     #[must_use]
-    pub fn certificates_der(&self) -> &::buffa::RepeatedView<'_, &'_ [u8]> {
+    pub fn certificates_der(&self) -> &::buffa::sensitive::RepeatedView<'_, &'_ [u8]> {
         &self.0.reborrow().certificates_der
     }
 }
@@ -2417,7 +2527,8 @@ pub struct PublicKeyRefView<'a> {
     pub assurance: ::buffa::MessageFieldView<
         super::super::__buffa::view::KeyAssuranceView<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
 }
 impl<'a> ::core::fmt::Debug for PublicKeyRefView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -2426,6 +2537,31 @@ impl<'a> ::core::fmt::Debug for PublicKeyRefView<'a> {
             .field("public_key", &::core::format_args!("[REDACTED]"))
             .field("assurance", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for PublicKeyRefView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::KeyReferenceView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::PublicKeyMaterialView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::KeyAssuranceView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.reference);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.public_key);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.assurance);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for PublicKeyRefView<'a> {}
+impl<'a> ::core::ops::Drop for PublicKeyRefView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for PublicKeyRefView<'a> {
@@ -2450,7 +2586,7 @@ impl<'a> ::buffa::MessageView<'a> for PublicKeyRefView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -2522,9 +2658,7 @@ impl<'a> ::buffa::MessageView<'a> for PublicKeyRefView<'a> {
                 }
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -2546,37 +2680,35 @@ impl<'a> ::buffa::MessageView<'a> for PublicKeyRefView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::PublicKeyRef {
-            reference: match self.reference.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::KeyReference,
-                        ::buffa::Inline<super::super::KeyReference>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            public_key: match self.public_key.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::PublicKeyMaterial,
-                        ::buffa::Inline<super::super::PublicKeyMaterial>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            assurance: match self.assurance.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::KeyAssurance,
-                        ::buffa::Inline<super::super::KeyAssurance>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::PublicKeyRef as ::core::default::Default>::default();
+        __owned.reference = match self.reference.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::KeyReference,
+                    ::buffa::Inline<super::super::KeyReference>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.public_key = match self.public_key.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::PublicKeyMaterial,
+                    ::buffa::Inline<super::super::PublicKeyMaterial>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.assurance = match self.assurance.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::KeyAssurance,
+                    ::buffa::Inline<super::super::KeyAssurance>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for PublicKeyRefView<'a> {
@@ -2609,7 +2741,6 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicKeyRefView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -2644,7 +2775,6 @@ impl<'a> ::buffa::ViewEncode<'a> for PublicKeyRefView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -5310,7 +5440,6 @@ pub struct SignatureView<'a> {
     >,
     /// Field 2: `raw_rs`
     pub raw_rs: &'a [u8],
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for SignatureView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -5318,6 +5447,23 @@ impl<'a> ::core::fmt::Debug for SignatureView<'a> {
             .field("verification_key", &::core::format_args!("[REDACTED]"))
             .field("raw_rs", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for SignatureView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::PublicKeyRefView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.verification_key);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for SignatureView<'a> {}
+impl<'a> ::core::ops::Drop for SignatureView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for SignatureView<'a> {
@@ -5342,7 +5488,7 @@ impl<'a> ::buffa::MessageView<'a> for SignatureView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -5379,9 +5525,7 @@ impl<'a> ::buffa::MessageView<'a> for SignatureView<'a> {
                 view.raw_rs = ::buffa::types::borrow_bytes(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -5403,20 +5547,18 @@ impl<'a> ::buffa::MessageView<'a> for SignatureView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::Signature {
-            verification_key: match self.verification_key.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::PublicKeyRef,
-                        ::buffa::Inline<super::super::PublicKeyRef>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            raw_rs: (self.raw_rs).to_vec(),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::Signature as ::core::default::Default>::default();
+        __owned.verification_key = match self.verification_key.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::PublicKeyRef,
+                    ::buffa::Inline<super::super::PublicKeyRef>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.raw_rs = ::core::convert::Into::into((self.raw_rs).to_vec());
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for SignatureView<'a> {
@@ -5436,7 +5578,6 @@ impl<'a> ::buffa::ViewEncode<'a> for SignatureView<'a> {
         if !self.raw_rs.is_empty() {
             size += 1u64 + ::buffa::types::bytes_encoded_len(&self.raw_rs) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -5458,7 +5599,6 @@ impl<'a> ::buffa::ViewEncode<'a> for SignatureView<'a> {
         if !self.raw_rs.is_empty() {
             ::buffa::types::put_shared_bytes_field(2u32, &self.raw_rs, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -5489,7 +5629,9 @@ impl<'__a> ::serde::Serialize for SignatureView<'__a> {
             __map
                 .serialize_entry(
                     "rawRs",
-                    &::buffa::json_helpers::BytesJson(self.raw_rs),
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::GuardedBytes,
+                    >::new(self.raw_rs),
                 )?;
         }
         __map.end()

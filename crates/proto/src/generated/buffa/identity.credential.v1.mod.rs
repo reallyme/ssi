@@ -170,14 +170,10 @@ pub use self::__buffa::view::CommitmentLimitsOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::SubjectPrivateBundleView;
 #[doc(inline)]
-pub use self::__buffa::view::SubjectPrivateBundleOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::MerkleTreeInfoView;
 #[doc(inline)]
 pub use self::__buffa::view::MerkleTreeInfoOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::ClaimOpeningView;
-#[doc(inline)]
-pub use self::__buffa::view::ClaimOpeningOwnedView;
 #[doc(inline)]
 pub use self::__buffa::register_types;

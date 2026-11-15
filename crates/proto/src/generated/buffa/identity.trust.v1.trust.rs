@@ -32,6 +32,11 @@ impl ::core::default::Default for TrustDecisionOutcome {
         Self::TRUST_DECISION_OUTCOME_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for TrustDecisionOutcome {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for TrustDecisionOutcome {
     fn serialize<__S: ::serde::Serializer>(
         &self,
@@ -190,6 +195,11 @@ impl TrustPurpose {
 impl ::core::default::Default for TrustPurpose {
     fn default() -> Self {
         Self::TRUST_PURPOSE_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for TrustPurpose {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for TrustPurpose {
@@ -474,6 +484,11 @@ impl ::core::default::Default for TrustPolicyId {
         Self::TRUST_POLICY_ID_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for TrustPolicyId {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for TrustPolicyId {
     fn serialize<__S: ::serde::Serializer>(
         &self,
@@ -729,6 +744,11 @@ impl ::core::default::Default for TrustAnchorKind {
         Self::TRUST_ANCHOR_KIND_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for TrustAnchorKind {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for TrustAnchorKind {
     fn serialize<__S: ::serde::Serializer>(
         &self,
@@ -832,6 +852,11 @@ impl CertificatePosition {
 impl ::core::default::Default for CertificatePosition {
     fn default() -> Self {
         Self::CERTIFICATE_POSITION_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for CertificatePosition {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for CertificatePosition {
@@ -975,6 +1000,11 @@ impl CertificateStatus {
 impl ::core::default::Default for CertificateStatus {
     fn default() -> Self {
         Self::CERTIFICATE_STATUS_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for CertificateStatus {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for CertificateStatus {
@@ -1193,6 +1223,11 @@ impl TrustDecisionFailure {
 impl ::core::default::Default for TrustDecisionFailure {
     fn default() -> Self {
         Self::TRUST_DECISION_FAILURE_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for TrustDecisionFailure {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for TrustDecisionFailure {
@@ -1481,6 +1516,11 @@ impl AuthorizationPurpose {
 impl ::core::default::Default for AuthorizationPurpose {
     fn default() -> Self {
         Self::AUTHORIZATION_PURPOSE_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for AuthorizationPurpose {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for AuthorizationPurpose {

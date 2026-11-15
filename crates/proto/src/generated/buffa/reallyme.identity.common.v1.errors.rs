@@ -63,6 +63,11 @@ impl ::core::default::Default for IdentityStackErrorDomain {
         Self::IDENTITY_STACK_ERROR_DOMAIN_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for IdentityStackErrorDomain {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for IdentityStackErrorDomain {
     fn serialize<__S: ::serde::Serializer>(
         &self,

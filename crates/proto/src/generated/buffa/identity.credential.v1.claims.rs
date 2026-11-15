@@ -71,6 +71,11 @@ impl ::core::default::Default for ClaimType {
         Self::CLAIM_TYPE_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for ClaimType {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for ClaimType {
     fn serialize<__S: ::serde::Serializer>(
         &self,
@@ -235,6 +240,11 @@ impl DisclosureMode {
 impl ::core::default::Default for DisclosureMode {
     fn default() -> Self {
         Self::DISCLOSURE_MODE_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for DisclosureMode {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for DisclosureMode {

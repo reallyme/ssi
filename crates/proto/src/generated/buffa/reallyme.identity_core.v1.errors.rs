@@ -2433,6 +2433,11 @@ impl ::core::default::Default for IdentityCoreErrorReason {
         Self::IDENTITY_CORE_ERROR_REASON_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for IdentityCoreErrorReason {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for IdentityCoreErrorReason {
     fn serialize<__S: ::serde::Serializer>(
         &self,

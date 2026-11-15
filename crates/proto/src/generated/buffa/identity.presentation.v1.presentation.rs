@@ -47,6 +47,11 @@ impl ::core::default::Default for DisclosureMode {
         Self::DISCLOSURE_MODE_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for DisclosureMode {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for DisclosureMode {
     fn serialize<__S: ::serde::Serializer>(
         &self,
@@ -169,6 +174,11 @@ impl VpVerificationOutcome {
 impl ::core::default::Default for VpVerificationOutcome {
     fn default() -> Self {
         Self::VP_VERIFICATION_OUTCOME_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for VpVerificationOutcome {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for VpVerificationOutcome {
@@ -305,6 +315,11 @@ impl VpFailureClass {
 impl ::core::default::Default for VpFailureClass {
     fn default() -> Self {
         Self::VP_FAILURE_CLASS_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for VpFailureClass {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for VpFailureClass {
@@ -455,6 +470,11 @@ impl ::core::default::Default for ZkPersonaMode {
         Self::ZK_PERSONA_MODE_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for ZkPersonaMode {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for ZkPersonaMode {
     fn serialize<__S: ::serde::Serializer>(
         &self,
@@ -544,6 +564,11 @@ impl ZkProofSuite {
 impl ::core::default::Default for ZkProofSuite {
     fn default() -> Self {
         Self::ZK_PROOF_SUITE_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for ZkProofSuite {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for ZkProofSuite {

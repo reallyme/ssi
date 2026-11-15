@@ -26,6 +26,11 @@ impl ::core::default::Default for EudiPidFormat {
         Self::EUDI_PID_FORMAT_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for EudiPidFormat {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for EudiPidFormat {
     fn serialize<__S: ::serde::Serializer>(
         &self,
@@ -121,6 +126,11 @@ impl EudiPidPortraitQuality {
 impl ::core::default::Default for EudiPidPortraitQuality {
     fn default() -> Self {
         Self::EUDI_PID_PORTRAIT_QUALITY_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for EudiPidPortraitQuality {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for EudiPidPortraitQuality {
@@ -270,6 +280,11 @@ impl ::core::default::Default for EudiPidSex {
         Self::EUDI_PID_SEX_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for EudiPidSex {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for EudiPidSex {
     fn serialize<__S: ::serde::Serializer>(
         &self,
@@ -395,6 +410,11 @@ impl ::core::default::Default for EudiPidProviderAuthentication {
         Self::EUDI_PID_PROVIDER_AUTHENTICATION_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for EudiPidProviderAuthentication {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for EudiPidProviderAuthentication {
     fn serialize<__S: ::serde::Serializer>(
         &self,
@@ -514,6 +534,11 @@ impl EudiPidRevocationReason {
 impl ::core::default::Default for EudiPidRevocationReason {
     fn default() -> Self {
         Self::EUDI_PID_REVOCATION_REASON_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for EudiPidRevocationReason {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for EudiPidRevocationReason {

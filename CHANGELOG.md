@@ -34,6 +34,9 @@ fuzz workspace advance together to 0.8.0.
   reconstruction, holder binding, mdoc authentication, trust, and replay
   retention. Preserve an indeterminate trust result when the candidate limit
   leaves a configured certificate anchor unsearched.
+- Generate wipe-owning subject bundles and claim openings with ReallyMe Buffa,
+  including their nested signature and key data. Private borrowed views support
+  binary access, and owned messages retain their ProtoJSON representation.
 
 ## 0.7.0
 

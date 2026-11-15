@@ -25,11 +25,10 @@ pub struct SubjectPrivateBundleView<'a> {
         super::super::__buffa::view::MerkleTreeInfoView<'a>,
     >,
     /// Field 5: `claims`
-    pub claims: ::buffa::RepeatedView<
+    pub claims: ::buffa::sensitive::RepeatedView<
         'a,
         super::super::__buffa::view::ClaimOpeningView<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for SubjectPrivateBundleView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -40,6 +39,33 @@ impl<'a> ::core::fmt::Debug for SubjectPrivateBundleView<'a> {
             .field("tree", &::core::format_args!("[REDACTED]"))
             .field("claims", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for SubjectPrivateBundleView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::PublicKeyRefView<'a>,
+        >();
+        __requires_view_wipe_owner::<super::super::__buffa::view::SignatureView<'a>>();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::MerkleTreeInfoView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::ClaimOpeningView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.holder_key);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuer_signature);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.tree);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.claims);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for SubjectPrivateBundleView<'a> {}
+impl<'a> ::core::ops::Drop for SubjectPrivateBundleView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for SubjectPrivateBundleView<'a> {
@@ -64,7 +90,7 @@ impl<'a> ::buffa::MessageView<'a> for SubjectPrivateBundleView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -163,9 +189,7 @@ impl<'a> ::buffa::MessageView<'a> for SubjectPrivateBundleView<'a> {
                     );
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -193,43 +217,43 @@ impl<'a> ::buffa::MessageView<'a> for SubjectPrivateBundleView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::SubjectPrivateBundle {
-            holder_key: match self.holder_key.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::PublicKeyRef,
-                        ::buffa::Inline<super::super::PublicKeyRef>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            envelope_hash: (self.envelope_hash).to_vec(),
-            issuer_signature: match self.issuer_signature.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::Signature,
-                        ::buffa::Inline<super::super::Signature>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            tree: match self.tree.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::MerkleTreeInfo,
-                        ::buffa::Inline<super::super::MerkleTreeInfo>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            claims: self
-                .claims
-                .iter()
-                .map(|v| v.to_owned_from_source(__buffa_src))
-                .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::SubjectPrivateBundle as ::core::default::Default>::default();
+        __owned.holder_key = match self.holder_key.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::PublicKeyRef,
+                    ::buffa::Inline<super::super::PublicKeyRef>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.envelope_hash = ::core::convert::Into::into(
+            (self.envelope_hash).to_vec(),
+        );
+        __owned.issuer_signature = match self.issuer_signature.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::Signature,
+                    ::buffa::Inline<super::super::Signature>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.tree = match self.tree.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::MerkleTreeInfo,
+                    ::buffa::Inline<super::super::MerkleTreeInfo>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.claims = self
+            .claims
+            .iter()
+            .map(|v| v.to_owned_from_source(__buffa_src))
+            .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?;
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for SubjectPrivateBundleView<'a> {
@@ -273,7 +297,6 @@ impl<'a> ::buffa::ViewEncode<'a> for SubjectPrivateBundleView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -319,54 +342,18 @@ impl<'a> ::buffa::ViewEncode<'a> for SubjectPrivateBundleView<'a> {
             );
             v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
-/// Serializes this view as protobuf JSON.
-///
-/// Implicit-presence fields with default values are omitted, `required`
-/// fields are always emitted, explicit-presence (`optional`) fields are
-/// emitted only when set, bytes fields are base64-encoded, and enum
-/// values are their proto name strings.
-///
-/// This impl uses `serialize_map(None)` because the number of emitted
-/// fields depends on default-omission rules; serializers that require
-/// known map lengths (e.g. `bincode`) will return a runtime error.
-/// Use the owned message type for those formats.
 impl<'__a> ::serde::Serialize for SubjectPrivateBundleView<'__a> {
     fn serialize<__S: ::serde::Serializer>(
         &self,
-        __s: __S,
+        _serializer: __S,
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        use ::serde::ser::SerializeMap as _;
-        let mut __map = __s.serialize_map(::core::option::Option::None)?;
-        {
-            if let ::core::option::Option::Some(__v) = self.holder_key.as_option() {
-                __map.serialize_entry("holderKey", __v)?;
-            }
-        }
-        if !::buffa::json_helpers::skip_if::is_empty_bytes(self.envelope_hash) {
-            __map
-                .serialize_entry(
-                    "envelopeHash",
-                    &::buffa::json_helpers::BytesJson(self.envelope_hash),
-                )?;
-        }
-        {
-            if let ::core::option::Option::Some(__v) = self.issuer_signature.as_option()
-            {
-                __map.serialize_entry("issuerSignature", __v)?;
-            }
-        }
-        {
-            if let ::core::option::Option::Some(__v) = self.tree.as_option() {
-                __map.serialize_entry("tree", __v)?;
-            }
-        }
-        if !self.claims.is_empty() {
-            __map.serialize_entry("claims", &*self.claims)?;
-        }
-        __map.end()
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
     }
 }
 impl<'a> ::buffa::MessageName for SubjectPrivateBundleView<'a> {
@@ -378,169 +365,35 @@ impl<'a> ::buffa::MessageName for SubjectPrivateBundleView<'a> {
 ::buffa::impl_default_view_instance!(SubjectPrivateBundleView);
 ::buffa::impl_view_reborrow!(SubjectPrivateBundleView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(SubjectPrivateBundleView);
-/** Self-contained, `'static` owned view of a `SubjectPrivateBundle` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`SubjectPrivateBundleView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`SubjectPrivateBundleView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct SubjectPrivateBundleOwnedView(
-    ::buffa::OwnedView<SubjectPrivateBundleView<'static>>,
-);
-impl SubjectPrivateBundleOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            SubjectPrivateBundleOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            SubjectPrivateBundleOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::SubjectPrivateBundle,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            SubjectPrivateBundleOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`SubjectPrivateBundleView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &SubjectPrivateBundleView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::SubjectPrivateBundle {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Present only for cryptographic holder binding. Claims-based and bearer
-    /// credentials carry no synthetic or empty key.
-    ///
-    /// Field 1: `holder_key`
-    #[must_use]
-    pub fn holder_key(
-        &self,
-    ) -> &::buffa::MessageFieldView<super::super::__buffa::view::PublicKeyRefView<'_>> {
-        &self.0.reborrow().holder_key
-    }
-    /// 32 bytes
-    ///
-    /// Field 2: `envelope_hash`
-    #[must_use]
-    pub fn envelope_hash(&self) -> &'_ [u8] {
-        self.0.reborrow().envelope_hash
-    }
-    /// Field 3: `issuer_signature`
-    #[must_use]
-    pub fn issuer_signature(
-        &self,
-    ) -> &::buffa::MessageFieldView<super::super::__buffa::view::SignatureView<'_>> {
-        &self.0.reborrow().issuer_signature
-    }
-    /// Field 4: `tree`
-    #[must_use]
-    pub fn tree(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::MerkleTreeInfoView<'_>,
-    > {
-        &self.0.reborrow().tree
-    }
-    /// Field 5: `claims`
-    #[must_use]
-    pub fn claims(
-        &self,
-    ) -> &::buffa::RepeatedView<'_, super::super::__buffa::view::ClaimOpeningView<'_>> {
-        &self.0.reborrow().claims
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<SubjectPrivateBundleView<'static>>>
-for SubjectPrivateBundleOwnedView {
-    fn from(inner: ::buffa::OwnedView<SubjectPrivateBundleView<'static>>) -> Self {
-        SubjectPrivateBundleOwnedView(inner)
-    }
-}
-impl ::core::convert::From<SubjectPrivateBundleOwnedView>
-for ::buffa::OwnedView<SubjectPrivateBundleView<'static>> {
-    fn from(wrapper: SubjectPrivateBundleOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<SubjectPrivateBundleView<'static>>>
-for SubjectPrivateBundleOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<SubjectPrivateBundleView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::SubjectPrivateBundle {
-    type View<'a> = SubjectPrivateBundleView<'a>;
-    type ViewHandle = SubjectPrivateBundleOwnedView;
-}
-impl ::serde::Serialize for SubjectPrivateBundleOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 /// MerkleTreeInfo describes the committed claim tree.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct MerkleTreeInfoView<'a> {
     /// Field 1: `depth`
     pub depth: u32,
     /// Field 2: `count`
     pub count: u32,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for MerkleTreeInfoView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("MerkleTreeInfoView")
+            .field("depth", &::core::format_args!("[REDACTED]"))
+            .field("count", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for MerkleTreeInfoView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.depth);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.count);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for MerkleTreeInfoView<'a> {}
+impl<'a> ::core::ops::Drop for MerkleTreeInfoView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for MerkleTreeInfoView<'a> {
     type Owned = super::super::MerkleTreeInfo;
@@ -564,7 +417,7 @@ impl<'a> ::buffa::MessageView<'a> for MerkleTreeInfoView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -587,9 +440,7 @@ impl<'a> ::buffa::MessageView<'a> for MerkleTreeInfoView<'a> {
                 view.count = ::buffa::types::decode_uint32(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -611,12 +462,10 @@ impl<'a> ::buffa::MessageView<'a> for MerkleTreeInfoView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::MerkleTreeInfo {
-            depth: self.depth,
-            count: self.count,
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::MerkleTreeInfo as ::core::default::Default>::default();
+        __owned.depth = self.depth;
+        __owned.count = self.count;
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for MerkleTreeInfoView<'a> {
@@ -631,7 +480,6 @@ impl<'a> ::buffa::ViewEncode<'a> for MerkleTreeInfoView<'a> {
         if self.count != 0u32 {
             size += 1u64 + ::buffa::types::uint32_encoded_len(self.count) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -648,7 +496,6 @@ impl<'a> ::buffa::ViewEncode<'a> for MerkleTreeInfoView<'a> {
         if self.count != 0u32 {
             ::buffa::types::put_uint32_field(2u32, self.count, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -837,8 +684,7 @@ pub struct ClaimOpeningView<'a> {
     /// array of 32-byte hashes
     ///
     /// Field 5: `merkle_path`
-    pub merkle_path: ::buffa::RepeatedView<'a, &'a [u8]>,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    pub merkle_path: ::buffa::sensitive::RepeatedView<'a, &'a [u8]>,
 }
 impl<'a> ::core::fmt::Debug for ClaimOpeningView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -849,6 +695,18 @@ impl<'a> ::core::fmt::Debug for ClaimOpeningView<'a> {
             .field("index", &::core::format_args!("[REDACTED]"))
             .field("merkle_path", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for ClaimOpeningView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.index);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.merkle_path);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for ClaimOpeningView<'a> {}
+impl<'a> ::core::ops::Drop for ClaimOpeningView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for ClaimOpeningView<'a> {
@@ -873,7 +731,7 @@ impl<'a> ::buffa::MessageView<'a> for ClaimOpeningView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -921,9 +779,7 @@ impl<'a> ::buffa::MessageView<'a> for ClaimOpeningView<'a> {
                 view.merkle_path.push(__elem);
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -945,15 +801,17 @@ impl<'a> ::buffa::MessageView<'a> for ClaimOpeningView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::ClaimOpening {
-            claim_path: self.claim_path.to_string(),
-            salt: (self.salt).to_vec(),
-            value: (self.value).to_vec(),
-            index: self.index,
-            merkle_path: self.merkle_path.iter().map(|b| (b).to_vec()).collect(),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::ClaimOpening as ::core::default::Default>::default();
+        __owned.claim_path = ::buffa::ProtoString::copy_from_str(self.claim_path);
+        __owned.salt = ::core::convert::Into::into((self.salt).to_vec());
+        __owned.value = ::core::convert::Into::into((self.value).to_vec());
+        __owned.index = self.index;
+        __owned.merkle_path = self
+            .merkle_path
+            .iter()
+            .map(|b| ::core::convert::Into::into((b).to_vec()))
+            .collect();
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for ClaimOpeningView<'a> {
@@ -977,7 +835,6 @@ impl<'a> ::buffa::ViewEncode<'a> for ClaimOpeningView<'a> {
         for v in &self.merkle_path {
             size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -1003,55 +860,18 @@ impl<'a> ::buffa::ViewEncode<'a> for ClaimOpeningView<'a> {
         for v in &self.merkle_path {
             ::buffa::types::put_shared_bytes_field(5u32, v, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
-/// Serializes this view as protobuf JSON.
-///
-/// Implicit-presence fields with default values are omitted, `required`
-/// fields are always emitted, explicit-presence (`optional`) fields are
-/// emitted only when set, bytes fields are base64-encoded, and enum
-/// values are their proto name strings.
-///
-/// This impl uses `serialize_map(None)` because the number of emitted
-/// fields depends on default-omission rules; serializers that require
-/// known map lengths (e.g. `bincode`) will return a runtime error.
-/// Use the owned message type for those formats.
 impl<'__a> ::serde::Serialize for ClaimOpeningView<'__a> {
     fn serialize<__S: ::serde::Serializer>(
         &self,
-        __s: __S,
+        _serializer: __S,
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        use ::serde::ser::SerializeMap as _;
-        let mut __map = __s.serialize_map(::core::option::Option::None)?;
-        if !::buffa::json_helpers::skip_if::is_empty_str(self.claim_path) {
-            __map.serialize_entry("claimPath", self.claim_path)?;
-        }
-        if !::buffa::json_helpers::skip_if::is_empty_bytes(self.salt) {
-            __map.serialize_entry("salt", &::buffa::json_helpers::BytesJson(self.salt))?;
-        }
-        if !::buffa::json_helpers::skip_if::is_empty_bytes(self.value) {
-            __map
-                .serialize_entry(
-                    "value",
-                    &::buffa::json_helpers::BytesJson(self.value),
-                )?;
-        }
-        if !::buffa::json_helpers::skip_if::is_zero_u32(&self.index) {
-            __map
-                .serialize_entry(
-                    "index",
-                    &::buffa::json_helpers::ProtoJson(&self.index),
-                )?;
-        }
-        if !self.merkle_path.is_empty() {
-            __map
-                .serialize_entry(
-                    "merklePath",
-                    &::buffa::json_helpers::BytesSeqJson(&self.merkle_path),
-                )?;
-        }
-        __map.end()
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
     }
 }
 impl<'a> ::buffa::MessageName for ClaimOpeningView<'a> {
@@ -1063,145 +883,3 @@ impl<'a> ::buffa::MessageName for ClaimOpeningView<'a> {
 ::buffa::impl_default_view_instance!(ClaimOpeningView);
 ::buffa::impl_view_reborrow!(ClaimOpeningView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(ClaimOpeningView);
-/** Self-contained, `'static` owned view of a `ClaimOpening` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`ClaimOpeningView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`ClaimOpeningView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct ClaimOpeningOwnedView(::buffa::OwnedView<ClaimOpeningView<'static>>);
-impl ClaimOpeningOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            ClaimOpeningOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            ClaimOpeningOwnedView(::buffa::OwnedView::decode_with_options(bytes, opts)?),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::ClaimOpening,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            ClaimOpeningOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`ClaimOpeningView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &ClaimOpeningView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::ClaimOpening {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// "/claims/age"
-    ///
-    /// Field 1: `claim_path`
-    #[must_use]
-    pub fn claim_path(&self) -> &'_ str {
-        self.0.reborrow().claim_path
-    }
-    /// Field 2: `salt`
-    #[must_use]
-    pub fn salt(&self) -> &'_ [u8] {
-        self.0.reborrow().salt
-    }
-    /// JCS bytes
-    ///
-    /// Field 3: `value`
-    #[must_use]
-    pub fn value(&self) -> &'_ [u8] {
-        self.0.reborrow().value
-    }
-    /// Field 4: `index`
-    #[must_use]
-    pub fn index(&self) -> u32 {
-        self.0.reborrow().index
-    }
-    /// array of 32-byte hashes
-    ///
-    /// Field 5: `merkle_path`
-    #[must_use]
-    pub fn merkle_path(&self) -> &::buffa::RepeatedView<'_, &'_ [u8]> {
-        &self.0.reborrow().merkle_path
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<ClaimOpeningView<'static>>>
-for ClaimOpeningOwnedView {
-    fn from(inner: ::buffa::OwnedView<ClaimOpeningView<'static>>) -> Self {
-        ClaimOpeningOwnedView(inner)
-    }
-}
-impl ::core::convert::From<ClaimOpeningOwnedView>
-for ::buffa::OwnedView<ClaimOpeningView<'static>> {
-    fn from(wrapper: ClaimOpeningOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<ClaimOpeningView<'static>>>
-for ClaimOpeningOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<ClaimOpeningView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::ClaimOpening {
-    type View<'a> = ClaimOpeningView<'a>;
-    type ViewHandle = ClaimOpeningOwnedView;
-}
-impl ::serde::Serialize for ClaimOpeningOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}

@@ -32,6 +32,11 @@ impl ::core::default::Default for IdentityProofingLevel {
         Self::IDENTITY_PROOFING_LEVEL_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for IdentityProofingLevel {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for IdentityProofingLevel {
     fn serialize<__S: ::serde::Serializer>(
         &self,
@@ -132,6 +137,11 @@ impl ::core::default::Default for QtspRole {
         Self::QTSP_ROLE_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for QtspRole {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for QtspRole {
     fn serialize<__S: ::serde::Serializer>(
         &self,
@@ -212,6 +222,11 @@ impl IssuerCredentialKind {
 impl ::core::default::Default for IssuerCredentialKind {
     fn default() -> Self {
         Self::ISSUER_CREDENTIAL_KIND_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for IssuerCredentialKind {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for IssuerCredentialKind {
@@ -303,6 +318,11 @@ impl ::core::default::Default for KeyProtection {
         Self::KEY_PROTECTION_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for KeyProtection {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for KeyProtection {
     fn serialize<__S: ::serde::Serializer>(
         &self,
@@ -391,6 +411,11 @@ impl StatusMethod {
 impl ::core::default::Default for StatusMethod {
     fn default() -> Self {
         Self::STATUS_METHOD_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for StatusMethod {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for StatusMethod {

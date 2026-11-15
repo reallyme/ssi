@@ -28,6 +28,11 @@ impl ::core::default::Default for VerificationMethodType {
         Self::VERIFICATION_METHOD_TYPE_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for VerificationMethodType {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for VerificationMethodType {
     fn serialize<__S: ::serde::Serializer>(
         &self,

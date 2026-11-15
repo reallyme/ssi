@@ -9,6 +9,11 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const protoRoot = join(root, "crates/proto/proto");
+const generator = readFileSync(join(root, "buf.gen.yaml"), "utf8");
+const guardedMessages = new Set(
+  [...generator.matchAll(/^\s*- zeroize_in=(\.[\w.]+)\s*$/gmu)]
+    .map((match) => match[1]),
+);
 const COVERAGE_SOURCE_BY_PROTO = new Map([
   ["identity/audit/v1/audit.proto", ["crates/proto/src/zeroize_credential.rs"]],
   ["identity/credential/v1/credential.proto", ["crates/proto/src/zeroize_credential.rs"]],
@@ -89,17 +94,24 @@ function pascalCase(field) {
 
 function annotatedFields(source) {
   const fields = [];
+  let message;
   for (const line of source.split(/\r?\n/u)) {
+    const declaration = /^message ([A-Za-z][A-Za-z0-9_]*)\s*\{/u.exec(line);
+    if (declaration !== null) {
+      message = declaration[1];
+    } else if (/^\s+message\s/u.test(line)) {
+      throw new Error("nested messages require an explicit cleanup coverage mapping");
+    }
     if (!line.includes("debug_redact = true")) {
       continue;
     }
     const match = /^\s*(?:optional\s+|repeated\s+)?(?:map<[^>]+>|[.A-Za-z0-9_]+)\s+([a-z][a-z0-9_]*)\s*=\s*[0-9]+\s*\[/u.exec(
       line,
     );
-    if (match?.[1] === undefined) {
+    if (match?.[1] === undefined || message === undefined) {
       throw new Error(`unable to parse debug_redact field: ${line.trim()}`);
     }
-    fields.push(match[1]);
+    fields.push({ field: match[1], message });
   }
   return fields;
 }
@@ -117,10 +129,11 @@ function fieldHasCleanup(field, cleanupSource) {
 
 for (const protoPath of walk(protoRoot)) {
   const protoSource = readFileSync(protoPath, "utf8");
+  const protoPackage = /^package ([\w.]+);/mu.exec(protoSource)?.[1];
   const fields = annotatedFields(protoSource);
   const relativeProto = relative(protoRoot, protoPath).replaceAll("\\", "/");
   for (const requiredField of REQUIRED_REDACTED_FIELDS_BY_PROTO.get(relativeProto) ?? []) {
-    if (!fields.includes(requiredField)) {
+    if (!fields.some(({ field }) => field === requiredField)) {
       throw new Error(`${relativeProto}:${requiredField} must retain debug_redact = true`);
     }
   }
@@ -134,7 +147,25 @@ for (const protoPath of walk(protoRoot)) {
   const cleanupSource = cleanupPaths
     .map((path) => readFileSync(join(root, path), "utf8"))
     .join("\n");
-  for (const field of fields) {
+  const generatedFile = relativeProto.replaceAll("/", ".").replace(/\.proto$/u, "");
+  const generated = readFileSync(
+    join(root, "crates/proto/src/generated/buffa", `${generatedFile}.rs`),
+    "utf8",
+  );
+  const views = readFileSync(
+    join(root, "crates/proto/src/generated/buffa", `${generatedFile}.__view.rs`),
+    "utf8",
+  );
+  for (const { field, message } of fields) {
+    if (guardedMessages.has(`.${protoPackage}.${message}`)) {
+      if (
+        !generated.includes(`impl ::buffa::sensitive::ZeroizeOnDrop for ${message} {`) ||
+        !views.includes(`ZeroizeOnDrop for ${message}View<'a> {`)
+      ) {
+        throw new Error(`${relativeProto}:${message} lacks generated owned or view cleanup`);
+      }
+      continue;
+    }
     if (!fieldHasCleanup(field, cleanupSource)) {
       throw new Error(`${relativeProto}:${field} has no structural cleanup coverage`);
     }

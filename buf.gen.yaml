@@ -11,6 +11,64 @@ plugins:
     opt:
       - views=true
       - json=true
+      # Preserve unknown-field round trips outside the guarded subject bundle and its children.
+      - unknown_fields=false
+      - unknown_fields_in=.identity.audit.v1
+      - unknown_fields_in=.identity.did.me.v1
+      - unknown_fields_in=.identity.did.v1
+      - unknown_fields_in=.identity.eudi.v1
+      - unknown_fields_in=.identity.presentation.v1
+      - unknown_fields_in=.identity.status.v1
+      - unknown_fields_in=.identity.trust.v1
+      - unknown_fields_in=.meid.did.v1
+      - unknown_fields_in=.reallyme.identity.common.v1
+      - unknown_fields_in=.identity.credential.v1.AbsentPartyReference
+      - unknown_fields_in=.identity.credential.v1.BearerWithoutBinding
+      - unknown_fields_in=.identity.credential.v1.ClaimDefinition
+      - unknown_fields_in=.identity.credential.v1.ClaimDisclosurePolicy
+      - unknown_fields_in=.identity.credential.v1.ClaimsBasedHolderBinding
+      - unknown_fields_in=.identity.credential.v1.ClaimsCommitment
+      - unknown_fields_in=.identity.credential.v1.ClaimsRegistry
+      - unknown_fields_in=.identity.credential.v1.CommitmentLimits
+      - unknown_fields_in=.identity.credential.v1.CredentialEnvelope
+      - unknown_fields_in=.identity.credential.v1.CredentialStatus
+      - unknown_fields_in=.identity.credential.v1.CredentialSubject
+      - unknown_fields_in=.identity.credential.v1.DomainTags
+      - unknown_fields_in=.identity.credential.v1.HolderBinding
+      - unknown_fields_in=.identity.credential.v1.PartyReference
+      - unknown_fields_in=.identity.credential.v1.X509IssuerAndSerial
+      - unknown_fields_in=.identity.credential.v1.X509SubjectReference
+      # Guarded fields reuse Crypto's bounded binary and ProtoJSON policies.
+      - custom_type_impls=false
+      - zeroize_in=.identity.credential.v1.SubjectPrivateBundle
+      - zeroize_in=.identity.credential.v1.ClaimOpening
+      - zeroize_in=.identity.credential.v1.MerkleTreeInfo
+      - zeroize_in=.identity.credential.v1.Signature
+      - zeroize_in=.identity.credential.v1.PublicKeyRef
+      - zeroize_in=.identity.credential.v1.PublicKeyMaterial
+      - zeroize_in=.identity.credential.v1.RawPublicKey
+      - zeroize_in=.identity.credential.v1.KeyReference
+      - zeroize_in=.identity.credential.v1.DirectPublicKeyReference
+      - zeroize_in=.identity.credential.v1.KeyAssurance
+      - zeroize_in=.identity.credential.v1.NoKeyAssurance
+      - zeroize_in=.identity.credential.v1.X509CertificateChain
+      - bytes_type_custom_in=.identity.credential.v1.SubjectPrivateBundle=crate::GuardedBytes
+      - bytes_type_custom_in=.identity.credential.v1.ClaimOpening=crate::GuardedBytes
+      - bytes_type_custom_in=.identity.credential.v1.Signature=crate::GuardedBytes
+      - bytes_type_custom_in=.identity.credential.v1.PublicKeyMaterial=crate::GuardedBytes
+      - bytes_type_custom_in=.identity.credential.v1.RawPublicKey=crate::GuardedBytes
+      - bytes_type_custom_in=.identity.credential.v1.KeyReference=crate::GuardedBytes
+      - bytes_type_custom_in=.identity.credential.v1.KeyAssurance=crate::GuardedBytes
+      - bytes_type_custom_in=.identity.credential.v1.X509CertificateChain=crate::GuardedBytes
+      - string_type_custom_in=.identity.credential.v1.ClaimOpening=::reallyme_crypto_proto::SecretString
+      - string_type_custom_in=.identity.credential.v1.PublicKeyMaterial=::reallyme_crypto_proto::SecretString
+      - string_type_custom_in=.identity.credential.v1.KeyReference=::reallyme_crypto_proto::SecretString
+      - json_policy_type=crate::GuardedBytes
+      - json_policy_type=::reallyme_crypto_proto::SecretString
+      - deny_view_json=.identity.credential.v1.SubjectPrivateBundle
+      - deny_view_json=.identity.credential.v1.ClaimOpening
+      - borrowed_views_only_in=.identity.credential.v1.SubjectPrivateBundle
+      - borrowed_views_only_in=.identity.credential.v1.ClaimOpening
       - extern_path=.reallyme.crypto.v1=::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1
       - exclude_package=.reallyme.crypto.v1
   - local: protoc-gen-reallyme-buffa-packaging

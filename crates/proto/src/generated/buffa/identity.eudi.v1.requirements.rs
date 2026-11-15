@@ -56,6 +56,11 @@ impl ::core::default::Default for EudiRequirementSource {
         Self::EUDI_REQUIREMENT_SOURCE_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for EudiRequirementSource {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for EudiRequirementSource {
     fn serialize<__S: ::serde::Serializer>(
         &self,
@@ -261,6 +266,11 @@ impl ::core::default::Default for EudiRequirementDisposition {
         Self::EUDI_REQUIREMENT_DISPOSITION_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for EudiRequirementDisposition {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for EudiRequirementDisposition {
     fn serialize<__S: ::serde::Serializer>(
         &self,
@@ -446,6 +456,11 @@ impl EudiRequirementHandler {
 impl ::core::default::Default for EudiRequirementHandler {
     fn default() -> Self {
         Self::EUDI_REQUIREMENT_HANDLER_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for EudiRequirementHandler {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for EudiRequirementHandler {
@@ -757,6 +772,11 @@ impl ::core::default::Default for EudiEvidenceBoundary {
         Self::EUDI_EVIDENCE_BOUNDARY_UNSPECIFIED
     }
 }
+impl ::buffa::sensitive::Zeroize for EudiEvidenceBoundary {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
 impl ::serde::Serialize for EudiEvidenceBoundary {
     fn serialize<__S: ::serde::Serializer>(
         &self,
@@ -906,6 +926,11 @@ impl EudiRequirementProfile {
 impl ::core::default::Default for EudiRequirementProfile {
     fn default() -> Self {
         Self::EUDI_REQUIREMENT_PROFILE_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for EudiRequirementProfile {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for EudiRequirementProfile {
@@ -1125,6 +1150,11 @@ impl EudiRequirementArea {
 impl ::core::default::Default for EudiRequirementArea {
     fn default() -> Self {
         Self::EUDI_REQUIREMENT_AREA_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for EudiRequirementArea {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for EudiRequirementArea {
@@ -1374,6 +1404,11 @@ impl EudiEuProfileStatus {
 impl ::core::default::Default for EudiEuProfileStatus {
     fn default() -> Self {
         Self::EUDI_EU_PROFILE_STATUS_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for EudiEuProfileStatus {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
     }
 }
 impl ::serde::Serialize for EudiEuProfileStatus {

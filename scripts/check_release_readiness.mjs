@@ -263,6 +263,8 @@ shared.assertCargoFuzzWorkflowPolicy({
   minimumInstallations: 1,
   requiredInstallSteps: [{ job: "fuzz-build", name: "Install cargo-fuzz" }],
 });
+shared.assertFuzzLockfileWorkflow(".github/workflows/rust-ci.yml", "fuzz-build");
+shared.assertFuzzLockfileWorkflow(".github/workflows/fuzz.yml", "build");
 shared.assertCargoWorkspacePolicy();
 assertProtoZeroizeCoverage();
 assertFixtureCopies();

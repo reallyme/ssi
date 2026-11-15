@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
-use buffa::Message;
+use buffa::{DecodeOptions, Message};
 use codec_cbor::{encode_dag_cbor, CborValue};
 
 use crate::committed::{
@@ -138,9 +138,13 @@ pub fn decode_signed_envelope_cbor(bytes: &[u8]) -> Result<(Vec<u8>, Signature),
 
     let vc_canon = vc_canon.ok_or(VcError::InvalidCredential)?;
     let verification_key = verification_key.ok_or(VcError::InvalidCredential)?;
-    let verification_key_proto =
-        credential_pb::PublicKeyRef::decode(&mut verification_key.as_slice())
-            .map_err(|_| VcError::InvalidCredential)?;
+    // Guarded fields omit unknown-field storage. Reject unknown fields throughout
+    // the key tree before an unrecognized value could be discarded.
+    let verification_key_proto = DecodeOptions::new()
+        .with_max_message_size(MAX_VERIFICATION_KEY_BYTES)
+        .reject_unknown_fields()
+        .decode::<credential_pb::PublicKeyRef>(&mut verification_key.as_slice())
+        .map_err(|_| VcError::InvalidCredential)?;
     let verification_key = public_key_ref_from_proto(&verification_key_proto)
         .map_err(|_| VcError::InvalidCredential)?;
     let sig_bytes = sig_bytes.ok_or(VcError::InvalidCredential)?;

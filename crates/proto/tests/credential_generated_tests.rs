@@ -7,12 +7,16 @@
 #![cfg(feature = "generated")]
 #![allow(missing_docs, clippy::indexing_slicing)]
 
-use buffa::{EnumValue, Message, MessageField};
+use buffa::bytes::Buf;
+use buffa::view::MessageView;
+use buffa::{DecodeError, DecodeOptions, EnumValue, Message, MessageField};
 use reallyme_ssi_proto::generated::proto::identity::credential::v1::{
-    ClaimDefinition, ClaimDisclosurePolicy, ClaimOpening, ClaimType, ClaimsCommitment,
-    ClaimsRegistry, CommitmentLimits, DisclosureMode, DomainTags, KeyAssurance, KeyReference,
-    MerkleTreeInfo, PublicKeyMaterial, PublicKeyRef, RawPublicKey, Signature, SubjectPrivateBundle,
+    ClaimDefinition, ClaimDisclosurePolicy, ClaimOpening, ClaimOpeningView, ClaimType,
+    ClaimsCommitment, ClaimsRegistry, CommitmentLimits, DisclosureMode, DomainTags, KeyAssurance,
+    KeyReference, MerkleTreeInfo, PublicKeyMaterial, PublicKeyRef, RawPublicKey, Signature,
+    SubjectPrivateBundle, SubjectPrivateBundleView,
 };
+use zeroize::{Zeroize, ZeroizeOnDrop};
 
 fn key(did_url: &str, marker: u8) -> PublicKeyRef {
     use reallyme_ssi_proto::generated::proto::identity::credential::v1 as pb;
@@ -20,9 +24,10 @@ fn key(did_url: &str, marker: u8) -> PublicKeyRef {
     PublicKeyRef {
         reference: MessageField::some(KeyReference {
             kind: Some(
-                pb::__buffa::oneof::key_reference::Kind::DidVerificationMethod(did_url.to_owned()),
+                pb::__buffa::oneof::key_reference::Kind::DidVerificationMethod(
+                    did_url.to_owned().into(),
+                ),
             ),
-            ..Default::default()
         }),
         public_key: MessageField::some(PublicKeyMaterial {
             alg: EnumValue::from(pb::Algorithm::Ed25519),
@@ -30,18 +35,14 @@ fn key(did_url: &str, marker: u8) -> PublicKeyRef {
                 pb::__buffa::oneof::public_key_material::Representation::Raw(Box::new(
                     RawPublicKey {
                         serialization: EnumValue::from(pb::RawPublicKeySerialization::FixedWidth),
-                        bytes: vec![marker; 32],
-                        ..Default::default()
+                        bytes: vec![marker; 32].into(),
                     },
                 )),
             ),
-            ..Default::default()
         }),
         assurance: MessageField::some(KeyAssurance {
             kind: Some(pb::__buffa::oneof::key_assurance::Kind::None(Box::default())),
-            ..Default::default()
         }),
-        ..Default::default()
     }
 }
 
@@ -88,26 +89,21 @@ fn credential_claim_registry_proto_round_trips_with_buffa() {
 fn credential_claim_bundle_proto_round_trips_with_buffa() {
     let bundle = SubjectPrivateBundle {
         holder_key: MessageField::some(key("did:example:holder#key-1", 1)),
-        envelope_hash: vec![2; 32],
+        envelope_hash: vec![2; 32].into(),
         issuer_signature: MessageField::some(Signature {
             verification_key: MessageField::some(key("did:example:issuer#key-1", 2)),
-            raw_rs: vec![3; 64],
-            ..Signature::default()
+            raw_rs: vec![3; 64].into(),
         }),
-        tree: MessageField::some(MerkleTreeInfo {
-            depth: 1,
-            count: 1,
-            ..MerkleTreeInfo::default()
-        }),
-        claims: vec![ClaimOpening {
-            claim_path: "/claims/age".to_owned(),
-            salt: vec![4; 16],
-            value: b"42".to_vec(),
+        tree: MessageField::some(MerkleTreeInfo { depth: 1, count: 1 }),
+        claims: [ClaimOpening {
+            claim_path: "/claims/age".to_owned().into(),
+            salt: vec![4; 16].into(),
+            value: b"42".to_vec().into(),
             index: 0,
-            merkle_path: vec![vec![5; 32]],
-            __buffa_unknown_fields: Default::default(),
-        }],
-        __buffa_unknown_fields: Default::default(),
+            merkle_path: [vec![5; 32].into()].into_iter().collect(),
+        }]
+        .into_iter()
+        .collect(),
     };
     let commitment = ClaimsCommitment {
         merkle_root: vec![7; 32],
@@ -141,26 +137,26 @@ fn credential_claim_bundle_proto_round_trips_with_buffa() {
     assert!(decoded_commitment_result.is_ok());
 
     assert_eq!(decoded_bundle.claims.len(), 1);
-    assert_eq!(decoded_bundle.claims[0].claim_path, "/claims/age");
+    assert_eq!(decoded_bundle.claims[0].claim_path.as_str(), "/claims/age");
 }
 
 #[test]
 fn subject_private_bundle_debug_redacts_openings() {
     const CLAIM_PATH: &str = "/claims/private-value";
     let bundle = SubjectPrivateBundle {
-        claims: vec![ClaimOpening {
-            claim_path: CLAIM_PATH.to_owned(),
-            salt: vec![0xA5_u8; 16],
-            value: b"sensitive-value".to_vec(),
+        claims: [ClaimOpening {
+            claim_path: CLAIM_PATH.to_owned().into(),
+            salt: vec![0xA5_u8; 16].into(),
+            value: b"sensitive-value".to_vec().into(),
             index: 0,
-            merkle_path: Vec::new(),
-            __buffa_unknown_fields: Default::default(),
-        }],
+            merkle_path: Default::default(),
+        }]
+        .into_iter()
+        .collect(),
         holder_key: Default::default(),
-        envelope_hash: Vec::new(),
+        envelope_hash: Default::default(),
         issuer_signature: Default::default(),
         tree: Default::default(),
-        __buffa_unknown_fields: Default::default(),
     };
 
     let debug = format!("{bundle:?}");
@@ -170,25 +166,180 @@ fn subject_private_bundle_debug_redacts_openings() {
 }
 
 #[test]
-fn subject_private_bundle_protojson_defaults_and_rejects_duplicate_fields(
-) -> Result<(), serde_json::Error> {
-    let bundle = serde_json::from_str::<SubjectPrivateBundle>(
-        r#"{"claims":[{"claimPath":"/claims/age","salt":"AQI=","value":"NDI="}]}"#,
-    )?;
-    assert!(bundle.holder_key.as_option().is_none());
-    assert!(bundle.envelope_hash.is_empty());
-    assert_eq!(bundle.claims.len(), 1);
-    let claim = &bundle.claims[0];
-    assert_eq!(claim.claim_path, "/claims/age");
-    assert_eq!(claim.salt, [1, 2]);
-    assert_eq!(claim.value, b"42");
-    assert_eq!(claim.index, 0);
-    assert!(claim.merkle_path.is_empty());
+#[allow(clippy::expect_used)]
+fn guarded_claim_opening_decodes_fragmented_input_and_rejects_invalid_wire() {
+    let options = DecodeOptions::new()
+        .with_max_message_size(128)
+        .with_recursion_limit(8)
+        .reject_unknown_fields();
+    let mut fragments = [0x12, 3, 1]
+        .as_slice()
+        .chain([2, 3, 0x1a, 2, 4].as_slice())
+        .chain([5].as_slice());
+    let opening: ClaimOpening = options
+        .decode(&mut fragments)
+        .expect("a split salt and value decode into guarded owners");
+    assert_eq!(opening.salt.as_slice(), &[1, 2, 3]);
+    assert_eq!(opening.value.as_slice(), &[4, 5]);
 
-    assert!(serde_json::from_str::<SubjectPrivateBundle>(r#"{"claims":[],"claims":[]}"#).is_err());
-    assert!(serde_json::from_str::<SubjectPrivateBundle>(
-        r#"{"claims":[{"value":"NDI=","value":"MQ=="}]}"#
+    let mut unknown = [0x12, 1, 1, 0x30, 1].as_slice();
+    assert!(matches!(
+        options.decode::<ClaimOpening>(&mut unknown),
+        Err(DecodeError::UnknownFieldLimitExceeded)
+    ));
+    let mut truncated = [0x12, 1, 1, 0x1a, 2, 4].as_slice();
+    assert!(matches!(
+        options.decode::<ClaimOpening>(&mut truncated),
+        Err(DecodeError::UnexpectedEof)
+    ));
+}
+
+#[test]
+#[allow(clippy::expect_used)]
+fn guarded_claim_opening_keeps_owned_json_and_refuses_view_export() {
+    fn assert_cleanup<T: Zeroize + ZeroizeOnDrop>() {}
+    assert_cleanup::<SubjectPrivateBundle>();
+    assert_cleanup::<ClaimOpening>();
+    assert_cleanup::<ClaimOpeningView<'_>>();
+
+    let owned: ClaimOpening = serde_json::from_str(
+        r#"{"claimPath":"/claims/age","salt":"AQI=","index":7,"merklePath":["AwQ="]}"#,
     )
-    .is_err());
-    Ok(())
+    .expect("guarded owned fields keep ProtoJSON decoding");
+    assert_eq!(owned.salt.as_slice(), &[1, 2]);
+    assert_eq!(owned.merkle_path[0].as_slice(), &[3, 4]);
+    let encoded = owned.encode_to_vec();
+    let view = ClaimOpeningView::decode_view(&encoded).expect("the eager view decodes");
+    assert!(serde_json::to_string(&view).is_err());
+    let empty = ClaimOpeningView::decode_view(&[]).expect("the empty view decodes");
+    assert!(serde_json::to_string(&empty).is_err());
+    assert!(serde_json::to_string(&owned).is_ok());
+    assert!(serde_json::from_str::<ClaimOpening>(r#"{"salt":"AQ==","salt":"Ag=="}"#).is_err());
+
+    let mut cloned = owned.clone();
+    cloned.zeroize();
+    assert!(cloned.salt.is_empty());
+    assert!(cloned.merkle_path.is_empty());
+    assert_eq!(cloned.index, 0);
+    assert_eq!(owned.index, 7);
+    assert_eq!(owned.salt.as_slice(), &[1, 2]);
+}
+
+#[test]
+#[allow(clippy::expect_used)]
+fn guarded_bundle_view_checks_children_and_materializes_the_same_wire_values() {
+    // The repeated opening includes a UTF-8 path, a salt, and an index.
+    let wire = [0x2a, 8, 0x0a, 1, b'a', 0x12, 1, 0xa5, 0x20, 7];
+    let options = DecodeOptions::new()
+        .with_max_message_size(wire.len())
+        .with_recursion_limit(1)
+        .reject_unknown_fields();
+    let bundle: SubjectPrivateBundle = options
+        .decode(&mut wire.as_slice())
+        .expect("the owned decode accepts the complete tree");
+    let view: SubjectPrivateBundleView<'_> = options
+        .decode_view(&wire)
+        .expect("the eager view accepts the complete tree");
+    assert_eq!(bundle.encode_to_vec(), wire);
+    assert_eq!(view.to_owned_message().expect("the view is valid"), bundle);
+    assert!(serde_json::to_string(&view).is_err());
+
+    let nested_unknown = [0x2a, 2, 0x30, 1];
+    let nested_invalid = [0x2a, 3, 0x0a, 1, 0xff];
+    for (wire, error) in [
+        (
+            nested_unknown.as_slice(),
+            DecodeError::UnknownFieldLimitExceeded,
+        ),
+        (nested_invalid.as_slice(), DecodeError::InvalidUtf8),
+    ] {
+        let mut remaining = wire;
+        assert_eq!(
+            options.decode::<SubjectPrivateBundle>(&mut remaining),
+            Err(error.clone())
+        );
+        assert!(matches!(
+            options.decode_view::<SubjectPrivateBundleView<'_>>(wire),
+            Err(actual) if actual == error
+        ));
+    }
+
+    assert_eq!(
+        options
+            .clone()
+            .with_max_message_size(2)
+            .decode::<SubjectPrivateBundle>(&mut wire.as_slice()),
+        Err(DecodeError::MessageTooLarge),
+    );
+    assert_eq!(
+        options
+            .clone()
+            .with_recursion_limit(0)
+            .decode::<SubjectPrivateBundle>(&mut wire.as_slice()),
+        Err(DecodeError::RecursionLimitExceeded),
+    );
+    assert_eq!(
+        options
+            .with_element_memory_limit(0)
+            .decode::<SubjectPrivateBundle>(&mut wire.as_slice()),
+        Err(DecodeError::ElementMemoryLimitExceeded),
+    );
+}
+
+#[test]
+#[allow(clippy::expect_used)]
+fn guarded_wire_replaces_fields_and_clears_a_failed_in_place_merge() {
+    use reallyme_ssi_proto::generated::proto::identity::credential::v1::__buffa::oneof::key_reference::Kind;
+
+    let options = DecodeOptions::new()
+        .with_max_message_size(128)
+        .reject_unknown_fields()
+        .clear_on_merge_error();
+    let key = options
+        .decode::<KeyReference>(&mut [0x0a, 1, b'a', 0x12, 1, 0xb7].as_slice())
+        .expect("protobuf oneof decoding keeps the last alternative");
+    assert!(
+        matches!(&key.kind, Some(Kind::X509CertificateDer(bytes)) if bytes.as_slice() == [0xb7])
+    );
+
+    let mut opening = options
+        .decode::<ClaimOpening>(&mut [0x12, 1, 1, 0x12, 1, 2].as_slice())
+        .expect("protobuf scalar decoding keeps the last occurrence");
+    assert_eq!(opening.salt.as_slice(), &[2]);
+    opening.index = 7;
+    assert_eq!(
+        options.merge_from_slice(&mut opening, &[0x12, 1, 3, 0x1a, 2, 4]),
+        Err(DecodeError::UnexpectedEof),
+    );
+    assert_eq!(opening, ClaimOpening::default());
+}
+
+#[test]
+#[allow(clippy::expect_used)]
+fn guarded_repeated_bytes_survive_growth_and_keep_the_protojson_contract() {
+    let mut opening: ClaimOpening = serde_json::from_str(
+        r#"{"claim_path":"/claims/age","salt":"AQI=","merklePath":["AwQ="],"futureField":true}"#,
+    )
+    .expect("ProtoJSON keeps aliases and tolerates unknown fields on the generated type");
+    let first_capacity = opening.merkle_path.capacity();
+    for _ in 0..=first_capacity {
+        opening.merkle_path.push(vec![5].into());
+    }
+    assert!(opening.merkle_path.capacity() > first_capacity);
+    assert_eq!(opening.merkle_path[0].as_slice(), &[3, 4]);
+    assert!(opening
+        .merkle_path
+        .iter()
+        .skip(1)
+        .all(|node| node.as_slice() == [5]));
+
+    let json = serde_json::to_value(&opening).expect("owned JSON is supported");
+    assert_eq!(json["claimPath"], "/claims/age");
+    assert_eq!(json["salt"], "AQI=");
+    assert_eq!(json["merklePath"][0], "AwQ=");
+    assert!(serde_json::from_str::<ClaimOpening>(r#"{"salt":"AQI=","value":"!"}"#).is_err());
+    assert!(serde_json::from_str::<SubjectPrivateBundle>(r#"{"claims":[],"claims":[]}"#).is_err());
+
+    opening.clear();
+    assert_eq!(opening, ClaimOpening::default());
 }

@@ -83,7 +83,7 @@ repository = "https://github.com/reallyme/ssi"
 publish = false
 
 [workspace.dependencies]
-buffa = { package = "reallyme-buffa", version = "=0.1.2", features = ["json"] }
+buffa = { package = "reallyme-buffa", version = "=0.1.2", features = ["json", "zeroize"] }
 buffa-types = { package = "reallyme-buffa-types", version = "=0.1.2", features = ["json"] }
 email_address = { version = "0.2.9", default-features = false }
 asn1-rs = "0.7.2"

@@ -16,6 +16,11 @@
 pub mod generated;
 
 #[cfg(feature = "generated")]
+mod guarded_bytes;
+#[cfg(feature = "generated")]
+pub use guarded_bytes::GuardedBytes;
+
+#[cfg(feature = "generated")]
 mod zeroize_credential;
 #[cfg(feature = "generated")]
 mod zeroize_did;

@@ -180,6 +180,19 @@ fn signed_envelope_decoder_rejects_malformed_ambiguous_and_oversized_inputs() {
 }
 
 #[test]
+fn signed_envelope_decoder_rejects_unknown_verification_key_fields() {
+    use reallyme_credential::committed::error::VcError;
+
+    let mut key = verification_key_bytes();
+    key.extend_from_slice(&[0x20, 1]); // Unknown PublicKeyRef field 4.
+    let encoded = signed_fields(vec![1], key, vec![2]);
+    assert!(matches!(
+        decode_signed_envelope_cbor(&encoded),
+        Err(VcError::InvalidCredential)
+    ));
+}
+
+#[test]
 fn signed_envelope_decoder_enforces_each_field_boundary() {
     let key = verification_key_bytes();
 
