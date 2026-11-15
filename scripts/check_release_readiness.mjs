@@ -97,7 +97,7 @@ function assertPublicApiEvolution() {
 shared.assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
   // The shared validation package has its own version, independent of SSI.
-  version: "0.9.3",
+  version: "0.9.4",
 });
 const releaseReadinessConfig = JSON.parse(shared.readText(".github/release-readiness.json"));
 shared.assertWorkflowActionsPinned({
@@ -1323,7 +1323,7 @@ for (const workflow of [
   ".github/workflows/crates-release.yml",
 ]) {
   assertContains(workflow, "repository: reallyme/release-readiness");
-  assertContains(workflow, "ref: 5f30357e5c5e1cf757be793a45149c455730bdca");
+  assertContains(workflow, "ref: 5a7c5b4785a2c47589dca7f18be11ed99d5dd7b8");
 }
 assertExists(".github/workflows/crates-package-preflight.yml");
 assertExists(".github/workflows/crates-release.yml");
@@ -1368,6 +1368,10 @@ assertContains(packagePreflightWorkflow, "toolchain: 1.100.0");
 assertContains(packagePreflightWorkflow, "node scripts/verify_release_source.mjs");
 assertContains(packagePreflightWorkflow, "node scripts/write_release_attestation.mjs");
 assertContains(packagePreflightWorkflow, "- name: Show release form inputs");
+assertContains(
+  packagePreflightWorkflow,
+  "gh workflow run crates-release.yml --repo github.com/$GITHUB_REPOSITORY --ref main -f version=$RELEASE_VERSION -f source_sha=$SOURCE_SHA",
+);
 assertContains(packagePreflightWorkflow, "run: scripts/run_gitleaks.sh");
 assertContains(packagePreflightWorkflow, "uses: actions/upload-artifact@");
 assertContains(

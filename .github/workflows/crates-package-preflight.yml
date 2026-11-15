@@ -65,7 +65,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 5f30357e5c5e1cf757be793a45149c455730bdca
+          ref: 5a7c5b4785a2c47589dca7f18be11ed99d5dd7b8
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
@@ -146,7 +146,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 5f30357e5c5e1cf757be793a45149c455730bdca
+          ref: 5a7c5b4785a2c47589dca7f18be11ed99d5dd7b8
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
@@ -281,7 +281,8 @@ jobs:
         run: |
           if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch || "$GITHUB_REF" != refs/heads/main ||
                 "$SOURCE_SHA" != "$GITHUB_SHA" || ! "$SOURCE_SHA" =~ $SHA_PATTERN ||
-                ! "$RELEASE_VERSION" =~ $VERSION_PATTERN ]]; then
+                ! "$RELEASE_VERSION" =~ $VERSION_PATTERN ||
+                ! "$GITHUB_REPOSITORY" =~ ^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$ ]]; then
             echo "::warning::Cannot show release inputs without a matching preflight dispatch on main." >&2
             exit 0
           fi
@@ -290,6 +291,8 @@ jobs:
             exit 0
           fi
           if ! printf '%s\n' '## Release form inputs' '' \
+              'After this preflight succeeds, run this command to dispatch publish with both inputs set.' '' \
+              '```sh' "gh workflow run crates-release.yml --repo github.com/$GITHUB_REPOSITORY --ref main -f version=$RELEASE_VERSION -f source_sha=$SOURCE_SHA" '```' '' \
               'Copy these values into the release form for this ecosystem once the preflight run succeeds.' '' \
               '**Version**' '```text' "$RELEASE_VERSION" '```' '' \
               '**Source SHA**' '```text' "$SOURCE_SHA" '```' >>"$GITHUB_STEP_SUMMARY"; then

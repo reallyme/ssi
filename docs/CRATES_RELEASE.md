@@ -40,12 +40,14 @@ Preflight requires **Required CI** for that exact SHA, verifies the approved
 package set and dependency order, and builds, tests, and attests the extracted
 crate archives. Its archive upload selects the certified release version.
 
-CI, preflight, and publication use the pinned release-readiness 0.9.3 runner.
+CI, preflight, and publication use the pinned release-readiness 0.9.4 runner.
 Its Rust policy requires a dependency graph free of upstream Buffa. Complete
 the ReallyMe Buffa migration before qualifying a release with this policy.
 
-After preflight succeeds, copy the version and full source SHA from its
-**Release form inputs** summary into **Crates.io Release** on `main`.
+After preflight succeeds, run the `gh workflow run` command from its
+**Release form inputs** summary. The command includes the release version and
+full source SHA. The summary also lists both values for manual dispatch of
+**Crates.io Release** on `main`.
 Publication verifies that both values match the workflow head and reviewed
 preflight. It verifies provenance for all 35 archives, checks the approved
 package set and order again, and publishes each dependency before its consumers.
