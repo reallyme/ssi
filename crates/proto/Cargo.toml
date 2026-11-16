@@ -17,7 +17,7 @@ include = [
     "/src/**/*.rs",
     "/proto/**/*.proto",
     "/tests/**/*",
-    "/tools/generate_legacy_commitment.rs",
+    "/tools/generate_legacy_credentials.rs",
     "/Cargo.toml",
     "/README.md",
     "/LICENSE-MIT",
@@ -53,8 +53,8 @@ buffa-build = { package = "reallyme-buffa-build", version = "=0.1.2" }
 serde_json = { workspace = true }
 
 [[example]]
-name = "generate_legacy_commitment"
-path = "tools/generate_legacy_commitment.rs"
+name = "generate_legacy_credentials"
+path = "tools/generate_legacy_credentials.rs"
 
 [lints]
 workspace = true

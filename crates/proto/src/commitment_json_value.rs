@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use buffa::bytes::Buf;
+use buffa::json_helpers::ProtoStringJson;
 use buffa::{DecodeError, FieldPayload, ProtoBytes, WirePayload};
+use buffa_types::sensitive::SecretString;
 use serde::{Serialize, Serializer};
 use serde_json::value::RawValue;
 use zeroize::{Zeroize, ZeroizeOnDrop};
@@ -87,4 +89,14 @@ impl Serialize for CommitmentJsonValue {
             .map_err(|_| serde::ser::Error::custom("invalid commitment value JSON"))?;
         raw.serialize(serializer)
     }
+}
+
+pub(crate) fn deserialize_legacy_claim_path<'de, D>(
+    deserializer: D,
+) -> Result<SecretString, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    // The legacy required string rejects null. ProtoJSON normally defaults it.
+    SecretString::deserialize_json(deserializer)
 }

@@ -23,6 +23,8 @@ pub use guarded_bytes::GuardedBytes;
 #[cfg(feature = "generated")]
 mod commitment_json_value;
 #[cfg(feature = "generated")]
+pub(crate) use commitment_json_value::deserialize_legacy_claim_path;
+#[cfg(feature = "generated")]
 #[doc(hidden)]
 pub use commitment_json_value::CommitmentJsonValue;
 

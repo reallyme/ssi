@@ -45,7 +45,7 @@ mod buffa;
 )]
 #[cfg(feature = "generated")]
 #[path = "generated/buffa/identity.credential.legacy.v1.mod.rs"]
-pub mod legacy_commitment;
+pub mod legacy_credential;
 
 /// Generated Buffa protobuf message types.
 #[allow(missing_docs)]

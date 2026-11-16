@@ -196,8 +196,8 @@ plugins:
       - exclude_package=.reallyme.crypto.v1
       - exclude_package=.identity.keys.v1
       - exclude_package=.identity.did.legacy.v1
-      # The commitment projection uses the same Buffa release's custom serde
-      # derive support for its historical, non-ProtoJSON field encoding.
+      # These credential projections use Buffa's custom serde derives for
+      # historical JSON encodings.
       - exclude_package=.identity.credential.legacy.v1
   - local: protoc-gen-reallyme-buffa
     out: crates/proto/src/generated/buffa

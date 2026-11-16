@@ -198,6 +198,10 @@ requireText(
   "LegacyCommitmentValue::default()",
 );
 rejectText("crates/claims/src/commitment/section_04.rs", "write_canonical_claim_value");
+requireText(
+  "crates/presentation/sd-jwt/src/disclosure.rs",
+  "LegacyDisclosureItem::deserialize",
+);
 requireText("crates/proto/Cargo.toml", '"/proto/**/*.proto"');
 requireText("crates/proto/Cargo.toml", '"/tests/**/*"');
 rejectText("crates/proto/Cargo.toml", "reallyme-ssi-proto-codec");

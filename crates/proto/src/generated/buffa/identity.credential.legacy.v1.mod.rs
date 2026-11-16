@@ -2,6 +2,7 @@
 // Modified by ReallyMe Technologies Limited.
 
 include!("identity.credential.legacy.v1.commitment_value.rs");
+include!("identity.credential.legacy.v1.disclosure_item.rs");
 #[allow(
     non_camel_case_types,
     dead_code,
@@ -20,7 +21,12 @@ pub mod __buffa {
         #[allow(unused_imports)]
         use super::*;
         include!("identity.credential.legacy.v1.commitment_value.__view.rs");
+        include!("identity.credential.legacy.v1.disclosure_item.__view.rs");
     }
 }
 #[doc(inline)]
 pub use self::__buffa::view::LegacyCommitmentValueView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyDisclosureItemView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyDisclosurePathNodeView;

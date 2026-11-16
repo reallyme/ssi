@@ -7,7 +7,7 @@
 //! Compatibility and ownership checks for the generated commitment projection.
 
 use buffa::{DecodeError, DecodeOptions, Message};
-use reallyme_ssi_proto::generated::legacy_commitment::LegacyCommitmentValue;
+use reallyme_ssi_proto::generated::legacy_credential::LegacyCommitmentValue;
 use zeroize::Zeroize;
 
 #[test]

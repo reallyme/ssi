@@ -5,7 +5,7 @@
 use std::{collections::BTreeMap, io::ErrorKind};
 
 use reallyme_codec::base64url::bytes_to_base64url;
-use reallyme_ssi_proto::generated::legacy_commitment::LegacyCommitmentValue;
+use reallyme_ssi_proto::generated::legacy_credential::LegacyCommitmentValue;
 use serde::Serialize;
 use zeroize::Zeroizing;
 
