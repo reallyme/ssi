@@ -13,77 +13,80 @@ use buffa_types::google::protobuf::{value::Kind, Value};
 use reallyme_codec::base64url::bytes_to_base64url;
 use reallyme_did_types::{Controller, DIDDocument};
 use reallyme_ssi_proto::generated::proto::meid::did::v1::DIDDocument as PbDIDDocument;
+use zeroize::Zeroizing;
 
 /// Convert the authoritative did:me protobuf projection into the Rust DID document model.
 pub fn proto_to_json(p: &PbDIDDocument) -> Result<DIDDocument, DidProtoCodecError> {
-    let controller = project_controller(
+    // Fill the cleanup owner before fallible conversions can leave partially
+    // mapped verification methods, endpoints, or attestations behind.
+    let mut document = Zeroizing::new(DIDDocument::default());
+    document.controller = project_controller(
         p.controller
             .as_option()
             .ok_or(DidProtoCodecError::MissingRequiredField)?,
     )?;
+    document.context.clone_from(&p.context);
+    document.id.clone_from(&p.id);
+    document.also_known_as.clone_from(&p.also_known_as);
+    document.sequence = p.sequence;
+    document.prev.clone_from(&p.prev);
+    document.nonce = p.nonce.as_ref().map(|nonce| bytes_to_base64url(nonce));
+    document.hardware_bound = p.hardware_bound;
+    document.biometric_protected = p.biometric_protected;
+    document.user_verification_method = non_empty(&p.user_verification_method);
+    document.device_model = non_empty(&p.device_model);
+    document.core_cbor = bytes_to_base64url(&p.core_cbor);
+    document.current_core.clone_from(&p.current_core);
+    document.key_history.clone_from(&p.key_history);
 
-    Ok(DIDDocument {
-        context: p.context.clone(),
-        id: p.id.clone(),
-        controller,
-        also_known_as: p.also_known_as.clone(),
-        sequence: p.sequence,
-        prev: p.prev.clone(),
-        nonce: p.nonce.as_ref().map(|nonce| bytes_to_base64url(nonce)),
-        hardware_bound: p.hardware_bound,
-        biometric_protected: p.biometric_protected,
-        user_verification_method: non_empty(&p.user_verification_method),
-        device_model: non_empty(&p.device_model),
-        core_cbor: bytes_to_base64url(&p.core_cbor),
-        current_core: p.current_core.clone(),
-        key_history: p.key_history.clone(),
-        verification_method: p
-            .verification_method
-            .iter()
-            .map(vm_from_proto)
-            .collect::<Result<_, _>>()?,
-        authentication: p.authentication.clone(),
-        assertion_method: p.assertion_method.clone(),
-        capability_invocation: p.capability_invocation.clone(),
-        key_agreement: p.key_agreement.clone(),
-        service: p
-            .service
-            .iter()
-            .map(service_from_proto)
-            .collect::<Result<_, _>>()?,
-        update_policy: Some(update_policy_from_proto(
-            p.update_policy
-                .as_option()
-                .ok_or(DidProtoCodecError::MissingRequiredField)?,
-        )),
-        attestations: p
+    for method in &p.verification_method {
+        document.verification_method.push(vm_from_proto(method)?);
+    }
+
+    document.authentication.clone_from(&p.authentication);
+    document.assertion_method.clone_from(&p.assertion_method);
+    document
+        .capability_invocation
+        .clone_from(&p.capability_invocation);
+    document.key_agreement.clone_from(&p.key_agreement);
+    for service in &p.service {
+        document.service.push(service_from_proto(service)?);
+    }
+
+    document.update_policy = Some(update_policy_from_proto(
+        p.update_policy
+            .as_option()
+            .ok_or(DidProtoCodecError::MissingRequiredField)?,
+    ));
+    for attestation in &p.attestations {
+        document
             .attestations
-            .iter()
-            .map(attestation_from_proto)
-            .collect::<Result<_, _>>()?,
-        data_integrity_proof: p.proof.as_option().map(di_proof_from_proto),
-        domain_verification: p
+            .push(attestation_from_proto(attestation)?);
+    }
+    document.data_integrity_proof = p.proof.as_option().map(di_proof_from_proto);
+    for verification in &p.domain_verification {
+        document
             .domain_verification
-            .iter()
-            .map(domain_from_proto)
-            .collect::<Result<_, _>>()?,
-        eudi_level_of_assurance: non_empty(&p.eudi_level_of_assurance),
-        eudi_schema_version: non_empty(&p.eudi_schema_version),
-    })
+            .push(domain_from_proto(verification)?);
+    }
+    document.eudi_level_of_assurance = non_empty(&p.eudi_level_of_assurance);
+    document.eudi_schema_version = non_empty(&p.eudi_schema_version);
+
+    Ok(core::mem::take(&mut *document))
 }
 
 fn project_controller(ctrl: &Value) -> Result<Controller, DidProtoCodecError> {
     match ctrl.kind.as_ref() {
         Some(Kind::StringValue(value)) => Ok(Controller::Single(value.clone())),
         Some(Kind::ListValue(list)) => {
-            let mut out = Vec::with_capacity(list.values.len());
+            let mut out = Zeroizing::new(Vec::with_capacity(list.values.len()));
             for value in &list.values {
                 match value.kind.as_ref() {
                     Some(Kind::StringValue(item)) => out.push(item.clone()),
                     _ => return Err(DidProtoCodecError::InvalidController),
                 }
             }
-            Ok(Controller::Multiple(out))
+            Ok(Controller::Multiple(core::mem::take(&mut *out)))
         }
         _ => Err(DidProtoCodecError::InvalidController),
     }

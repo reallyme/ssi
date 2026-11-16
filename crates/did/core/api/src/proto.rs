@@ -5,7 +5,8 @@
 use reallyme_compression_brotli::{brotli_compress, brotli_decompress_with_limit};
 use reallyme_did_types::DIDDocument;
 use reallyme_ssi_proto_codec::did::{
-    decode_proto, encode_proto, json_to_proto, proto_to_json, MAX_DID_PROTO_MESSAGE_BYTES,
+    decode_sensitive_did_document, encode_proto, json_to_proto, SensitiveDidDocument,
+    MAX_DID_PROTO_MESSAGE_BYTES,
 };
 use zeroize::Zeroizing;
 
@@ -15,8 +16,8 @@ use crate::error::DidApiError;
 pub fn did_to_proto_brotli(doc: &DIDDocument) -> Result<Zeroizing<Vec<u8>>, DidApiError> {
     // This transport boundary preserves the document exactly; semantic
     // normalization and signature processing belong to the DID engine.
-    let pb = json_to_proto(doc).map_err(|_| DidApiError::ProtoEncodeFailed)?;
-    let bytes = encode_proto(&pb).map_err(|_| DidApiError::ProtoEncodeFailed)?;
+    let pb = Zeroizing::new(json_to_proto(doc).map_err(|_| DidApiError::ProtoEncodeFailed)?);
+    let bytes = Zeroizing::new(encode_proto(&pb).map_err(|_| DidApiError::ProtoEncodeFailed)?);
     brotli_compress(&bytes).map_err(|_| DidApiError::BrotliEncodeFailed)
 }
 
@@ -24,6 +25,7 @@ pub fn did_to_proto_brotli(doc: &DIDDocument) -> Result<Zeroizing<Vec<u8>>, DidA
 pub fn proto_brotli_to_did(bytes: &[u8]) -> Result<DIDDocument, DidApiError> {
     let decompressed = brotli_decompress_with_limit(bytes, MAX_DID_PROTO_MESSAGE_BYTES)
         .map_err(|_| DidApiError::BrotliDecodeFailed)?;
-    let pb = decode_proto(&decompressed).map_err(|_| DidApiError::ProtoDecodeFailed)?;
-    proto_to_json(&pb).map_err(|_| DidApiError::ProtoDecodeFailed)
+    decode_sensitive_did_document(&decompressed)
+        .map(SensitiveDidDocument::into_document)
+        .map_err(|_| DidApiError::ProtoDecodeFailed)
 }

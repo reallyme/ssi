@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use buffa::MessageField;
-use buffa_types::google::protobuf::{value::Kind, ListValue, Struct, Value};
+use buffa_types::google::protobuf::{value::Kind, ListValue, Value};
 use reallyme_did_types::Service as JsonService;
 use reallyme_ssi_proto::generated::proto::meid::did::v1::Service as PbService;
+use zeroize::Zeroizing;
 
 use crate::did::DidProtoCodecError;
 
@@ -18,76 +19,117 @@ const MAX_EXACT_INTEGER_F64: f64 = 9_007_199_254_740_991.0;
 
 /// JSON-domain service to did:me protobuf.
 pub fn service_to_proto(s: &JsonService) -> Result<PbService, DidProtoCodecError> {
-    Ok(PbService {
-        id: s.id.clone(),
-        r#type: s.service_type.clone(),
-        service_endpoint: MessageField::some(json_value_to_proto(&s.service_endpoint)?),
+    let mut service = Zeroizing::new(PbService {
+        service_endpoint: MessageField::some(Value::default()),
         ..PbService::default()
-    })
+    });
+    let endpoint = service
+        .service_endpoint
+        .as_option_mut()
+        .ok_or(DidProtoCodecError::InvalidServiceEndpoint)?;
+    json_value_to_proto(&s.service_endpoint, endpoint)?;
+    service.id.clone_from(&s.id);
+    service.r#type.clone_from(&s.service_type);
+    Ok(core::mem::take(&mut *service))
 }
 
 /// did:me protobuf service to JSON-domain model.
 pub fn service_from_proto(p: &PbService) -> Result<JsonService, DidProtoCodecError> {
+    let mut service = Zeroizing::new(JsonService {
+        id: String::new(),
+        service_type: String::new(),
+        service_endpoint: serde_json::Value::Null,
+    });
+    if let Some(endpoint) = p.service_endpoint.as_option() {
+        proto_value_to_json(endpoint, &mut service.service_endpoint)?;
+    }
     Ok(JsonService {
         id: p.id.clone(),
         service_type: p.r#type.clone(),
-        service_endpoint: match p.service_endpoint.as_option() {
-            Some(value) => proto_value_to_json(value)?,
-            None => serde_json::Value::Null,
-        },
+        service_endpoint: core::mem::take(&mut service.service_endpoint),
     })
 }
 
-fn json_value_to_proto(value: &serde_json::Value) -> Result<Value, DidProtoCodecError> {
-    let kind = match value {
+// Populate nested values directly inside the service's cleanup owner. A later
+// unsupported number can fail without releasing any earlier strings or keys.
+fn json_value_to_proto(
+    value: &serde_json::Value,
+    output: &mut Value,
+) -> Result<(), DidProtoCodecError> {
+    output.kind = Some(match value {
         serde_json::Value::Null => Kind::NullValue(Default::default()),
         serde_json::Value::Bool(value) => Kind::BoolValue(*value),
         serde_json::Value::Number(value) => Kind::NumberValue(json_number_to_f64(value)?),
         serde_json::Value::String(value) => Kind::StringValue(value.clone()),
-        serde_json::Value::Array(items) => Kind::ListValue(Box::new(ListValue {
-            values: items
-                .iter()
-                .map(json_value_to_proto)
-                .collect::<Result<_, _>>()?,
-            ..ListValue::default()
-        })),
-        serde_json::Value::Object(map) => {
-            let mut object = Struct::default();
-            for (key, item) in map {
-                object
-                    .fields
-                    .insert(key.clone(), json_value_to_proto(item)?);
+        serde_json::Value::Array(items) => {
+            let kind = output.kind.insert(Kind::ListValue(Box::new(ListValue {
+                values: Vec::with_capacity(items.len()),
+                ..ListValue::default()
+            })));
+            let Kind::ListValue(list) = kind else {
+                return Err(DidProtoCodecError::InvalidServiceEndpoint);
+            };
+            for item in items {
+                list.values.push(Value::default());
+                let child = list
+                    .values
+                    .last_mut()
+                    .ok_or(DidProtoCodecError::InvalidServiceEndpoint)?;
+                json_value_to_proto(item, child)?;
             }
-            Kind::StructValue(Box::new(object))
+            return Ok(());
         }
-    };
-
-    Ok(Value {
-        kind: Some(kind),
-        ..Value::default()
-    })
+        serde_json::Value::Object(map) => {
+            let kind = output.kind.insert(Kind::StructValue(Box::default()));
+            let Kind::StructValue(object) = kind else {
+                return Err(DidProtoCodecError::InvalidServiceEndpoint);
+            };
+            for (key, item) in map {
+                let child = object.fields.entry(key.clone()).or_default();
+                json_value_to_proto(item, child)?;
+            }
+            return Ok(());
+        }
+    });
+    Ok(())
 }
 
-fn proto_value_to_json(value: &Value) -> Result<serde_json::Value, DidProtoCodecError> {
-    match value.kind.as_ref() {
-        Some(Kind::NullValue(_)) | None => Ok(serde_json::Value::Null),
-        Some(Kind::BoolValue(value)) => Ok(serde_json::Value::Bool(*value)),
-        Some(Kind::NumberValue(value)) => f64_to_json_number(*value).map(serde_json::Value::Number),
-        Some(Kind::StringValue(value)) => Ok(serde_json::Value::String(value.clone())),
-        Some(Kind::ListValue(list)) => Ok(serde_json::Value::Array(
-            list.values
-                .iter()
-                .map(proto_value_to_json)
-                .collect::<Result<_, _>>()?,
-        )),
-        Some(Kind::StructValue(object)) => {
-            let mut out = serde_json::Map::new();
-            for (key, item) in &object.fields {
-                out.insert(key.clone(), proto_value_to_json(item)?);
+fn proto_value_to_json(
+    value: &Value,
+    output: &mut serde_json::Value,
+) -> Result<(), DidProtoCodecError> {
+    *output = match value.kind.as_ref() {
+        Some(Kind::NullValue(_)) | None => serde_json::Value::Null,
+        Some(Kind::BoolValue(value)) => serde_json::Value::Bool(*value),
+        Some(Kind::NumberValue(value)) => serde_json::Value::Number(f64_to_json_number(*value)?),
+        Some(Kind::StringValue(value)) => serde_json::Value::String(value.clone()),
+        Some(Kind::ListValue(list)) => {
+            *output = serde_json::Value::Array(Vec::with_capacity(list.values.len()));
+            let array = output
+                .as_array_mut()
+                .ok_or(DidProtoCodecError::InvalidServiceEndpoint)?;
+            for value in &list.values {
+                array.push(serde_json::Value::Null);
+                let child = array
+                    .last_mut()
+                    .ok_or(DidProtoCodecError::InvalidServiceEndpoint)?;
+                proto_value_to_json(value, child)?;
             }
-            Ok(serde_json::Value::Object(out))
+            return Ok(());
         }
-    }
+        Some(Kind::StructValue(object)) => {
+            *output = serde_json::Value::Object(serde_json::Map::new());
+            let map = output
+                .as_object_mut()
+                .ok_or(DidProtoCodecError::InvalidServiceEndpoint)?;
+            for (key, item) in &object.fields {
+                let child = map.entry(key.clone()).or_insert(serde_json::Value::Null);
+                proto_value_to_json(item, child)?;
+            }
+            return Ok(());
+        }
+    };
+    Ok(())
 }
 
 /// Convert a JSON number into a protobuf double without silent precision loss.

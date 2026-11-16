@@ -6,6 +6,7 @@ use core::fmt;
 
 use buffa::sensitive::{GuardedOwnedView, GuardedViewError};
 use buffa::{DecodeError, DecodeOptions, ViewLifetimeParametric, ViewReborrow, MAX_MESSAGE_BYTES};
+use reallyme_ssi_proto::generated::guarded_did::DIDDocumentView;
 use reallyme_ssi_proto::generated::proto::identity::{
     credential::v1::CredentialEnvelopeView,
     presentation::v1::{presentation::KindView, PresentationView},
@@ -14,7 +15,10 @@ use reallyme_ssi_proto::generated::proto::identity::{
 use thiserror::Error;
 use zeroize::ZeroizeOnDrop;
 
-use crate::presentation::{MAX_MDOC_DEVICE_RESPONSE_BYTES, MAX_PRESENTATION_PROTO_MESSAGE_BYTES};
+use crate::{
+    did::did_document_decode_options,
+    presentation::{MAX_MDOC_DEVICE_RESPONSE_BYTES, MAX_PRESENTATION_PROTO_MESSAGE_BYTES},
+};
 
 const FORWARDING_RECURSION_LIMIT: u32 = 64;
 
@@ -88,6 +92,14 @@ pub fn retain_status_list(
     retain(bytes, max_message_bytes)
 }
 
+/// Retain a did:me protobuf document for exact-byte relay within DID codec
+/// limits. Verification uses the strict DID decoder.
+pub fn retain_did_document(
+    bytes: &[u8],
+) -> Result<ForwardedProtobuf<DIDDocumentView<'static>>, ProtobufForwardingError> {
+    retain_with_options(bytes, &did_document_decode_options())
+}
+
 fn retain<V: ViewLifetimeParametric + ZeroizeOnDrop>(
     bytes: &[u8],
     max_message_bytes: usize,
@@ -98,7 +110,14 @@ fn retain<V: ViewLifetimeParametric + ZeroizeOnDrop>(
     let options = DecodeOptions::new()
         .with_max_message_size(max_message_bytes.min(protobuf_limit))
         .with_recursion_limit(FORWARDING_RECURSION_LIMIT);
-    GuardedOwnedView::decode(bytes, &options)
+    retain_with_options(bytes, &options)
+}
+
+fn retain_with_options<V: ViewLifetimeParametric + ZeroizeOnDrop>(
+    bytes: &[u8],
+    options: &DecodeOptions,
+) -> Result<ForwardedProtobuf<V>, ProtobufForwardingError> {
+    GuardedOwnedView::decode(bytes, options)
         .map(ForwardedProtobuf)
         .map_err(|error| match error {
             GuardedViewError::SizeLimit

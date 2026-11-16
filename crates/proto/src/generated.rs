@@ -36,6 +36,13 @@ pub const TRUST_PROTO_PACKAGE: &str = "identity.trust.v1";
 #[path = "generated/buffa/mod.rs"]
 mod buffa;
 
+/// Guarded bindings generated from the upstream did:me document schema.
+#[doc(hidden)]
+#[allow(missing_docs)]
+#[cfg(feature = "generated")]
+#[path = "generated/guarded_did/meid.did.v1.mod.rs"]
+pub mod guarded_did;
+
 /// Generated encoding projection for existing claim commitments.
 #[doc(hidden)]
 #[allow(

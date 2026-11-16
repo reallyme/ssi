@@ -14,10 +14,12 @@ use crate::did::DidProtoCodecError;
 
 /// JSON-domain attestation to did:me protobuf.
 pub fn attestation_to_proto(a: &JsonAtt) -> Result<PbAtt, DidProtoCodecError> {
+    let alg = signature_algorithm_to_proto(&a.alg)?;
+    let sig = base64url_to_bytes(&a.sig).map_err(|_| DidProtoCodecError::InvalidBase64Url)?;
     Ok(PbAtt {
-        alg: EnumValue::from(signature_algorithm_to_proto(&a.alg)?),
+        alg: EnumValue::from(alg),
         vm: a.vm.clone(),
-        sig: base64url_to_bytes(&a.sig).map_err(|_| DidProtoCodecError::InvalidBase64Url)?,
+        sig,
         ..PbAtt::default()
     })
 }

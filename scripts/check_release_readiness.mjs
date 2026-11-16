@@ -355,9 +355,15 @@ shared.assertRepositoryShapePolicy({
   ],
   requireReleaseReadiness: true,
 });
+const generatedRustPrefixes = [
+  "crates/proto/src/generated/buffa",
+  "crates/proto/src/generated/guarded_did",
+  "crates/keys/src/generated",
+];
+
 shared.assertRustSourcePolicy({
   roots: ["."],
-  generatedPrefixes: ["crates/proto/src/generated/buffa", "crates/keys/src/generated"],
+  generatedPrefixes: generatedRustPrefixes,
   baselinePath: null,
   productionTargetLines: 500,
   productionHardLines: 500,
@@ -382,8 +388,7 @@ const standardWorkflowHeaders = new Map([
 shared.assertSpdxHeaders({
   exclusions: [
     ...Array.from(standardWorkflowHeaders, ([path, reason]) => ({ path, reason })),
-    { path: "crates/proto/src/generated/buffa", reason: "generated" },
-    { path: "crates/keys/src/generated", reason: "generated" },
+    ...generatedRustPrefixes.map((path) => ({ path, reason: "generated" })),
     {
       path: "crates/credential/vc/ietf-sd-jwt/tests/demos.rs",
       reason: "third-party",
@@ -668,8 +673,7 @@ const findHeaderPolicyFiles = (relativeDir = "") => {
     const extension = extensionIndex === -1 ? "" : entry.slice(extensionIndex);
     if (
       headerPolicyExtensions.has(extension) &&
-      !relativeEntry.includes("/src/generated/buffa/") &&
-      !relativeEntry.startsWith("crates/keys/src/generated/")
+      !generatedRustPrefixes.some((prefix) => relativeEntry.startsWith(`${prefix}/`))
     ) {
       files.push(relativeEntry);
     }

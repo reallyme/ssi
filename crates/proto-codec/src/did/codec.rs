@@ -21,10 +21,16 @@ pub use identity_core_primitives::algorithm_map::{
     alg_str_to_alg, alg_to_did_alg_str, alg_to_vc_alg_str,
 };
 
-use buffa::{DecodeOptions, Message};
-use reallyme_ssi_proto::generated::proto::meid::did::v1::DIDDocument as PbDIDDocument;
+use buffa::{DecodeOptions, Message, MessageView};
+use reallyme_ssi_proto::generated::proto::meid::did::v1::{
+    DIDDocument as PbDIDDocument, DIDDocumentView,
+};
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
+use zeroize::Zeroizing;
+
+/// Guarded owned protobuf document generated from the canonical did:me schema.
+pub use reallyme_ssi_proto::generated::guarded_did::DIDDocument as SensitiveDidProto;
 
 /// Maximum accepted or generated DID document protobuf size.
 ///
@@ -39,8 +45,11 @@ pub const MAX_DID_PROTO_MESSAGE_BYTES: usize = 1_048_576;
 /// exhausting the decoder stack.
 const DID_PROTO_RECURSION_LIMIT: u32 = 32;
 
-/// DID document protobufs are closed at the transport boundary.
-const DID_PROTO_UNKNOWN_FIELD_LIMIT: usize = 0;
+pub(crate) fn did_document_decode_options() -> DecodeOptions {
+    DecodeOptions::new()
+        .with_recursion_limit(DID_PROTO_RECURSION_LIMIT)
+        .with_max_message_size(MAX_DID_PROTO_MESSAGE_BYTES)
+}
 
 /// Error type for DID protobuf transport.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
@@ -77,11 +86,13 @@ pub enum DidProtoCodecError {
 
 /// Encode a did:me protobuf DID document to wire bytes.
 pub fn encode_proto(doc: &PbDIDDocument) -> Result<Vec<u8>, DidProtoCodecError> {
-    let encoded = doc.encode_to_vec();
-    if encoded.len() > MAX_DID_PROTO_MESSAGE_BYTES {
+    let size =
+        usize::try_from(doc.encoded_len()).map_err(|_| DidProtoCodecError::MessageTooLarge)?;
+    if size > MAX_DID_PROTO_MESSAGE_BYTES {
         return Err(DidProtoCodecError::MessageTooLarge);
     }
-    Ok(encoded)
+    doc.try_encode_to_vec()
+        .map_err(|_| DidProtoCodecError::EncodeFailed)
 }
 
 /// Decode wire bytes into a did:me protobuf DID document.
@@ -89,16 +100,42 @@ pub fn encode_proto(doc: &PbDIDDocument) -> Result<Vec<u8>, DidProtoCodecError> 
 /// Decoding is bounded by [`MAX_DID_PROTO_MESSAGE_BYTES`], a fixed nesting
 /// depth, and rejects unknown fields.
 pub fn decode_proto(bytes: &[u8]) -> Result<PbDIDDocument, DidProtoCodecError> {
+    let mut document = decode_legacy_document(bytes)?;
+    Ok(core::mem::take(&mut *document))
+}
+
+/// Decode a strict did:me wire document into generated wipe-owning fields.
+pub fn decode_sensitive_proto(bytes: &[u8]) -> Result<SensitiveDidProto, DidProtoCodecError> {
     if bytes.len() > MAX_DID_PROTO_MESSAGE_BYTES {
         return Err(DidProtoCodecError::MessageTooLarge);
     }
-
-    DecodeOptions::new()
-        .with_recursion_limit(DID_PROTO_RECURSION_LIMIT)
-        .with_max_message_size(MAX_DID_PROTO_MESSAGE_BYTES)
-        .with_unknown_field_limit(DID_PROTO_UNKNOWN_FIELD_LIMIT)
+    did_document_decode_options()
+        .reject_unknown_fields()
         .decode_from_slice(bytes)
         .map_err(|_| DidProtoCodecError::DecodeFailed)
+}
+
+fn decode_legacy_document(bytes: &[u8]) -> Result<Zeroizing<PbDIDDocument>, DidProtoCodecError> {
+    if bytes.len() > MAX_DID_PROTO_MESSAGE_BYTES {
+        return Err(DidProtoCodecError::MessageTooLarge);
+    }
+    let options = did_document_decode_options().reject_unknown_fields();
+    // Admit the whole frame while fields still borrow the input. This also
+    // resolves duplicate singular fields before materializing their contents.
+    let view = options
+        .decode_view::<DIDDocumentView<'_>>(bytes)
+        .map_err(|_| DidProtoCodecError::DecodeFailed)?;
+    MessageView::to_owned_message(&view)
+        .map(Zeroizing::new)
+        .map_err(|_| DidProtoCodecError::DecodeFailed)
+}
+
+/// Decode a strict did:me wire document into a zeroizing DID domain owner.
+pub fn decode_sensitive_did_document(
+    bytes: &[u8],
+) -> Result<SensitiveDidDocument, DidProtoCodecError> {
+    let document = decode_legacy_document(bytes)?;
+    proto_to_sensitive_json(&document)
 }
 
 /// Convert an authoritative did:me protobuf document into a non-cloneable,

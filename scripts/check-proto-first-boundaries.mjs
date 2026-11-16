@@ -129,6 +129,17 @@ for (const packagePath of schemaPackages) {
   requirePath(`crates/proto/proto/${packagePath}`);
 }
 requirePath("crates/proto/src/generated.rs");
+requirePath("crates/proto/src/generated/guarded_did/meid.did.v1.mod.rs");
+requireText("buf.gen.yaml", "zeroize_in=.meid.did.v1");
+requireText("buf.gen.yaml", "borrowed_views_only_in=.meid.did.v1");
+requireText(
+  "crates/proto/src/generated/guarded_did/meid.did.v1.did.rs",
+  "impl ::buffa::sensitive::ZeroizeOnDrop for DIDDocument {}",
+);
+rejectText(
+  "crates/proto/src/generated/guarded_did/meid.did.v1.did.rs",
+  "__buffa_unknown_fields",
+);
 requirePath("crates/keys/src/generated/identity.keys.v1.export.rs");
 rejectText("crates/proto/src/generated/buffa/mod.rs", "mod keys");
 rejectPattern("crates/keys/src/lib.rs", /pub(?:\([^)]*\))?\s+mod generated/u, "public key export bindings");

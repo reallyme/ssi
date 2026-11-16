@@ -130,6 +130,12 @@ They are not copied into this repository. The shared module inventory in
 `scripts/proto-workspace.sh` resolves the external `me-id` schema alongside the
 SSI-owned modules.
 
+The same upstream did:me descriptor supplies both the public Rust
+compatibility bindings and the guarded bindings. Strict decoders reject
+unknown fields throughout the document. A relay can retain the complete
+original frame in a guarded owner so forwarding preserves unknown fields
+and their wire encodings.
+
 Protocol adapters preserve the formats owned by the protocol. JOSE and COSE
 envelopes, SD-JWT disclosures, ISO mdoc CBOR, W3C DID and Data Integrity JSON-LD,
 OAuth and OpenID messages, ETSI registration JSON and trust-list XML, and

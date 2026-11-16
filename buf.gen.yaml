@@ -232,6 +232,34 @@ plugins:
       - exclude_package=.identity.presentation.policy.legacy.v1
       - exclude_package=.identity.profile.legacy.v1
       - exclude_package=.identity.trust.revocation.legacy.v1
+  # The existing owned Rust bindings retain their public field types. These
+  # guarded bindings share the upstream descriptor for verification and relay.
+  - local: protoc-gen-reallyme-buffa
+    out: crates/proto/src/generated/guarded_did
+    strategy: all
+    types:
+      - meid.did.v1.DIDDocument
+    opt:
+      - views=true
+      - json=false
+      - unknown_fields=false
+      - custom_type_impls=false
+      - zeroize_in=.meid.did.v1
+      - borrowed_views_only_in=.meid.did.v1
+      - bytes_type_custom_in=.meid.did.v1=crate::GuardedBytes
+      - string_type_custom_in=.meid.did.v1=::buffa_types::sensitive::SecretString
+      - extern_path=.google.protobuf.Value=::buffa_types::sensitive::Value
+      - extern_path=.reallyme.crypto.v1=::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1
+      - exclude_package=.reallyme.crypto.v1
+      - exclude_package=.google.protobuf
+  - local: protoc-gen-reallyme-buffa-packaging
+    out: crates/proto/src/generated/guarded_did
+    strategy: all
+    types:
+      - meid.did.v1.DIDDocument
+    opt:
+      - exclude_package=.reallyme.crypto.v1
+      - exclude_package=.google.protobuf
   - local: protoc-gen-reallyme-buffa
     out: crates/keys/src/generated
     strategy: all

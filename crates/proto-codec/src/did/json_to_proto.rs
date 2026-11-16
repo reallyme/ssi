@@ -14,21 +14,12 @@ use buffa_types::google::protobuf::{value::Kind, ListValue, Value};
 use reallyme_codec::base64url::base64url_to_bytes;
 use reallyme_did_types::{Controller, DIDDocument};
 use reallyme_ssi_proto::generated::proto::meid::did::v1::DIDDocument as PbDIDDocument;
+use zeroize::Zeroizing;
 
 /// Convert the Rust DID document model into the authoritative did:me protobuf projection.
 pub fn json_to_proto(doc: &DIDDocument) -> Result<PbDIDDocument, DidProtoCodecError> {
-    let core_cbor =
-        base64url_to_bytes(&doc.core_cbor).map_err(|_| DidProtoCodecError::InvalidBase64Url)?;
-    let nonce = match doc.nonce.as_deref() {
-        Some(nonce) => {
-            Some(base64url_to_bytes(nonce).map_err(|_| DidProtoCodecError::InvalidBase64Url)?)
-        }
-        None => None,
-    };
-
-    let mut out = PbDIDDocument {
+    let mut out = Zeroizing::new(PbDIDDocument {
         id: doc.id.clone(),
-        controller: MessageField::some(controller_to_value(&doc.controller)?),
         context: doc.context.clone(),
         also_known_as: doc.also_known_as.clone(),
         biometric_protected: doc.biometric_protected,
@@ -38,49 +29,48 @@ pub fn json_to_proto(doc: &DIDDocument) -> Result<PbDIDDocument, DidProtoCodecEr
         sequence: doc.sequence,
         prev: doc.prev.clone(),
         current_core: doc.current_core.clone(),
-        core_cbor,
-        nonce,
         key_history: doc.key_history.clone(),
         eudi_level_of_assurance: doc.eudi_level_of_assurance.clone().unwrap_or_default(),
         eudi_schema_version: doc.eudi_schema_version.clone().unwrap_or_default(),
         ..PbDIDDocument::default()
-    };
+    });
+    out.core_cbor =
+        base64url_to_bytes(&doc.core_cbor).map_err(|_| DidProtoCodecError::InvalidBase64Url)?;
+    out.nonce = doc
+        .nonce
+        .as_deref()
+        .map(base64url_to_bytes)
+        .transpose()
+        .map_err(|_| DidProtoCodecError::InvalidBase64Url)?;
+    out.controller = MessageField::some(controller_to_value(&doc.controller)?);
 
-    out.verification_method = doc
-        .verification_method
-        .iter()
-        .map(vm_to_proto)
-        .collect::<Result<_, _>>()?;
+    for method in &doc.verification_method {
+        out.verification_method.push(vm_to_proto(method)?);
+    }
     out.authentication = doc.authentication.clone();
     out.assertion_method = doc.assertion_method.clone();
     out.capability_invocation = doc.capability_invocation.clone();
     out.key_agreement = doc.key_agreement.clone();
-    out.service = doc
-        .service
-        .iter()
-        .map(service_to_proto)
-        .collect::<Result<_, _>>()?;
+    for value in &doc.service {
+        out.service.push(service_to_proto(value)?);
+    }
     out.update_policy = MessageField::some(policy_to_proto(
         doc.update_policy
             .as_ref()
             .ok_or(DidProtoCodecError::MissingRequiredField)?,
     ));
-    out.attestations = doc
-        .attestations
-        .iter()
-        .map(attestation_to_proto)
-        .collect::<Result<_, _>>()?;
+    for value in &doc.attestations {
+        out.attestations.push(attestation_to_proto(value)?);
+    }
     out.proof = match doc.data_integrity_proof.as_ref() {
         Some(proof) => MessageField::some(di_proof_to_proto(proof)),
         None => MessageField::none(),
     };
-    out.domain_verification = doc
-        .domain_verification
-        .iter()
-        .map(domain_to_proto)
-        .collect::<Result<_, _>>()?;
+    for value in &doc.domain_verification {
+        out.domain_verification.push(domain_to_proto(value)?);
+    }
 
-    Ok(out)
+    Ok(core::mem::take(&mut *out))
 }
 
 fn controller_to_value(controller: &Controller) -> Result<Value, DidProtoCodecError> {

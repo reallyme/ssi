@@ -25,6 +25,12 @@ impl SensitiveDidDocument {
     pub fn as_document(&self) -> &DIDDocument {
         &self.inner
     }
+
+    /// Transfer the domain document to a caller that owns its cleanup.
+    #[must_use]
+    pub fn into_document(mut self) -> DIDDocument {
+        core::mem::take(&mut self.inner)
+    }
 }
 
 impl fmt::Debug for SensitiveDidDocument {

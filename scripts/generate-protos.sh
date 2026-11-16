@@ -24,6 +24,7 @@ stage_buf_workspace
 buf generate "${BUF_WORKSPACE}" \
   --template "${SSI_ROOT}/buf.gen.yaml" \
   --include-imports \
+  --path "${BUF_WORKSPACE}/me-id/protos/meid/did/v1/did.proto" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/reallyme"
 
