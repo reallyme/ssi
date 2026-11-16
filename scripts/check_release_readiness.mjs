@@ -273,7 +273,10 @@ shared.assertRepositoryShapePolicy({
   archetype: "protocol-engine",
   requiredLanes: ["crates", "contracts", "conformance", "docs", "scripts", ".github"],
   optionalLanes: ["vectors", "fuzz"],
-  exceptions: [{ path: "contexts", reason: "organization-specific" }],
+  exceptions: [
+    { path: "contexts", reason: "organization-specific" },
+    { path: "vendor", reason: "vendored" },
+  ],
   crates: [
     { path: "crates/audit", role: "domain" },
     { path: "crates/claims", role: "domain" },
@@ -359,6 +362,7 @@ const generatedRustPrefixes = [
   "crates/proto/src/generated/buffa",
   "crates/proto/src/generated/guarded_did",
   "crates/keys/src/generated",
+  "vendor/generated/serde_json",
 ];
 
 shared.assertRustSourcePolicy({

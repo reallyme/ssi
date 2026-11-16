@@ -200,10 +200,16 @@ fn vc_jwt_accepts_claims_inside_validity_window() {
     let key = issuer_key();
     let jwt = sign(&valid_payload(), &key);
 
-    let (_payload, se_bytes) =
+    let (payload, se_bytes) =
         decode_verify_vc_jwt(&jwt, &key.jwk, &key.public, &options_at(NOW_UNIX)).unwrap();
 
-    assert_eq!(se_bytes, b"signed-envelope-cbor");
+    fn assert_guarded<T: zeroize::ZeroizeOnDrop>(_: &T) {}
+    assert_guarded(&payload);
+    assert_guarded(&se_bytes);
+    assert_eq!(se_bytes.as_slice(), b"signed-envelope-cbor");
+    assert_eq!(payload.sub.as_ref(), "did:test:subject");
+    assert!(!format!("{payload:?}").contains("did:test:subject"));
+    assert!(!format!("{se_bytes:?}").contains("signed-envelope-cbor"));
 }
 
 #[test]

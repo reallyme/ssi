@@ -154,6 +154,14 @@ registration and DID projection digest inputs use schema-backed projections.
 The two ReallyMe JWT credential profiles derive their JSON claims from
 generated, wiping messages. The historical signed-credential CBOR map uses
 the protobuf descriptor for its field names.
+The legacy JWT verifier returns guarded claims and credential bytes. The SSI
+workspace pins a patch to serde_json 1.0.154 that wipes deserializer scratch
+on reuse, growth, and drop. This also covers parsing by JOSE in the workspace
+dependency graph. Cargo resolves registry dependencies at the root of each
+consumer workspace, so a downstream registry build needs the scratch fix in
+its own resolved JSON parser.
+Run `scripts/generate-serde-json-vendor.sh --check` to compare the checked-in
+dependency with the patch applied to the checksum-pinned crates.io source.
 Credential signing reads the generated credential and audit messages through
 an explicit DAG-CBOR adapter because the established signing preimage uses
 native CBOR bytes, integer timestamps, and protocol labels.

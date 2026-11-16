@@ -4,7 +4,7 @@
 
 use core::fmt;
 
-use reallyme_ssi_proto::generated::legacy_credential::LegacyVcJwtPayload;
+use reallyme_ssi_proto::GuardedBytes;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use zeroize::{Zeroize, Zeroizing};
 
@@ -23,6 +23,12 @@ use reallyme_credential::committed::{
 use crate::validate_temporal::{validate_vc_jwt_temporal_claims, validate_verification_options};
 use crate::{VcJwtError, VcJwtVerificationOptions};
 
+/// Wipe-owning claims returned after legacy VC-JWT verification.
+///
+/// String fields expose their contents by borrow. The same generated message
+/// defines the JSON layout and wipes decoded values when it is dropped.
+pub use reallyme_ssi_proto::generated::legacy_credential::LegacyVcJwtPayload as GuardedVcJwtClaims;
+
 /// VC-JWT payload.
 ///
 /// Registered JWT claims identify the parties and validity interval. The
@@ -30,9 +36,8 @@ use crate::{VcJwtError, VcJwtVerificationOptions};
 /// for dual-format transport. Subject claim values remain protected by the
 /// credential's Merkle commitment and are not copied into this payload.
 ///
-/// Callers that retain this compatibility value can use `Zeroizing` to
-/// protect its public, movable fields. Signing and verification use guarded
-/// generated claims before returning the payload to the caller.
+/// This compatibility type supports construction through public fields.
+/// Verification returns [`GuardedVcJwtClaims`], whose fields wipe automatically.
 #[derive(Clone, Zeroize)]
 pub struct VcJwtPayload {
     /// Issuer identifier carried by `iss`.
@@ -64,7 +69,7 @@ impl fmt::Debug for VcJwtPayload {
 
 impl Serialize for VcJwtPayload {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        LegacyVcJwtPayload {
+        GuardedVcJwtClaims {
             iss: self.iss.clone().into(),
             sub: self.sub.clone().into(),
             nbf: self.nbf,
@@ -80,12 +85,12 @@ impl Serialize for VcJwtPayload {
 
 impl<'de> Deserialize<'de> for VcJwtPayload {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        LegacyVcJwtPayload::deserialize(deserializer).map(Self::from)
+        GuardedVcJwtClaims::deserialize(deserializer).map(Self::from)
     }
 }
 
-impl From<LegacyVcJwtPayload> for VcJwtPayload {
-    fn from(payload: LegacyVcJwtPayload) -> Self {
+impl From<GuardedVcJwtClaims> for VcJwtPayload {
+    fn from(payload: GuardedVcJwtClaims) -> Self {
         Self {
             iss: payload.iss.as_ref().to_owned(),
             sub: payload.sub.as_ref().to_owned(),
@@ -104,10 +109,10 @@ fn build_payload(
     issuer_did: &str,
     subject_id: &str,
     vc_proto_bytes: Option<&[u8]>,
-) -> Result<LegacyVcJwtPayload, VcJwtError> {
+) -> Result<GuardedVcJwtClaims, VcJwtError> {
     let se_bytes =
         Zeroizing::new(encode_signed_envelope_cbor(envelope).map_err(|_| VcJwtError::VcCore)?);
-    Ok(LegacyVcJwtPayload {
+    Ok(GuardedVcJwtClaims {
         iss: issuer_did.to_owned().into(),
         sub: subject_id.to_owned().into(),
         nbf: Some(envelope.valid_from),
@@ -153,7 +158,7 @@ pub fn encode_vc_jwt_with_signer(
 ///
 /// This verifies the JWT signature using `envelopes-jwt`, validates the `exp`,
 /// `nbf`, and `iat` claims against the caller-supplied verification time, and
-/// then returns the decoded VC payload.
+/// then returns the decoded VC claims and bytes in wipe-on-drop owners.
 /// (Reconstructing a full `CredentialEnvelope` from canonical bytes is a separate step,
 /// and depends on whether the caller uses a CBOR envelope schema or protobuf schema.)
 pub fn decode_verify_vc_jwt(
@@ -161,10 +166,10 @@ pub fn decode_verify_vc_jwt(
     issuer_jwk: &Jwk,
     issuer_public_key: &[u8],
     options: &VcJwtVerificationOptions,
-) -> Result<(VcJwtPayload, Vec<u8>), VcJwtError> {
+) -> Result<(GuardedVcJwtClaims, GuardedBytes), VcJwtError> {
     validate_verification_options(options)?;
 
-    let payload: LegacyVcJwtPayload =
+    let payload: GuardedVcJwtClaims =
         decode_verify_jwt_signature_only(jwt, issuer_jwk, issuer_public_key)
             .map_err(|_| VcJwtError::Jwt)?;
 
@@ -174,8 +179,8 @@ pub fn decode_verify_vc_jwt(
         return Err(VcJwtError::MissingField);
     }
 
-    let mut se_bytes =
-        Zeroizing::new(base64url_to_bytes(&payload.vc_se).map_err(|_| VcJwtError::Base64Url)?);
+    let se_bytes =
+        GuardedBytes::from(base64url_to_bytes(&payload.vc_se).map_err(|_| VcJwtError::Base64Url)?);
 
-    Ok((payload.into(), core::mem::take(&mut *se_bytes)))
+    Ok((payload, se_bytes))
 }

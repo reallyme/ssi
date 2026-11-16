@@ -27,4 +27,7 @@ pub use error::VcJwtError;
 mod validate_temporal;
 mod vc_jwt;
 pub use validate_temporal::{VcJwtVerificationOptions, MAX_VC_JWT_CLOCK_SKEW_SECONDS};
-pub use vc_jwt::{decode_verify_vc_jwt, encode_vc_jwt, encode_vc_jwt_with_signer, VcJwtPayload};
+pub use vc_jwt::{
+    decode_verify_vc_jwt, encode_vc_jwt, encode_vc_jwt_with_signer, GuardedVcJwtClaims,
+    VcJwtPayload,
+};
