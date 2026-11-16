@@ -1,0 +1,67 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.presentation.policy.legacy.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.presentation.policy.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// LegacyVpPolicy is the original JSON representation of verifier policy.
+message LegacyVpPolicy {
+  repeated string allowed_issuer_algorithms = 1;
+  repeated string allowed_holder_algorithms = 2;
+  bool allow_sd_jwt = 3;
+  bool allow_zk = 4;
+  bool allow_mdoc = 5;
+  repeated LegacyRequiredClaim required_claims = 6 [debug_redact = true];
+  LegacyClaimsetAllowList allowed_claimsets = 7 [debug_redact = true];
+  bool require_status = 8;
+  optional uint64 max_status_age_seconds = 9;
+  bool require_qeaa = 10;
+  optional string min_qeaa_profile = 11 [debug_redact = true];
+  optional uint32 min_identity_proofing_level = 12;
+}
+
+// LegacyClaimsetAllowList preserves the distinction between null and [].
+message LegacyClaimsetAllowList {
+  repeated string claimsets = 1 [debug_redact = true];
+}
+
+// LegacyRequiredClaim describes one requested disclosure constraint.
+message LegacyRequiredClaim {
+  string claim_path = 1 [debug_redact = true];
+  string mode = 2;
+  LegacyPredicateOperand operand = 3 [debug_redact = true];
+}
+
+// LegacyPredicateOperand uses the original externally tagged JSON payload.
+message LegacyPredicateOperand {
+  oneof kind {
+    LegacyPredicateOctets value = 1 [debug_redact = true];
+    uint64 threshold = 2 [debug_redact = true];
+    LegacyPredicateRange range = 3 [debug_redact = true];
+    LegacyPredicateSet set = 4 [debug_redact = true];
+    // The standalone legacy JSON token "None".
+    bool none = 5;
+  }
+}
+
+// LegacyPredicateOctets represents bytes as a JSON integer array.
+message LegacyPredicateOctets {
+  bytes octets = 1 [debug_redact = true];
+}
+
+// LegacyPredicateRange represents an inclusive numeric range.
+message LegacyPredicateRange {
+  uint64 min = 1 [debug_redact = true];
+  uint64 max = 2 [debug_redact = true];
+}
+
+// LegacyPredicateSet represents a set of byte values as a JSON array.
+message LegacyPredicateSet {
+  repeated LegacyPredicateOctets values = 1 [debug_redact = true];
+}

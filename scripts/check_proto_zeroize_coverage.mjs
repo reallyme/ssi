@@ -12,13 +12,16 @@ const protoRoot = join(root, "crates/proto/proto");
 const generator = readFileSync(join(root, "buf.gen.yaml"), "utf8");
 const guardedMessages = [...generator.matchAll(/^\s*- zeroize_in=(\.[\w.]+)\s*$/gmu)]
   .map((match) => match[1]);
-const commitmentGenerator = readFileSync(
-  join(root, "crates/proto/tools/generate_legacy_credentials.rs"),
+const legacyGenerator = readFileSync(
+  join(root, "crates/proto/tools/generate_legacy_projections.rs"),
   "utf8",
 );
-const guardedCommitment = /^const PACKAGE: &str = "(\.[\w.]+)";$/mu.exec(commitmentGenerator)?.[1];
-if (guardedCommitment !== undefined && commitmentGenerator.includes(".zeroize_in(&[PACKAGE])")) {
-  guardedMessages.push(guardedCommitment);
+const legacyGuardedPackages = /\.zeroize_in\(&\[([\w,\s]+)\]\)/u.exec(legacyGenerator)?.[1]
+  .split(",").map((name) => name.trim()) ?? [];
+for (const [, name, packageName] of legacyGenerator.matchAll(
+  /^const (\w+): &str = "(\.[\w.]+)";$/gmu,
+)) {
+  if (legacyGuardedPackages.includes(name)) guardedMessages.push(packageName);
 }
 // These privacy-sensitive fields must remain redacted even if an annotation is
 // accidentally removed. Annotation-driven discovery alone cannot detect that
@@ -28,6 +31,11 @@ const REQUIRED_REDACTED_FIELDS_BY_PROTO = new Map([
   ["identity/credential/legacy/v1/commitment_value.proto", ["v"]],
   ["identity/credential/legacy/v1/disclosure_item.proto", [
     "claim_path", "value", "salt", "merkle_path", "octets",
+  ]],
+  ["identity/presentation/policy/legacy/v1/disclosure_policy.proto", [
+    "required_claims", "allowed_claimsets", "min_qeaa_profile", "claimsets",
+    "claim_path", "operand", "value", "threshold", "range", "set", "octets",
+    "min", "max", "values",
   ]],
 ]);
 

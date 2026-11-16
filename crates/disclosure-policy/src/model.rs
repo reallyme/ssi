@@ -4,13 +4,12 @@
 
 use identity_core_primitives::Algorithm;
 use reallyme_vp_core::DisclosureMode;
-use serde::{Deserialize, Serialize};
 
 /// Verifier policy definition.
 ///
 /// The structure is intentionally explicit: every field corresponds to a
 /// possible accept/reject decision.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VpPolicy {
     /// Allowed issuer signature algorithms.
     pub allowed_issuer_algorithms: Vec<Algorithm>,
@@ -104,7 +103,7 @@ impl VpPolicy {
 }
 
 /// A single required claim constraint.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RequiredClaim {
     /// Canonical claim path.
     pub claim_path: String,
@@ -117,7 +116,7 @@ pub struct RequiredClaim {
 }
 
 /// Public operand bound to a verifier's disclosure requirement.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum PredicateOperand {
     /// No operand; valid for reveal and hidden modes.

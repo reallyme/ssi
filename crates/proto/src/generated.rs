@@ -47,6 +47,28 @@ mod buffa;
 #[path = "generated/buffa/identity.credential.legacy.v1.mod.rs"]
 pub mod legacy_credential;
 
+/// Generated encoding projection for existing DID diagnostics.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.did.validation.legacy.v1.mod.rs"]
+pub mod legacy_did_validation;
+
+/// Generated encoding projection for existing disclosure policies.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.presentation.policy.legacy.v1.mod.rs"]
+pub mod legacy_disclosure_policy;
+
 /// Generated Buffa protobuf message types.
 #[allow(missing_docs)]
 #[cfg(feature = "generated")]

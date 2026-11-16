@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.did.validation.legacy.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.did.validation.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// LegacyDidValidationIssue preserves the original JSON diagnostic.
+// Codes and locations are identifiers selected by DID validation.
+message LegacyDidValidationIssue {
+  string code = 1;
+  string location = 2;
+  optional uint32 index = 3;
+}

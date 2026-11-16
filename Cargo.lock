@@ -3428,6 +3428,7 @@ dependencies = [
  "reallyme-ssi-proto",
  "reallyme-vp-core",
  "serde",
+ "serde_json",
  "thiserror",
 ]
 

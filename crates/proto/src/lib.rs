@@ -24,9 +24,18 @@ pub use guarded_bytes::GuardedBytes;
 mod commitment_json_value;
 #[cfg(feature = "generated")]
 pub(crate) use commitment_json_value::deserialize_legacy_claim_path;
+
+#[cfg(feature = "generated")]
+mod guarded_json_string;
 #[cfg(feature = "generated")]
 #[doc(hidden)]
 pub use commitment_json_value::CommitmentJsonValue;
+#[cfg(feature = "generated")]
+#[doc(hidden)]
+pub use guarded_json_string::{GuardedJsonLabel, GuardedJsonString};
+
+#[cfg(feature = "generated")]
+mod legacy_policy_operand;
 
 #[cfg(feature = "generated")]
 mod zeroize_credential;

@@ -29,6 +29,7 @@ reallyme-ssi-proto = { workspace = true }
 identity-core-primitives = { package = "reallyme-ssi-core", path = "../did/core/common", version = "0.8.0" }
 reallyme-vp-core = { path = "../presentation/core", version = "0.8.0" }
 serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
 thiserror = { workspace = true }
 
 [lints]

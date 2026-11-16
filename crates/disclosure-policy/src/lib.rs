@@ -18,6 +18,8 @@ pub mod evaluate;
 /// Fixed policy error categories.
 pub mod error;
 
+mod legacy_json;
+
 /// Policy model types.
 pub mod model;
 

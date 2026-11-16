@@ -2,7 +2,11 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::{Deserialize, Serialize};
+use core::fmt;
+
+use reallyme_ssi_proto::generated::legacy_did_validation::LegacyDidValidationIssue;
+use reallyme_ssi_proto::GuardedJsonLabel;
+use serde::{de, ser, Deserialize, Deserializer, Serialize, Serializer};
 
 /// Severity assigned to a DID validation issue.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -121,8 +125,7 @@ pub enum DidValidationLocation {
 /// The validator deliberately reports stable codes and coarse locations instead
 /// of embedding DIDs, CIDs, domains, parser text, or raw credential material in
 /// diagnostics. That keeps logs and FFI/JSON responses deterministic and safe.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DidValidationIssue {
     /// Stable reason code for the issue.
     pub code: DidValidationCode,
@@ -132,6 +135,48 @@ pub struct DidValidationIssue {
 
     /// Optional zero-based index for repeated fields.
     pub index: Option<u32>,
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("invalid DID validation label")]
+struct InvalidDiagnosticLabel;
+
+impl de::Error for InvalidDiagnosticLabel {
+    fn custom<T: fmt::Display>(_: T) -> Self {
+        Self
+    }
+}
+
+fn encode_label<T: Serialize>(value: T) -> Result<GuardedJsonLabel, InvalidDiagnosticLabel> {
+    match serde_json::to_value(value) {
+        Ok(serde_json::Value::String(label)) => Ok(label.into()),
+        _ => Err(InvalidDiagnosticLabel),
+    }
+}
+
+fn decode_label<'a, T: Deserialize<'a>>(label: &'a str) -> Result<T, InvalidDiagnosticLabel> {
+    T::deserialize(de::value::StrDeserializer::new(label))
+}
+
+impl Serialize for DidValidationIssue {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut wire = LegacyDidValidationIssue::default();
+        wire.code = encode_label(self.code).map_err(ser::Error::custom)?;
+        wire.location = encode_label(self.location).map_err(ser::Error::custom)?;
+        wire.index = self.index;
+        wire.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for DidValidationIssue {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let wire = LegacyDidValidationIssue::deserialize(deserializer)?;
+        Ok(Self {
+            code: decode_label(wire.code.as_ref()).map_err(de::Error::custom)?,
+            location: decode_label(wire.location.as_ref()).map_err(de::Error::custom)?,
+            index: wire.index,
+        })
+    }
 }
 
 impl DidValidationIssue {
