@@ -40,8 +40,8 @@ wasm = [
 
 [dependencies]
 reallyme-trust-jades = { path = "../../trust/jades", version = "0.8.0", optional = true }
-reallyme-codec = { workspace = true, features = ["base64", "base64url", "jcs"] }
-reallyme-crypto = { workspace = true, features = ["ed25519", "sha2"] }
+reallyme-codec = { workspace = true, features = ["base64", "base64url", "jcs", "cbor"] }
+reallyme-crypto = { workspace = true, features = ["ed25519", "sha2", "operation-response"] }
 reallyme-jose = { workspace = true, optional = true }
 reallyme-ssi-proto = { workspace = true }
 serde = { workspace = true, features = ["derive"] }

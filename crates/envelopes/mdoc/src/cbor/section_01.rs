@@ -21,7 +21,6 @@ use mso::{
     key_authorizations_to_cbor, mobile_security_object_from_cbor_with_profile,
     unix_seconds_to_tdate, value_digests_to_cbor,
 };
-use std::io::Cursor;
 use std::ops::Deref;
 #[cfg(feature = "mdoc-crypto")]
 use time::{format_description::well_known::Rfc3339, OffsetDateTime};
@@ -273,6 +272,9 @@ pub(crate) fn decode_mso_cbor_with_profile(
     bytes: &[u8],
     profile: crate::MdocValidationProfile,
 ) -> Result<MobileSecurityObject, MdocEnvelopeError> {
+    crate::validate_iso_encoding::validate_tagged_encoding(bytes, profile).map_err(|_| {
+        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedMobileSecurityObject)
+    })?;
     let encoded_mso = decode_tagged_cbor_bytes(bytes)?;
     let known = project_mso_fields::project_mso_fields(&encoded_mso, profile)?;
     let value = cbor_bytes_to_value(known.as_bytes()).map_err(|_| {
@@ -283,10 +285,13 @@ pub(crate) fn decode_mso_cbor_with_profile(
 
 #[cfg(feature = "mdoc-crypto")]
 pub(crate) fn encode_tagged_cbor_bytes(bytes: &[u8]) -> Result<Vec<u8>, MdocEnvelopeError> {
-    cbor_value_to_bytes(&Value::Tag(
-        crate::ENCODED_CBOR_DATA_ITEM_TAG,
-        Box::new(Value::Bytes(bytes.to_vec())),
-    ))
+    use reallyme_codec::cbor::general::{encode, Limits, Profile, ValueRef};
+    let bytes = ValueRef::Bytes(bytes);
+    let encoded = encode(
+        &ValueRef::Tag(crate::ENCODED_CBOR_DATA_ITEM_TAG, &bytes),
+        Profile::received(), Limits::default(),
+    ).map_err(|_| MdocEnvelopeError::Cbor)?;
+    Ok(encoded.as_bytes().to_vec())
 }
 
 #[cfg(feature = "mdoc-crypto")]
@@ -308,7 +313,6 @@ fn decode_tagged_cbor_bytes(bytes: &[u8]) -> Result<Zeroizing<Vec<u8>>, MdocEnve
 }
 
 pub(crate) fn cbor_value_to_bytes(value: &Value) -> Result<Vec<u8>, MdocEnvelopeError> {
-    let mut out = zeroize::Zeroizing::new(Vec::new());
-    ciborium::ser::into_writer(value, &mut *out).map_err(|_| MdocEnvelopeError::Cbor)?;
+    let mut out = encode_bounded::encode_bounded(value)?;
     Ok(std::mem::take(&mut *out))
 }

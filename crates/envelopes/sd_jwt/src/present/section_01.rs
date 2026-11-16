@@ -19,8 +19,9 @@ use crate::disclose::{
     DisclosureKind, ARRAY_DIGEST_CLAIM_NAME, SD_CLAIM_NAME,
 };
 use crate::registered_claims::is_non_selectively_disclosable_claim;
-use crate::sensitive::{zeroize_json_value, zeroize_strings};
+use crate::sensitive::{zeroize_json_value, zeroize_strings, JsonOwner};
 use crate::{digest_disclosure, serialize_sd_jwt_compact, SdJwtEnvelopeError, SdJwtHashAlgorithm};
+use reallyme_ssi_proto::GuardedJsonString as GuardedDigest;
 
 const SD_ALG_CLAIM_NAME: &str = "_sd_alg";
 const DEFAULT_SALT_BYTES: usize = 16;
@@ -176,6 +177,13 @@ pub struct SdJwtIssuanceInput<'a> {
     pub policy: SdJwtIssuancePolicy,
 }
 
+impl Drop for SdJwtIssuanceInput<'_> {
+    fn drop(&mut self) {
+        zeroize_json_value(&mut self.claims);
+    }
+}
+impl ZeroizeOnDrop for SdJwtIssuanceInput<'_> {}
+
 impl fmt::Debug for SdJwtIssuanceInput<'_> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("SdJwtIssuanceInput([REDACTED])")
@@ -279,7 +287,7 @@ pub fn issue_sd_jwt(
     validate_disclosure_strategy(&input.policy.disclosure_strategy)?;
     let mut records = Vec::new();
     let mut matched_paths = BTreeSet::new();
-    let issuer_payload = transform_value(
+    let mut issuer_payload = JsonOwner::new(transform_value(
         &input.claims,
         "$",
         true,
@@ -287,28 +295,36 @@ pub fn issue_sd_jwt(
         salt_source,
         &mut records,
         &mut matched_paths,
-    )?;
+    )?);
     if let SdJwtDisclosureStrategy::JsonPaths(paths) = &input.policy.disclosure_strategy {
-        if matched_paths != *paths {
+        if matched_paths.len() != paths.len()
+            || !paths
+                .iter()
+                .all(|path| matched_paths.contains(path.as_str()))
+        {
             return Err(SdJwtEnvelopeError::DisclosurePathNotFound);
         }
     }
-    let issuer_signed_jwt = encode_signed_jwt_with_header_options(
-        &issuer_payload,
+    let mut issuer_signed_jwt = Zeroizing::new(encode_signed_jwt_with_header_options(
+        &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
+            &issuer_payload,
+        ),
         input.issuer_jwk,
         input.issuer_private_key,
         &JwtHeaderEncodeOptions::new(input.policy.issuer_type.header_value()),
-    )?;
-    let disclosures = records
-        .iter()
-        .map(|record| record.encoded.clone())
-        .collect::<Vec<String>>();
+    )?);
+    let mut disclosures = Zeroizing::new(
+        records
+            .iter()
+            .map(|record| record.encoded.clone())
+            .collect::<Vec<String>>(),
+    );
     let compact = serialize_sd_jwt_compact(&issuer_signed_jwt, &disclosures)?;
 
     Ok(IssuedSdJwt {
-        issuer_payload,
-        issuer_signed_jwt,
-        disclosures,
+        issuer_payload: issuer_payload.take(),
+        issuer_signed_jwt: core::mem::take(&mut issuer_signed_jwt),
+        disclosures: core::mem::take(&mut disclosures),
         records,
         compact,
     })

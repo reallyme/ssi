@@ -7,7 +7,6 @@ use crate::validate_mso_status::{
     validate_index, validate_uri,
 };
 use crate::{MdocEnvelopeError, MdocInvalidInputReason};
-use serde::{Deserialize, Serialize};
 use zeroize::Zeroize;
 
 /// Maximum UTF-8 byte length accepted for an MSO revocation-list URI.
@@ -37,37 +36,12 @@ const IDENTIFIER_LIST_EXTENSION_RESERVED_NAMES: &[&str] = &["id", "uri", "certif
 /// This is the ISO CBOR protocol representation. It is intentionally distinct
 /// from product-level credential status and status-list contracts owned by the
 /// credential and status domains.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize, Zeroize)]
-#[serde(try_from = "UncheckedMdocStatus")]
+#[derive(Clone, Eq, PartialEq, Zeroize)]
 #[zeroize(drop)]
 pub struct MdocStatus {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    status_list: Option<MdocStatusList>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    identifier_list: Option<MdocIdentifierList>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    extensions: Vec<MdocStatusExtension>,
-}
-
-#[derive(Deserialize, Zeroize)]
-#[zeroize(drop)]
-struct UncheckedMdocStatus {
     status_list: Option<MdocStatusList>,
     identifier_list: Option<MdocIdentifierList>,
-    #[serde(default)]
     extensions: Vec<MdocStatusExtension>,
-}
-
-impl TryFrom<UncheckedMdocStatus> for MdocStatus {
-    type Error = MdocEnvelopeError;
-
-    fn try_from(mut value: UncheckedMdocStatus) -> Result<Self, Self::Error> {
-        Self::from_parts(
-            value.status_list.take(),
-            value.identifier_list.take(),
-            core::mem::take(&mut value.extensions),
-        )
-    }
 }
 
 impl MdocStatus {
@@ -152,30 +126,11 @@ impl MdocStatus {
 /// The value is retained as one validated CBOR data item so unknown RFU
 /// members survive decode/re-encode without exposing an unsanitized generic
 /// value tree to callers.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize, Zeroize)]
-#[serde(try_from = "UncheckedMdocStatusExtension")]
+#[derive(Clone, Eq, PartialEq, Zeroize)]
 #[zeroize(drop)]
 pub struct MdocStatusExtension {
     name: String,
     value_cbor: Vec<u8>,
-}
-
-#[derive(Deserialize, Zeroize)]
-#[zeroize(drop)]
-struct UncheckedMdocStatusExtension {
-    name: String,
-    value_cbor: Vec<u8>,
-}
-
-impl TryFrom<UncheckedMdocStatusExtension> for MdocStatusExtension {
-    type Error = MdocEnvelopeError;
-
-    fn try_from(mut value: UncheckedMdocStatusExtension) -> Result<Self, Self::Error> {
-        Self::new(
-            core::mem::take(&mut value.name),
-            core::mem::take(&mut value.value_cbor),
-        )
-    }
 }
 
 impl MdocStatusExtension {
@@ -199,15 +154,12 @@ impl MdocStatusExtension {
 }
 
 /// ISO/IEC 18013-5 `status_list` reference.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize, Zeroize)]
-#[serde(try_from = "UncheckedStatusList")]
+#[derive(Clone, Eq, PartialEq, Zeroize)]
 #[zeroize(drop)]
 pub struct MdocStatusList {
-    #[serde(rename = "idx")]
     index: u64,
     uri: String,
     certificate: Option<Vec<u8>>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     extensions: Vec<MdocStatusExtension>,
 }
 
@@ -218,15 +170,7 @@ impl MdocStatusList {
         uri: String,
         certificate: Option<Vec<u8>>,
     ) -> Result<Self, MdocEnvelopeError> {
-        validate_index(index)?;
-        validate_uri(&uri)?;
-        validate_certificate(certificate.as_deref())?;
-        Ok(Self {
-            index,
-            uri,
-            certificate,
-            extensions: Vec::new(),
-        })
+        Self::new_with_extensions(index, uri, certificate, Vec::new())
     }
 
     pub(crate) fn new_with_extensions(
@@ -235,16 +179,15 @@ impl MdocStatusList {
         certificate: Option<Vec<u8>>,
         extensions: Vec<MdocStatusExtension>,
     ) -> Result<Self, MdocEnvelopeError> {
-        validate_index(index)?;
-        validate_uri(&uri)?;
-        validate_certificate(certificate.as_deref())?;
-        validate_extensions(&extensions, STATUS_LIST_EXTENSION_RESERVED_NAMES)?;
-        Ok(Self {
+        let value = Self {
             index,
             uri,
             certificate,
             extensions,
-        })
+        };
+        // Own every identifying field before validation can return an error.
+        value.validate()?;
+        Ok(value)
     }
 
     /// Zero-based entry index in the referenced status list.
@@ -271,7 +214,6 @@ impl MdocStatusList {
         &self.extensions
     }
 
-    #[cfg(feature = "mdoc-crypto")]
     fn validate(&self) -> Result<(), MdocEnvelopeError> {
         validate_index(self.index)?;
         validate_uri(&self.uri)?;
@@ -281,15 +223,12 @@ impl MdocStatusList {
 }
 
 /// ISO/IEC 18013-5 `identifier_list` reference.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize, Zeroize)]
-#[serde(try_from = "UncheckedIdentifierList")]
+#[derive(Clone, Eq, PartialEq, Zeroize)]
 #[zeroize(drop)]
 pub struct MdocIdentifierList {
-    #[serde(rename = "id")]
     identifier: Vec<u8>,
     uri: String,
     certificate: Option<Vec<u8>>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     extensions: Vec<MdocStatusExtension>,
 }
 
@@ -300,15 +239,7 @@ impl MdocIdentifierList {
         uri: String,
         certificate: Option<Vec<u8>>,
     ) -> Result<Self, MdocEnvelopeError> {
-        validate_identifier(&identifier)?;
-        validate_uri(&uri)?;
-        validate_certificate(certificate.as_deref())?;
-        Ok(Self {
-            identifier,
-            uri,
-            certificate,
-            extensions: Vec::new(),
-        })
+        Self::new_with_extensions(identifier, uri, certificate, Vec::new())
     }
 
     pub(crate) fn new_with_extensions(
@@ -317,16 +248,14 @@ impl MdocIdentifierList {
         certificate: Option<Vec<u8>>,
         extensions: Vec<MdocStatusExtension>,
     ) -> Result<Self, MdocEnvelopeError> {
-        validate_identifier(&identifier)?;
-        validate_uri(&uri)?;
-        validate_certificate(certificate.as_deref())?;
-        validate_extensions(&extensions, IDENTIFIER_LIST_EXTENSION_RESERVED_NAMES)?;
-        Ok(Self {
+        let value = Self {
             identifier,
             uri,
             certificate,
             extensions,
-        })
+        };
+        value.validate()?;
+        Ok(value)
     }
 
     /// Credential identifier looked up in the referenced identifier list.
@@ -353,56 +282,10 @@ impl MdocIdentifierList {
         &self.extensions
     }
 
-    #[cfg(feature = "mdoc-crypto")]
     fn validate(&self) -> Result<(), MdocEnvelopeError> {
         validate_identifier(&self.identifier)?;
         validate_uri(&self.uri)?;
         validate_certificate(self.certificate.as_deref())?;
         validate_extensions(&self.extensions, IDENTIFIER_LIST_EXTENSION_RESERVED_NAMES)
-    }
-}
-
-#[derive(Deserialize, Zeroize)]
-#[zeroize(drop)]
-struct UncheckedStatusList {
-    #[serde(rename = "idx")]
-    index: u64,
-    uri: String,
-    certificate: Option<Vec<u8>>,
-    #[serde(default)]
-    extensions: Vec<MdocStatusExtension>,
-}
-
-impl TryFrom<UncheckedStatusList> for MdocStatusList {
-    type Error = MdocEnvelopeError;
-
-    fn try_from(mut value: UncheckedStatusList) -> Result<Self, Self::Error> {
-        let uri = std::mem::take(&mut value.uri);
-        let certificate = value.certificate.take();
-        let extensions = core::mem::take(&mut value.extensions);
-        Self::new_with_extensions(value.index, uri, certificate, extensions)
-    }
-}
-
-#[derive(Deserialize, Zeroize)]
-#[zeroize(drop)]
-struct UncheckedIdentifierList {
-    #[serde(rename = "id")]
-    identifier: Vec<u8>,
-    uri: String,
-    certificate: Option<Vec<u8>>,
-    #[serde(default)]
-    extensions: Vec<MdocStatusExtension>,
-}
-
-impl TryFrom<UncheckedIdentifierList> for MdocIdentifierList {
-    type Error = MdocEnvelopeError;
-
-    fn try_from(mut value: UncheckedIdentifierList) -> Result<Self, Self::Error> {
-        let identifier = std::mem::take(&mut value.identifier);
-        let uri = std::mem::take(&mut value.uri);
-        let certificate = value.certificate.take();
-        let extensions = core::mem::take(&mut value.extensions);
-        Self::new_with_extensions(identifier, uri, certificate, extensions)
     }
 }

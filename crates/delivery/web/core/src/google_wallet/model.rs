@@ -4,14 +4,15 @@
 
 use core::fmt;
 
-use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, ZeroizeOnDrop};
+
+#[path = "model_json.rs"]
+mod json;
 
 /// Minimal Google Wallet object model (Generic-style).
 ///
 /// This is intentionally small and stable.
 /// Extend with additional fields as more Google Wallet capabilities are supported.
-#[derive(Serialize, Deserialize)]
 pub struct GoogleWalletObject {
     /// Google Wallet object identifier.
     pub id: String,
@@ -24,7 +25,6 @@ pub struct GoogleWalletObject {
     pub header: Header,
 
     /// Optional text modules attached to the object.
-    #[serde(default)]
     pub text_modules: Vec<TextModule>,
 }
 
@@ -56,7 +56,6 @@ impl Drop for GoogleWalletObject {
 impl ZeroizeOnDrop for GoogleWalletObject {}
 
 /// Header text shown for a Google Wallet object.
-#[derive(Serialize, Deserialize)]
 pub struct Header {
     /// Primary title.
     pub title: String,
@@ -86,7 +85,6 @@ impl Drop for Header {
 impl ZeroizeOnDrop for Header {}
 
 /// Text module attached to a Google Wallet object.
-#[derive(Serialize, Deserialize)]
 pub struct TextModule {
     /// Module identifier.
     pub id: String,

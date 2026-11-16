@@ -1,0 +1,96 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.oauth.legacy.v1;
+
+import "identity/json/legacy/v1/value.proto";
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.oauth.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Compatibility records preserve the existing Rust JSON interface. OAuth
+// form parameters and HTTP header names remain protocol adapter concerns.
+message LegacyPkceChallenge {
+  string code_challenge = 1 [debug_redact = true];
+  string code_challenge_method = 2;
+}
+
+message LegacyParRequest {
+  string client_id = 1 [debug_redact = true];
+  string response_type = 2;
+  optional string redirect_uri = 3 [debug_redact = true];
+  optional string scope = 4 [debug_redact = true];
+  optional string state = 5 [debug_redact = true];
+  LegacyPkceChallenge pkce = 6 [debug_redact = true];
+  optional string dpop_jkt = 7 [debug_redact = true];
+  optional string authorization_details = 8 [debug_redact = true];
+  optional string resource = 9 [debug_redact = true];
+  optional string issuer_state = 10 [debug_redact = true];
+  optional string request = 11 [debug_redact = true];
+  LegacyAttestationClientAuthentication attestation_client_authentication = 12 [debug_redact = true];
+  LegacyAdditionalAuthorizationParameters additional_parameters = 13 [debug_redact = true];
+}
+
+message LegacyAdditionalAuthorizationParameters {
+  map<string, string> parameters = 1 [debug_redact = true];
+}
+
+message LegacyParResponse {
+  string request_uri = 1 [debug_redact = true];
+  uint64 expires_in = 2;
+}
+
+message LegacyAttestationClientAuthentication {
+  string client_attestation = 1 [debug_redact = true];
+  string client_attestation_pop = 2 [debug_redact = true];
+}
+
+message LegacyAttestationPopHeader {
+  string typ = 1;
+  string alg = 2;
+}
+
+message LegacyAttestationPopClaims {
+  string aud = 1 [debug_redact = true];
+  string jti = 2 [debug_redact = true];
+  int64 iat = 3 [debug_redact = true];
+  optional string challenge = 4 [debug_redact = true];
+}
+
+// The optional issuer precedes the shared PoP claims in the existing signing
+// preimage, including when the issuer-aware draft profile is selected.
+message LegacyAttestationProfileClaims {
+  optional string iss = 1 [debug_redact = true];
+  string aud = 2 [debug_redact = true];
+  string jti = 3 [debug_redact = true];
+  int64 iat = 4 [debug_redact = true];
+  optional string challenge = 5 [debug_redact = true];
+}
+
+message LegacyDpopClaims {
+  string jti = 1 [debug_redact = true];
+  string htm = 2;
+  string htu = 3 [debug_redact = true];
+  int64 iat = 4 [debug_redact = true];
+  optional string ath = 5 [debug_redact = true];
+  optional string nonce = 6 [debug_redact = true];
+}
+
+message LegacyDpopHeader {
+  string typ = 1;
+  string alg = 2;
+  identity.json.legacy.v1.LegacyJsonValue jwk = 3 [debug_redact = true];
+}
+
+message LegacyClientAttestationBindingClaims {
+  string sub = 1 [debug_redact = true];
+  LegacyClientAttestationConfirmation cnf = 2 [debug_redact = true];
+}
+
+message LegacyClientAttestationConfirmation {
+  identity.json.legacy.v1.LegacyJsonValue jwk = 1 [debug_redact = true];
+}

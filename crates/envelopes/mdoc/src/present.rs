@@ -15,10 +15,11 @@ use crate::{
     MAX_MDOC_ELEMENTS_PER_NAMESPACE, MAX_MDOC_NAMESPACES,
 };
 use crate::{MdocDeviceResponse, MdocEnvelopeError, MdocIssuerSignedDocument};
-use serde::{Deserialize, Serialize};
 #[cfg(feature = "mdoc-crypto")]
 use std::collections::{BTreeMap, BTreeSet};
 use zeroize::Zeroize;
+#[cfg(feature = "mdoc-crypto")]
+use zeroize::Zeroizing;
 
 /// ISO 18013-5 DeviceResponse version emitted by this crate.
 pub const DEVICE_RESPONSE_VERSION: &str = "1.0";
@@ -27,7 +28,7 @@ pub const DEVICE_RESPONSE_VERSION: &str = "1.0";
 pub const DEVICE_RESPONSE_STATUS_OK: u64 = 0;
 
 /// Issuer namespace disclosures requested for presentation.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize, Zeroize)]
+#[derive(Clone, Eq, PartialEq, Zeroize)]
 #[zeroize(drop)]
 pub struct IssuerNamespaceSelection {
     /// ISO mdoc namespace.
@@ -38,7 +39,7 @@ pub struct IssuerNamespaceSelection {
 }
 
 /// Input for building an ISO 18013-5 DeviceResponse from an issuer-signed mdoc.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Eq, PartialEq)]
 pub struct BuildMdocDeviceResponseInput {
     /// Issuer-signed mdoc document to present.
     pub issuer_signed: MdocIssuerSignedDocument,
@@ -47,11 +48,9 @@ pub struct BuildMdocDeviceResponseInput {
     pub session_transcript_cbor: Vec<u8>,
 
     /// Optional CBOR bytes for `deviceSigned.nameSpaces`; defaults to an empty map.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub device_name_spaces_cbor: Option<Vec<u8>>,
 
     /// Optional issuer namespace disclosure filter.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub issuer_namespaces: Option<Vec<IssuerNamespaceSelection>>,
 }
 
@@ -93,26 +92,28 @@ pub fn build_mdoc_device_response_cbor(
         ));
     }
 
-    let device_name_spaces_cbor = match &input.device_name_spaces_cbor {
+    let mut device_name_spaces_cbor = Zeroizing::new(match &input.device_name_spaces_cbor {
         Some(bytes) => bytes.clone(),
         None => empty_device_name_spaces_cbor()?,
-    };
+    });
     let issuer_signed =
         filter_issuer_signed(input.issuer_signed.clone(), input.issuer_namespaces.clone())?;
-    let device_authentication = build_device_authentication_cbor(&DeviceAuthenticationInput {
-        session_transcript_cbor: input.session_transcript_cbor.as_slice(),
-        doc_type: issuer_signed.doc_type.as_str(),
-        device_name_spaces_cbor: device_name_spaces_cbor.as_slice(),
-    })?;
-    let device_auth = signer.sign_device_auth(&device_authentication)?;
+    let device_authentication = Zeroizing::new(build_device_authentication_cbor(
+        &DeviceAuthenticationInput {
+            session_transcript_cbor: input.session_transcript_cbor.as_slice(),
+            doc_type: issuer_signed.doc_type.as_str(),
+            device_name_spaces_cbor: device_name_spaces_cbor.as_slice(),
+        },
+    )?);
+    let mut device_auth = Zeroizing::new(signer.sign_device_auth(&device_authentication)?);
     let response = MdocDeviceResponse {
         version: DEVICE_RESPONSE_VERSION.to_owned(),
         documents: vec![MdocDeviceDocument {
             doc_type: issuer_signed.doc_type.clone(),
             issuer_signed,
             device_signed: MdocDeviceSigned {
-                name_spaces_cbor: device_name_spaces_cbor,
-                device_auth,
+                name_spaces_cbor: core::mem::take(&mut *device_name_spaces_cbor),
+                device_auth: core::mem::take(&mut *device_auth),
             },
         }],
         status: DEVICE_RESPONSE_STATUS_OK,

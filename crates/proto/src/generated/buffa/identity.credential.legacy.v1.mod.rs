@@ -3,7 +3,9 @@
 
 include!("identity.credential.legacy.v1.commitment_value.rs");
 include!("identity.credential.legacy.v1.disclosure_item.rs");
+include!("identity.credential.legacy.v1.jwk_thumbprint.rs");
 include!("identity.credential.legacy.v1.jwt_payload.rs");
+include!("identity.credential.legacy.v1.sd_jwt.rs");
 #[allow(
     non_camel_case_types,
     dead_code,
@@ -23,9 +25,13 @@ pub mod __buffa {
         use super::*;
         include!("identity.credential.legacy.v1.commitment_value.__view.rs");
         include!("identity.credential.legacy.v1.disclosure_item.__view.rs");
+        include!("identity.credential.legacy.v1.jwk_thumbprint.__view.rs");
         include!("identity.credential.legacy.v1.jwt_payload.__view.rs");
+        include!("identity.credential.legacy.v1.sd_jwt.__view.rs");
     }
 }
+#[doc(inline)]
+pub use self::__buffa::view::JwkThumbprintProjectionView;
 #[doc(inline)]
 pub use self::__buffa::view::LegacyCommitmentValueView;
 #[doc(inline)]
@@ -33,6 +39,20 @@ pub use self::__buffa::view::LegacyDisclosureItemView;
 #[doc(inline)]
 pub use self::__buffa::view::LegacyDisclosurePathNodeView;
 #[doc(inline)]
+pub use self::__buffa::view::LegacyDisclosureRecordView;
+#[doc(inline)]
 pub use self::__buffa::view::LegacyJwtVcPayloadView;
 #[doc(inline)]
+pub use self::__buffa::view::LegacyMerkleKeyBindingClaimsView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacySdJwtArtifactView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacySdJwtDisclosureView;
+#[doc(inline)]
 pub use self::__buffa::view::LegacyVcJwtPayloadView;
+#[doc(inline)]
+pub use self::__buffa::view::SdJwtArrayDigestView;
+#[doc(inline)]
+pub use self::__buffa::view::SdJwtConfirmationView;
+#[doc(inline)]
+pub use self::__buffa::view::SdJwtKeyBindingClaimsView;

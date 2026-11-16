@@ -4,7 +4,6 @@
 
 use core::fmt;
 
-use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -16,13 +15,11 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 // Clone is deliberate for immutable DID transition validation. Every clone is
 // an owned identifying copy and therefore receives the same drop cleanup.
-#[derive(Clone, Serialize, Deserialize, Default, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Default, PartialEq)]
 /// DID document projection for did:me and eIDAS-oriented identity workflows.
 pub struct DIDDocument {
     /// JSON-LD context entries for DID Core, Multikey, and did:me terms.
-    #[serde(rename = "@context")]
-    pub context: Vec<String>,
+        pub context: Vec<String>,
 
     /// DID subject identifier.
     pub id: String,
@@ -31,35 +28,28 @@ pub struct DIDDocument {
     pub controller: Controller,
 
     /// Additional identifiers associated with the DID subject.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub also_known_as: Vec<String>,
+        pub also_known_as: Vec<String>,
 
     /// did:me document sequence number.
     pub sequence: u64,
 
     /// Previous core CID for sequence numbers after genesis.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub prev: Option<String>,
+        pub prev: Option<String>,
 
     /// Genesis nonce encoded for JSON transport.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub nonce: Option<String>,
+        pub nonce: Option<String>,
 
     /// Whether the credential/key material is bound to hardware.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub hardware_bound: Option<bool>,
+        pub hardware_bound: Option<bool>,
 
     /// Whether biometric protection is asserted for the subject or device.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub biometric_protected: Option<bool>,
+        pub biometric_protected: Option<bool>,
 
     /// Human-verification method identifier for wallet or issuer policy decisions.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub user_verification_method: Option<String>,
+        pub user_verification_method: Option<String>,
 
     /// Device model metadata when the DID document represents a hardware-backed device.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub device_model: Option<String>,
+        pub device_model: Option<String>,
 
     /// Base64url-encoded canonical DAG-CBOR did:me core snapshot.
     pub core_cbor: String,
@@ -68,56 +58,43 @@ pub struct DIDDocument {
     pub current_core: String,
 
     /// Ordered historical core CIDs, excluding the current core.
-    #[serde(default)]
-    pub key_history: Vec<String>,
+        pub key_history: Vec<String>,
 
     /// Verification methods advertised by this DID document.
-    #[serde(default)]
-    pub verification_method: Vec<VerificationMethod>,
+        pub verification_method: Vec<VerificationMethod>,
 
     /// Authentication relationship verification method references.
-    #[serde(default)]
-    pub authentication: Vec<String>,
+        pub authentication: Vec<String>,
 
     /// Assertion relationship verification method references.
-    #[serde(default)]
-    pub assertion_method: Vec<String>,
+        pub assertion_method: Vec<String>,
 
     /// Capability invocation relationship verification method references.
-    #[serde(default)]
-    pub capability_invocation: Vec<String>,
+        pub capability_invocation: Vec<String>,
 
     /// Key agreement relationship verification method references.
-    #[serde(default)]
-    pub key_agreement: Vec<String>,
+        pub key_agreement: Vec<String>,
 
     /// Service endpoints published by this DID document.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub service: Vec<Service>,
+        pub service: Vec<Service>,
 
     /// did:me update policy carried in the JSON projection.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub update_policy: Option<UpdatePolicy>,
+        pub update_policy: Option<UpdatePolicy>,
 
     /// Core attestations proving controller key participation.
-    #[serde(default)]
-    pub attestations: Vec<Attestation>,
+        pub attestations: Vec<Attestation>,
 
     /// Optional Data Integrity proof over the current core CID.
-    #[serde(rename = "proof", skip_serializing_if = "Option::is_none")]
-    pub data_integrity_proof: Option<DataIntegrityProof>,
+        pub data_integrity_proof: Option<DataIntegrityProof>,
 
     /// Domain verification claims linked to this DID document.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub domain_verification: Vec<DomainVerification>,
+        pub domain_verification: Vec<DomainVerification>,
 
     /// eIDAS or EUDI level of assurance profile identifier.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub eudi_level_of_assurance: Option<String>,
+        pub eudi_level_of_assurance: Option<String>,
 
     /// EUDI schema or profile version associated with this projection.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub eudi_schema_version: Option<String>,
+        pub eudi_schema_version: Option<String>,
 }
 
 //
@@ -126,8 +103,7 @@ pub struct DIDDocument {
 // ------------------------------------------------------------
 //
 
-#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(untagged)]
+#[derive(Clone, PartialEq, Eq)]
 /// DID Core controller value represented as either one DID or multiple DIDs.
 #[non_exhaustive]
 pub enum Controller {
@@ -150,16 +126,14 @@ impl Default for Controller {
 // ------------------------------------------------------------
 //
 
-#[derive(Clone, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, PartialEq)]
 /// DID verification method entry.
 pub struct VerificationMethod {
     /// Fragment identifier such as `#key-1`.
     pub id: String,
 
     /// Verification method type, currently expected to be `Multikey`.
-    #[serde(rename = "type")]
-    pub vm_type: String, // ALWAYS "Multikey"
+        pub vm_type: String, // ALWAYS "Multikey"
 
     /// DID that controls this verification method.
     pub controller: String,
@@ -168,8 +142,7 @@ pub struct VerificationMethod {
     pub public_key_multibase: String,
 
     /// Optional did:me algorithm string for this verification method.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub algorithm: Option<String>,
+        pub algorithm: Option<String>,
 }
 
 //
@@ -178,16 +151,14 @@ pub struct VerificationMethod {
 // ------------------------------------------------------------
 //
 
-#[derive(Clone, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, PartialEq)]
 /// DID service endpoint entry.
 pub struct Service {
     /// Service fragment identifier.
     pub id: String,
 
     /// DID service type.
-    #[serde(rename = "type")]
-    pub service_type: String,
+        pub service_type: String,
 
     /// Service endpoint value preserved as JSON.
     pub service_endpoint: JsonValue,
@@ -199,16 +170,14 @@ pub struct Service {
 // ------------------------------------------------------------
 //
 
-#[derive(Clone, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, PartialEq)]
 /// did:me update policy projected into the DID document.
 pub struct UpdatePolicy {
     /// Verification method references allowed to authorize updates.
     pub allowed_verification_methods: Vec<String>,
 
     /// Optional signature threshold; missing means one required signature.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub threshold: Option<u64>,
+        pub threshold: Option<u64>,
 }
 
 impl UpdatePolicy {
@@ -224,8 +193,7 @@ impl UpdatePolicy {
 // ------------------------------------------------------------
 //
 
-#[derive(Clone, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, PartialEq)]
 /// Signature over the canonical did:me core snapshot.
 pub struct Attestation {
     /// Algorithm identifier used for the signature.
@@ -244,33 +212,26 @@ pub struct Attestation {
 // ------------------------------------------------------------
 //
 
-#[derive(Clone, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, PartialEq)]
 /// Data Integrity proof embedded as `proof` in a DID document.
 pub struct DataIntegrityProof {
     /// Proof type, normally `DataIntegrityProof`.
-    #[serde(rename = "type")]
-    pub proof_type: String,
+        pub proof_type: String,
 
     /// Cryptosuite identifier such as `es256-jws-cid-2025`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub cryptosuite: Option<String>,
+        pub cryptosuite: Option<String>,
 
     /// Proof purpose, for did:me CID proofs this must be `assertionMethod`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub proof_purpose: Option<String>,
+        pub proof_purpose: Option<String>,
 
     /// Verification method reference used to verify the proof.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub verification_method: Option<String>,
+        pub verification_method: Option<String>,
 
     /// RFC3339 creation timestamp supplied by the host environment.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub created: Option<String>,
+        pub created: Option<String>,
 
     /// Compact JWS carrying the signed current core CID payload.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub jws: Option<String>,
+        pub jws: Option<String>,
 }
 
 //
@@ -279,13 +240,11 @@ pub struct DataIntegrityProof {
 // ------------------------------------------------------------
 //
 
-#[derive(Clone, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, PartialEq)]
 /// Domain verification claim for a DID document.
 pub struct DomainVerification {
     /// Verification claim type from the did:me JSON profile.
-    #[serde(rename = "type")]
-    pub verification_type: String,
+        pub verification_type: String,
 
     /// Verification method name, currently `dns` or `wellknown`.
     pub method: String,
@@ -294,16 +253,13 @@ pub struct DomainVerification {
     pub domain: String,
 
     /// DNS TXT binding when `method` is `dns`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub dns: Option<DNSBinding>,
+        pub dns: Option<DNSBinding>,
 
     /// HTTPS well-known binding when `method` is `wellknown`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub wellknown: Option<WellKnownBinding>,
+        pub wellknown: Option<WellKnownBinding>,
 }
 
-#[derive(Clone, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, PartialEq)]
 /// DNS TXT binding for a domain verification claim.
 pub struct DNSBinding {
     /// TXT record name to query.
@@ -313,8 +269,7 @@ pub struct DNSBinding {
     pub txt_value: String,
 }
 
-#[derive(Clone, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, PartialEq)]
 /// HTTPS well-known binding for a domain verification claim.
 pub struct WellKnownBinding {
     /// Well-known URI or absolute HTTPS URL to fetch.

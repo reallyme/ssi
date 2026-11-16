@@ -5,6 +5,13 @@
 All workspace packages, internal dependency requirements, and the standalone
 fuzz workspace advance together to 0.8.0.
 
+- Admit did:jwk, did:web, EBSI documents, and ION initial-state JSON through the
+  generated guarded graph. Preserve exact identifier/document bytes and existing
+  validation policy while clearing object keys, values, and public-key scratch
+  on validation failures. `DidJwkIdentifier` now implements `Drop` and
+  `ZeroizeOnDrop` with redacted diagnostics; Rust consumers borrow `.jwk`
+  while its owner lives.
+
 - Add complete, bounded Authority Information Access projections through
   `CertificateProjections::authority_information_access()`. Descriptors retain
   original order, accessMethod OIDs, complete accessLocation GeneralNames, DER,
@@ -16,6 +23,19 @@ fuzz workspace advance together to 0.8.0.
   with callers.
 - Add malformed-input, duplicate, resource-limit, ownership, and redaction
   regressions plus public consumer tests for native and WebAssembly targets.
+- Align whole-certificate key extraction and DER validation with the shared
+  64 KiB certificate limit. Preserve the separate 16 KiB SPKI and Name limits
+  and return the typed certificate-size error above the certificate bound.
+- Add bounded borrowed URI and mailbox syntax checks with schema-defined,
+  redacted errors. Preserve identifier spelling; leave profile, authority-host,
+  service and reachability policy with callers.
+- Preserve exact transcript and namespace wrappers during device authentication.
+  Add a guarded generated request for verifying complete caller-supplied expected
+  bytes under an explicit edition. Bind exact ISO NIST and EdDSA registrations
+  to authenticated key restrictions and protect serialization scratch.
+- Apply the 2021 minimum major-type 0–5 argument rules in direct issuer
+  verification, retaining permitted wider tags and floats. Draft verification
+  continues to require preferred serialization.
 
 - Hash and forward complete received issuer-item wrappers without normalization.
   Add explicit draft MSO RFU and known-major future-minor interpretation while
@@ -27,6 +47,12 @@ fuzz workspace advance together to 0.8.0.
   Buffa 0.1.2 and verify the release with Release Readiness 0.9.5.
 - Use JOSE's generated provider contract for OAuth compact JWTs. DPoP and
   client-attestation proofs retain their protected header and payload bytes.
+- Decode claim JWKs and OAuth challenge responses through generated guarded
+  records. Use the guarded JSON graph directly for legacy presentation JWT
+  verification, preserving numeric admission and existing wire fixtures.
+- Return SPKI public-key bytes in `GuardedBytes` and retain protected JWK owners
+  through verification and SD-JWT issuance. The Rust confirmation-key fields
+  now accept `ProtectedJwk`; transferred SPKI bytes can use `into_zeroizing()`.
 
 - Add certificate-backed status-list and identifier-list CWT verification with
   protected x5chain, mandatory expiry, bounded claims and typed binary revocation.
@@ -45,6 +71,36 @@ fuzz workspace advance together to 0.8.0.
 - Retain received presentation, credential envelope, and status-list protobuf
   bytes for transparent forwarding, including unknown fields and their original
   encodings. Use the strict decoders when interpreting or verifying a message.
+- Generate the legacy credential JWT, SD-JWT key-binding and disclosure
+  projections, and Google Wallet delivery JSON from protobuf schemas. Preserve
+  the existing signing bytes, numeric dates, and JSON field names. Use one
+  generated projection for RFC 7638 inputs in OAuth, SIOP, and SD-JWT.
+- Decode SIOP ID-token claims and subject keys with generated wiping owners,
+  including partial audience arrays and later-field failures. Preserve the
+  existing JSON audience representation and numeric dates.
+- Decode Token Status List JWT claims and certificate-backed headers through
+  generated guarded records. Protect partial certificate chains through
+  malformed-input and resolver failures, preserving the protected-member policy.
+- Generate the PKCE, PAR, authorization extension-map, and client-attestation
+  authentication JSON records with guarded fields and decoding failure cleanup.
+  Generate DPoP and client-attestation PoP claims and the issuer-aware signing
+  projection. Preserve the public Rust records and established JSON output.
+- Generate authorization-server metadata and the client-attestation, SIOP,
+  and web delivery header projections with guarded decoding. Preserve JSON
+  output, optional-list presence, grant labels, and typed validation failures.
+- Generate DPoP protected headers and client-attestation key-binding claims.
+  Preserve the existing public JSON-value boundary with a generated guarded
+  value graph that retains full-width integers and existing map ordering.
+  Wipe partial nested values and replaced duplicate values during decoding.
+- Define SSI's SD-JWT artifact, disclosure metadata, and public disclosure JSON
+  in the credential schema. Generated guards cover partial disclosure lists and record decoding
+  while preserving the public Rust records and exact JSON output.
+- Decode JAdES certificate identifiers, digest references, and WRPRC header
+  projections with generated wiping owners. Preserve header bounds, duplicate
+  rejection, forbidden-member policy, and original signed bytes.
+- Return guarded claims and credential bytes from legacy JWT verification.
+  Consumers of the Rust verifier APIs must use the generated claims and
+  guarded credential byte types returned by those functions.
 
 ## 0.7.0
 

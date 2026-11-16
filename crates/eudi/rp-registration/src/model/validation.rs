@@ -19,19 +19,19 @@ pub(super) const MAX_SERVICE_DEPTH: usize = 4;
 const MAX_CERTIFICATE_HISTORY_BYTES: usize = 131_072;
 
 pub(super) fn validate_metadata(
-    meta: BTreeMap<String, StrictValue>,
+    meta: BTreeMap<reallyme_ssi_proto::GuardedJsonString, StrictValue>,
 ) -> Result<CredentialMetadata, RegistrationError> {
     validate_metadata_cardinality(meta, true)
 }
 
 pub(super) fn validate_v1_6_metadata(
-    meta: BTreeMap<String, StrictValue>,
+    meta: BTreeMap<reallyme_ssi_proto::GuardedJsonString, StrictValue>,
 ) -> Result<CredentialMetadata, RegistrationError> {
     validate_metadata_cardinality(meta, false)
 }
 
 fn validate_metadata_cardinality(
-    mut meta: BTreeMap<String, StrictValue>,
+    mut meta: BTreeMap<reallyme_ssi_proto::GuardedJsonString, StrictValue>,
     require_vct_value: bool,
 ) -> Result<CredentialMetadata, RegistrationError> {
     if meta.len() != 1 {
@@ -112,15 +112,17 @@ pub(super) fn validate_policies(
         .collect()
 }
 
-pub(super) fn texts(values: Vec<String>) -> Result<Vec<BoundedText>, RegistrationError> {
+pub(super) fn texts<T: Into<Zeroizing<String>>>(
+    values: Vec<T>,
+) -> Result<Vec<BoundedText>, RegistrationError> {
     values
         .into_iter()
         .map(BoundedText::try_from_owned)
         .collect()
 }
 
-pub(super) fn validate_entitlements(
-    values: Vec<String>,
+pub(super) fn validate_entitlements<T: Into<Zeroizing<String>>>(
+    values: Vec<T>,
 ) -> Result<Vec<WrpEntitlement>, RegistrationError> {
     let mut entitlements = Vec::new();
     entitlements
@@ -129,7 +131,7 @@ pub(super) fn validate_entitlements(
             RegistrationError::from_reason(RegistrationErrorReason::CapacityUnavailable)
         })?;
     for value in values {
-        let value = Zeroizing::new(value);
+        let value = value.into();
         let entitlement = WrpEntitlement::parse(&value)?;
         if entitlements.contains(&entitlement) {
             return Err(RegistrationError::from_reason(
@@ -141,8 +143,10 @@ pub(super) fn validate_entitlements(
     Ok(entitlements)
 }
 
-pub(super) fn uri_text_owned(value: String) -> Result<BoundedText, RegistrationError> {
-    let mut value = Zeroizing::new(value);
+pub(super) fn uri_text_owned(
+    value: impl Into<Zeroizing<String>>,
+) -> Result<BoundedText, RegistrationError> {
+    let mut value = value.into();
     super::validate_text::validate_text(&value, MAX_URI_BYTES)?;
     let parsed = Url::parse(&value)
         .map_err(|_error| RegistrationError::from_reason(RegistrationErrorReason::InvalidUri))?;
@@ -157,8 +161,10 @@ pub(super) fn uri_text_owned(value: String) -> Result<BoundedText, RegistrationE
     Ok(BoundedText(core::mem::take(&mut *value)))
 }
 
-pub(super) fn absolute_uri_text_owned(value: String) -> Result<BoundedText, RegistrationError> {
-    let mut value = Zeroizing::new(value);
+pub(super) fn absolute_uri_text_owned(
+    value: impl Into<Zeroizing<String>>,
+) -> Result<BoundedText, RegistrationError> {
+    let mut value = value.into();
     super::validate_text::validate_text(&value, MAX_URI_BYTES)?;
     let parsed = Url::parse(&value)
         .map_err(|_error| RegistrationError::from_reason(RegistrationErrorReason::InvalidUri))?;
@@ -173,9 +179,9 @@ pub(super) fn absolute_uri_text_owned(value: String) -> Result<BoundedText, Regi
 }
 
 pub(super) fn validate_certificate_history(
-    value: String,
+    value: impl Into<Zeroizing<String>>,
 ) -> Result<BoundedText, RegistrationError> {
-    let mut value = Zeroizing::new(value);
+    let mut value = value.into();
     if value.len() > MAX_CERTIFICATE_HISTORY_BYTES || value.is_empty() {
         return Err(RegistrationError::from_reason(
             RegistrationErrorReason::ResourceLimitExceeded,

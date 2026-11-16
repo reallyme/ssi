@@ -100,7 +100,7 @@ pub fn verify_ietf_sd_jwt_vc(
     temporal_policy.validate()?;
     let parsed = parse_compact_sd_jwt(compact_sd_jwt)?;
 
-    let payload =
+    let mut payload =
         verify_issuer_signed_jwt(&parsed.issuer_signed_jwt, issuer_jwk, issuer_public_key)?;
     let payload_obj = payload.as_object().ok_or(IetfSdJwtVcError::InvalidInput)?;
 
@@ -135,7 +135,7 @@ pub fn verify_ietf_sd_jwt_vc(
     }
 
     Ok(VerifiedIetfSdJwtVc {
-        payload,
+        payload: payload.take(),
         disclosed_claims,
         disclosures,
         kb_jwt: None,
@@ -184,50 +184,19 @@ fn parse_compact_sd_jwt(compact: &str) -> Result<ParsedCompactSdJwt, IetfSdJwtVc
         .split_last()
         .ok_or(IetfSdJwtVcError::InvalidCompactFormat)?;
 
-    let issuer_signed_jwt = (*issuer).to_string();
-    if issuer_signed_jwt.split('.').count() != 3 {
-        return Err(IetfSdJwtVcError::InvalidCompactFormat);
-    }
-
-    let trailing_empty = last.is_empty();
-
-    let mut disclosures = Vec::new();
-    let mut kb_jwt = None;
-
-    if trailing_empty {
-        for p in middle {
-            if p.is_empty() {
-                return Err(IetfSdJwtVcError::InvalidCompactFormat);
-            }
-            disclosures.push((*p).to_string());
-        }
-    } else {
-        if parts.len() < 3 {
-            return Err(IetfSdJwtVcError::InvalidCompactFormat);
-        }
-        for p in middle {
-            if p.is_empty() {
-                return Err(IetfSdJwtVcError::InvalidCompactFormat);
-            }
-            disclosures.push((*p).to_string());
-        }
-        let final_part = *last;
-        if final_part.is_empty() {
-            return Err(IetfSdJwtVcError::InvalidCompactFormat);
-        }
-        kb_jwt = Some(final_part.to_string());
-    }
-
-    if disclosures.len() > MAX_SD_JWT_DISCLOSURES
-        || disclosures
+    if issuer.split('.').count() != 3
+        || (!last.is_empty() && parts.len() < 3)
+        || middle.len() > MAX_SD_JWT_DISCLOSURES
+        || middle
             .iter()
-            .any(|value| value.len() > MAX_SD_JWT_DISCLOSURE_BYTES)
-        || kb_jwt
-            .as_deref()
-            .is_some_and(|value| value.split('.').count() != 3)
+            .any(|value| value.is_empty() || value.len() > MAX_SD_JWT_DISCLOSURE_BYTES)
+        || (!last.is_empty() && last.split('.').count() != 3)
     {
         return Err(IetfSdJwtVcError::InvalidCompactFormat);
     }
+    let issuer_signed_jwt = (*issuer).to_owned();
+    let disclosures = middle.iter().map(|value| (*value).to_owned()).collect();
+    let kb_jwt = (!last.is_empty()).then(|| (*last).to_owned());
 
     Ok(ParsedCompactSdJwt {
         issuer_signed_jwt,
@@ -240,14 +209,18 @@ fn verify_issuer_signed_jwt(
     jwt: &str,
     issuer_jwk: &Jwk,
     issuer_public_key: &[u8],
-) -> Result<Value, IetfSdJwtVcError> {
-    decode_verify_jwt_signature_only_with_header_validation(
-        jwt,
-        issuer_jwk,
-        issuer_public_key,
-        &JwtHeaderValidationOptions::new(false, false, &["dc+sd-jwt"]),
-    )
-    .map_err(map_jwt_error)
+) -> Result<crate::guard_json::JsonValueOwner, IetfSdJwtVcError> {
+    let guarded: reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue =
+        decode_verify_jwt_signature_only_with_header_validation(
+            jwt,
+            issuer_jwk,
+            issuer_public_key,
+            &JwtHeaderValidationOptions::new(false, false, &["dc+sd-jwt"]),
+        )
+        .map_err(map_jwt_error)?;
+    Ok(crate::guard_json::JsonValueOwner::new(
+        guarded.to_json_value(),
+    ))
 }
 
 fn map_jwt_error(err: envelopes_jwt::jwt::JwtError) -> IetfSdJwtVcError {

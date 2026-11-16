@@ -4,18 +4,12 @@
 
 //! TS 119 475 WRPRC-specific protected JAdES header policy.
 
-use serde::Deserialize;
+use reallyme_ssi_proto::generated::legacy_jades::LegacyTypedCertificateHeader as WrprcJadesHeader;
 use zeroize::Zeroizing;
 
 use crate::{RegistrationError, RegistrationErrorReason};
 
 const WRPRC_JWT_TYPE: &str = "rc-wrp+jwt";
-
-#[derive(Deserialize)]
-struct WrprcJadesHeader {
-    typ: Option<String>,
-    x5c: Option<Vec<String>>,
-}
 
 const MAX_X5C_CERTIFICATES: usize = 10;
 const MAX_X5C_CERTIFICATE_BASE64_BYTES: usize = 87_384;
@@ -38,7 +32,11 @@ pub(super) fn validate_wrprc_jades_header(compact: &str) -> Result<(), Registrat
         Some(_) => return Err(invalid(RegistrationErrorReason::UnsupportedProfile)),
         None => return Err(invalid(RegistrationErrorReason::MissingField)),
     }
-    if header.x5c.as_ref().is_none_or(Vec::is_empty) {
+    if header
+        .x5c
+        .as_option()
+        .is_none_or(|chain| chain.values.is_empty())
+    {
         return Err(invalid(RegistrationErrorReason::MissingSignerCertificate));
     }
     Ok(())
@@ -63,6 +61,8 @@ pub(super) fn presented_signer_certificate(
         .map_err(|_| invalid(RegistrationErrorReason::InvalidCompactJws))?;
     let chain = header
         .x5c
+        .as_option()
+        .map(|chain| &chain.values)
         .ok_or_else(|| invalid(RegistrationErrorReason::MissingSignerCertificate))?;
     if chain.is_empty() || chain.len() > MAX_X5C_CERTIFICATES {
         return Err(invalid(RegistrationErrorReason::ResourceLimitExceeded));
@@ -77,7 +77,7 @@ pub(super) fn presented_signer_certificate(
         reallyme_codec::base64::base64_to_bytes(encoded)
             .map_err(|_| invalid(RegistrationErrorReason::InvalidCertificate))?,
     );
-    if reallyme_codec::base64::bytes_to_base64(&der) != *encoded
+    if Zeroizing::new(reallyme_codec::base64::bytes_to_base64(&der)).as_str() != encoded.as_ref()
         || der.is_empty()
         || der.len() > super::super::MAX_SIGNER_CERTIFICATE_BYTES
         || !reallyme_trust_x509::validate_certificate_der(&der)

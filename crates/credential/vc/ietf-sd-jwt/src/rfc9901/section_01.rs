@@ -8,14 +8,13 @@ use std::io::Write;
 
 use codec_base64url::{base64url_to_bytes, bytes_to_base64url};
 use crypto_sha2_256::digest as sha2_256_digest;
-use envelopes_jwk::Jwk;
+use envelopes_jwk::{proto_options::ProtectedJwk, Jwk};
 use envelopes_jwt::jwt::{
     decode_verify_jwt_signature_only_with_header_validation, encode_signed_jwt_with_header_options,
     JwtHeaderEncodeOptions, JwtHeaderValidationOptions,
 };
 use reallyme_crypto::{core::RngOutputKind, operations::random::fill_bytes as fill_secure_random};
 use reallyme_crypto::operations::constant_time::equal as constant_time_equal;
-use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -78,7 +77,7 @@ pub struct Rfc9901IssueInput {
     /// Optional verifiable credential type identifier.
     pub vct: Option<String>,
     /// Optional holder key written to the issuer-signed `cnf` claim.
-    pub confirmation_jwk: Option<Jwk>,
+    pub confirmation_jwk: Option<ProtectedJwk>,
     /// Claims transformed before the issuer payload is signed.
     pub user_claims: Value,
     /// Disclosure selection strategy.
@@ -98,6 +97,7 @@ impl fmt::Debug for Rfc9901IssueInput {
 impl Zeroize for Rfc9901IssueInput {
     fn zeroize(&mut self) {
         self.issuer.zeroize();
+        self.confirmation_jwk.zeroize();
         if let Some(value) = &mut self.subject {
             value.zeroize();
         }
@@ -139,7 +139,6 @@ impl Rfc9901IssueInput {
 }
 
 /// Records one disclosure, its claim path, and its issuer-bound digest.
-#[derive(Serialize, Deserialize)]
 pub struct DisclosureRecord {
     /// Canonical claim path associated with the disclosure.
     pub path: String,
@@ -172,7 +171,6 @@ impl Drop for DisclosureRecord {
 impl ZeroizeOnDrop for DisclosureRecord {}
 
 /// Owned RFC 9901 artifact with its issuer JWT and disclosures.
-#[derive(Serialize, Deserialize)]
 pub struct SdJwtArtifact {
     /// Compact issuer-signed JWT whose signature authenticates the SD-JWT payload.
     pub issuer_signed_jwt: String,
@@ -273,45 +271,15 @@ impl SdJwtArtifact {
         let (last, middle) = remainder
             .split_last()
             .ok_or(IetfSdJwtVcError::InvalidCompactFormat)?;
-        let issuer_signed_jwt = (*issuer).to_string();
-        if issuer_signed_jwt.split('.').count() != 3 {
+        if issuer.split('.').count() != 3 || (!last.is_empty() && parts.len() < 3)
+            || middle.len() > MAX_SD_JWT_DISCLOSURES
+            || middle.iter().any(|value| value.is_empty() || value.len() > MAX_SD_JWT_DISCLOSURE_BYTES)
+            || (!last.is_empty() && last.split('.').count() != 3) {
             return Err(IetfSdJwtVcError::InvalidCompactFormat);
         }
-
-        let trailing_empty = last.is_empty();
-        let mut disclosures = Vec::new();
-        let mut kb_jwt = None;
-
-        if trailing_empty {
-            for p in middle {
-                if p.is_empty() {
-                    return Err(IetfSdJwtVcError::InvalidCompactFormat);
-                }
-                disclosures.push((*p).to_string());
-            }
-        } else {
-            if parts.len() < 3 {
-                return Err(IetfSdJwtVcError::InvalidCompactFormat);
-            }
-            for p in middle {
-                if p.is_empty() {
-                    return Err(IetfSdJwtVcError::InvalidCompactFormat);
-                }
-                disclosures.push((*p).to_string());
-            }
-            kb_jwt = Some((*last).to_string());
-        }
-
-        if disclosures.len() > MAX_SD_JWT_DISCLOSURES
-            || disclosures
-                .iter()
-                .any(|value| value.len() > MAX_SD_JWT_DISCLOSURE_BYTES)
-            || kb_jwt
-                .as_deref()
-                .is_some_and(|value| value.split('.').count() != 3)
-        {
-            return Err(IetfSdJwtVcError::InvalidCompactFormat);
-        }
+        let issuer_signed_jwt = (*issuer).to_owned();
+        let disclosures = middle.iter().map(|value| (*value).to_owned()).collect();
+        let kb_jwt = (!last.is_empty()).then(|| (*last).to_owned());
 
         Ok(Self {
             issuer_signed_jwt,
@@ -357,23 +325,29 @@ impl SdJwtArtifact {
             if params.audience.is_empty() || params.nonce.is_empty() || params.iat_unix == 0 {
                 return Err(IetfSdJwtVcError::InvalidInput);
             }
-            let compact_without_kb = out.to_compact()?;
+            let compact_without_kb = Zeroizing::new(out.to_compact()?);
             let hash_algorithm = issuer_declared_hash_algorithm(&out.issuer_signed_jwt)?;
             let sd_hash_b64u = hash_algorithm.digest_b64url(&compact_without_kb);
-            let payload = serde_json::json!({
-                "sd_hash": sd_hash_b64u,
-                "aud": params.audience,
-                "nonce": params.nonce,
-                "iat": params.iat_unix,
-            });
+            let claims =
+                reallyme_ssi_proto::generated::legacy_credential::SdJwtKeyBindingClaims {
+                    sd_hash: sd_hash_b64u.into(),
+                    aud: params.audience.to_owned().into(),
+                    nonce: params.nonce.to_owned().into(),
+                    iat: params.iat_unix,
+                };
+            let payload = crate::guard_json::JsonValueOwner::new(serde_json::to_value(&claims)
+                .map_err(|_| IetfSdJwtVcError::Signature)?);
+            let json = crate::disclosure_json::encode_value(&payload)?;
+            let raw: &serde_json::value::RawValue = serde_json::from_slice(&json)
+                .map_err(|_| IetfSdJwtVcError::Serialization)?;
             let kb = encode_signed_jwt_with_header_options(
-                &payload,
+                &raw,
                 params.holder_jwk,
                 params.holder_private_key,
                 &JwtHeaderEncodeOptions::new(Some("kb+jwt".to_string())),
             )
-            .map_err(|_| IetfSdJwtVcError::Signature)?;
-            out.kb_jwt = Some(kb);
+            .map_err(|_| IetfSdJwtVcError::Signature);
+            out.kb_jwt = Some(kb?);
         }
 
         Ok(out)
@@ -440,13 +414,13 @@ fn issuer_declared_hash_algorithm(
     if payload_bytes.len() > MAX_SD_JWT_JSON_BYTES {
         return Err(IetfSdJwtVcError::InvalidCompactFormat);
     }
-    let mut payload: Value =
-        serde_json::from_slice(&payload_bytes).map_err(|_| IetfSdJwtVcError::InvalidInput)?;
+    let guarded: LegacyJsonValue = serde_json::from_slice(&payload_bytes)
+        .map_err(|_| IetfSdJwtVcError::InvalidInput)?;
+    let payload = crate::guard_json::JsonValueOwner::new(guarded.to_json_value());
     let result = payload
         .as_object()
         .ok_or(IetfSdJwtVcError::InvalidInput)
         .and_then(crate::issue::parse_sd_alg);
-    zeroize_json_value(&mut payload);
     result
 }
 

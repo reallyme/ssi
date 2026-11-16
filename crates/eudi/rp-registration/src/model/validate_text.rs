@@ -25,8 +25,10 @@ impl BoundedText {
 
     /// Validates an owned string and transfers its allocation without leaving
     /// an unzeroized intermediate copy behind.
-    pub(super) fn try_from_owned(value: String) -> Result<Self, RegistrationError> {
-        let mut value = Zeroizing::new(value);
+    pub(super) fn try_from_owned(
+        value: impl Into<Zeroizing<String>>,
+    ) -> Result<Self, RegistrationError> {
+        let mut value = value.into();
         validate_text(&value, MAX_TEXT_BYTES)?;
         Ok(Self(core::mem::take(&mut *value)))
     }

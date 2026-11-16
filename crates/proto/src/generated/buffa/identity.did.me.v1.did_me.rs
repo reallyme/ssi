@@ -7,25 +7,25 @@
 /// decoded core is imported from the official me-id protobuf contract; identity
 /// code must not maintain a parallel did:me core schema.
 #[derive(Clone, PartialEq, Default)]
-#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[derive(::serde::Serialize)]
 pub struct DidMeCoreSnapshot {
     /// Field 1: `cid`
     #[serde(
         rename = "cid",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub cid: ::buffa::alloc::string::String,
+    pub cid: crate::GuardedJsonString,
     /// Field 2: `canonical_dag_cbor`
     #[serde(
         rename = "canonicalDagCbor",
         alias = "canonical_dag_cbor",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub canonical_dag_cbor: ::buffa::alloc::vec::Vec<u8>,
+    pub canonical_dag_cbor: crate::GuardedBytes,
     /// Field 3: `core`
     #[serde(
         rename = "core",
@@ -36,16 +36,13 @@ pub struct DidMeCoreSnapshot {
         super::super::super::super::meid::did::v1::Core,
         ::buffa::Inline<super::super::super::super::meid::did::v1::Core>,
     >,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for DidMeCoreSnapshot {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("DidMeCoreSnapshot")
-            .field("cid", &self.cid)
-            .field("canonical_dag_cbor", &self.canonical_dag_cbor)
-            .field("core", &self.core)
+            .field("cid", &::core::format_args!("[REDACTED]"))
+            .field("canonical_dag_cbor", &::core::format_args!("[REDACTED]"))
+            .field("core", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -55,6 +52,67 @@ impl DidMeCoreSnapshot {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/identity.did.me.v1.DidMeCoreSnapshot";
+}
+impl DidMeCoreSnapshot {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::cid`] to `value`, consuming and returning `self`.
+    pub fn with_cid(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedJsonString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.cid);
+        self.cid = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::canonical_dag_cbor`] to `value`, consuming and returning `self`.
+    pub fn with_canonical_dag_cbor(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.canonical_dag_cbor);
+        self.canonical_dag_cbor = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::core`] to `value`, consuming and returning `self`.
+    pub fn with_core(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                super::super::super::super::meid::did::v1::Core,
+                ::buffa::Inline<super::super::super::super::meid::did::v1::Core>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.core);
+        self.core = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+    __requires_wipe_owner::<super::super::super::super::meid::did::v1::Core>();
+};
+impl ::buffa::sensitive::Zeroize for DidMeCoreSnapshot {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.cid);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.canonical_dag_cbor);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.core);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for DidMeCoreSnapshot {}
+impl ::core::ops::Drop for DidMeCoreSnapshot {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 ::buffa::impl_default_instance!(DidMeCoreSnapshot);
 impl ::buffa::MessageName for DidMeCoreSnapshot {
@@ -92,7 +150,6 @@ impl ::buffa::Message for DidMeCoreSnapshot {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -116,7 +173,6 @@ impl ::buffa::Message for DidMeCoreSnapshot {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -134,14 +190,14 @@ impl ::buffa::Message for DidMeCoreSnapshot {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.cid, buf)?;
+                self.cid = ::buffa::types::decode_string_to(buf)?;
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.canonical_dag_cbor, buf)?;
+                self.canonical_dag_cbor = ::buffa::types::decode_bytes_to(buf)?;
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -155,26 +211,127 @@ impl ::buffa::Message for DidMeCoreSnapshot {
                 )?;
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
-        self.cid.clear();
-        self.canonical_dag_cbor.clear();
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.cid = ::core::default::Default::default();
+        self.canonical_dag_cbor = ::core::default::Default::default();
         self.core = ::buffa::MessageField::none();
-        self.__buffa_unknown_fields.clear();
     }
 }
-impl ::buffa::ExtensionSet for DidMeCoreSnapshot {
-    const PROTO_FQN: &'static str = "identity.did.me.v1.DidMeCoreSnapshot";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+impl<'de> ::serde::Deserialize<'de> for DidMeCoreSnapshot {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = DidMeCoreSnapshot;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct DidMeCoreSnapshot")
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<DidMeCoreSnapshot, __A::Error> {
+                let mut __r = <DidMeCoreSnapshot as ::core::default::Default>::default();
+                let mut __f_cid = false;
+                let mut __f_canonical_dag_cbor = false;
+                let mut __f_core = false;
+                while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    match key.as_str() {
+                        "cid" => {
+                            if __f_cid {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("cid"),
+                                );
+                            }
+                            __f_cid = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedJsonString;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedJsonString,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.cid);
+                            __r.cid = value;
+                        }
+                        "canonicalDagCbor" | "canonical_dag_cbor" => {
+                            if __f_canonical_dag_cbor {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "canonical_dag_cbor",
+                                    ),
+                                );
+                            }
+                            __f_canonical_dag_cbor = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.canonical_dag_cbor,
+                            );
+                            __r.canonical_dag_cbor = value;
+                        }
+                        "core" => {
+                            if __f_core {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("core"),
+                                );
+                            }
+                            __f_core = true;
+                            let value = map
+                                .next_value::<
+                                    ::buffa::MessageField<
+                                        super::super::super::super::meid::did::v1::Core,
+                                        ::buffa::Inline<
+                                            super::super::super::super::meid::did::v1::Core,
+                                        >,
+                                    >,
+                                >()?;
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.core);
+                            __r.core = value;
+                        }
+                        _ => {
+                            map.next_value::<::serde::de::IgnoredAny>()?;
+                        }
+                    }
+                }
+                Ok(__r)
+            }
+        }
+        d.deserialize_map(_V)
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for DidMeCoreSnapshot {
@@ -202,7 +359,7 @@ pub const __DID_ME_CORE_SNAPSHOT_JSON_ANY: ::buffa::type_registry::JsonAnyEntry 
 /// did:me wire shape; document is the generic DID view used by cross-method
 /// identity code.
 #[derive(Clone, PartialEq, Default)]
-#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[derive(::serde::Serialize)]
 pub struct DidMeRecord {
     /// Field 1: `spec_document`
     #[serde(
@@ -233,7 +390,7 @@ pub struct DidMeRecord {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     #[serde(default)]
-    pub core_chain: ::buffa::alloc::vec::Vec<DidMeCoreSnapshot>,
+    pub core_chain: ::buffa::sensitive::List<DidMeCoreSnapshot>,
     /// Field 4: `genesis_binding`
     #[serde(
         rename = "genesisBinding",
@@ -245,17 +402,14 @@ pub struct DidMeRecord {
         super::super::super::super::meid::did::v1::GenesisBinding,
         ::buffa::Inline<super::super::super::super::meid::did::v1::GenesisBinding>,
     >,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for DidMeRecord {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("DidMeRecord")
-            .field("spec_document", &self.spec_document)
-            .field("document", &self.document)
-            .field("core_chain", &self.core_chain)
-            .field("genesis_binding", &self.genesis_binding)
+            .field("spec_document", &::core::format_args!("[REDACTED]"))
+            .field("document", &::core::format_args!("[REDACTED]"))
+            .field("core_chain", &::core::format_args!("[REDACTED]"))
+            .field("genesis_binding", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -265,6 +419,93 @@ impl DidMeRecord {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/identity.did.me.v1.DidMeRecord";
+}
+impl DidMeRecord {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::spec_document`] to `value`, consuming and returning `self`.
+    pub fn with_spec_document(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                super::super::super::super::meid::did::v1::DIDDocument,
+                ::buffa::Inline<super::super::super::super::meid::did::v1::DIDDocument>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.spec_document);
+        self.spec_document = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::document`] to `value`, consuming and returning `self`.
+    pub fn with_document(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                super::super::v1::DidDocument,
+                ::buffa::Inline<super::super::v1::DidDocument>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.document);
+        self.document = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::core_chain`] to `value`, consuming and returning `self`.
+    pub fn with_core_chain(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::sensitive::List<DidMeCoreSnapshot>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.core_chain);
+        self.core_chain = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::genesis_binding`] to `value`, consuming and returning `self`.
+    pub fn with_genesis_binding(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                super::super::super::super::meid::did::v1::GenesisBinding,
+                ::buffa::Inline<
+                    super::super::super::super::meid::did::v1::GenesisBinding,
+                >,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.genesis_binding);
+        self.genesis_binding = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<super::super::super::super::meid::did::v1::DIDDocument>();
+    __requires_wipe_owner::<super::super::v1::DidDocument>();
+    __requires_wipe_owner::<DidMeCoreSnapshot>();
+    __requires_wipe_owner::<::buffa::sensitive::List<DidMeCoreSnapshot>>();
+    __requires_wipe_owner::<super::super::super::super::meid::did::v1::GenesisBinding>();
+};
+impl ::buffa::sensitive::Zeroize for DidMeRecord {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.spec_document);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.document);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.core_chain);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.genesis_binding);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for DidMeRecord {}
+impl ::core::ops::Drop for DidMeRecord {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 ::buffa::impl_default_instance!(DidMeRecord);
 impl ::buffa::MessageName for DidMeRecord {
@@ -302,7 +543,7 @@ impl ::buffa::Message for DidMeRecord {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        for v in &self.core_chain {
+        for v in self.core_chain.iter() {
             let __slot = __cache.reserve();
             let inner_size = v.compute_size(__cache);
             __cache.set(__slot, inner_size);
@@ -318,7 +559,6 @@ impl ::buffa::Message for DidMeRecord {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -344,7 +584,7 @@ impl ::buffa::Message for DidMeRecord {
             );
             __v.write_to(__cache, buf);
         }
-        for v in &self.core_chain {
+        for v in self.core_chain.iter() {
             ::buffa::types::put_len_delimited_header(
                 3u32,
                 u64::from(__cache.consume_next()),
@@ -360,7 +600,6 @@ impl ::buffa::Message for DidMeRecord {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -396,6 +635,8 @@ impl ::buffa::Message for DidMeRecord {
                 )?;
             }
             3u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
@@ -419,27 +660,145 @@ impl ::buffa::Message for DidMeRecord {
                 )?;
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
         self.spec_document = ::buffa::MessageField::none();
         self.document = ::buffa::MessageField::none();
-        self.core_chain.clear();
+        ::buffa::ProtoList::clear(&mut self.core_chain);
         self.genesis_binding = ::buffa::MessageField::none();
-        self.__buffa_unknown_fields.clear();
     }
 }
-impl ::buffa::ExtensionSet for DidMeRecord {
-    const PROTO_FQN: &'static str = "identity.did.me.v1.DidMeRecord";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+impl<'de> ::serde::Deserialize<'de> for DidMeRecord {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = DidMeRecord;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct DidMeRecord")
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<DidMeRecord, __A::Error> {
+                let mut __r = <DidMeRecord as ::core::default::Default>::default();
+                let mut __f_spec_document = false;
+                let mut __f_document = false;
+                let mut __f_core_chain = false;
+                let mut __f_genesis_binding = false;
+                while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    match key.as_str() {
+                        "specDocument" | "spec_document" => {
+                            if __f_spec_document {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "spec_document",
+                                    ),
+                                );
+                            }
+                            __f_spec_document = true;
+                            let value = map
+                                .next_value::<
+                                    ::buffa::MessageField<
+                                        super::super::super::super::meid::did::v1::DIDDocument,
+                                        ::buffa::Inline<
+                                            super::super::super::super::meid::did::v1::DIDDocument,
+                                        >,
+                                    >,
+                                >()?;
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.spec_document);
+                            __r.spec_document = value;
+                        }
+                        "document" => {
+                            if __f_document {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "document",
+                                    ),
+                                );
+                            }
+                            __f_document = true;
+                            let value = map
+                                .next_value::<
+                                    ::buffa::MessageField<
+                                        super::super::v1::DidDocument,
+                                        ::buffa::Inline<super::super::v1::DidDocument>,
+                                    >,
+                                >()?;
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.document);
+                            __r.document = value;
+                        }
+                        "coreChain" | "core_chain" => {
+                            if __f_core_chain {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "core_chain",
+                                    ),
+                                );
+                            }
+                            __f_core_chain = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::sensitive::List<DidMeCoreSnapshot>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::sensitive::List<DidMeCoreSnapshot>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::null_as_default(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.core_chain);
+                            __r.core_chain = value;
+                        }
+                        "genesisBinding" | "genesis_binding" => {
+                            if __f_genesis_binding {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "genesis_binding",
+                                    ),
+                                );
+                            }
+                            __f_genesis_binding = true;
+                            let value = map
+                                .next_value::<
+                                    ::buffa::MessageField<
+                                        super::super::super::super::meid::did::v1::GenesisBinding,
+                                        ::buffa::Inline<
+                                            super::super::super::super::meid::did::v1::GenesisBinding,
+                                        >,
+                                    >,
+                                >()?;
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.genesis_binding,
+                            );
+                            __r.genesis_binding = value;
+                        }
+                        _ => {
+                            map.next_value::<::serde::de::IgnoredAny>()?;
+                        }
+                    }
+                }
+                Ok(__r)
+            }
+        }
+        d.deserialize_map(_V)
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for DidMeRecord {

@@ -8,8 +8,10 @@ use reallyme_crypto::core::Algorithm as CryptoAlgorithm;
 use reallyme_crypto::dispatch::verify as dispatch_verify;
 use reallyme_crypto::p256::p256_ecdsa_jose_signature_to_der;
 use reallyme_did_types::{DIDDocument, VerificationMethod};
+use reallyme_ssi_proto::generated::legacy_did_attestation::LegacyDataIntegrityHeader;
+use zeroize::Zeroizing;
 
-use super::suite::proof_payload;
+use super::suite::{join_segments, proof_payload};
 use super::{Es256JwsCid2025Error, CRYPTOSUITE};
 
 /// Verify an es256-jws-cid-2025 DataIntegrityProof on a DIDDocument.
@@ -59,35 +61,45 @@ pub fn verify_es256_jws_cid_2025(doc: &DIDDocument) -> Result<(), Es256JwsCid202
         return Err(Es256JwsCid2025Error::MalformedJws);
     };
 
-    let header_bytes =
-        base64url_bytes_to_bytes(h.as_bytes()).map_err(|_| Es256JwsCid2025Error::BadJwsHeader)?;
+    let header_bytes = Zeroizing::new(
+        base64url_bytes_to_bytes(h.as_bytes()).map_err(|_| Es256JwsCid2025Error::BadJwsHeader)?,
+    );
     identity_core_primitives::validate_json::validate_json(&header_bytes)
         .map_err(|_| Es256JwsCid2025Error::BadJwsHeader)?;
-    let header: serde_json::Value =
-        serde_json::from_slice(&header_bytes).map_err(|_| Es256JwsCid2025Error::BadJwsHeader)?;
-
-    let Some(header_object) = header.as_object() else {
-        return Err(Es256JwsCid2025Error::BadJwsHeader);
-    };
-
-    if header_object.len() != 1
-        || header_object.get("alg").and_then(|v| v.as_str()) != Some("ES256")
+    // The old verifier requires an object; Serde structs also admit positional
+    // arrays, so retain object admission before the generated field decoder.
+    if header_bytes
+        .iter()
+        .copied()
+        .find(|byte| !byte.is_ascii_whitespace())
+        != Some(b'{')
     {
         return Err(Es256JwsCid2025Error::BadJwsHeader);
     }
+    let header: LegacyDataIntegrityHeader =
+        serde_json::from_slice(&header_bytes).map_err(|_| Es256JwsCid2025Error::BadJwsHeader)?;
+    if header.alg != "ES256" {
+        return Err(Es256JwsCid2025Error::BadJwsHeader);
+    }
 
-    let payload_bytes =
-        base64url_bytes_to_bytes(p.as_bytes()).map_err(|_| Es256JwsCid2025Error::BadJwsHeader)?;
-    if payload_bytes != proof_payload(&doc.current_core, created)? {
+    let payload_bytes = Zeroizing::new(
+        base64url_bytes_to_bytes(p.as_bytes()).map_err(|_| Es256JwsCid2025Error::BadJwsHeader)?,
+    );
+    let expected_payload = Zeroizing::new(proof_payload(&doc.current_core, created)?);
+    if payload_bytes != expected_payload {
         return Err(Es256JwsCid2025Error::PayloadMismatch);
     }
 
-    let raw_sig = base64url_bytes_to_bytes(s.as_bytes())
-        .map_err(|_| Es256JwsCid2025Error::BadSignatureEncoding)?;
-    let der_sig = p256_ecdsa_jose_signature_to_der(&raw_sig)
-        .map_err(|_| Es256JwsCid2025Error::BadSignatureEncoding)?;
+    let raw_sig = Zeroizing::new(
+        base64url_bytes_to_bytes(s.as_bytes())
+            .map_err(|_| Es256JwsCid2025Error::BadSignatureEncoding)?,
+    );
+    let der_sig = Zeroizing::new(
+        p256_ecdsa_jose_signature_to_der(&raw_sig)
+            .map_err(|_| Es256JwsCid2025Error::BadSignatureEncoding)?,
+    );
 
-    let signing_input = format!("{h}.{p}");
+    let signing_input = join_segments(&[h, p])?;
 
     dispatch_verify(
         CryptoAlgorithm::P256,

@@ -247,3 +247,7 @@ impl core::fmt::Debug for RedactedLen {
 #[allow(clippy::expect_used)]
 #[path = "section_04_public_key_representation_tests.rs"]
 mod public_key_representation_tests;
+
+#[cfg(test)]
+#[path = "jwk_admission_tests.rs"]
+mod jwk_admission_tests;

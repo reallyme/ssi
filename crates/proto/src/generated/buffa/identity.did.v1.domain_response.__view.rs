@@ -123,34 +123,16 @@ impl<'a> ::buffa::ViewEncode<'a> for DomainTxtRecordsView<'a> {
         }
     }
 }
-/// Serializes this view as protobuf JSON.
-///
-/// Implicit-presence fields with default values are omitted, `required`
-/// fields are always emitted, explicit-presence (`optional`) fields are
-/// emitted only when set, bytes fields are base64-encoded, and enum
-/// values are their proto name strings.
-///
-/// This impl uses `serialize_map(None)` because the number of emitted
-/// fields depends on default-omission rules; serializers that require
-/// known map lengths (e.g. `bincode`) will return a runtime error.
-/// Use the owned message type for those formats.
 impl<'__a> ::serde::Serialize for DomainTxtRecordsView<'__a> {
     fn serialize<__S: ::serde::Serializer>(
         &self,
-        __s: __S,
+        _serializer: __S,
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        use ::serde::ser::SerializeMap as _;
-        let mut __map = __s.serialize_map(::core::option::Option::None)?;
-        if !self.records.is_empty() {
-            __map
-                .serialize_entry(
-                    "records",
-                    &::buffa::json_helpers::StringPolicySeqJson::<
-                        ::buffa_types::sensitive::SecretString,
-                    >::new(&self.records),
-                )?;
-        }
-        __map.end()
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
     }
 }
 impl<'a> ::buffa::MessageName for DomainTxtRecordsView<'a> {
@@ -462,83 +444,16 @@ impl<'a> ::buffa::ViewEncode<'a> for DomainResponseView<'a> {
         }
     }
 }
-/// Serializes this view as protobuf JSON.
-///
-/// Implicit-presence fields with default values are omitted, `required`
-/// fields are always emitted, explicit-presence (`optional`) fields are
-/// emitted only when set, bytes fields are base64-encoded, and enum
-/// values are their proto name strings.
-///
-/// This impl uses `serialize_map(None)` because the number of emitted
-/// fields depends on default-omission rules; serializers that require
-/// known map lengths (e.g. `bincode`) will return a runtime error.
-/// Use the owned message type for those formats.
 impl<'__a> ::serde::Serialize for DomainResponseView<'__a> {
     fn serialize<__S: ::serde::Serializer>(
         &self,
-        __s: __S,
+        _serializer: __S,
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        use ::serde::ser::SerializeMap as _;
-        let mut __map = __s.serialize_map(::core::option::Option::None)?;
-        if !self.dns_txt.is_empty() {
-            struct _WM<'__a, '__x>(
-                &'__x ::buffa::sensitive::MapView<
-                    '__x,
-                    &'__a str,
-                    super::super::__buffa::view::DomainTxtRecordsView<'__a>,
-                >,
-            );
-            impl<'__a> ::serde::Serialize for _WM<'__a, '_> {
-                fn serialize<__S: ::serde::Serializer>(
-                    &self,
-                    __s: __S,
-                ) -> ::core::result::Result<__S::Ok, __S::Error> {
-                    use ::serde::ser::SerializeMap as _;
-                    let __entries = self.0.iter_unique();
-                    let mut __m = __s
-                        .serialize_map(::core::option::Option::Some(__entries.len()))?;
-                    for (k, v) in __entries {
-                        __m.serialize_entry(
-                            &::buffa::json_helpers::StringPolicyJson::<
-                                ::buffa_types::sensitive::SecretString,
-                            >::new(k),
-                            v,
-                        )?;
-                    }
-                    __m.end()
-                }
-            }
-            __map.serialize_entry("dnsTxt", &_WM(&self.dns_txt))?;
-        }
-        if !self.wellknown.is_empty() {
-            struct _WM<'__a, '__x>(
-                &'__x ::buffa::sensitive::MapView<'__x, &'__a str, &'__a str>,
-            );
-            impl<'__a> ::serde::Serialize for _WM<'__a, '_> {
-                fn serialize<__S: ::serde::Serializer>(
-                    &self,
-                    __s: __S,
-                ) -> ::core::result::Result<__S::Ok, __S::Error> {
-                    use ::serde::ser::SerializeMap as _;
-                    let __entries = self.0.iter_unique();
-                    let mut __m = __s
-                        .serialize_map(::core::option::Option::Some(__entries.len()))?;
-                    for (k, v) in __entries {
-                        __m.serialize_entry(
-                            &::buffa::json_helpers::StringPolicyJson::<
-                                ::buffa_types::sensitive::SecretString,
-                            >::new(k),
-                            &::buffa::json_helpers::StringPolicyJson::<
-                                ::buffa_types::sensitive::SecretString,
-                            >::new(v),
-                        )?;
-                    }
-                    __m.end()
-                }
-            }
-            __map.serialize_entry("wellknown", &_WM(&self.wellknown))?;
-        }
-        __map.end()
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
     }
 }
 impl<'a> ::buffa::MessageName for DomainResponseView<'a> {

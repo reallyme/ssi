@@ -7,10 +7,12 @@ use crate::{
     MAX_CLAIM_OBJECT_PROPERTIES, MAX_CLAIM_VALUE_DEPTH,
 };
 use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
+use serde::Deserialize;
 use serde_json::Value as JsonValue;
 use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::fmt;
+use zeroize::Zeroizing;
 
 thread_local! {
     static JSON_PARSE_REASON: Cell<Option<ClaimsInvalidReason>> = const { Cell::new(None) };
@@ -125,13 +127,9 @@ const MAX_EXACT_JSON_DECIMAL_SIGNIFICANT_DIGITS: usize = 15;
 
 /// Convert a JSON non-integer number into a canonical fixed-point decimal.
 ///
-/// This is the single decimal normalization path for both JSON entry points.
-/// JSON numbers reach this layer as binary64 values, so the original lexical
-/// form is no longer available. The shortest round-trip fixed-point rendering
-/// is accepted only when it has at most
-/// [`MAX_EXACT_JSON_DECIMAL_SIGNIFICANT_DIGITS`] significant digits, which is
-/// the range where every decimal input maps back to itself exactly. Longer
-/// renderings may differ from the submitted number and fail closed.
+/// Already-parsed values have lost their original lexical form. Bound their
+/// normalized spelling here; the byte-input boundary additionally checks the
+/// received mantissa before binary64 conversion can round excess precision.
 fn decimal_from_json_f64(value: f64) -> Result<ClaimValue, ClaimsError> {
     if !value.is_finite() {
         return Err(ClaimsError::InvalidInput(
@@ -190,7 +188,35 @@ impl<'de> DeserializeSeed<'de> for ClaimValueSeed {
     where
         D: serde::Deserializer<'de>,
     {
-        deserializer.deserialize_any(ClaimValueVisitor { depth: self.depth })
+        // Inspect the received number spelling before binary64 conversion can
+        // collapse distinct decimals. Borrowing RawValue keeps the original
+        // bytes under the caller's owner, including for nested claim values.
+        let raw = <&serde_json::value::RawValue>::deserialize(deserializer)?;
+        let lexical = raw.get();
+        if lexical
+            .as_bytes()
+            .first()
+            .is_some_and(|byte| byte.is_ascii_digit() || *byte == b'-')
+            && lexical
+                .bytes()
+                .any(|byte| matches!(byte, b'.' | b'e' | b'E'))
+        {
+            let mantissa = lexical.split(['e', 'E']).next().unwrap_or(lexical);
+            if significant_digit_count(mantissa) > MAX_EXACT_JSON_DECIMAL_SIGNIFICANT_DIGITS {
+                return Err(json_parse_error::<D::Error>(
+                    ClaimsInvalidReason::InvalidDecimal,
+                ));
+            }
+        }
+        let mut parser = serde_json::Deserializer::from_str(lexical);
+        serde::Deserializer::deserialize_any(&mut parser, ClaimValueVisitor { depth: self.depth })
+            .map_err(|_| {
+                json_parse_error::<D::Error>(
+                    JSON_PARSE_REASON
+                        .with(|reason| reason.get())
+                        .unwrap_or(ClaimsInvalidReason::InvalidClaimPayloadJson),
+                )
+            })
     }
 }
 
@@ -254,9 +280,10 @@ impl<'de> Visitor<'de> for ClaimValueVisitor {
     where
         E: serde::de::Error,
     {
+        let mut value = Zeroizing::new(value);
         crate::values::validate_string_value(value.as_str())
             .map_err(|_| json_parse_error::<E>(ClaimsInvalidReason::ClaimValueLimitExceeded))?;
-        Ok(ClaimValue::String(value))
+        Ok(ClaimValue::String(core::mem::take(&mut *value)))
     }
 
     fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
@@ -285,8 +312,16 @@ impl<'de> Visitor<'de> for ClaimValueVisitor {
         let next_depth = checked_next_depth(self.depth).map_err(|_| {
             json_parse_error::<A::Error>(ClaimsInvalidReason::ClaimValueLimitExceeded)
         })?;
-        let mut out = BTreeMap::new();
+        // Install the domain owner before reading any property. Its drop path
+        // wipes both accumulated names and values if a later property fails.
+        let mut owner = ClaimValue::Object(BTreeMap::new());
+        let ClaimValue::Object(out) = &mut owner else {
+            return Err(json_parse_error::<A::Error>(
+                ClaimsInvalidReason::InvalidClaimPayloadJson,
+            ));
+        };
         while let Some(key) = map.next_key::<String>()? {
+            let mut key = Zeroizing::new(key);
             validate_claim_object_key(key.as_str()).map_err(|error| {
                 let ClaimsError::InvalidInput(reason) = error else {
                     return json_parse_error::<A::Error>(
@@ -299,7 +334,7 @@ impl<'de> Visitor<'de> for ClaimValueVisitor {
                 json_parse_error::<A::Error>(ClaimsInvalidReason::ClaimValueLimitExceeded)
             })?;
             let value = map.next_value_seed(ClaimValueSeed { depth: next_depth })?;
-            if out.insert(key, value).is_some() {
+            if out.insert(core::mem::take(&mut *key), value).is_some() {
                 return Err(json_parse_error::<A::Error>(
                     ClaimsInvalidReason::DuplicateClaimName,
                 ));
@@ -310,7 +345,7 @@ impl<'de> Visitor<'de> for ClaimValueVisitor {
                 ));
             }
         }
-        Ok(ClaimValue::Object(out))
+        Ok(owner)
     }
 }
 

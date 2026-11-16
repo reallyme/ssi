@@ -49,31 +49,17 @@ pub mod __buffa {
 #[doc(inline)]
 pub use self::__buffa::view::VerificationMethodView;
 #[doc(inline)]
-pub use self::__buffa::view::VerificationMethodOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::VerificationReferenceView;
-#[doc(inline)]
-pub use self::__buffa::view::VerificationReferenceOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::VerificationRelationshipSetView;
 #[doc(inline)]
-pub use self::__buffa::view::VerificationRelationshipSetOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::ServiceEndpointView;
-#[doc(inline)]
-pub use self::__buffa::view::ServiceEndpointOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::ServiceView;
 #[doc(inline)]
-pub use self::__buffa::view::ServiceOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::DataIntegrityProofView;
 #[doc(inline)]
-pub use self::__buffa::view::DataIntegrityProofOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::DidDocumentView;
-#[doc(inline)]
-pub use self::__buffa::view::DidDocumentOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::DomainTxtRecordsView;
 #[doc(inline)]

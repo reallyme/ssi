@@ -263,7 +263,7 @@ impl RawCredentialV1_6 {
             let path = String::from_utf8(encoded)
                 .map_err(|_error| reason(RegistrationErrorReason::InvalidClaimPath))?;
             claim.path.zeroize();
-            paths.push(path);
+            paths.push(path.into());
         }
         let metadata = validate_v1_6_metadata(core::mem::take(&mut self.meta))?;
         CredentialRequest::try_new_with_metadata(core::mem::take(&mut self.format), metadata, paths)

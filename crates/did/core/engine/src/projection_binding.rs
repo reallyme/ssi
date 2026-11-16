@@ -46,9 +46,13 @@ pub fn projection_binding_hash(binding: &ProjectionBinding<'_>) -> Result<[u8; 3
     // Serialize the generated schema's field names and presence rules into
     // guarded text. This projection only contains text, booleans and
     // containers, so the JSON tree is a lossless bridge to canonical DAG-CBOR.
-    let mut json = Zeroizing::new(Vec::new());
-    serde_json::to_writer(&mut *json, &projection_to_proto(binding))
+    const MAX_PROJECTION_JSON_BYTES: usize = 1_048_576;
+    let mut json = Zeroizing::new(vec![0_u8; MAX_PROJECTION_JSON_BYTES]);
+    let mut writer = std::io::Cursor::new(json.as_mut_slice());
+    serde_json::to_writer(&mut writer, &projection_to_proto(binding))
         .map_err(|_| encoding_error())?;
+    let length = usize::try_from(writer.position()).map_err(|_| encoding_error())?;
+    json.truncate(length);
     let projected: Value = serde_json::from_slice(&json).map_err(|_| encoding_error())?;
     let encoded = Zeroizing::new(
         encode_dag_cbor(&projection_value_to_cbor(&projected)?).map_err(|_| encoding_error())?,

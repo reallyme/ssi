@@ -14,16 +14,7 @@ default = []
 native = []
 
 [dependencies]
-thiserror = { workspace = true }
-time = "0.3"
-
-envelopes-x509 = { workspace = true }
-identity-revocation-core = { workspace = true }
-reallyme-ssi-proto = { workspace = true }
-
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-openssl = "0.10.81"
-x509-parser = { workspace = true }
+identity-revocation-core = { workspace = true, features = ["crl-openssl"] }
 
 [lints]
 workspace = true

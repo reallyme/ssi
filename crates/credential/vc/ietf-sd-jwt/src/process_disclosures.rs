@@ -15,6 +15,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use codec_base64url::base64url_to_bytes;
+use reallyme_ssi_proto::generated::legacy_json::{
+    __buffa::oneof::legacy_json_value::Kind as JsonKind, LegacyJsonArray, LegacyJsonMember,
+    LegacyJsonObject, LegacyJsonValue,
+};
 use serde_json::{Map, Value};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -190,19 +194,20 @@ fn process_sd_jwt_disclosures_with(
     }
 
     let mut budget = Budget { nodes: 0 };
-    let mut expected = BTreeSet::new();
+    let mut expected = crate::guard_json::StringSetOwner::new();
     collect_digests(payload, ValuePosition::Root, 0, &mut budget, &mut expected)?;
     if expected.is_empty() && !encoded_disclosures.is_empty() {
         return Err(IetfSdJwtVcError::MissingSdClaim);
     }
 
     let mut decoded = Vec::with_capacity(encoded_disclosures.len());
-    let mut digest_index = BTreeMap::new();
+    let mut digest_index = crate::guard_json::StringIndexOwner::new();
     for (index, encoded) in encoded_disclosures.iter().enumerate() {
         let digest = hash_algorithm.digest_b64url(encoded);
-        if digest_index.insert(digest, index).is_some() {
+        if digest_index.contains_key(&digest) {
             return Err(IetfSdJwtVcError::InvalidDisclosure);
         }
+        digest_index.insert(digest, index);
         decoded.push(decode_disclosure(encoded)?);
     }
 
@@ -222,7 +227,7 @@ fn process_sd_jwt_disclosures_with(
     };
     let resolved = resolver.resolve(payload, ValuePosition::Root, 0)?;
     Ok(ProcessedSdJwt {
-        resolved,
+        resolved: resolved.to_json_value(),
         disclosures: decoded,
     })
 }
@@ -263,14 +268,16 @@ impl DisclosureAcceptance<'_> {
             DisclosureContent::ObjectProperty { value, .. }
             | DisclosureContent::ArrayElement { value } => value,
         };
-        let mut nested = BTreeSet::new();
+        let mut nested = crate::guard_json::StringSetOwner::new();
         validate_disclosed_subtree(self.budget, |depth, budget| {
             collect_digests(value, ValuePosition::Nested, depth, budget, &mut nested)
         })?;
         // An observer can inspect validated candidates. Only a successful
         // merge authorizes use of the newly registered commitments.
         observe(&nested);
-        merge_disclosure_digests(nested, |digest| self.expected.insert(digest))
+        merge_disclosure_digests(nested.iter().map(String::as_str), |digest| {
+            !self.expected.contains(digest) && self.expected.insert(digest.to_owned())
+        })
     }
 }
 
@@ -281,61 +288,57 @@ fn decode_disclosure(encoded: &str) -> Result<DecodedDisclosure, IetfSdJwtVcErro
     let bytes = Zeroizing::new(
         base64url_to_bytes(encoded).map_err(|_| IetfSdJwtVcError::InvalidDisclosure)?,
     );
-    let parsed: Value =
+    use reallyme_ssi_proto::generated::legacy_json::{
+        __buffa::oneof::legacy_json_value::Kind, LegacyJsonValue,
+    };
+    let parsed: LegacyJsonValue =
         serde_json::from_slice(&bytes).map_err(|_| IetfSdJwtVcError::InvalidDisclosure)?;
-    let Value::Array(mut elements) = parsed else {
-        let mut parsed = parsed;
-        zeroize_json_value(&mut parsed);
+    let Some(Kind::ArrayValue(array)) = &parsed.kind else {
         return Err(IetfSdJwtVcError::InvalidDisclosure);
     };
-    let result = split_disclosure_elements(&mut elements);
-    for element in &mut elements {
-        zeroize_json_value(element);
-    }
-    result
-}
-
-fn split_disclosure_elements(
-    elements: &mut Vec<Value>,
-) -> Result<DecodedDisclosure, IetfSdJwtVcError> {
-    let element_count = elements.len();
+    let element_count = array.values.len();
     if element_count != OBJECT_DISCLOSURE_ELEMENTS && element_count != ARRAY_DISCLOSURE_ELEMENTS {
         return Err(IetfSdJwtVcError::InvalidDisclosure);
     }
-    let value = elements.pop().ok_or(IetfSdJwtVcError::InvalidDisclosure)?;
-    let name = if element_count == OBJECT_DISCLOSURE_ELEMENTS {
-        match elements.pop() {
-            Some(Value::String(name)) => Some(name),
-            _ => None,
-        }
-        .ok_or(IetfSdJwtVcError::InvalidDisclosure)
-        .map(Some)
-    } else {
-        Ok(None)
+    let Some(Kind::StringValue(salt)) = array.values.first().and_then(|value| value.kind.as_ref())
+    else {
+        return Err(IetfSdJwtVcError::InvalidDisclosure);
     };
-    let salt = match elements.pop() {
-        Some(Value::String(salt)) => Some(salt),
-        _ => None,
-    }
-    .ok_or(IetfSdJwtVcError::InvalidDisclosure);
-
-    let content = match name? {
-        Some(name) => DisclosureContent::ObjectProperty { name, value },
-        None => DisclosureContent::ArrayElement { value },
-    };
-    let disclosure = DecodedDisclosure {
-        salt: salt?,
-        content,
-    };
-    if disclosure.salt.trim().is_empty() || disclosure.salt.len() > MAX_DISCLOSURE_SALT_BYTES {
+    if salt.trim().is_empty() || salt.len() > MAX_DISCLOSURE_SALT_BYTES {
         return Err(IetfSdJwtVcError::InvalidDisclosure);
     }
-    if let DisclosureContent::ObjectProperty { name, .. } = &disclosure.content {
-        if name.trim().is_empty() || SD_JWT_STRUCTURAL_CLAIMS.contains(&name.as_str()) {
+    let name = if element_count == OBJECT_DISCLOSURE_ELEMENTS {
+        let Some(Kind::StringValue(name)) =
+            array.values.get(1).and_then(|value| value.kind.as_ref())
+        else {
+            return Err(IetfSdJwtVcError::InvalidDisclosure);
+        };
+        if name.trim().is_empty() || SD_JWT_STRUCTURAL_CLAIMS.contains(&name.as_ref()) {
             return Err(IetfSdJwtVcError::InvalidDisclosure);
         }
-    }
-    Ok(disclosure)
+        Some(name)
+    } else {
+        None
+    };
+    let value = array
+        .values
+        .last()
+        .ok_or(IetfSdJwtVcError::InvalidDisclosure)?;
+    // Validate framing before allocating compatibility data. Every malformed
+    // or incomplete earlier subtree remains in a generated wiping owner.
+    let content = match name {
+        Some(name) => DisclosureContent::ObjectProperty {
+            name: name.as_ref().to_owned(),
+            value: value.to_json_value(),
+        },
+        None => DisclosureContent::ArrayElement {
+            value: value.to_json_value(),
+        },
+    };
+    Ok(DecodedDisclosure {
+        salt: salt.as_ref().to_owned(),
+        content,
+    })
 }
 
 fn is_array_placeholder(object: &Map<String, Value>) -> bool {
@@ -412,7 +415,9 @@ fn collect_digests(
 }
 
 fn insert_unique_digest(out: &mut BTreeSet<String>, digest: &str) -> Result<(), IetfSdJwtVcError> {
-    validate_new_digest(digest.is_empty(), || out.insert(digest.to_owned()))
+    validate_new_digest(digest.is_empty(), || {
+        !out.contains(digest) && out.insert(digest.to_owned())
+    })
 }
 
 fn validate_new_digest(empty: bool, insert: impl FnOnce() -> bool) -> Result<(), IetfSdJwtVcError> {

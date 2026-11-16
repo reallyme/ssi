@@ -71,7 +71,7 @@ fn issue_rfc9901_sd_jwt_with_rng(
 
     let mut ctx = TransformCtx {
         strategy: input.strategy,
-        json_paths: input.custom_json_paths.iter().cloned().collect(),
+        json_paths: input.custom_json_paths.iter().map(String::as_str).collect(),
         salt_rng,
         object_decoys: input.decoys.object_decoys,
         array_decoys: input.decoys.array_decoys,
@@ -81,12 +81,13 @@ fn issue_rfc9901_sd_jwt_with_rng(
 
     let transformed_claims = transform_value(&input.user_claims, "$", &mut ctx, true)?;
     if input.strategy == SelectiveDisclosureStrategy::JsonPaths
-        && ctx.matched_paths != ctx.json_paths
+        && (ctx.matched_paths.len() != ctx.json_paths.len()
+            || ctx.json_paths.iter().any(|path| !ctx.matched_paths.contains(*path)))
     {
         return Err(IetfSdJwtVcError::DisclosurePathNotFound);
     }
 
-    let mut payload = Map::new();
+    let mut payload = crate::guard_json::JsonObjectOwner::new();
     payload.insert("iss".to_string(), Value::String(input.issuer.clone()));
 
     if let Some(sub) = &input.subject {
@@ -105,21 +106,25 @@ fn issue_rfc9901_sd_jwt_with_rng(
         payload.insert("vct".to_string(), Value::String(vct.clone()));
     }
     if let Some(cnf) = &input.confirmation_jwk {
-        payload.insert("cnf".to_string(), serde_json::json!({"jwk": cnf}));
+        payload.insert("cnf".to_string(), crate::project_claims::confirmation_claim(cnf.as_jwk())?);
     }
 
-    if let Value::Object(m) = transformed_claims {
-        for (k, v) in m {
-            if payload.insert(k, v).is_some() {
-                return Err(IetfSdJwtVcError::ReservedClaimKey);
-            }
-        }
-    } else {
+    let Some(JsonKind::ObjectValue(object)) = &transformed_claims.kind else {
         return Err(IetfSdJwtVcError::InvalidInput);
+    };
+    for member in &object.members {
+        if payload.contains_key(member.name.as_ref()) {
+            return Err(IetfSdJwtVcError::ReservedClaimKey);
+        }
+        payload.insert(member.name.as_ref().to_owned(), member.value.to_json_value());
     }
 
+    let payload = payload.into_value();
+    let json = crate::disclosure_json::encode_value(&payload)?;
+    let raw: &serde_json::value::RawValue = serde_json::from_slice(&json)
+        .map_err(|_| IetfSdJwtVcError::Serialization)?;
     let issuer_signed_jwt = encode_signed_jwt_with_header_options(
-        &Value::Object(payload),
+        &raw,
         issuer_jwk,
         issuer_private_key,
         &JwtHeaderEncodeOptions::new(Some("dc+sd-jwt".to_string())),
@@ -132,7 +137,7 @@ fn issue_rfc9901_sd_jwt_with_rng(
         issuer_signed_jwt,
         disclosures,
         kb_jwt: None,
-        records: ctx.disclosures,
+        records: core::mem::take(&mut ctx.disclosures),
     };
     validate_artifact(&artifact, IetfSdJwtVcError::InvalidCompactFormat)?;
     Ok(artifact)
@@ -173,13 +178,15 @@ fn verify_rfc9901_sd_jwt_with(
         validate_kb_verify_params(kb)?;
     }
     validate_artifact(artifact, IetfSdJwtVcError::InvalidCompactFormat)?;
-    let payload: Value = decode_verify_jwt_signature_only_with_header_validation(
+    let guarded_payload: LegacyJsonValue = decode_verify_jwt_signature_only_with_header_validation(
         &artifact.issuer_signed_jwt,
         issuer_jwk,
         issuer_public_key,
         &JwtHeaderValidationOptions::new(false, false, &["dc+sd-jwt"]),
     )
     .map_err(|_| IetfSdJwtVcError::Verification)?;
+    let mut payload = crate::guard_json::JsonValueOwner::new(guarded_payload.to_json_value());
+    drop(guarded_payload);
 
     let payload_obj = payload.as_object().ok_or(IetfSdJwtVcError::InvalidInput)?;
 
@@ -201,16 +208,18 @@ fn verify_rfc9901_sd_jwt_with(
     validate_credential_temporal_claims(&payload, &processed.resolved, temporal_policy)?;
 
     if let Some((kb_jwt, kb)) = binding {
-        let kb_payload: Value = decode_verify_jwt_signature_only_with_header_validation(
+        let guarded_kb: LegacyJsonValue = decode_verify_jwt_signature_only_with_header_validation(
             kb_jwt,
             kb.holder_jwk,
             kb.holder_public_key,
             &JwtHeaderValidationOptions::new(false, false, &["kb+jwt"]),
         )
         .map_err(|_| IetfSdJwtVcError::Verification)?;
+        let kb_payload = crate::guard_json::JsonValueOwner::new(guarded_kb.to_json_value());
+        drop(guarded_kb);
 
-        let compact_without_kb =
-            compact_without_key_binding(&artifact.issuer_signed_jwt, &artifact.disclosures)?;
+        let compact_without_kb = Zeroizing::new(
+            compact_without_key_binding(&artifact.issuer_signed_jwt, &artifact.disclosures)?);
 
         // RFC 9901 binds `sd_hash` to the SD-JWT's declared `_sd_alg`.
         // Parsing the issuer claim here prevents this verification path from
@@ -257,7 +266,7 @@ fn verify_rfc9901_sd_jwt_with(
         .map(|disclosure| disclosure.to_json_array())
         .collect();
     Ok(VerifiedRfc9901 {
-        payload,
+        payload: payload.take(),
         resolved_payload: core::mem::take(&mut processed.resolved),
         provided_disclosures,
     })
@@ -369,21 +378,23 @@ fn validate_confirmation_key(
         .and_then(Value::as_object)
         .and_then(|confirmation| confirmation.get("jwk"))
         .ok_or(IetfSdJwtVcError::MissingKeyBinding)?;
-    let confirmation_jwk: Jwk = serde_json::from_value(confirmation_jwk.clone())
-        .map_err(|_| IetfSdJwtVcError::Verification)?;
-    let confirmation_public_key = confirmation_jwk
+    let confirmation_jwk = ProtectedJwk::try_from(
+        <Jwk as serde::Deserialize>::deserialize(confirmation_jwk)
+            .map_err(|_| IetfSdJwtVcError::Verification)?,
+    ).map_err(|_| IetfSdJwtVcError::Verification)?;
+    let confirmation_public_key = Zeroizing::new(confirmation_jwk.as_jwk()
         .public_key_bytes()
-        .map_err(|_| IetfSdJwtVcError::Verification)?;
-    let supplied_jwk_public_key = kb
+        .map_err(|_| IetfSdJwtVcError::Verification)?);
+    let supplied_jwk_public_key = Zeroizing::new(kb
         .holder_jwk
         .public_key_bytes()
-        .map_err(|_| IetfSdJwtVcError::Verification)?;
+        .map_err(|_| IetfSdJwtVcError::Verification)?);
 
     // RFC 9901 §§4.1.2 and 7.3 require the KB-JWT signature key to be the
     // holder key carried by (or referenced from) the issuer-signed SD-JWT.
     // Checking both representations prevents a caller from pairing an
     // attacker-controlled JWK with unrelated raw verification bytes.
-    if !same_jwk_key_profile(&confirmation_jwk, kb.holder_jwk)
+    if !same_jwk_key_profile(confirmation_jwk.as_jwk(), kb.holder_jwk)
         || confirmation_public_key.as_slice() != kb.holder_public_key
         || supplied_jwk_public_key.as_slice() != kb.holder_public_key
     {

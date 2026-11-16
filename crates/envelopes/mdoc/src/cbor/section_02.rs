@@ -12,14 +12,8 @@ pub(crate) fn cbor_bytes_to_value(bytes: &[u8]) -> Result<ZeroizingCborValue, Md
     // the tree decoder allocates any values for untrusted input.
     scan_cbor_limits::scan_cbor_limits(bytes)?;
     validate_tree_input::validate_tree_input(bytes)?;
-    let expected_len = u64::try_from(bytes.len())
-        .map_err(|_| MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::IntegerOutOfRange))?;
-    let mut reader = Cursor::new(bytes);
-    let value = ciborium::de::from_reader(&mut reader).map_err(|_| MdocEnvelopeError::Cbor)?;
-    let value = ZeroizingCborValue::new(value);
-    if reader.position() != expected_len {
-        return Err(MdocEnvelopeError::Cbor);
-    }
+    let received = crate::received_cbor::frame(bytes)?;
+    let value = project_received::project(&received)?;
     validate_ciborium_value(&value, 0)?;
     Ok(value)
 }

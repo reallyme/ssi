@@ -133,9 +133,16 @@ where
 }
 
 fn encode_json<T: Serialize>(value: &T) -> OauthResult<Zeroizing<Vec<u8>>> {
+    encode_bounded_json(value, MAX_COMPACT_JWT_BYTES)
+}
+
+pub(crate) fn encode_bounded_json<T: Serialize>(
+    value: &T,
+    capacity: usize,
+) -> OauthResult<Zeroizing<Vec<u8>>> {
     // A fixed slice keeps partially serialized data in one wiping allocation,
-    // including when a caller's serializer fails or exceeds the JWT limit.
-    let mut bytes = Zeroizing::new(vec![0; MAX_COMPACT_JWT_BYTES]);
+    // including when a caller's serializer fails or exceeds its limit.
+    let mut bytes = Zeroizing::new(vec![0; capacity]);
     let mut writer = Cursor::new(bytes.as_mut_slice());
     serde_json::to_writer(&mut writer, value).map_err(|error| {
         let reason = if error.io_error_kind() == Some(ErrorKind::WriteZero) {

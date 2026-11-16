@@ -32,3 +32,6 @@ pub use error::IdentityCoreError;
 
 /// Bounded JSON syntax checks before DID document materialization.
 pub mod validate_json;
+
+/// Wipe-owning serialization of the generated JSON representation.
+pub mod encode_json;

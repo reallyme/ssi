@@ -2,19 +2,20 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::BTreeSet;
 use std::fmt::Formatter;
 
 use reallyme_codec::{
     base64::{base64_to_bytes, bytes_to_base64},
     base64url::base64url_to_bytes,
 };
+use reallyme_crypto::jwk::proto_options::ProtectedJwk;
 use reallyme_crypto::jwk::{p256_public_key_to_jwk, Jwk, JwkOptions};
 use reallyme_jose::jwt::{
     decode_verify_jwt_signature_only_with_header_validation, JwtHeaderValidationOptions,
     MAX_COMPACT_JWT_BYTES,
 };
-use serde::de::{IgnoredAny, MapAccess, Visitor};
+use reallyme_ssi_proto::generated::legacy_token_status::TokenStatusX5cProtectedHeader;
+use serde::de::{value::MapAccessDeserializer, MapAccess, Visitor};
 use serde::Deserialize;
 use zeroize::Zeroizing;
 
@@ -31,18 +32,13 @@ const MAX_X5C_PROTECTED_HEADER_BYTES: usize = 524_288;
 const MAX_X5C_PROTECTED_HEADER_ENCODED_BYTES: usize = 699_052;
 const MAX_X5C_CERTIFICATE_ENCODED_BYTES: usize = 87_384;
 
-#[derive(Default)]
-struct X5cProtectedHeader {
-    algorithm: Option<String>,
-    token_type: Option<String>,
-    certificate_chain: Option<Vec<String>>,
-}
+// Enforce object admission before invoking the generated field decoder.
+// Serde structs also accept positional sequences, which this trust boundary
+// has always rejected.
+struct X5cProtectedHeader(TokenStatusX5cProtectedHeader);
 
 impl<'de> Deserialize<'de> for X5cProtectedHeader {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         deserializer.deserialize_map(X5cProtectedHeaderVisitor)
     }
 }
@@ -56,36 +52,9 @@ impl<'de> Visitor<'de> for X5cProtectedHeaderVisitor {
         formatter.write_str("a bounded Token Status List x5c protected header")
     }
 
-    fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-    where
-        A: MapAccess<'de>,
-    {
-        let mut header = X5cProtectedHeader::default();
-        let mut seen = BTreeSet::new();
-
-        while let Some(key) = map.next_key::<String>()? {
-            if !seen.insert(key.clone()) {
-                return Err(serde::de::Error::custom(
-                    "duplicate protected header member",
-                ));
-            }
-            match key.as_str() {
-                "alg" => header.algorithm = Some(map.next_value()?),
-                "typ" => header.token_type = Some(map.next_value()?),
-                "x5c" => header.certificate_chain = Some(map.next_value()?),
-                // This profile deliberately excludes every alternative key
-                // selector and JOSE extension. Trust may originate only in the
-                // exact certificate path authenticated by the resolver below.
-                _ => {
-                    let _ = map.next_value::<IgnoredAny>()?;
-                    return Err(serde::de::Error::custom(
-                        "unsupported protected header member",
-                    ));
-                }
-            }
-        }
-
-        Ok(header)
+    fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+        TokenStatusX5cProtectedHeader::deserialize(MapAccessDeserializer::new(map))
+            .map(X5cProtectedHeader)
     }
 }
 
@@ -135,7 +104,7 @@ pub fn verify_token_status_list_jwt_with_x5c(
         certificate_path_resolver(&certificate_chain, now_unix)
             .ok_or(TokenStatusListError::CertificatePathRejected)?,
     );
-    let issuer_jwk = Jwk::Ec(
+    let issuer_jwk = ProtectedJwk::try_from(Jwk::Ec(
         p256_public_key_to_jwk(
             &leaf_public_key,
             JwkOptions {
@@ -146,17 +115,19 @@ pub fn verify_token_status_list_jwt_with_x5c(
             },
         )
         .map_err(|_| TokenStatusListError::InvalidCertificateKey)?,
-    );
+    ))
+    .map_err(|_| TokenStatusListError::InvalidCertificateKey)?;
     // Re-derive the bytes from the JWK. This validates the curve point and
     // gives JOSE one canonical compressed encoding for key/header binding.
     let canonical_public_key = Zeroizing::new(
         issuer_jwk
+            .as_jwk()
             .public_key_bytes()
             .map_err(|_| TokenStatusListError::InvalidCertificateKey)?,
     );
     let claims: TokenStatusListClaims = decode_verify_jwt_signature_only_with_header_validation(
         jwt,
-        &issuer_jwk,
+        issuer_jwk.as_jwk(),
         &canonical_public_key,
         &JwtHeaderValidationOptions::new(false, true, ACCEPTED_TYPES),
     )
@@ -164,7 +135,7 @@ pub fn verify_token_status_list_jwt_with_x5c(
     finish_verification(claims, expected_status_list_uri, now_unix, freshness)
 }
 
-fn parse_x5c_protected_header(jwt: &str) -> Result<Vec<Vec<u8>>, TokenStatusListError> {
+fn parse_x5c_protected_header(jwt: &str) -> Result<Zeroizing<Vec<Vec<u8>>>, TokenStatusListError> {
     if jwt.is_empty() || jwt.len() > MAX_COMPACT_JWT_BYTES {
         return Err(TokenStatusListError::InvalidCertificateChain);
     }
@@ -186,38 +157,38 @@ fn parse_x5c_protected_header(jwt: &str) -> Result<Vec<Vec<u8>>, TokenStatusList
     {
         return Err(TokenStatusListError::InvalidCertificateChain);
     }
-    let protected =
-        base64url_to_bytes(protected).map_err(|_| TokenStatusListError::InvalidCertificateChain)?;
+    let protected = Zeroizing::new(
+        base64url_to_bytes(protected).map_err(|_| TokenStatusListError::InvalidCertificateChain)?,
+    );
     if protected.is_empty() || protected.len() > MAX_X5C_PROTECTED_HEADER_BYTES {
         return Err(TokenStatusListError::InvalidCertificateChain);
     }
     let header: X5cProtectedHeader = serde_json::from_slice(&protected)
         .map_err(|_| TokenStatusListError::InvalidCertificateChain)?;
-    if header.algorithm.as_deref() != Some("ES256")
-        || header.token_type.as_deref() != Some(STATUS_LIST_JWT_TYPE)
-    {
+    if header.0.alg.as_ref() != "ES256" || header.0.typ.as_ref() != STATUS_LIST_JWT_TYPE {
         return Err(TokenStatusListError::InvalidCertificateChain);
     }
-    let encoded_chain = header
-        .certificate_chain
-        .ok_or(TokenStatusListError::InvalidCertificateChain)?;
+    let encoded_chain = &header.0.x5c;
     if encoded_chain.is_empty() || encoded_chain.len() > MAX_TOKEN_STATUS_X5C_CERTIFICATES {
         return Err(TokenStatusListError::InvalidCertificateChain);
     }
 
     let mut aggregate_length = 0_usize;
-    let mut chain = Vec::with_capacity(encoded_chain.len());
-    for encoded_certificate in encoded_chain {
+    let mut chain = Zeroizing::new(Vec::with_capacity(encoded_chain.len()));
+    for encoded_certificate in encoded_chain.iter() {
         if encoded_certificate.is_empty()
             || encoded_certificate.len() > MAX_X5C_CERTIFICATE_ENCODED_BYTES
         {
             return Err(TokenStatusListError::InvalidCertificateChain);
         }
-        let certificate = base64_to_bytes(&encoded_certificate)
-            .map_err(|_| TokenStatusListError::InvalidCertificateChain)?;
+        let mut certificate = Zeroizing::new(
+            base64_to_bytes(encoded_certificate)
+                .map_err(|_| TokenStatusListError::InvalidCertificateChain)?,
+        );
         if certificate.is_empty()
             || certificate.len() > MAX_TOKEN_STATUS_X5C_CERTIFICATE_BYTES
-            || bytes_to_base64(&certificate) != encoded_certificate
+            || Zeroizing::new(bytes_to_base64(&certificate)).as_str()
+                != encoded_certificate.as_ref()
         {
             return Err(TokenStatusListError::InvalidCertificateChain);
         }
@@ -227,7 +198,7 @@ fn parse_x5c_protected_header(jwt: &str) -> Result<Vec<Vec<u8>>, TokenStatusList
         if aggregate_length > MAX_TOKEN_STATUS_X5C_CHAIN_BYTES {
             return Err(TokenStatusListError::InvalidCertificateChain);
         }
-        chain.push(certificate);
+        chain.push(core::mem::take(&mut *certificate));
     }
     Ok(chain)
 }
@@ -238,13 +209,13 @@ fn finish_verification(
     now_unix: u64,
     freshness: TokenStatusListFreshnessPolicy,
 ) -> Result<VerifiedTokenStatusList, TokenStatusListError> {
-    let decoded = validate_claims(&claims)?;
+    let mut decoded = validate_claims(&claims)?;
     if claims.sub != expected_status_list_uri {
         return Err(TokenStatusListError::SubjectMismatch);
     }
     check_freshness(&claims, now_unix, freshness)?;
     Ok(VerifiedTokenStatusList {
         claims,
-        packed_statuses: decoded.packed,
+        packed_statuses: core::mem::take(&mut *decoded.packed),
     })
 }

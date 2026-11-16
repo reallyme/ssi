@@ -7,10 +7,20 @@ use ciborium::value::Value;
 use crate::MdocEnvelopeError;
 use reallyme_cose::{
     cose_sign1, cose_sign1_with_signature_algorithm_and_external_aad, cose_verify1,
-    cose_verify1_with_x5chain, Algorithm, CosePolicy, CoseSign1EncodeOptions,
+    cose_verify1_with_x5chain_and_exact_algorithm, Algorithm, CosePolicy, CoseSign1EncodeOptions,
     CoseSignatureAlgorithm, X5ChainHeaderPlacement,
 };
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
+
+mod resolve_suite;
+mod sign_suite;
+mod suite_policy;
+mod verify_suites;
+pub use reallyme_ssi_proto::generated::proto::identity::credential::v1::{
+    MdocIssuerAuthenticationPolicy, MdocIssuerAuthenticationReceipt, MdocIssuerAuthenticationSuite,
+    MdocIssuerCertificatePathValidation,
+};
+pub use verify_suites::validate_x5chain_issuer_auth_with_policy;
 
 /// Signs issuerAuth COSE_Sign1 payloads.
 pub trait IssuerAuthSigner {
@@ -62,6 +72,12 @@ impl IssuerAuthSigner for CoseX5ChainIssuerAuthSigner<'_> {
     fn sign_issuer_auth(&self, mso_cbor: &[u8]) -> Result<Vec<u8>, MdocEnvelopeError> {
         if self.x5chain_der.is_empty() {
             return Err(MdocEnvelopeError::Signing);
+        }
+        if matches!(
+            self.algorithm,
+            CoseSignatureAlgorithm::Es384 | CoseSignatureAlgorithm::Es512
+        ) {
+            return sign_suite::sign(self, mso_cbor);
         }
         // ISO/IEC 18013-5 fixes issuerAuth x5chain in the unprotected bucket,
         // even though RFC 9360 permits application profiles to choose either.
@@ -152,31 +168,55 @@ pub fn validate_x5chain_issuer_auth_with_profile(
     profile: crate::MdocValidationProfile,
     trust_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<MdocCertificatePathValidation>,
 ) -> Result<ValidatedX5ChainIssuerAuth, MdocEnvelopeError> {
-    let mso_signing_time_unix = Zeroizing::new(unverified_mso_signing_time(issuer_auth, profile)?);
     let policy = CosePolicy::new()
         .allow_cose_algorithm(CoseSignatureAlgorithm::Es256)
         .with_allow_unprotected_x5chain(true);
+    authenticate_with_policy(
+        issuer_auth,
+        profile,
+        &policy,
+        |algorithm, certificates, signed| {
+            if algorithm != CoseSignatureAlgorithm::Es256 {
+                return None;
+            }
+            trust_resolver(certificates, signed)
+        },
+    )
+}
+
+fn authenticate_with_policy(
+    issuer_auth: &[u8],
+    profile: crate::MdocValidationProfile,
+    policy: &CosePolicy,
+    trust_resolver: impl FnOnce(
+        CoseSignatureAlgorithm,
+        &[Vec<u8>],
+        u64,
+    ) -> Option<MdocCertificatePathValidation>,
+) -> Result<ValidatedX5ChainIssuerAuth, MdocEnvelopeError> {
+    let mso_signing_time_unix = Zeroizing::new(unverified_mso_signing_time(issuer_auth, profile)?);
     let mut certificate_windows = Zeroizing::new(None);
-    let verified = cose_verify1_with_x5chain(issuer_auth, &policy, |algorithm, certificates| {
-        if algorithm != Algorithm::P256 {
-            return None;
-        }
-        let mut validated = trust_resolver(certificates, *mso_signing_time_unix)?;
-        if validated.not_before_unix > validated.not_after_unix
-            || validated.iaca_not_before_unix > validated.iaca_not_after_unix
-        {
-            return None;
-        }
-        *certificate_windows = Some((
-            validated.not_before_unix,
-            validated.not_after_unix,
-            validated.iaca_not_before_unix,
-            validated.iaca_not_after_unix,
-        ));
-        // The shared verifier wraps this move directly in its protected key
-        // resolution owner. The resolver output wipes all remaining metadata.
-        Some(std::mem::take(&mut *validated.public_key))
-    })
+    let verified = cose_verify1_with_x5chain_and_exact_algorithm(
+        issuer_auth,
+        policy,
+        |algorithm, certificates| {
+            let mut validated = trust_resolver(algorithm, certificates, *mso_signing_time_unix)?;
+            if validated.not_before_unix > validated.not_after_unix
+                || validated.iaca_not_before_unix > validated.iaca_not_after_unix
+            {
+                return None;
+            }
+            *certificate_windows = Some((
+                validated.not_before_unix,
+                validated.not_after_unix,
+                validated.iaca_not_before_unix,
+                validated.iaca_not_after_unix,
+            ));
+            // The shared verifier wraps this move directly in its protected key
+            // resolution owner. The resolver output wipes all remaining metadata.
+            Some(std::mem::take(&mut *validated.public_key))
+        },
+    )
     .map_err(|_| MdocEnvelopeError::InvalidSignature)?;
     // Establish SSI's protected receipt before any subsequent MSO or time
     // validation can fail. Certificate ownership is transferred, never cloned.
@@ -188,20 +228,7 @@ pub fn validate_x5chain_issuer_auth_with_profile(
         iaca_not_before_unix: 0,
         iaca_not_after_unix: 0,
     };
-    let authenticated_mso = crate::cbor::decode_mso_cbor_with_profile(&receipt.payload, profile)?;
-    if authenticated_mso.validity_info.signed != *mso_signing_time_unix {
-        return Err(MdocEnvelopeError::InvalidSignature);
-    }
-    if !profile.accepts_version(&authenticated_mso.version) {
-        return Err(MdocEnvelopeError::InvalidInput(
-            crate::MdocInvalidInputReason::UnsupportedMsoVersion,
-        ));
-    }
-    // The certificate callback needs the unverified signing time to choose a
-    // path, but only the authenticated MSO may determine semantic validity.
-    // Validate its intrinsic window before applying certificate-time policy so
-    // malformed signed data retains the stable, domain-specific error.
-    crate::validity::validate_validity_window(&authenticated_mso.validity_info)?;
+    validate_authenticated_mso(&receipt.payload, profile, &mso_signing_time_unix)?;
     let (
         certificate_not_before_unix,
         certificate_not_after_unix,
@@ -220,6 +247,28 @@ pub fn validate_x5chain_issuer_auth_with_profile(
     receipt.iaca_not_before_unix = *iaca_not_before_unix;
     receipt.iaca_not_after_unix = *iaca_not_after_unix;
     Ok(receipt)
+}
+
+fn validate_authenticated_mso(
+    payload: &[u8],
+    profile: crate::MdocValidationProfile,
+    mso_signing_time_unix: &u64,
+) -> Result<(), MdocEnvelopeError> {
+    let authenticated_mso = crate::cbor::decode_mso_cbor_with_profile(payload, profile)?;
+    if authenticated_mso.validity_info.signed != *mso_signing_time_unix {
+        return Err(MdocEnvelopeError::InvalidSignature);
+    }
+    if !profile.accepts_version(&authenticated_mso.version) {
+        return Err(MdocEnvelopeError::InvalidInput(
+            crate::MdocInvalidInputReason::UnsupportedMsoVersion,
+        ));
+    }
+    // The certificate callback needs the unverified signing time to choose a
+    // path, but only the authenticated MSO may determine semantic validity.
+    // Validate its intrinsic window before applying certificate-time policy so
+    // malformed signed data retains the stable, domain-specific error.
+    crate::validity::validate_validity_window(&authenticated_mso.validity_info)?;
+    Ok(())
 }
 
 fn unverified_mso_signing_time(

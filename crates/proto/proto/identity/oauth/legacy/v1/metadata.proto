@@ -1,0 +1,56 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.oauth.legacy.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.oauth.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Compatibility projection for RFC 8414 metadata and its supported extensions.
+// Message presence distinguishes an absent list from a present empty list.
+message LegacyAuthorizationServerMetadata {
+  string issuer = 1 [debug_redact = true];
+  optional string authorization_endpoint = 2 [debug_redact = true];
+  optional string token_endpoint = 3 [debug_redact = true];
+  optional string pushed_authorization_request_endpoint = 4 [debug_redact = true];
+  optional string challenge_endpoint = 5 [debug_redact = true];
+  optional string jwks_uri = 6 [debug_redact = true];
+  LegacyGrantTypeList grant_types_supported = 7;
+  LegacyMetadataStringList response_types_supported = 8;
+  LegacyMetadataStringList code_challenge_methods_supported = 9;
+  LegacyMetadataStringList dpop_signing_alg_values_supported = 10;
+  optional bool require_pushed_authorization_requests = 11;
+  LegacyMetadataStringList token_endpoint_auth_methods_supported = 12;
+  optional bool authorization_response_iss_parameter_supported = 13;
+  LegacyMetadataStringList client_attestation_signing_alg_values_supported = 14;
+  LegacyMetadataStringList client_attestation_pop_signing_alg_values_supported = 15;
+}
+
+// JSON array projection. Strings remain guarded through partial decoding.
+message LegacyMetadataStringList {
+  repeated string values = 1 [debug_redact = true];
+}
+
+// Grant labels retain the public Rust enum's legacy Serde admission rules.
+message LegacyGrantTypeList {
+  repeated string values = 1;
+}
+
+// Header members consumed by client-attestation envelope policy. Other JOSE
+// metadata is interpreted by the injected trust verifier.
+message LegacyClientAttestationHeader {
+  string typ = 1;
+  string alg = 2;
+  optional string kid = 3 [debug_redact = true];
+  LegacyMetadataStringList crit = 4;
+  optional bool b64 = 5;
+}
+
+message LegacyClientAttestationTemporalClaims {
+  int64 exp = 1 [debug_redact = true];
+  optional int64 iat = 2 [debug_redact = true];
+}

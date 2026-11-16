@@ -10,7 +10,7 @@ use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
 use reallyme_crypto::sha2::digest as digest_sha2_256;
 use secrecy::{ExposeSecret, SecretString};
 use serde::{Deserialize, Serialize};
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::error::{OauthError, OauthResult, Reason};
 use crate::validation::validate_token;
@@ -55,7 +55,7 @@ impl PkceVerifier {
 }
 
 /// Public PKCE challenge parameters for authorization or PAR requests.
-#[derive(PartialEq, Eq, Serialize, Deserialize)]
+#[derive(PartialEq, Eq)]
 pub struct PkceChallenge {
     /// S256 challenge.
     pub code_challenge: String,
@@ -104,9 +104,13 @@ impl PkceChallenge {
         {
             return Err(OauthError::new(Reason::InvalidPkce));
         }
-        let digest = base64url_to_bytes(&self.code_challenge)
-            .map_err(|_| OauthError::new(Reason::InvalidPkce))?;
-        if digest.len() != S256_DIGEST_BYTES || bytes_to_base64url(&digest) != self.code_challenge {
+        let digest = Zeroizing::new(
+            base64url_to_bytes(&self.code_challenge)
+                .map_err(|_| OauthError::new(Reason::InvalidPkce))?,
+        );
+        if digest.len() != S256_DIGEST_BYTES
+            || Zeroizing::new(bytes_to_base64url(&digest)).as_str() != self.code_challenge
+        {
             return Err(OauthError::new(Reason::InvalidPkce));
         }
         Ok(())

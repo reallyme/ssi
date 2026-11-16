@@ -4,12 +4,13 @@
 
 #[cfg(any(feature = "native", feature = "wasm"))]
 use std::io::Read;
-use std::io::Write;
+use std::io::{Cursor, ErrorKind, Write};
 
 #[cfg(any(feature = "native", feature = "wasm"))]
 use flate2::read::ZlibDecoder;
 use flate2::{write::ZlibEncoder, Compression};
 use reallyme_codec::base64url::bytes_to_base64url;
+use zeroize::Zeroizing;
 
 use super::model::{
     TokenStatusBits, TokenStatusListError, TokenStatusListInvalidReason, TokenStatusListPayload,
@@ -45,7 +46,7 @@ pub fn pack_token_status_values(
             TokenStatusListInvalidReason::InvalidLength,
         ))?
         / 8;
-    let mut packed = vec![0_u8; byte_len];
+    let mut packed = Zeroizing::new(vec![0_u8; byte_len]);
     for (index, value) in values.iter().copied().enumerate() {
         let bit_offset = index
             .checked_mul(width)
@@ -63,7 +64,7 @@ pub fn pack_token_status_values(
             ))?;
         *byte |= value << shift;
     }
-    Ok(packed)
+    Ok(core::mem::take(&mut *packed))
 }
 
 /// Read one packed status value using draft-defined least-significant-bit order.
@@ -123,7 +124,7 @@ pub fn build_token_status_list_payload(
     bits: TokenStatusBits,
     aggregation_uri: Option<String>,
 ) -> Result<TokenStatusListPayload, TokenStatusListError> {
-    let packed = pack_token_status_values(values, bits)?;
+    let packed = Zeroizing::new(pack_token_status_values(values, bits)?);
     let compressed = compress_status_bytes(&packed)?;
     Ok(TokenStatusListPayload {
         bits: bits.width(),
@@ -132,19 +133,33 @@ pub fn build_token_status_list_payload(
     })
 }
 
-pub(crate) fn compress_status_bytes(bytes: &[u8]) -> Result<Vec<u8>, TokenStatusListError> {
-    let mut encoder = ZlibEncoder::new(Vec::new(), Compression::best());
-    encoder
-        .write_all(bytes)
-        .map_err(|_| TokenStatusListError::Encoding)?;
-    let compressed = encoder
-        .finish()
-        .map_err(|_| TokenStatusListError::Encoding)?;
-    if compressed.len() > MAX_COMPRESSED_STATUS_BYTES {
+pub(crate) fn compress_status_bytes(
+    bytes: &[u8],
+) -> Result<Zeroizing<Vec<u8>>, TokenStatusListError> {
+    let capacity = MAX_COMPRESSED_STATUS_BYTES
+        .checked_add(1)
+        .ok_or(TokenStatusListError::Encoding)?;
+    // A fixed output slice keeps partial output under one wiping owner even
+    // when the compressor fails or the encoded list exceeds its limit.
+    let mut compressed = Zeroizing::new(vec![0; capacity]);
+    let output = Cursor::new(compressed.as_mut_slice());
+    let mut encoder = ZlibEncoder::new(output, Compression::best());
+    let encoding_error = |error: std::io::Error| {
+        if error.kind() == ErrorKind::WriteZero {
+            TokenStatusListError::InvalidInput(TokenStatusListInvalidReason::InvalidCompressedList)
+        } else {
+            TokenStatusListError::Encoding
+        }
+    };
+    encoder.write_all(bytes).map_err(encoding_error)?;
+    let output = encoder.finish().map_err(encoding_error)?;
+    let length = usize::try_from(output.position()).map_err(|_| TokenStatusListError::Encoding)?;
+    if length > MAX_COMPRESSED_STATUS_BYTES {
         return Err(TokenStatusListError::InvalidInput(
             TokenStatusListInvalidReason::InvalidCompressedList,
         ));
     }
+    compressed.truncate(length);
     Ok(compressed)
 }
 
@@ -152,14 +167,13 @@ pub(crate) fn compress_status_bytes(bytes: &[u8]) -> Result<Vec<u8>, TokenStatus
 pub(crate) fn decompress_status_bytes(
     compressed: &[u8],
     bits: u8,
-) -> Result<Vec<u8>, TokenStatusListError> {
+) -> Result<Zeroizing<Vec<u8>>, TokenStatusListError> {
     if compressed.is_empty() || compressed.len() > MAX_COMPRESSED_STATUS_BYTES {
         return Err(TokenStatusListError::InvalidInput(
             TokenStatusListInvalidReason::InvalidCompressedList,
         ));
     }
     let mut decoder = ZlibDecoder::new(compressed);
-    let mut output = zeroize::Zeroizing::new(Vec::new());
     let width = match bits {
         1 | 2 | 4 | 8 => usize::from(bits),
         _ => {
@@ -177,6 +191,10 @@ pub(crate) fn decompress_status_bytes(
         .map_err(|_| TokenStatusListError::Encoding)?
         .checked_add(1)
         .ok_or(TokenStatusListError::Encoding)?;
+    // Reserve the complete bounded result before reading. Growing a Vec can
+    // release an earlier allocation containing status bytes without wiping it.
+    let capacity = usize::try_from(read_limit).map_err(|_| TokenStatusListError::Encoding)?;
+    let mut output = Zeroizing::new(Vec::with_capacity(capacity));
     {
         let mut bounded = decoder.by_ref().take(read_limit);
         bounded.read_to_end(&mut output).map_err(|_| {
@@ -196,5 +214,5 @@ pub(crate) fn decompress_status_bytes(
             TokenStatusListInvalidReason::InvalidCompressedList,
         ));
     }
-    Ok(core::mem::take(&mut *output))
+    Ok(output)
 }

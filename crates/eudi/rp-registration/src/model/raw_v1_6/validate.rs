@@ -5,6 +5,7 @@
 //! Validate v1.6 nested records before they enter the shared registration model.
 
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
+use reallyme_ssi_proto::GuardedJsonString;
 use zeroize::Zeroizing;
 
 use super::super::validation::{absolute_uri_text_owned, texts, uri_text_owned, validate_items};
@@ -117,7 +118,7 @@ impl RawTrustAuthority {
                     base64url_to_bytes(&self.value)
                         .map_err(|_error| reason(RegistrationErrorReason::InvalidField))?,
                 );
-                if bytes_to_base64url(&decoded) != self.value {
+                if bytes_to_base64url(&decoded).as_str() != self.value.as_str() {
                     return Err(reason(RegistrationErrorReason::InvalidField));
                 }
             }
@@ -193,7 +194,9 @@ pub(super) fn validate_optional_identifiers(
     Ok(())
 }
 
-pub(super) fn validate_optional_uris(values: Option<&[String]>) -> Result<(), RegistrationError> {
+pub(super) fn validate_optional_uris(
+    values: Option<&[GuardedJsonString]>,
+) -> Result<(), RegistrationError> {
     if let Some(values) = values {
         validate_items(values, false)?;
         for value in values {
@@ -213,7 +216,9 @@ pub(super) fn validate_optional_items<T>(
     Ok(())
 }
 
-pub(super) fn validate_optional_texts(values: Option<&[String]>) -> Result<(), RegistrationError> {
+pub(super) fn validate_optional_texts(
+    values: Option<&[GuardedJsonString]>,
+) -> Result<(), RegistrationError> {
     if let Some(values) = values {
         validate_items(values, false)?;
         for value in values {
@@ -223,7 +228,9 @@ pub(super) fn validate_optional_texts(values: Option<&[String]>) -> Result<(), R
     Ok(())
 }
 
-pub(super) fn validate_optional_text(value: &Option<String>) -> Result<(), RegistrationError> {
+pub(super) fn validate_optional_text(
+    value: &Option<GuardedJsonString>,
+) -> Result<(), RegistrationError> {
     if let Some(value) = value {
         validate_text(value)?;
     }

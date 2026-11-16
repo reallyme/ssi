@@ -33,8 +33,8 @@ pub struct JsonBoundaryError {
 }
 
 impl JsonBoundaryError {
-    /// Construct the stable error returned when typed deserialization fails
-    /// after the structural boundary scan succeeds.
+    /// Construct the stable error for a failed typed JSON representation
+    /// adapter without exposing parser, serializer, or allocator diagnostics.
     #[must_use]
     pub const fn invalid_document() -> Self {
         Self {

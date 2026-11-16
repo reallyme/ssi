@@ -15,25 +15,36 @@ plugins:
       - deny_unknown_json_fields_in=.identity.credential.v1.SignedCredentialTransport
       # Preserve unknown-field round trips on messages outside the guarded graph.
       - unknown_fields=false
-      - unknown_fields_in=.identity.did.me.v1
-      - unknown_fields_in=.identity.did.v1.VerificationMethod
-      - unknown_fields_in=.identity.did.v1.VerificationReference
-      - unknown_fields_in=.identity.did.v1.VerificationRelationshipSet
-      - unknown_fields_in=.identity.did.v1.ServiceEndpoint
-      - unknown_fields_in=.identity.did.v1.Service
-      - unknown_fields_in=.identity.did.v1.DataIntegrityProof
-      - unknown_fields_in=.identity.did.v1.DidDocument
       - unknown_fields_in=.identity.eudi.v1.EudiCatalogueValidation
       - unknown_fields_in=.identity.eudi.v1.EudiPidValidation
       - unknown_fields_in=.identity.presentation.v1.VpVerificationReport
       - unknown_fields_in=.identity.trust.v1
-      - unknown_fields_in=.meid.did.v1
       - unknown_fields_in=.reallyme.identity.common.v1
       - unknown_fields_in=.identity.credential.v1.ClaimDefinition
       - unknown_fields_in=.identity.credential.v1.ClaimDisclosurePolicy
       - unknown_fields_in=.identity.credential.v1.ClaimsRegistry
       # Guarded fields reuse Crypto's bounded binary and ProtoJSON policies.
       - custom_type_impls=false
+      - extern_path=.google.protobuf.Value=::buffa_types::sensitive::Value
+      - zeroize_in=.identity.did.v1
+      - borrowed_views_only_in=.identity.did.v1
+      - deny_view_json=.identity.did.v1
+      - bytes_type_custom_in=.identity.did.v1=crate::GuardedBytes
+      - string_type_custom_in=.identity.did.v1=crate::GuardedJsonString
+      - zeroize_in=.identity.did.me.v1
+      - borrowed_views_only_in=.identity.did.me.v1
+      - deny_view_json=.identity.did.me.v1
+      - bytes_type_custom_in=.identity.did.me.v1=crate::GuardedBytes
+      - string_type_custom_in=.identity.did.me.v1=crate::GuardedJsonString
+      - zeroize_in=.meid.did.v1
+      - borrowed_views_only_in=.meid.did.v1
+      - deny_view_json=.meid.did.v1
+      - bytes_type_custom_in=.meid.did.v1=crate::GuardedBytes
+      - string_type_custom_in=.meid.did.v1=crate::GuardedJsonString
+      - zeroize_in=.identity.trust.revocation.v1.CrlIssuingDistributionPoint
+      - borrowed_views_only_in=.identity.trust.revocation.v1.CrlIssuingDistributionPoint
+      - string_type_custom_in=.identity.trust.revocation.v1.CrlIssuingDistributionPoint=::buffa_types::sensitive::SecretString
+      - deny_view_json=.identity.trust.revocation.v1.CrlIssuingDistributionPoint
       - zeroize_in=.identity.audit.v1
       - bytes_type_custom_in=.identity.audit.v1=crate::GuardedBytes
       - string_type_custom_in=.identity.audit.v1=::buffa_types::sensitive::SecretString
@@ -151,6 +162,32 @@ plugins:
       - borrowed_views_only_in=.identity.presentation.v1.Presentation
       - borrowed_views_only_in=.identity.presentation.legacy.v1.LegacyMerkleBinding
       - zeroize_in=.identity.credential.v1.SignedCredentialTransport
+      - zeroize_in=.identity.credential.v1.MdocDeviceAuthenticationVerificationInput
+      - borrowed_views_only_in=.identity.credential.v1.MdocDeviceAuthenticationVerificationInput
+      - bytes_type_custom_in=.identity.credential.v1.MdocDeviceAuthenticationVerificationInput=crate::GuardedBytes
+      - deny_view_json=.identity.credential.v1.MdocDeviceAuthenticationVerificationInput
+      - zeroize_in=.identity.credential.v1.MdocIssuerAuthenticationPolicy
+      - borrowed_views_only_in=.identity.credential.v1.MdocIssuerAuthenticationPolicy
+      - deny_unknown_json_fields_in=.identity.credential.v1.MdocIssuerAuthenticationPolicy
+      - deny_view_json=.identity.credential.v1.MdocIssuerAuthenticationPolicy
+      - zeroize_in=.identity.credential.v1.PublicJwkAdmission
+      - borrowed_views_only_in=.identity.credential.v1.PublicJwkAdmission
+      - deny_unknown_json_fields_in=.identity.credential.v1.PublicJwkAdmission
+      - deny_view_json=.identity.credential.v1.PublicJwkAdmission
+      - zeroize_in=.identity.oauth.v1.AttestationChallengeResponse
+      - borrowed_views_only_in=.identity.oauth.v1.AttestationChallengeResponse
+      - string_type_custom_in=.identity.oauth.v1.AttestationChallengeResponse=::buffa_types::sensitive::SecretString
+      - deny_view_json=.identity.oauth.v1.AttestationChallengeResponse
+      - zeroize_in=.identity.credential.v1.MdocIssuerCertificatePathValidation
+      - borrowed_views_only_in=.identity.credential.v1.MdocIssuerCertificatePathValidation
+      - bytes_type_custom_in=.identity.credential.v1.MdocIssuerCertificatePathValidation=crate::GuardedBytes
+      - deny_unknown_json_fields_in=.identity.credential.v1.MdocIssuerCertificatePathValidation
+      - deny_view_json=.identity.credential.v1.MdocIssuerCertificatePathValidation
+      - zeroize_in=.identity.credential.v1.MdocIssuerAuthenticationReceipt
+      - borrowed_views_only_in=.identity.credential.v1.MdocIssuerAuthenticationReceipt
+      - bytes_type_custom_in=.identity.credential.v1.MdocIssuerAuthenticationReceipt=crate::GuardedBytes
+      - deny_unknown_json_fields_in=.identity.credential.v1.MdocIssuerAuthenticationReceipt
+      - deny_view_json=.identity.credential.v1.MdocIssuerAuthenticationReceipt
       - zeroize_in=.identity.credential.v1.MeProfileClaims
       - zeroize_in=.identity.credential.v1.MeProfileMerkleBinding
       - string_type_custom_in=.identity.credential.v1.MeProfileMerkleBinding=::reallyme_crypto_proto::SecretString
@@ -180,6 +217,7 @@ plugins:
       - string_type_custom_in=.identity.credential.v1.ClaimOpening=::reallyme_crypto_proto::SecretString
       - string_type_custom_in=.identity.credential.v1.PublicKeyMaterial=::reallyme_crypto_proto::SecretString
       - string_type_custom_in=.identity.credential.v1.KeyReference=::reallyme_crypto_proto::SecretString
+      - json_policy_type=crate::GuardedJsonString
       - json_policy_type=crate::GuardedBytes
       - json_policy_type=::reallyme_crypto_proto::SecretString
       - zeroize_in=.identity.did.v1.DomainResponse
@@ -198,7 +236,15 @@ plugins:
       - exclude_package=.identity.did.legacy.v1
       # These projections use Buffa's custom serde derives for
       # historical JSON encodings.
+      - exclude_package=.identity.delivery.web.legacy.v1
+      - exclude_package=.identity.delivery.siop.legacy.v1
+      - exclude_package=.identity.status.legacy.v1
+      - exclude_package=.identity.oauth.legacy.v1
+      - exclude_package=.identity.json.legacy.v1
+      - exclude_package=.identity.trust.jades.legacy.v1
       - exclude_package=.identity.credential.legacy.v1
+      - exclude_package=.identity.credential.mdoc.legacy.v1
+      - exclude_package=.identity.did.document.legacy.v1
       - exclude_package=.identity.did.attestation.legacy.v1
       - exclude_package=.identity.did.projection.legacy.v1
       - exclude_package=.identity.did.validation.legacy.v1
@@ -224,7 +270,15 @@ plugins:
     opt:
       - exclude_package=.reallyme.crypto.v1
       - exclude_package=.identity.keys.v1
+      - exclude_package=.identity.delivery.web.legacy.v1
+      - exclude_package=.identity.delivery.siop.legacy.v1
+      - exclude_package=.identity.status.legacy.v1
+      - exclude_package=.identity.oauth.legacy.v1
+      - exclude_package=.identity.json.legacy.v1
+      - exclude_package=.identity.trust.jades.legacy.v1
       - exclude_package=.identity.credential.legacy.v1
+      - exclude_package=.identity.credential.mdoc.legacy.v1
+      - exclude_package=.identity.did.document.legacy.v1
       - exclude_package=.identity.did.attestation.legacy.v1
       - exclude_package=.identity.did.projection.legacy.v1
       - exclude_package=.identity.did.validation.legacy.v1
@@ -232,8 +286,8 @@ plugins:
       - exclude_package=.identity.presentation.policy.legacy.v1
       - exclude_package=.identity.profile.legacy.v1
       - exclude_package=.identity.trust.revocation.legacy.v1
-  # The existing owned Rust bindings retain their public field types. These
-  # guarded bindings share the upstream descriptor for verification and relay.
+  # A JSON-free mirror of the upstream descriptor supplies verification and
+  # exact-byte relay without widening the sensitive owner's serialization API.
   - local: protoc-gen-reallyme-buffa
     out: crates/proto/src/generated/guarded_did
     strategy: all

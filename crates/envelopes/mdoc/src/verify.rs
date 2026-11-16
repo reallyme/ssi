@@ -18,6 +18,9 @@ use reallyme_cose::Algorithm;
 use zeroize::Zeroize;
 
 include!("verify/verify_device_document.rs");
+#[path = "verify/verify_issuer_policy.rs"]
+mod issuer_policy;
+pub use issuer_policy::verify_issuer_signed_mdoc_with_x5chain_policy;
 
 #[cfg(kani)]
 #[path = "verify/proof_tests.rs"]

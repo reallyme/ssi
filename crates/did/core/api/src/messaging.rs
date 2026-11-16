@@ -6,7 +6,8 @@ use reallyme_did_core::validate::validate_services;
 use reallyme_did_types::DIDDocument;
 use reallyme_did_types::Service;
 use reallyme_keys::KeySet;
-use serde_json::Map;
+use reallyme_ssi_proto::generated::proto::meid::did::v1::MessagingServiceEndpoint;
+use serde::Deserialize;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::error::DidApiError;
@@ -18,8 +19,6 @@ use crate::validate::{
 };
 
 const MESSAGING_SERVICE_TYPE: &str = "MessagingService";
-const MESSAGING_SERVICE_URI_FIELD: &str = "uri";
-const MESSAGING_SERVICE_PRE_KEYS_FIELD: &str = "preKeys";
 
 /// Validated sender-side view of one MessagingService pre-key snapshot.
 #[derive(PartialEq, Eq)]
@@ -144,29 +143,21 @@ fn extract_messaging_pre_keys(
         .iter()
         .filter(|service| service.service_type == MESSAGING_SERVICE_TYPE)
     {
-        let endpoint = service
-            .service_endpoint
-            .as_object()
-            .ok_or(DidApiError::MessagingPreKeyDiscoveryInvalid)?;
-        let uri = endpoint
-            .get(MESSAGING_SERVICE_URI_FIELD)
-            .and_then(|value| value.as_str())
-            .filter(|value| !value.is_empty())
-            .ok_or(DidApiError::MessagingPreKeyDiscoveryInvalid)?;
-        let pre_key_values = endpoint
-            .get(MESSAGING_SERVICE_PRE_KEYS_FIELD)
-            .and_then(|value| value.as_array())
-            .filter(|values| !values.is_empty())
-            .ok_or(DidApiError::MessagingPreKeyDiscoveryInvalid)?;
-
-        let mut pre_keys = Vec::with_capacity(pre_key_values.len());
-        for pre_key_value in pre_key_values {
-            let pre_key = pre_key_value
-                .as_str()
-                .filter(|value| !value.is_empty())
-                .ok_or(DidApiError::MessagingPreKeyDiscoveryInvalid)?;
-            pre_keys.push(pre_key.to_owned());
+        let endpoint = MessagingServiceEndpoint::deserialize(&service.service_endpoint)
+            .map_err(|_| DidApiError::MessagingPreKeyDiscoveryInvalid)?;
+        if !service.service_endpoint.is_object()
+            || endpoint.uri.is_empty()
+            || endpoint.pre_keys.is_empty()
+            || endpoint.pre_keys.iter().any(|key| key.is_empty())
+        {
+            return Err(DidApiError::MessagingPreKeyDiscoveryInvalid);
         }
+        let uri = endpoint.uri.as_ref();
+        let pre_keys = endpoint
+            .pre_keys
+            .iter()
+            .map(|key| key.as_ref().to_owned())
+            .collect();
 
         snapshots.push(MessagingPreKeySnapshot {
             did: doc.id.clone(),
@@ -275,25 +266,14 @@ pub(crate) fn services_with_designated_pre_keys(
         return None;
     }
 
-    let mut endpoint = Map::new();
-    endpoint.insert(
-        MESSAGING_SERVICE_URI_FIELD.to_owned(),
-        serde_json::Value::String(uri),
-    );
-    endpoint.insert(
-        MESSAGING_SERVICE_PRE_KEYS_FIELD.to_owned(),
-        serde_json::Value::Array(
-            pre_keys
-                .into_iter()
-                .map(serde_json::Value::String)
-                .collect(),
-        ),
-    );
+    let mut endpoint = MessagingServiceEndpoint::default().with_uri(uri);
+    endpoint.pre_keys = pre_keys.into_iter().map(Into::into).collect();
+    let endpoint = serde_json::to_value(&endpoint).ok()?;
 
     let service = Service {
         id: service_id.clone(),
         service_type: MESSAGING_SERVICE_TYPE.to_owned(),
-        service_endpoint: serde_json::Value::Object(endpoint),
+        service_endpoint: endpoint,
     };
 
     let mut services = doc.service.clone();

@@ -16,3 +16,16 @@ message LegacyCoreAttestation {
   string verification_method = 2 [debug_redact = true];
   string signature = 3 [debug_redact = true];
 }
+
+// The es256-jws-cid-2025 signing preimage is the legacy JSON array
+// [current_core, created], in exactly that order. It is not ProtoJSON.
+message LegacyDataIntegrityPayload {
+  string current_core = 1 [debug_redact = true];
+  string created = 2 [debug_redact = true];
+}
+
+// The suite permits only this protected JWS member. Admission rejects
+// duplicate or additional members before authenticating the signing input.
+message LegacyDataIntegrityHeader {
+  string alg = 1;
+}

@@ -19,3 +19,5 @@ pub use parse::parse_did_document_json;
 #[cfg(test)]
 #[path = "json_boundary_tests.rs"]
 mod json_boundary_tests;
+
+mod legacy_json;

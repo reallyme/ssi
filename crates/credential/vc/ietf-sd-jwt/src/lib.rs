@@ -17,18 +17,23 @@
 //!   that require unlinkability must keep `me_zk` issuer-bound and present only
 //!   circuit outputs that use verifier-specific freshness and context binding.
 
+mod disclosure_json;
 /// Typed issuance, disclosure, temporal, and verification errors.
 pub mod error;
+mod guard_json;
 /// IETF SD-JWT VC issuance.
 pub mod issue;
 /// ReallyMe Merkle-commitment extension for ZK-enabled credentials.
 pub mod me_profile;
 /// Disclosure payload representation and digest construction.
 pub mod payload;
+mod payload_json;
 mod process_disclosures;
+mod project_claims;
 mod registered_claims;
 /// RFC 9901 recursive selective-disclosure issuance and verification.
 pub mod rfc9901;
+mod rfc9901_json;
 mod sensitive;
 mod validate_temporal_claims;
 /// IETF SD-JWT VC verification.

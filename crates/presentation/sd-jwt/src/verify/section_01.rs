@@ -3,9 +3,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use codec_base64url::base64url_to_bytes;
+use zeroize::Zeroizing;
 use envelopes_jwk::{
     ed25519_public_key_to_jwk, p256_public_key_to_jwk, secp256k1_public_key_to_jwk, Jwk, JwkOptions,
 };
+use envelopes_jwk::proto_options::ProtectedJwk;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use envelopes_jwt::jwt::{
     decode_verify_jwt_signature_only, decode_verify_jwt_signature_only_with_header_validation,
     JwtHeaderValidationOptions, JwtTemporalValidationPolicy,
@@ -118,7 +121,7 @@ fn verify_sd_jwt_vp_inner(
     expected_binding: Option<ExpectedKbJwtBinding<'_>>,
 ) -> Result<Vec<VerifiedDisclosure>, SdJwtVpError> {
     // --- 1) Verify issuer SD-JWT VC signature ---
-    let payload: serde_json::Value =
+    let payload: LegacyJsonValue =
         decode_verify_jwt_signature_only(&vp.sd_jwt, issuer_jwk, issuer_public_key)
             .map_err(|_| SdJwtVpError::Crypto)?;
     validate_temporal_claims(
@@ -166,10 +169,10 @@ fn verify_sd_jwt_vp_inner(
         let holder_jwk =
             jwk_for_public_key_for_jwt_alg(kb_jwt, holder_pk, holder_algorithm)?;
 
-        let kb_payload: serde_json::Value =
+        let kb_payload: LegacyJsonValue =
             decode_verify_jwt_signature_only_with_header_validation(
                 kb_jwt,
-                &holder_jwk,
+                holder_jwk.as_jwk(),
                 holder_pk,
                 &JwtHeaderValidationOptions::new(false, false, &["kb+jwt"]),
             )
@@ -308,7 +311,7 @@ fn jwk_for_public_key_for_jwt_alg(
     jwt: &str,
     public_key: &[u8],
     expected_algorithm: CredentialAlgorithm,
-) -> Result<Jwk, SdJwtVpError> {
+) -> Result<ProtectedJwk, SdJwtVpError> {
     if jwt.len() > MAX_KB_JWT_BYTES {
         return Err(SdJwtVpError::ResourceLimit);
     }
@@ -324,9 +327,9 @@ fn jwk_for_public_key_for_jwt_alg(
     if h.len() > MAX_KB_JWT_HEADER_ENCODED_BYTES {
         return Err(SdJwtVpError::ResourceLimit);
     }
-    let header_bytes = base64url_to_bytes(h).map_err(|_| SdJwtVpError::Crypto)?;
+    let header_bytes = Zeroizing::new(base64url_to_bytes(h).map_err(|_| SdJwtVpError::Crypto)?);
 
-    let header: serde_json::Value =
+    let header: LegacyJsonValue =
         serde_json::from_slice(&header_bytes).map_err(|_| SdJwtVpError::Crypto)?;
     let alg = header
         .get("alg")
@@ -338,13 +341,12 @@ fn jwk_for_public_key_for_jwt_alg(
         alg: true,
         use_sig: true,
         use_enc: false,
-        kid: header
-            .get("kid")
-            .and_then(|v| v.as_str())
-            .map(|s| s.to_string()),
+        // Install the correlating identifier only after key construction has
+        // transferred to its protected owner, including all failure paths.
+        kid: None,
     };
 
-    match (expected_algorithm, alg) {
+    let native = match (expected_algorithm, alg) {
         (CredentialAlgorithm::Ed25519, "EdDSA") => Ok(Jwk::Okp(
             ed25519_public_key_to_jwk(public_key, options)
                 .map_err(|_| SdJwtVpError::Crypto)?
@@ -357,7 +359,10 @@ fn jwk_for_public_key_for_jwt_alg(
             secp256k1_public_key_to_jwk(public_key, options).map_err(|_| SdJwtVpError::Crypto)?,
         )),
         _ => Err(SdJwtVpError::Crypto),
-    }
+    }?;
+    ProtectedJwk::try_from(native)
+        .and_then(|key| key.with_key_id(header.get("kid").and_then(LegacyJsonValue::as_str)))
+        .map_err(|_| SdJwtVpError::Crypto)
 }
 
 fn sha256_32(data: &[u8]) -> [u8; 32] {
@@ -377,18 +382,14 @@ fn nonce_str_to_32(nonce: &str) -> Result<[u8; 32], SdJwtVpError> {
 }
 
 fn validate_kb_jwt_claims(
-    payload: &serde_json::Value,
+    payload: &LegacyJsonValue,
     expected: &ExpectedKbJwtBinding<'_>,
 ) -> Result<(), SdJwtVpError> {
     // aud (string or array)
     let aud = payload.get("aud").ok_or(SdJwtVpError::Crypto)?;
-    let aud_ok = match aud {
-        serde_json::Value::String(s) => s == expected.expected_audience,
-        serde_json::Value::Array(arr) => arr
-            .iter()
-            .any(|v| v.as_str() == Some(expected.expected_audience)),
-        _ => false,
-    };
+    let aud_ok = aud.as_str() == Some(expected.expected_audience)
+        || aud.as_array().is_some_and(|array| array.iter()
+            .any(|value| value.as_str() == Some(expected.expected_audience)));
     if !aud_ok {
         return Err(SdJwtVpError::Crypto);
     }
@@ -432,7 +433,7 @@ fn validate_kb_jwt_claims(
 }
 
 fn validate_temporal_claims(
-    payload: &serde_json::Value,
+    payload: &LegacyJsonValue,
     now_unix: u64,
     policy: JwtTemporalValidationPolicy,
 ) -> Result<(), SdJwtVpError> {
@@ -460,7 +461,7 @@ fn validate_temporal_claims(
 }
 
 fn parse_numeric_date(
-    payload: &serde_json::Value,
+    payload: &LegacyJsonValue,
     claim_name: &str,
 ) -> Result<Option<u64>, SdJwtVpError> {
     let Some(value) = payload.get(claim_name) else {

@@ -81,7 +81,8 @@ pub fn verify_token_status_list_cwt_with_x5chain<'a>(
         packed_statuses: Vec::new(),
     };
     verified.claims.status_list.lst = reallyme_codec::base64url::bytes_to_base64url(&compressed);
-    verified.packed_statuses = validate_claims_with_compressed(&verified.claims, &compressed)?;
+    let mut packed = validate_claims_with_compressed(&verified.claims, &compressed)?;
+    verified.packed_statuses = core::mem::take(&mut *packed);
     check_certificate_freshness(
         time.issued_at,
         time.expires_at,

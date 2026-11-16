@@ -15,8 +15,12 @@ use reallyme_crypto::operations::constant_time::equal as constant_time_equal;
 
 use crate::subject_binding::verify_subject_binding;
 use crate::SiopVerifierError;
-use serde::Deserialize;
+use reallyme_ssi_proto::generated::legacy_siop::LegacySiopProtectedHeader as JwtProtectedHeader;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
+
+#[cfg(test)]
+#[path = "resolver_cleanup_tests.rs"]
+mod resolver_cleanup_tests;
 
 /// Maximum compact SIOP ID-token size accepted before any decoding or lookup.
 pub const MAX_SIOP_ID_TOKEN_BYTES: usize = 16_384;
@@ -31,11 +35,6 @@ pub const MAX_SIOP_KEY_ID_BYTES: usize = 512;
 pub const MAX_SIOP_AUDIENCES: usize = 16;
 
 const SIOP_NONCE_BASE64URL_BYTES: usize = 43;
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-struct JwtProtectedHeader {
-    kid: Option<String>,
-}
 
 /// Verified SIOP ID token output.
 #[derive(Zeroize, ZeroizeOnDrop)]
@@ -104,9 +103,10 @@ fn validate_resolved_key(
     if jwk_key_id(jwk) != protected_kid {
         return Err(SiopVerifierError::InvalidInput);
     }
-    let jwk_public_key = jwk
-        .public_key_bytes()
-        .map_err(|_| SiopVerifierError::InvalidInput)?;
+    let jwk_public_key = Zeroizing::new(
+        jwk.public_key_bytes()
+            .map_err(|_| SiopVerifierError::InvalidInput)?,
+    );
     if jwk_public_key.len() != public_key.len()
         || !constant_time_equal(jwk_public_key.as_slice(), public_key)
     {
@@ -124,7 +124,7 @@ fn extract_kid(jwt: &str) -> Result<Option<String>, SiopVerifierError> {
     let header_bytes = Zeroizing::new(
         base64url_to_bytes(header_b64).map_err(|_| SiopVerifierError::InvalidInput)?,
     );
-    let mut header: JwtProtectedHeader =
+    let header: JwtProtectedHeader =
         serde_json::from_slice(&header_bytes).map_err(|_| SiopVerifierError::InvalidInput)?;
     if header
         .kid
@@ -134,7 +134,7 @@ fn extract_kid(jwt: &str) -> Result<Option<String>, SiopVerifierError> {
         return Err(SiopVerifierError::InvalidInput);
     }
 
-    Ok(core::mem::take(&mut header.kid))
+    Ok(header.kid.as_deref().map(str::to_owned))
 }
 
 fn compact_jwt_parts(jwt: &str) -> Result<(&str, &str, &str), SiopVerifierError> {
@@ -250,14 +250,18 @@ fn verify_siop_id_token_jwt(
     now_unix: i64,
 ) -> Result<VerifiedSiopIdToken, SiopVerifierError> {
     compact_jwt_parts(id_token_jwt)?;
-    let kid = extract_kid(id_token_jwt)?;
+    let mut kid = Zeroizing::new(extract_kid(id_token_jwt)?);
     let (jwk, public_key) = resolver
         .resolve(kid.as_deref())
         .ok_or(SiopVerifierError::InvalidInput)?;
-    validate_resolved_key(kid.as_deref(), &jwk, &public_key)?;
+    let public_key = Zeroizing::new(public_key);
+    let jwk = envelopes_jwk::proto_options::ProtectedJwk::try_from(jwk)
+        .map_err(|_| SiopVerifierError::InvalidInput)?;
+    validate_resolved_key(kid.as_deref(), jwk.as_jwk(), &public_key)?;
 
     let claims: SiopIdTokenClaims =
-        decode_verify_jwt_signature_only(id_token_jwt, &jwk, &public_key).map_err(map_jwt_err)?;
+        decode_verify_jwt_signature_only(id_token_jwt, jwk.as_jwk(), &public_key)
+            .map_err(map_jwt_err)?;
 
     validate_claims(&claims, expected_audience, expected_nonce_b64url, now_unix)?;
     let did_authentication_authorized = match kid.as_deref() {
@@ -266,9 +270,17 @@ fn verify_siop_id_token_jwt(
         }
         _ => false,
     };
-    verify_subject_binding(&claims, kid.as_deref(), &jwk, did_authentication_authorized)?;
+    verify_subject_binding(
+        &claims,
+        kid.as_deref(),
+        jwk.as_jwk(),
+        did_authentication_authorized,
+    )?;
 
-    Ok(VerifiedSiopIdToken { claims, kid })
+    Ok(VerifiedSiopIdToken {
+        claims,
+        kid: core::mem::take(&mut *kid),
+    })
 }
 
 /// Verify a complete SIOP response against the originating request and state.

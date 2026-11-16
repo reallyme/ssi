@@ -7,7 +7,9 @@ use crate::WebDeliveryError;
 
 use envelopes_jwk::Jwk;
 use envelopes_jwt::jwt::encode_signed_jwt;
+use reallyme_ssi_proto::generated::legacy_wallet_delivery::GoogleWalletSaveClaims;
 use serde_json::Value;
+use zeroize::Zeroize;
 
 /// JOSE-backed Google Wallet JWT signer.
 pub struct GoogleWalletJwtSignerImpl<'a> {
@@ -25,19 +27,33 @@ pub struct GoogleWalletJwtSignerImpl<'a> {
 
 impl<'a> GoogleWalletJwtSigner for GoogleWalletJwtSignerImpl<'a> {
     fn sign_jwt(&self, payload_json: &[u8]) -> Result<String, WebDeliveryError> {
-        let payload: Value =
-            serde_json::from_slice(payload_json).map_err(|_| WebDeliveryError::Serialization)?;
+        let claims = GoogleWalletSaveClaims {
+            iss: self.issuer.to_owned().into(),
+            aud: "google".to_owned().into(),
+            typ: "savetowallet".to_owned().into(),
+            payload: payload_json.to_vec().into(),
+        };
+        // The existing compact JWT reflects serde_json's map ordering, both
+        // when preserve_order is enabled and when maps use sorted keys.
+        let mut value =
+            serde_json::to_value(&claims).map_err(|_| WebDeliveryError::Serialization)?;
+        let signed = encode_signed_jwt(&value, self.jwk, self.private_key)
+            .map_err(|_| WebDeliveryError::SigningFailed);
+        clear_json(&mut value);
+        signed
+    }
+}
 
-        // Google Save-to-Wallet wrapper structure:
-        // { iss, aud:"google", typ:"savetowallet", payload:<object JSON> }
-        let claims = serde_json::json!({
-            "iss": self.issuer,
-            "aud": "google",
-            "typ": "savetowallet",
-            "payload": payload,
-        });
-
-        encode_signed_jwt(&claims, self.jwk, self.private_key)
-            .map_err(|_| WebDeliveryError::SigningFailed)
+fn clear_json(value: &mut Value) {
+    match value {
+        Value::String(text) => text.zeroize(),
+        Value::Array(values) => values.iter_mut().for_each(clear_json),
+        Value::Object(values) => {
+            for (mut key, mut value) in core::mem::take(values) {
+                key.zeroize();
+                clear_json(&mut value);
+            }
+        }
+        scalar => *scalar = Value::Null,
     }
 }

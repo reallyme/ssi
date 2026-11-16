@@ -144,6 +144,11 @@ signing inputs. The adapters validate those inputs with protocol-specific
 limits and preserve original bytes wherever verification depends on them.
 Bounded open-ended claims and extension values retain the types and semantics
 of their originating format.
+did:jwk, did:web, EBSI document admission, and ION initial-state admission decode
+through the generated guarded JSON graph before constructing their compatibility
+JSON views. The domain owner starts before document or key validation, so failed
+validation clears identifying object keys and values. Exact source bytes remain
+the input to DID identifiers, document forwarding, and canonicalization checks.
 
 When SSI owns a legacy encoding, its protobuf schema defines the record.
 The generated bindings preserve existing JSON field names, nulls, and exact
@@ -151,17 +156,76 @@ integers. The contact CBOR adapter derives its field names, presence, octet
 representation, and ordering from the protobuf descriptor. Registry signature
 verification continues to use the original external bytes, and SSI's local
 registration and DID projection digest inputs use schema-backed projections.
+The did:me Data Integrity suite also uses generated payload and protected-header
+records. Its compatibility serializer retains the signed two-element JSON array
+and its verifier retains the suite's object-only, algorithm-only header policy.
+The public mdoc JSON interface maps through generated guarded projections,
+including namespace maps, raw byte arrays, validity records, status references,
+issuance configuration, and presentation inputs. These compatibility projections
+retain the existing JSON representation; ISO CBOR encoding and domain validation
+remain in the mdoc implementation. Failed JSON and protobuf decoding drop guarded
+field owners before returning an error.
 The two ReallyMe JWT credential profiles derive their JSON claims from
 generated, wiping messages. The historical signed-credential CBOR map uses
 the protobuf descriptor for its field names.
-The legacy JWT verifier returns guarded claims and credential bytes. The SSI
-workspace pins a patch to serde_json 1.0.154 that wipes deserializer scratch
-on reuse, growth, and drop. This also covers parsing by JOSE in the workspace
-dependency graph. Cargo resolves registry dependencies at the root of each
-consumer workspace, so a downstream registry build needs the scratch fix in
-its own resolved JSON parser.
-Run `scripts/generate-serde-json-vendor.sh --check` to compare the checked-in
-dependency with the patch applied to the checksum-pinned crates.io source.
+SD-JWT key-binding claims, confirmation wrappers, and array digest
+placeholders use generated projections that preserve the existing wire
+bytes. The expected field order follows the protocol adapter's JSON map
+configuration. OAuth, SIOP, and SD-JWT use the same generated projection
+for the canonical RFC 7638 thumbprint input. The Google Wallet delivery
+record and JWT wrapper also use generated projections. The caller's
+embedded payload remains JSON.
+SSI's SD-JWT artifact, disclosure metadata, and public disclosure records use
+generated guarded records with their established JSON member order and explicit optional nulls. Domain
+records are constructed after all nested records have decoded successfully.
+SIOP ID-token claims and subject keys decode into generated guarded messages
+before the public domain records are constructed. The audience adapter retains
+the legacy string-or-array format and guards each decoded string immediately.
+Token Status List JWT claims and the certificate-backed protected header use
+generated guarded projections. The header adapter admits objects with only
+the profile's algorithm, type, and certificate chain fields. Certificate bytes
+stay in wiping owners throughout parsing and trust resolution.
+Public-key temporaries in status, SIOP, EUDI registration, and web verification
+use the shared protected JWK owner. SD-JWT issuance confirmation keys use that
+owner as well, including explicit cleanup and rejected issuance. Claim-key
+admission uses a guarded protobuf record and adapts directly to the shared
+cryptographic owner without an intermediate JSON serialization.
+Compressed and decoded status buffers retain wiping owners until verified
+results take ownership. Bounded compression and decompression allocations avoid
+releasing earlier status bytes during buffer growth.
+PKCE challenge, PAR request and response, authorization extension maps, and
+client-attestation authentication records use generated guarded JSON
+projections. The adapter preserves case-sensitive method labels, optional
+field omission, and lexicographically ordered authorization extension keys.
+Client-attestation challenge responses also decode through a generated guarded
+record while retaining the draft's tolerance for additional response members.
+DPoP and client-attestation PoP claims use generated guarded messages,
+including the issuer-aware client-attestation signing projection.
+Authorization-server metadata decodes through generated guarded messages,
+retaining optional-list presence and existing grant-label admission. Metadata
+validation and deployment address policy remain in the OAuth adapter. The
+client-attestation, SIOP, and web delivery header projections are generated.
+DPoP headers and client-attestation key-binding claims also use generated
+records. Their existing public JWK DOM boundary is adapted through a generated
+guarded JSON-value graph: integer variants preserve full-width values, and
+the public DOM retains its configured map ordering. Nested arrays, object
+names, and replaced duplicate values stay wipe-owned during partial decoding.
+The generic JSON syntax adapter defines no OAuth member names; those contracts
+live in the protobuf schemas. Attested key validation starts with its wiping
+owner installed, including when a key or thumbprint is rejected.
+JAdES header members, certificate lists, and digest references also decode
+under generated owners. A structural profile check retains parameter limits,
+duplicate detection, and unsupported-directive rejection. WRPRC type and
+certificate-presence checks use a separate generated projection so they do
+not impose new admission rules on unrelated JOSE members. Signature validation
+continues to use the exact received protected header.
+The legacy JWT verifier returns guarded claims and credential bytes. JSON
+admission uses generated wiping owners, and SSI protects its own input,
+output, and intermediate buffers. Local validation and packaged consumer
+builds use published `serde_json`. The parser's internal allocations follow
+its upstream ownership behavior; SSI does not guarantee cleanup of those
+third-party allocations. See [JSON memory ownership](CRATES_RELEASE.md#json-memory-ownership)
+for the scope of the cleanup guarantee.
 Credential signing reads the generated credential and audit messages through
 an explicit DAG-CBOR adapter because the established signing preimage uses
 native CBOR bytes, integer timestamps, and protocol labels.

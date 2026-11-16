@@ -37,13 +37,12 @@ fn json_to_proto_roundtrip_preserves_fields() {
 #[test]
 fn proto_to_json_roundtrip_preserves_fields() {
     let p = PbProof {
-        r#type: "DataIntegrityProof".to_string(),
-        cryptosuite: "es256-jws-cid-2025".to_string(),
-        verification_method: "did:example:123#p256".to_string(),
-        created: "2025-01-01T00:00:00Z".to_string(),
-        jws: "header.payload.sig".to_string(),
-        proof_purpose: "assertionMethod".to_string(),
-        ..PbProof::default()
+        r#type: "DataIntegrityProof".to_string().into(),
+        cryptosuite: "es256-jws-cid-2025".to_string().into(),
+        verification_method: "did:example:123#p256".to_string().into(),
+        created: "2025-01-01T00:00:00Z".to_string().into(),
+        jws: "header.payload.sig".to_string().into(),
+        proof_purpose: "assertionMethod".to_string().into(),
     };
 
     let j = di_proof_from_proto(&p);
@@ -62,13 +61,12 @@ fn proto_to_json_roundtrip_preserves_fields() {
 #[test]
 fn proto_to_json_converts_empty_strings_to_none() {
     let p = PbProof {
-        r#type: "DataIntegrityProof".to_string(),
-        cryptosuite: "".to_string(),
-        verification_method: "".to_string(),
-        created: "".to_string(),
-        jws: "".to_string(),
-        proof_purpose: "".to_string(),
-        ..PbProof::default()
+        r#type: "DataIntegrityProof".to_string().into(),
+        cryptosuite: "".to_string().into(),
+        verification_method: "".to_string().into(),
+        created: "".to_string().into(),
+        jws: "".to_string().into(),
+        proof_purpose: "".to_string().into(),
     };
 
     let j = di_proof_from_proto(&p);

@@ -10,12 +10,28 @@ use buffa::Message;
 use buffa_descriptor::generated::descriptor::FileDescriptorSet;
 
 mod generate_contact_projection;
+mod generate_legacy_did;
+mod generate_legacy_jades;
+mod generate_legacy_mdoc;
+mod generate_legacy_oauth;
+mod generate_legacy_sd_jwt;
 mod generate_signed_transport_fields;
 
-const SCHEMAS: [&str; 10] = [
+const SD_JWT_SCHEMA: &str = "identity/credential/legacy/v1/sd_jwt.proto";
+const SCHEMAS: [&str; 20] = [
+    "identity/credential/mdoc/legacy/v1/mdoc.proto",
+    "identity/did/document/legacy/v1/document.proto",
+    "identity/trust/jades/legacy/v1/header.proto",
+    "identity/oauth/legacy/v1/metadata.proto",
+    "identity/oauth/legacy/v1/authorization.proto",
+    "identity/status/legacy/v1/token_status_list.proto",
+    "identity/delivery/siop/legacy/v1/id_token.proto",
+    "identity/delivery/web/legacy/v1/wallet_delivery.proto",
     "identity/credential/legacy/v1/commitment_value.proto",
     "identity/credential/legacy/v1/disclosure_item.proto",
+    "identity/credential/legacy/v1/jwk_thumbprint.proto",
     "identity/credential/legacy/v1/jwt_payload.proto",
+    SD_JWT_SCHEMA,
     "identity/did/attestation/legacy/v1/core_attestation.proto",
     "identity/did/projection/legacy/v1/projection_binding.proto",
     "identity/did/validation/legacy/v1/diagnostic.proto",
@@ -24,11 +40,18 @@ const SCHEMAS: [&str; 10] = [
     "identity/profile/legacy/v1/profile.proto",
     "identity/trust/revocation/legacy/v1/revocation.proto",
 ];
+const DID_DOCUMENT_PACKAGE: &str = ".identity.did.document.legacy.v1";
 const ATTESTATION_PACKAGE: &str = ".identity.did.attestation.legacy.v1";
 const CREDENTIAL_PACKAGE: &str = ".identity.credential.legacy.v1";
 const DIAGNOSTIC_PACKAGE: &str = ".identity.did.validation.legacy.v1";
 const POLICY_PACKAGE: &str = ".identity.presentation.policy.legacy.v1";
 const PROFILE_PACKAGE: &str = ".identity.profile.legacy.v1";
+const WALLET_PACKAGE: &str = ".identity.delivery.web.legacy.v1";
+const SIOP_PACKAGE: &str = ".identity.delivery.siop.legacy.v1";
+const STATUS_PACKAGE: &str = ".identity.status.legacy.v1";
+const OAUTH_PACKAGE: &str = ".identity.oauth.legacy.v1";
+const JSON_PACKAGE: &str = ".identity.json.legacy.v1";
+const JADES_PACKAGE: &str = ".identity.trust.jades.legacy.v1";
 const PROJECTION_PACKAGE: &str = ".identity.did.projection.legacy.v1";
 const REGISTRATION_PACKAGE: &str = ".identity.eudi.registration.legacy.v1";
 const REVOCATION_PACKAGE: &str = ".identity.trust.revocation.legacy.v1";
@@ -45,6 +68,8 @@ enum GenerationError {
     WriteContactProjection,
     UnsupportedSignedTransportSchema,
     WriteSignedTransportFields,
+    UnsupportedSdJwtSchema,
+    UnsupportedJadesSchema,
 }
 
 fn main() -> Result<(), GenerationError> {
@@ -57,28 +82,35 @@ fn main() -> Result<(), GenerationError> {
     ) else {
         return Err(GenerationError::InvalidArguments);
     };
+    let bytes = std::fs::read(&descriptor).map_err(|_| GenerationError::ReadDescriptor)?;
+    let descriptors = FileDescriptorSet::decode_from_slice(&bytes)
+        .map_err(|_| GenerationError::ReadDescriptor)?;
 
     // These compatibility projections use the original Serde field names,
     // preserve explicit nulls, and represent integers as JSON numbers.
     let config = buffa_build::Config::new()
         .descriptor_set(&descriptor)
+        .extern_path(JSON_PACKAGE, "crate::generated::legacy_json")
+        .extern_path(".identity.presentation.legacy.v1", "crate::generated::proto::identity::presentation::legacy::v1")
         .files(&SCHEMAS)
         .out_dir(&output)
         .preserve_unknown_fields(false)
         .generate_json(false)
         .zeroize_in(&[
-            CREDENTIAL_PACKAGE, ATTESTATION_PACKAGE, DIAGNOSTIC_PACKAGE, POLICY_PACKAGE,
+            DID_DOCUMENT_PACKAGE, CREDENTIAL_PACKAGE, ATTESTATION_PACKAGE, DIAGNOSTIC_PACKAGE, POLICY_PACKAGE,
             PROFILE_PACKAGE, PROJECTION_PACKAGE, REGISTRATION_PACKAGE, REVOCATION_PACKAGE,
+            WALLET_PACKAGE, SIOP_PACKAGE, STATUS_PACKAGE, OAUTH_PACKAGE, JADES_PACKAGE,
         ])
         .borrowed_views_only_in(&[
-            CREDENTIAL_PACKAGE, ATTESTATION_PACKAGE, DIAGNOSTIC_PACKAGE, POLICY_PACKAGE,
+            DID_DOCUMENT_PACKAGE, CREDENTIAL_PACKAGE, ATTESTATION_PACKAGE, DIAGNOSTIC_PACKAGE, POLICY_PACKAGE,
             PROFILE_PACKAGE, PROJECTION_PACKAGE, REGISTRATION_PACKAGE, REVOCATION_PACKAGE,
+            WALLET_PACKAGE, SIOP_PACKAGE, STATUS_PACKAGE, OAUTH_PACKAGE, JADES_PACKAGE,
         ])
         .emit_custom_type_impls(false)
         .string_type_custom_in("::buffa_types::sensitive::SecretString", &[CREDENTIAL_PACKAGE])
         .string_type_custom_in(
             "crate::GuardedJsonString",
-            &[ATTESTATION_PACKAGE, DIAGNOSTIC_PACKAGE, POLICY_PACKAGE, PROJECTION_PACKAGE, REGISTRATION_PACKAGE],
+            &[DID_DOCUMENT_PACKAGE, ATTESTATION_PACKAGE, DIAGNOSTIC_PACKAGE, POLICY_PACKAGE, PROJECTION_PACKAGE, REGISTRATION_PACKAGE, WALLET_PACKAGE, SIOP_PACKAGE, STATUS_PACKAGE, OAUTH_PACKAGE, JADES_PACKAGE],
         )
         .string_type_custom_in(
             "crate::GuardedJsonLabel",
@@ -146,7 +178,8 @@ fn main() -> Result<(), GenerationError> {
             ".identity.presentation.policy.legacy.v1.LegacyPredicateOperand.kind.none",
             "#[serde(deserialize_with = \"crate::legacy_policy_operand::deserialize_none\")]",
         )
-        .message_attribute(ATTESTATION_PACKAGE, SERDE)
+        .message_attribute(format!("{ATTESTATION_PACKAGE}.LegacyCoreAttestation"), SERDE)
+        .message_attribute(format!("{ATTESTATION_PACKAGE}.LegacyDataIntegrityHeader"), format!("{SERDE} #[serde(deny_unknown_fields)]"))
         .message_attribute(
             PROFILE_PACKAGE,
             "#[derive(::serde::Serialize, ::serde::Deserialize)] #[serde(transparent)]",
@@ -160,19 +193,150 @@ fn main() -> Result<(), GenerationError> {
             ".identity.trust.revocation.legacy.v1.LegacyRevocationEvidenceMeta.expires_at_unix",
             "#[serde(skip_serializing_if = \"Option::is_none\")]",
         );
-    configure_jwt_claims_json(configure_projection_json(configure_registration_json(
-        config,
-    )))
+    let config = generate_legacy_mdoc::configure(configure_jwt_claims_json(
+        configure_projection_json(configure_registration_json(config)),
+    ));
+    let config = generate_legacy_oauth::configure(configure_status_json(configure_siop_json(
+        configure_jwk_thumbprint_json(config),
+    )));
+    generate_legacy_did::configure(configure_wallet_delivery_json(
+        generate_legacy_sd_jwt::configure(
+            generate_legacy_jades::configure(config, &descriptors)?,
+            &descriptors,
+        )?,
+    ))
     .compile()
     .map_err(|_| GenerationError::GenerateBindings)?;
-    let bytes = std::fs::read(&descriptor).map_err(|_| GenerationError::ReadDescriptor)?;
-    let descriptors = FileDescriptorSet::decode_from_slice(&bytes)
-        .map_err(|_| GenerationError::ReadDescriptor)?;
+    // The shared value graph is generated separately so consumers of legacy
+    // records resolve its owner through one neutral, canonical module.
+    buffa_build::Config::new()
+        .descriptor_set(&descriptor)
+        .files(&["identity/json/legacy/v1/value.proto"])
+        .out_dir(&output)
+        .preserve_unknown_fields(false)
+        .generate_json(false)
+        .zeroize_in(&[JSON_PACKAGE])
+        .borrowed_views_only_in(&[JSON_PACKAGE])
+        .emit_custom_type_impls(false)
+        .string_type_custom_in("crate::GuardedJsonString", &[JSON_PACKAGE])
+        .compile()
+        .map_err(|_| GenerationError::GenerateBindings)?;
     generate_contact_projection::write_bindings(&descriptors, Path::new(&contact_output))?;
     generate_signed_transport_fields::write_bindings(
         &descriptors,
         &Path::new(&output).join("identity.credential.v1.signed_credential_transport.__cbor.rs"),
     )
+}
+
+fn configure_status_json(mut config: buffa_build::Config) -> buffa_build::Config {
+    for (message, name) in [
+        ("LegacyTokenStatusListClaims", "TokenStatusListClaims"),
+        ("LegacyTokenStatusListPayload", "TokenStatusListPayload"),
+        ("TokenStatusX5cProtectedHeader", "X5cProtectedHeader"),
+    ] {
+        config = config.message_attribute(
+            format!("{STATUS_PACKAGE}.{message}"),
+            format!("{SERDE} #[serde(rename = {name:?})]"),
+        );
+    }
+    for message in [
+        "LegacyTokenStatusListPayload",
+        "TokenStatusX5cProtectedHeader",
+    ] {
+        config = config.message_attribute(
+            format!("{STATUS_PACKAGE}.{message}"),
+            "#[serde(deny_unknown_fields)]",
+        );
+    }
+    for field in [
+        "LegacyTokenStatusListClaims.exp",
+        "LegacyTokenStatusListClaims.ttl",
+        "LegacyTokenStatusListPayload.aggregation_uri",
+    ] {
+        config = config.field_attribute(
+            format!("{STATUS_PACKAGE}.{field}"),
+            "#[serde(skip_serializing_if = \"Option::is_none\")]",
+        );
+    }
+    config.field_attribute(
+        format!("{STATUS_PACKAGE}.LegacyTokenStatusListPayload.bits"),
+        "#[serde(deserialize_with = \"crate::legacy_status_bits::deserialize\")]",
+    )
+}
+
+fn configure_siop_json(mut config: buffa_build::Config) -> buffa_build::Config {
+    for (message, name) in [
+        ("LegacySiopIdTokenClaims", "SiopIdTokenClaims"),
+        ("LegacySiopSubjectJwk", "SiopSubjectJwk"),
+        ("LegacySiopProtectedHeader", "JwtProtectedHeader"),
+    ] {
+        config = config.message_attribute(
+            format!("{SIOP_PACKAGE}.{message}"),
+            format!("{SERDE} #[serde(rename = {name:?})]"),
+        );
+    }
+    for field in ["LegacySiopIdTokenClaims.azp", "LegacySiopSubjectJwk.y"] {
+        config = config.field_attribute(
+            format!("{SIOP_PACKAGE}.{field}"),
+            "#[serde(default, skip_serializing_if = \"Option::is_none\")]",
+        );
+    }
+    config
+        .field_attribute(
+            format!("{SIOP_PACKAGE}.LegacySiopIdTokenClaims.sub_jwk"),
+            "#[serde(default, skip_serializing_if = \"::buffa::json_helpers::skip_if::is_unset_message_field\")]",
+        )
+        .field_attribute(
+            format!("{SIOP_PACKAGE}.LegacySiopIdTokenClaims.aud"),
+            "#[serde(serialize_with = \"crate::legacy_siop_audience::serialize\", deserialize_with = \"crate::legacy_siop_audience::deserialize\")]",
+        )
+}
+
+fn configure_jwk_thumbprint_json(mut config: buffa_build::Config) -> buffa_build::Config {
+    let path = ".identity.credential.legacy.v1.JwkThumbprintProjection";
+    config = config
+        .message_attribute(path, SERIALIZE)
+        .string_type_custom_in("crate::GuardedJsonString", &[path]);
+    for field in ["crv", "e", "k", "n", "x", "y"] {
+        config = config.field_attribute(
+            format!("{path}.{field}"),
+            "#[serde(skip_serializing_if = \"Option::is_none\")]",
+        );
+    }
+    config
+}
+
+fn configure_wallet_delivery_json(config: buffa_build::Config) -> buffa_build::Config {
+    config
+        .message_attribute(
+            ".identity.delivery.web.legacy.v1.LegacyDeliveryProtectedHeader",
+            SERDE,
+        )
+        .message_attribute(
+            ".identity.delivery.web.legacy.v1.LegacyGoogleWalletObject",
+            format!("{SERDE} #[serde(rename = \"GoogleWalletObject\")]"),
+        )
+        .message_attribute(
+            ".identity.delivery.web.legacy.v1.LegacyGoogleWalletHeader",
+            format!("{SERDE} #[serde(rename = \"Header\")]"),
+        )
+        .message_attribute(
+            ".identity.delivery.web.legacy.v1.LegacyGoogleWalletTextModule",
+            format!("{SERDE} #[serde(rename = \"TextModule\")]"),
+        )
+        .message_attribute(
+            ".identity.delivery.web.legacy.v1.GoogleWalletSaveClaims",
+            SERIALIZE,
+        )
+        .field_attribute(
+            ".identity.delivery.web.legacy.v1.LegacyGoogleWalletObject.text_modules",
+            "#[serde(default)]",
+        )
+        .bytes_type_custom_in("crate::GuardedBytes", &[WALLET_PACKAGE])
+        .field_attribute(
+            ".identity.delivery.web.legacy.v1.GoogleWalletSaveClaims.payload",
+            "#[serde(serialize_with = \"crate::legacy_json_bytes::serialize_raw_json\")]",
+        )
 }
 
 fn configure_jwt_claims_json(mut config: buffa_build::Config) -> buffa_build::Config {

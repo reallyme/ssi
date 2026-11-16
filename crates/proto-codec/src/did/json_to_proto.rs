@@ -10,7 +10,7 @@ use crate::did::mapping::{
 use crate::did::DidProtoCodecError;
 
 use buffa::MessageField;
-use buffa_types::google::protobuf::{value::Kind, ListValue, Value};
+use buffa_types::sensitive::{__buffa::oneof::value::Kind, ListValue, Value};
 use reallyme_codec::base64url::base64url_to_bytes;
 use reallyme_did_types::{Controller, DIDDocument};
 use reallyme_ssi_proto::generated::proto::meid::did::v1::DIDDocument as PbDIDDocument;
@@ -18,39 +18,58 @@ use zeroize::Zeroizing;
 
 /// Convert the Rust DID document model into the authoritative did:me protobuf projection.
 pub fn json_to_proto(doc: &DIDDocument) -> Result<PbDIDDocument, DidProtoCodecError> {
-    let mut out = Zeroizing::new(PbDIDDocument {
-        id: doc.id.clone(),
-        context: doc.context.clone(),
-        also_known_as: doc.also_known_as.clone(),
-        biometric_protected: doc.biometric_protected,
-        hardware_bound: doc.hardware_bound,
-        device_model: doc.device_model.clone().unwrap_or_default(),
-        user_verification_method: doc.user_verification_method.clone().unwrap_or_default(),
-        sequence: doc.sequence,
-        prev: doc.prev.clone(),
-        current_core: doc.current_core.clone(),
-        key_history: doc.key_history.clone(),
-        eudi_level_of_assurance: doc.eudi_level_of_assurance.clone().unwrap_or_default(),
-        eudi_schema_version: doc.eudi_schema_version.clone().unwrap_or_default(),
-        ..PbDIDDocument::default()
-    });
-    out.core_cbor =
-        base64url_to_bytes(&doc.core_cbor).map_err(|_| DidProtoCodecError::InvalidBase64Url)?;
+    let mut out = Zeroizing::new(PbDIDDocument::default());
+
+    out.id = doc.id.clone().into();
+    out.context = doc.context.iter().cloned().map(Into::into).collect();
+    out.also_known_as = doc.also_known_as.iter().cloned().map(Into::into).collect();
+    out.biometric_protected = doc.biometric_protected;
+    out.hardware_bound = doc.hardware_bound;
+    out.device_model = doc.device_model.clone().unwrap_or_default().into();
+    out.user_verification_method = doc
+        .user_verification_method
+        .clone()
+        .unwrap_or_default()
+        .into();
+    out.sequence = doc.sequence;
+    out.prev = doc.prev.clone().map(Into::into);
+    out.current_core = doc.current_core.clone().into();
+    out.key_history = doc.key_history.iter().cloned().map(Into::into).collect();
+    out.eudi_level_of_assurance = doc
+        .eudi_level_of_assurance
+        .clone()
+        .unwrap_or_default()
+        .into();
+    out.eudi_schema_version = doc.eudi_schema_version.clone().unwrap_or_default().into();
+    out.core_cbor = base64url_to_bytes(&doc.core_cbor)
+        .map_err(|_| DidProtoCodecError::InvalidBase64Url)?
+        .into();
     out.nonce = doc
         .nonce
         .as_deref()
         .map(base64url_to_bytes)
         .transpose()
-        .map_err(|_| DidProtoCodecError::InvalidBase64Url)?;
+        .map_err(|_| DidProtoCodecError::InvalidBase64Url)?
+        .map(Into::into);
     out.controller = MessageField::some(controller_to_value(&doc.controller)?);
 
     for method in &doc.verification_method {
         out.verification_method.push(vm_to_proto(method)?);
     }
-    out.authentication = doc.authentication.clone();
-    out.assertion_method = doc.assertion_method.clone();
-    out.capability_invocation = doc.capability_invocation.clone();
-    out.key_agreement = doc.key_agreement.clone();
+    out.authentication = doc.authentication.iter().cloned().map(Into::into).collect();
+    out.assertion_method = doc
+        .assertion_method
+        .iter()
+        .cloned()
+        .map(Into::into)
+        .collect();
+    out.capability_invocation = doc
+        .capability_invocation
+        .iter()
+        .cloned()
+        .map(Into::into)
+        .collect();
+    out.key_agreement = doc.key_agreement.iter().cloned().map(Into::into).collect();
     for value in &doc.service {
         out.service.push(service_to_proto(value)?);
     }
@@ -76,21 +95,17 @@ pub fn json_to_proto(doc: &DIDDocument) -> Result<PbDIDDocument, DidProtoCodecEr
 fn controller_to_value(controller: &Controller) -> Result<Value, DidProtoCodecError> {
     match controller {
         Controller::Single(value) => Ok(Value {
-            kind: Some(Kind::StringValue(value.clone())),
-            ..Value::default()
+            kind: Some(Kind::StringValue(value.clone().into())),
         }),
         Controller::Multiple(values) => Ok(Value {
             kind: Some(Kind::ListValue(Box::new(ListValue {
                 values: values
                     .iter()
                     .map(|value| Value {
-                        kind: Some(Kind::StringValue(value.clone())),
-                        ..Value::default()
+                        kind: Some(Kind::StringValue(value.clone().into())),
                     })
                     .collect(),
-                ..ListValue::default()
             }))),
-            ..Value::default()
         }),
         _ => Err(DidProtoCodecError::InvalidController),
     }

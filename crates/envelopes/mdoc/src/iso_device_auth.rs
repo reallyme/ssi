@@ -2,19 +2,19 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::signing_provider::MessageSigner as DeviceSigner;
 use ciborium::value::Value;
 use reallyme_cose::api::contract::{
     CoseContainerPolicy, CoseContainerProfile, CoseContainerPurpose, CoseEnvelopePolicy,
 };
 use reallyme_cose::containers::{
     inspect_peer_key, sign_container, verify_container, ContainerContent, ContainerError,
-    ContainerErrorReason, ContainerLimits, ContainerPolicy, ContainerSignRequest, ContainerSigner,
+    ContainerErrorReason, ContainerLimits, ContainerPolicy, ContainerSignRequest,
     ContainerVerifyRequest, CryptoPeerKeyValidator, CryptoVerificationKey, OptionalKeyPolicy,
-    PeerKeyUsage, SignatureEncoding, SignatureSuite, SigningContent, SigningInput, SigningMode,
-    ValidatedPeerKey, VerificationKey, VerificationSource,
+    PeerKeyUsage, SignatureSuite, SigningContent, ValidatedPeerKey, VerificationSource,
 };
 use reallyme_cose::iso18013::{Iso18013SignatureAlgorithm, Iso18013SignatureCurve};
-use reallyme_cose::{Algorithm, CoseSignatureAlgorithm};
+use reallyme_cose::Algorithm;
 use reallyme_crypto::{dispatch, sha2};
 use zeroize::Zeroizing;
 
@@ -27,15 +27,16 @@ const HEADER_ALGORITHM: u8 = 1;
 const HEADER_KEY_ID: u8 = 4;
 const EMPTY_HEADER_MAP: &[u8] = &[0xa0];
 
-pub(super) fn nist_device_suite(
+pub(super) fn iso_device_suite(
     algorithm: Algorithm,
 ) -> Result<Option<SignatureSuite>, ContainerError> {
-    use Iso18013SignatureAlgorithm::{Es256, Es384, Es512};
-    use Iso18013SignatureCurve::{P256, P384, P521};
+    use Iso18013SignatureAlgorithm::{EdDsa, Es256, Es384, Es512};
+    use Iso18013SignatureCurve::{Ed25519, P256, P384, P521};
     let (registration, curve) = match algorithm {
         Algorithm::P256 => (Es256, P256),
         Algorithm::P384 => (Es384, P384),
         Algorithm::P521 => (Es512, P521),
+        Algorithm::Ed25519 => (EdDsa, Ed25519),
         _ => return Ok(None),
     };
     SignatureSuite::iso(registration, curve).map(Some)
@@ -83,7 +84,8 @@ pub(super) fn sign(
             unprotected_headers: EMPTY_HEADER_MAP,
             content: SigningContent::Detached(payload),
             external_aad: &[],
-            policy: device_policy().map_err(|_| MdocEnvelopeError::Signing)?,
+            policy: device_policy(crate::MdocValidationProfile::Iso18013_5_2021)
+                .map_err(|_| MdocEnvelopeError::Signing)?,
             allowed_suites: &[suite],
             limits,
         },
@@ -93,14 +95,15 @@ pub(super) fn sign(
     Ok(signed.encoded().to_vec())
 }
 
-pub(super) fn verify(
+pub(crate) fn verify(
     suite: SignatureSuite,
     public_key: Zeroizing<Vec<u8>>,
     encoded: &[u8],
     payload: &[u8],
+    profile: crate::MdocValidationProfile,
 ) -> Result<(), MdocEnvelopeError> {
     let key = bind_key(suite, public_key).map_err(|_| invalid_device_key())?;
-    let policy = device_policy().map_err(|_| MdocEnvelopeError::InvalidDeviceSignature)?;
+    let policy = device_policy(profile).map_err(|_| MdocEnvelopeError::InvalidDeviceSignature)?;
     verify_container(
         ContainerVerifyRequest {
             encoded,
@@ -121,23 +124,14 @@ pub(super) fn verify(
     })
 }
 
-pub(super) fn public_key(
+pub(crate) fn public_key(
     suite: SignatureSuite,
     encoded: &[u8],
 ) -> Result<Zeroizing<Vec<u8>>, MdocEnvelopeError> {
-    let key = inspect_device_key(suite, encoded).or_else(|_| {
-        // Accept SSI's modern COSE_Key label for the same curve while requiring
-        // the exact ISO registration on the DeviceAuth signature itself.
-        use CoseSignatureAlgorithm::{Esp256, Esp384, Esp512};
-        let registration = match suite.curve() {
-            Iso18013SignatureCurve::P256 => Esp256,
-            Iso18013SignatureCurve::P384 => Esp384,
-            Iso18013SignatureCurve::P521 => Esp512,
-            _ => return Err(ContainerErrorReason::Algorithm.into()),
-        };
-        inspect_device_key(SignatureSuite::modern(registration)?, encoded)
-    });
-    let key = key.map_err(|_| invalid_device_key())?;
+    // A key's optional algorithm is an authenticated restriction. A modern
+    // registration cannot authorize an ISO alias merely because both use
+    // the same named curve and mathematical primitive.
+    let key = inspect_device_key(suite, encoded).map_err(|_| invalid_device_key())?;
     Ok(Zeroizing::new(key.public_view().public_material().to_vec()))
 }
 
@@ -153,9 +147,13 @@ fn inspect_device_key(
     .and_then(|key| key.validate(&CryptoPeerKeyValidator))
 }
 
-fn device_policy() -> Result<ContainerPolicy, ContainerError> {
+fn device_policy(profile: crate::MdocValidationProfile) -> Result<ContainerPolicy, ContainerError> {
+    let profile = match profile {
+        crate::MdocValidationProfile::Iso18013_5_2021 => CoseContainerProfile::Iso2021,
+        crate::MdocValidationProfile::Edition2Draft => CoseContainerProfile::IsoEdition2Dis,
+    };
     let policy = CoseContainerPolicy::default()
-        .with_profile(CoseContainerProfile::Iso2021)
+        .with_profile(profile)
         .with_purpose(CoseContainerPurpose::DeviceAuthentication)
         .with_envelope(CoseEnvelopePolicy::Untagged);
     ContainerPolicy::try_from(&policy)
@@ -171,35 +169,4 @@ fn bind_key(
 
 pub(super) const fn invalid_device_key() -> MdocEnvelopeError {
     MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidDeviceAuthentication)
-}
-
-// The COSE provider port borrows the protected key for one operation, so
-// neither the private key nor a serialized handle enters the request.
-struct DeviceSigner<'a> {
-    algorithm: Algorithm,
-    private: &'a [u8],
-    key: CryptoVerificationKey,
-}
-
-impl ContainerSigner for DeviceSigner<'_> {
-    fn verification_key(&self) -> &dyn VerificationKey {
-        &self.key
-    }
-
-    fn input_mode(&self) -> SigningMode {
-        SigningMode::Message
-    }
-
-    fn signature_encoding(&self) -> SignatureEncoding {
-        SignatureEncoding::EcdsaDer
-    }
-
-    fn sign(&self, input: SigningInput<'_>) -> Result<Zeroizing<Vec<u8>>, ContainerError> {
-        let SigningInput::Message(message) = input else {
-            return Err(ContainerErrorReason::SigningInput.into());
-        };
-        dispatch::sign(self.algorithm, self.private, message)
-            .map(Zeroizing::new)
-            .map_err(|_| ContainerErrorReason::Backend.into())
-    }
 }

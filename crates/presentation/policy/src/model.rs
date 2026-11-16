@@ -100,7 +100,7 @@ pub struct RequiredClaim {
 }
 
 /// Public operand bound into a verifier's claim requirement.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, zeroize::Zeroize)]
 #[non_exhaustive]
 pub enum PredicateOperand {
     /// No operand; valid only for non-predicate modes such as `Reveal`.

@@ -17,6 +17,15 @@ use reallyme_ssi_proto::generated::proto::reallyme::crypto::v1::{
 use reallyme_ssi_proto_codec::did::mapping::verification_method::{vm_from_proto, vm_to_proto};
 use reallyme_ssi_proto_codec::did::DidProtoCodecError;
 
+// Build the generated wiping owner before assigning fixture fields.
+macro_rules! verification_method_fixture {
+    ($($field:ident: $value:expr),* $(,)?) => {{
+        let mut fixture = PbVM::default();
+        $(fixture.$field = $value;)*
+        fixture
+    }};
+}
+
 #[test]
 fn json_to_proto_ed25519() {
     let vm = VerificationMethod {
@@ -45,13 +54,12 @@ fn proto_to_json_p256() {
         )),
     );
 
-    let pb = PbVM {
-        id: "#key-1".to_string(),
-        r#type: "Multikey".to_string(),
-        controller: "did:example:123".to_string(),
-        public_key_multibase: "zP256ExampleMultikeyValue".to_string(),
-        algorithm: MessageField::some(algorithm),
-        ..PbVM::default()
+    let pb = verification_method_fixture! {
+        id: "#key-1".to_string().into(),
+        r#type: "Multikey".to_string().into(),
+        controller: "did:example:123".to_string().into(),
+        public_key_multibase: "zP256ExampleMultikeyValue".to_string().into(),
+        algorithm: MessageField::some(algorithm)
     };
 
     let vm = vm_from_proto(&pb).unwrap();
@@ -82,9 +90,8 @@ fn proto_to_json_rejects_unknown_algorithm_instead_of_dropping_it() {
     let algorithm = CryptoAlgorithmIdentifier::default().with_algorithm(
         crypto_algorithm_identifier::Algorithm::Signature(EnumValue::Unknown(999)),
     );
-    let proto = PbVM {
-        algorithm: MessageField::some(algorithm),
-        ..PbVM::default()
+    let proto = verification_method_fixture! {
+        algorithm: MessageField::some(algorithm)
     };
 
     assert_eq!(

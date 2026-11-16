@@ -42,6 +42,19 @@ existing Rust aliases. Buf runs the matching local code and packaging plugins.
 The committed bindings require no protobuf build script. SSI owns message
 schemas. Service and SDK generators consuming these schemas remain external.
 
+Legacy adapters with an arbitrary JSON-value boundary share the guarded
+`identity.json.legacy.v1` value graph. Separate signed, unsigned, and floating
+number variants preserve existing JSON numeric semantics, including integers
+beyond double precision. Generated containers own partial arrays and objects;
+the syntax adapter preserves JSON semantics without defining protocol records.
+
+The borrowed Serde bridge decodes an existing guarded value graph directly
+into schema-backed compatibility records. It borrows strings and container
+members without a JSON reserialization or an ordinary owned JSON map. Integer,
+floating-point, null, and tuple-length admission match the legacy JSON API.
+Duplicate detection remains mandatory at verification boundaries; the generic
+graph preserves the legacy last-member-wins lookup for compatibility callers.
+
 | Previous implementation | Protection in this release | Verification |
 | --- | --- | --- |
 | Generated subject-bundle serde rewrite for field defaults with `Drop` | Buffa emits field-level defaults and decodes directly into a cleanup owner. Owned ProtoJSON keeps canonical field names, legacy aliases, and duplicate-field rejection. Generated JSON retains its unknown-member tolerance; the bounded presentation JSON codec retains strict admission. | `credential_generated_tests` and `proto-codec` presentation round-trip tests |
@@ -49,7 +62,15 @@ schemas. Service and SDK generators consuming these schemas remain external.
 | Ordinary generated views for the subject bundle and claim opening | `deny_view_json` and `borrowed_views_only_in` allow binary access from borrowed views. Materializing an owned value creates a separate cleanup owner. | Empty and populated view export rejection, eager validation, and wire/view-to-owned parity in `credential_generated_tests` |
 | Generated DID rewrite for the imported Crypto JWK | Buf `extern_path` and `exclude_package` avoid duplicate type generation and invalid conversion implementations. The packaging step preserves the existing public module re-export. | `check-protos-fresh.sh`, `check-proto-contract.sh`, and the DID contract and codec tests |
 | Explicit credential, audit, EUDI and status cleanup | Generated owners clear these message graphs from the start of binary and ProtoJSON decoding. Credential and status use the sensitive `google.protobuf.Timestamp` representation with the same wire format. The explicit cleanup functions delegate to the generated implementations. | `guarded_fields_wire_tests` and `check_proto_zeroize_coverage.mjs` |
-| DID document projection | The imported did:me contract retains explicit cleanup in its boundary owners. | DID contract and codec tests |
+| DID document projection | The imported did:me descriptor generates guarded messages and borrowed views. Verification uses strict decoding. A guarded owned view retains the exact bytes for opaque forwarding. | DID contract and codec tests |
+
+The method-neutral DID messages, imported did:me messages, and core snapshots
+all use generated wiping owners. Identifying text uses `GuardedJsonString` and
+certificate, proof, and canonical-core octets use `GuardedBytes`. Construct
+these fields with `Into` and borrow them with `AsRef`; transferring data into
+a legacy domain model requires that model's wiping owner. The did:me JSON
+adapter uses its guarded compatibility schema, preserving the established
+field order, required members, and absence rules.
 
 For untrusted guarded wire data, set a message-size ceiling, recursion limit,
 and element-memory budget in `buffa::DecodeOptions`. Use

@@ -10,13 +10,12 @@
 //! RFC 7638 thumbprint of `sub_jwk`) and a Decentralized Identifier (`sub` is
 //! the DID and the signing key is a verification method of that DID).
 
-use std::collections::BTreeMap;
-
 use codec_base64url::bytes_to_base64url;
 use envelopes_jwk::Jwk;
 use identity_presentation_delivery_siop_core::{SiopIdTokenClaims, SiopSubjectJwk};
 use reallyme_crypto::operations::constant_time::equal as constant_time_equal;
 use reallyme_crypto::sha2::digest as sha2_256_digest;
+use reallyme_ssi_proto::generated::legacy_credential::JwkThumbprintProjection;
 use zeroize::Zeroizing;
 
 use crate::SiopVerifierError;
@@ -132,28 +131,30 @@ fn verifying_jwk_members(jwk: &Jwk) -> Result<ThumbprintMembers<'_>, SiopVerifie
 
 /// Compute the RFC 7638 SHA-256 thumbprint as unpadded base64url.
 fn jwk_thumbprint(members: &ThumbprintMembers<'_>) -> Result<String, SiopVerifierError> {
-    let mut required = BTreeMap::new();
-    required.insert("crv", members.crv);
-    required.insert("kty", members.kty);
-    required.insert("x", members.x);
-    match (members.kty, members.y) {
-        (JWK_KTY_EC, Some(y)) => {
-            required.insert("y", y);
-        }
-        (JWK_KTY_OKP, None) => {}
-        _ => return Err(SiopVerifierError::SubjectMismatch),
-    }
-    if required
-        .values()
-        .any(|value| value.is_empty() || value.len() > MAX_JWK_MEMBER_BYTES)
+    if !matches!(
+        (members.kty, members.y),
+        (JWK_KTY_EC, Some(_)) | (JWK_KTY_OKP, None)
+    ) || [
+        Some(members.crv),
+        Some(members.kty),
+        Some(members.x),
+        members.y,
+    ]
+    .into_iter()
+    .flatten()
+    .any(|value| value.is_empty() || value.len() > MAX_JWK_MEMBER_BYTES)
     {
         return Err(SiopVerifierError::SubjectMismatch);
     }
 
-    // A BTreeMap serializes members in lexicographic order with no
-    // insignificant whitespace, which is the RFC 7638 canonical form.
-    let canonical =
-        Zeroizing::new(serde_json::to_vec(&required).map_err(|_| SiopVerifierError::InvalidInput)?);
+    let mut projection = JwkThumbprintProjection::default()
+        .with_crv(members.crv.to_owned())
+        .with_kty(members.kty.to_owned())
+        .with_x(members.x.to_owned());
+    projection.y = members.y.map(|value| value.to_owned().into());
+    let canonical = Zeroizing::new(
+        serde_json::to_vec(&projection).map_err(|_| SiopVerifierError::InvalidInput)?,
+    );
     let digest = sha2_256_digest(canonical.as_slice()).into_bytes();
     Ok(bytes_to_base64url(digest.as_slice()))
 }

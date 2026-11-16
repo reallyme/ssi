@@ -15,6 +15,10 @@ mod model;
 mod presets;
 mod statuslist;
 
+/// Verification and status checking for issuer CRLs using OpenSSL.
+#[cfg(feature = "crl-openssl")]
+pub mod crl_openssl;
+
 pub use cache::{
     InMemoryRevocationCache, RevocationEvidenceCache, DEFAULT_MAX_REVOCATION_CACHE_ENTRIES,
 };

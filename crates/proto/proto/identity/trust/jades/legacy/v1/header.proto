@@ -1,0 +1,43 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.trust.jades.legacy.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.trust.jades.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// ETSI header projections preserve the existing adapter's member spelling.
+// Presence is distinct from a JSON null, which this profile rejects.
+message LegacyJadesProtectedHeader {
+  optional string algorithm = 1 [json_name = "alg", debug_redact = true];
+  LegacyJadesCertificateList x5c = 2 [debug_redact = true];
+  optional string x5t_s256 = 3 [json_name = "x5t#S256", debug_redact = true];
+  LegacyJadesDigestReference x5t_o = 4 [json_name = "x5t#o", debug_redact = true];
+  LegacyJadesDigestReferenceList sig_x5ts = 5 [json_name = "sigX5ts", debug_redact = true];
+  optional int64 issued_at = 6 [json_name = "iat", debug_redact = true];
+  optional string signature_time = 7 [json_name = "sigT", debug_redact = true];
+}
+
+message LegacyJadesDigestReference {
+  string algorithm = 1 [json_name = "digAlg", debug_redact = true];
+  string value = 2 [json_name = "digVal", debug_redact = true];
+}
+
+message LegacyJadesCertificateList {
+  repeated string values = 1 [debug_redact = true];
+}
+
+message LegacyJadesDigestReferenceList {
+  repeated LegacyJadesDigestReference values = 1 [debug_redact = true];
+}
+
+// Profile selection can inspect type and certificate presence without
+// imposing an additional interpretation on the other signed JOSE members.
+message LegacyTypedCertificateHeader {
+  optional string typ = 1;
+  LegacyJadesCertificateList x5c = 2 [debug_redact = true];
+}

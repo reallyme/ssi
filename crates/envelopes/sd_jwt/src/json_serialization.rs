@@ -110,8 +110,8 @@ pub fn parse_sd_jwt_json_serialization(
     let canonical = Zeroizing::new(
         canonicalize_json_text(input).map_err(|_| SdJwtEnvelopeError::InvalidJsonSerialization)?,
     );
-    let value: Value =
-        serde_json::from_str(&canonical).map_err(|_| SdJwtEnvelopeError::Serialization)?;
+    let value = crate::sensitive::JsonOwner::parse(canonical.as_bytes())
+        .map_err(|_| SdJwtEnvelopeError::Serialization)?;
     let object = value
         .as_object()
         .ok_or(SdJwtEnvelopeError::InvalidJsonSerialization)?;

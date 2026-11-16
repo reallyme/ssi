@@ -17,6 +17,15 @@ use reallyme_ssi_proto_codec::did::mapping::domain_verification::{
 };
 use reallyme_ssi_proto_codec::did::DidProtoCodecError;
 
+// Build the generated wiping owner before assigning fixture fields.
+macro_rules! domain_verification_fixture {
+    ($($field:ident: $value:expr),* $(,)?) => {{
+        let mut fixture = PbDomainVerification::default();
+        $(fixture.$field = $value;)*
+        fixture
+    }};
+}
+
 #[test]
 fn json_to_proto_dns_binding() {
     let json = DomainVerification {
@@ -36,7 +45,7 @@ fn json_to_proto_dns_binding() {
     assert_eq!(proto.domain, "example.com");
     assert_eq!(proto.method, "dns");
 
-    match proto.binding {
+    match &proto.binding {
         Some(Binding::Dns(dns)) => {
             assert_eq!(dns.record_name, "_did");
             assert_eq!(dns.txt_value, "did:me:123");
@@ -64,7 +73,7 @@ fn json_to_proto_wellknown_binding() {
     assert_eq!(proto.domain, "example.org");
     assert_eq!(proto.method, "wellknown");
 
-    match proto.binding {
+    match &proto.binding {
         Some(Binding::WellKnown(wk)) => {
             assert_eq!(wk.uri, "/.well-known/did-configuration.json");
             assert_eq!(wk.content, "did:me:xyz");
@@ -75,16 +84,14 @@ fn json_to_proto_wellknown_binding() {
 
 #[test]
 fn proto_to_json_dns_binding() {
-    let proto = PbDomainVerification {
-        r#type: "DnsTxtVerification".to_string(),
-        domain: "example.net".to_string(),
-        method: "dns".to_string(),
+    let proto = domain_verification_fixture! {
+        r#type: "DnsTxtVerification".to_string().into(),
+        domain: "example.net".to_string().into(),
+        method: "dns".to_string().into(),
         binding: Some(Binding::Dns(Box::new(PbDNSBinding {
-            record_name: "_did".to_string(),
-            txt_value: "did:me:abc".to_string(),
-            ..PbDNSBinding::default()
-        }))),
-        ..PbDomainVerification::default()
+            record_name: "_did".to_string().into(),
+            txt_value: "did:me:abc".to_string().into(),
+        })))
     };
 
     let json = domain_from_proto(&proto).expect("proto to json");
@@ -101,16 +108,14 @@ fn proto_to_json_dns_binding() {
 
 #[test]
 fn proto_to_json_wellknown_binding() {
-    let proto = PbDomainVerification {
-        r#type: "HttpsWellKnownVerification".to_string(),
-        domain: "example.io".to_string(),
-        method: "wellknown".to_string(),
+    let proto = domain_verification_fixture! {
+        r#type: "HttpsWellKnownVerification".to_string().into(),
+        domain: "example.io".to_string().into(),
+        method: "wellknown".to_string().into(),
         binding: Some(Binding::WellKnown(Box::new(PbWellKnownBinding {
-            uri: "/.well-known/did-configuration.json".to_string(),
-            content: "did:me:def".to_string(),
-            ..PbWellKnownBinding::default()
-        }))),
-        ..PbDomainVerification::default()
+            uri: "/.well-known/did-configuration.json".to_string().into(),
+            content: "did:me:def".to_string().into(),
+        })))
     };
 
     let json = domain_from_proto(&proto).expect("proto to json");
@@ -174,10 +179,9 @@ fn json_to_proto_rejects_ambiguous_bindings() {
 
 #[test]
 fn proto_to_json_rejects_binding_that_disagrees_with_method() {
-    let mismatched = PbDomainVerification {
-        method: "dns".to_string(),
-        binding: Some(Binding::WellKnown(Box::default())),
-        ..PbDomainVerification::default()
+    let mismatched = domain_verification_fixture! {
+        method: "dns".to_string().into(),
+        binding: Some(Binding::WellKnown(Box::default()))
     };
 
     assert_eq!(

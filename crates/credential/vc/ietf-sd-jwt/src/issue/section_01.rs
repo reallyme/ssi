@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use codec_base64url::bytes_to_base64url;
 use crypto_sha2_256::digest as sha2_256_digest;
 use crypto_signer::Signer;
-use envelopes_jwk::Jwk;
+use envelopes_jwk::{proto_options::ProtectedJwk, Jwk};
 use envelopes_jwt::jwt::{
     encode_signed_jwt_with_header_options, encode_signed_jwt_with_signer_and_header_options,
     JwtHeaderEncodeOptions,
@@ -81,7 +81,7 @@ pub struct IetfSdJwtIssueInput {
     /// Optional verifiable credential type identifier.
     pub vct: Option<String>,
     /// Optional holder key written to the issuer-signed `cnf` claim.
-    pub confirmation_jwk: Option<Jwk>,
+    pub confirmation_jwk: Option<ProtectedJwk>,
     /// Optional Me Profile commitment carried in the `me_zk` extension.
     pub me_profile_merkle_binding: Option<MeProfileMerkleBinding>,
     /// Claims kept visible in the issuer payload.
@@ -105,6 +105,7 @@ impl fmt::Debug for IetfSdJwtIssueInput {
 impl Zeroize for IetfSdJwtIssueInput {
     fn zeroize(&mut self) {
         self.issuer.zeroize();
+        self.confirmation_jwk.zeroize();
         if let Some(value) = &mut self.subject {
             value.zeroize();
         }
@@ -332,21 +333,17 @@ pub(crate) fn issue_ietf_sd_jwt_vc_with_rng<R: SaltRng>(
     let mut payload = build_common_payload(input)?;
 
     if !input.selective_claims.is_empty() {
-        let mut digests: Vec<String> = Vec::with_capacity(input.selective_claims.len());
+        let mut digests = Zeroizing::new(Vec::<String>::with_capacity(input.selective_claims.len()));
 
-        let mut disclosures = Vec::with_capacity(input.selective_claims.len());
-        let mut disclosures_decoded = Vec::with_capacity(input.selective_claims.len());
+        let mut disclosures = Zeroizing::new(Vec::<String>::with_capacity(input.selective_claims.len()));
+        let mut disclosures_decoded = Zeroizing::new(Vec::<SdJwtDisclosure>::with_capacity(input.selective_claims.len()));
 
         for (key, value) in &input.selective_claims {
-            let disclosure = build_disclosure(key, value.clone(), input.salt_len, rng)?;
-            let disclosure_bytes = Zeroizing::new(
-                serde_json::to_vec(&[
-                    Value::String(disclosure.salt_b64u.clone()),
-                    Value::String(disclosure.key.clone()),
-                    disclosure.value.clone(),
-                ])
-                .map_err(|_| IetfSdJwtVcError::Serialization)?,
-            );
+            let disclosure = build_disclosure(key, value, input.salt_len, rng)?;
+            let disclosure_bytes = crate::disclosure_json::encode(
+                &disclosure.salt_b64u, Some(&disclosure.key),
+                reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&disclosure.value),
+            )?;
             let disclosure_b64u = bytes_to_base64url(&disclosure_bytes);
             let digest = input.hash_algorithm.digest_b64url(&disclosure_b64u);
 
@@ -360,7 +357,7 @@ pub(crate) fn issue_ietf_sd_jwt_vc_with_rng<R: SaltRng>(
 
         payload.insert(
             "_sd".to_string(),
-            Value::Array(digests.into_iter().map(Value::String).collect()),
+            Value::Array(core::mem::take(&mut *digests).into_iter().map(Value::String).collect()),
         );
         payload.insert(
             "_sd_alg".to_string(),
@@ -368,7 +365,7 @@ pub(crate) fn issue_ietf_sd_jwt_vc_with_rng<R: SaltRng>(
         );
 
         let issuer_signed_jwt = issue_jwt_with_typ(
-            &Value::Object(payload),
+            &payload.into_value(),
             issuer_jwk,
             issuer_private_key,
             input.jwt_type,
@@ -376,13 +373,13 @@ pub(crate) fn issue_ietf_sd_jwt_vc_with_rng<R: SaltRng>(
 
         return checked_issue_output(IetfSdJwtIssueOutput {
             issuer_signed_jwt,
-            disclosures,
-            disclosures_decoded,
+            disclosures: core::mem::take(&mut *disclosures),
+            disclosures_decoded: core::mem::take(&mut *disclosures_decoded),
         });
     }
 
     let issuer_signed_jwt = issue_jwt_with_typ(
-        &Value::Object(payload),
+        &payload.into_value(),
         issuer_jwk,
         issuer_private_key,
         input.jwt_type,
@@ -405,22 +402,18 @@ pub(crate) fn issue_ietf_sd_jwt_vc_with_signer_and_rng<R: SaltRng>(
 
     let mut payload = build_common_payload(input)?;
 
-    let mut disclosures = Vec::new();
-    let mut disclosures_decoded = Vec::new();
+    let mut disclosures = Zeroizing::new(Vec::<String>::new());
+    let mut disclosures_decoded = Zeroizing::new(Vec::<SdJwtDisclosure>::new());
 
     if !input.selective_claims.is_empty() {
-        let mut digests: Vec<String> = Vec::with_capacity(input.selective_claims.len());
+        let mut digests = Zeroizing::new(Vec::<String>::with_capacity(input.selective_claims.len()));
 
         for (key, value) in &input.selective_claims {
-            let disclosure = build_disclosure(key, value.clone(), input.salt_len, rng)?;
-            let disclosure_bytes = Zeroizing::new(
-                serde_json::to_vec(&[
-                    Value::String(disclosure.salt_b64u.clone()),
-                    Value::String(disclosure.key.clone()),
-                    disclosure.value.clone(),
-                ])
-                .map_err(|_| IetfSdJwtVcError::Serialization)?,
-            );
+            let disclosure = build_disclosure(key, value, input.salt_len, rng)?;
+            let disclosure_bytes = crate::disclosure_json::encode(
+                &disclosure.salt_b64u, Some(&disclosure.key),
+                reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&disclosure.value),
+            )?;
             let disclosure_b64u = bytes_to_base64url(&disclosure_bytes);
             let digest = input.hash_algorithm.digest_b64url(&disclosure_b64u);
 
@@ -433,7 +426,7 @@ pub(crate) fn issue_ietf_sd_jwt_vc_with_signer_and_rng<R: SaltRng>(
 
         payload.insert(
             "_sd".to_string(),
-            Value::Array(digests.into_iter().map(Value::String).collect()),
+            Value::Array(core::mem::take(&mut *digests).into_iter().map(Value::String).collect()),
         );
         payload.insert(
             "_sd_alg".to_string(),
@@ -442,7 +435,7 @@ pub(crate) fn issue_ietf_sd_jwt_vc_with_signer_and_rng<R: SaltRng>(
     }
 
     let issuer_signed_jwt = issue_jwt_with_typ_using_signer(
-        &Value::Object(payload),
+        &payload.into_value(),
         issuer_jwk,
         signer,
         input.jwt_type,
@@ -450,8 +443,8 @@ pub(crate) fn issue_ietf_sd_jwt_vc_with_signer_and_rng<R: SaltRng>(
 
     checked_issue_output(IetfSdJwtIssueOutput {
         issuer_signed_jwt,
-        disclosures,
-        disclosures_decoded,
+        disclosures: core::mem::take(&mut *disclosures),
+        disclosures_decoded: core::mem::take(&mut *disclosures_decoded),
     })
 }
 

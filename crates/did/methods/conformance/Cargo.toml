@@ -22,6 +22,8 @@ reallyme-did-method-me = { path = "../me", version = "0.8.0" }
 reallyme-did-method-web = { path = "../web", version = "0.8.0" }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+reallyme-codec = { workspace = true, features = ["base64url"] }
+zeroize = { workspace = true }
 
 [lints]
 workspace = true

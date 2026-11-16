@@ -15,6 +15,19 @@ fn reason<T>(result: Result<T, OauthError>) -> Option<Reason> {
 }
 
 #[test]
+fn escaped_control_character_challenge_is_rejected() {
+    assert_eq!(
+        reason(parse_attestation_challenge_response(
+            200,
+            "application/json",
+            &["no-store"],
+            br#"{"attestation_challenge":"opaque\u0000"}"#,
+        )),
+        Some(Reason::InvalidAttestationChallengeResponse)
+    );
+}
+
+#[test]
 fn parses_uncacheable_attestation_challenge_with_extensions() -> Result<(), OauthError> {
     let challenge = parse_attestation_challenge_response(
         200,

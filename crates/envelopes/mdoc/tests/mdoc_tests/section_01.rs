@@ -82,9 +82,17 @@ fn valid_config_for_device_key(device_public_key: &[u8]) -> MdocIssueConfig {
 }
 
 fn device_cose_key(device_public_key: &[u8]) -> Vec<u8> {
-    cose_key_to_vec(&cose_key_from_public_bytes(Algorithm::Ed25519, device_public_key).unwrap())
-        .unwrap()
-        .to_vec()
+    let encoded = cose_key_to_vec(&cose_key_from_public_bytes(Algorithm::Ed25519, device_public_key).unwrap()).unwrap();
+    let mut key = ciborium_value(&encoded);
+    // Device keys use the ISO EdDSA registration, rather than the generic
+    // fully specified Ed25519 alias used by non-ISO COSE applications.
+    let (_, algorithm) = key.as_map_mut().unwrap().iter_mut().find(|(label, _)| {
+        label.as_integer().is_some_and(|label| i128::from(label) == 3)
+    }).unwrap();
+    *algorithm = CiboriumValue::Integer(reallyme_cose::CoseSignatureAlgorithm::EdDsa.identifier().into());
+    let mut output = Vec::new();
+    ciborium::ser::into_writer(&key, &mut output).unwrap();
+    output
 }
 
 fn session_transcript_cbor() -> Vec<u8> {
@@ -553,7 +561,9 @@ fn p256_device_signature_round_trip_matches_haip_profile() {
     let (issuer_public_key, issuer_private_key) = issuer_keys();
     let (device_public_key, device_private_key) = generate_keypair(reallyme_crypto::Algorithm::P256).unwrap();
     let device_cose_key = cose_key_to_vec(
-        &cose_key_from_public_bytes(Algorithm::P256, &device_public_key).unwrap(),
+        &reallyme_cose::cose_key_from_signature_public_bytes(
+            reallyme_cose::CoseSignatureAlgorithm::Es256, &device_public_key,
+        ).unwrap(),
     )
     .unwrap();
     let issuer_kid = b"issuer-kid-p256".to_vec();

@@ -29,17 +29,12 @@ use reallyme_vp_policy::{PolicyDecision, StatusContext, VpPolicyError};
 use reallyme_credential::committed::model::{
     CredentialEnvelope, HolderBinding, PublicKeyRepresentation,
 };
-use serde::Deserialize;
-use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
+use reallyme_ssi_proto::generated::legacy_wallet_delivery::LegacyDeliveryProtectedHeader as ProtectedHeader;
+use zeroize::Zeroizing;
 
 const MAX_COMPACT_JWS_BYTES: usize = 16_384;
 const MAX_PROTECTED_HEADER_BASE64URL_BYTES: usize = 2_048;
 const MAX_JOSE_ALGORITHM_BYTES: usize = 32;
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-struct ProtectedHeader {
-    alg: String,
-}
 
 /// Result returned by the Web validator.
 ///
@@ -182,7 +177,7 @@ fn verify_presentation_crypto<'a>(
             verify_sd_jwt_vp_with_binding(
                 sd,
                 env,
-                &issuer_jwk,
+                issuer_jwk.as_jwk(),
                 issuer_pk,
                 Some(holder_pk),
                 binding,
@@ -297,7 +292,7 @@ fn policy_misconfig() -> VpValidationError {
 fn jwk_for_algorithm_and_public_key(
     algorithm: Algorithm,
     public_key: &[u8],
-) -> Result<envelopes_jwk::Jwk, VpValidationError> {
+) -> Result<envelopes_jwk::proto_options::ProtectedJwk, VpValidationError> {
     let options = envelopes_jwk::JwkOptions {
         alg: true,
         use_sig: true,
@@ -305,7 +300,7 @@ fn jwk_for_algorithm_and_public_key(
         kid: None,
     };
 
-    match algorithm {
+    let native = match algorithm {
         Algorithm::Ed25519 => Ok(envelopes_jwk::Jwk::Okp(
             envelopes_jwk::ed25519_public_key_to_jwk(public_key, options)
                 .map_err(|_| policy_misconfig())?
@@ -320,7 +315,8 @@ fn jwk_for_algorithm_and_public_key(
                 .map_err(|_| policy_misconfig())?,
         )),
         _ => Err(policy_misconfig()),
-    }
+    }?;
+    envelopes_jwk::proto_options::ProtectedJwk::try_from(native).map_err(|_| policy_misconfig())
 }
 
 #[cfg(test)]

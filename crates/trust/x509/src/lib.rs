@@ -16,6 +16,11 @@
 
 /// Strict DER validation and SubjectPublicKeyInfo extraction.
 pub mod der;
+mod general_name_syntax;
+pub use general_name_syntax::{
+    validate_certificate_general_name_uri, validate_general_name_mailbox,
+    validate_general_name_uri, GeneralNameSyntaxError, GeneralNameSyntaxErrorReason,
+};
 /// Typed parse, policy, signature, and resource-limit errors.
 pub mod error;
 mod identity;
@@ -88,3 +93,5 @@ pub use tsl::{
 };
 #[cfg(feature = "wasm")]
 pub use wasm::verify_tsl_xml_dsig_wasm_unavailable;
+
+mod render_name;

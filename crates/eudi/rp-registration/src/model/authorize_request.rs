@@ -44,9 +44,12 @@ impl CredentialRequest {
     }
 
     pub(crate) fn try_new(
-        format: String,
-        meta: std::collections::BTreeMap<String, crate::json::StrictValue>,
-        claims: Vec<String>,
+        format: reallyme_ssi_proto::GuardedJsonString,
+        meta: std::collections::BTreeMap<
+            reallyme_ssi_proto::GuardedJsonString,
+            crate::json::StrictValue,
+        >,
+        claims: Vec<reallyme_ssi_proto::GuardedJsonString>,
     ) -> Result<Self, RegistrationError> {
         super::validation::validate_items(&claims, true)?;
         let meta = super::validation::validate_metadata(meta)?;
@@ -54,9 +57,9 @@ impl CredentialRequest {
     }
 
     pub(crate) fn try_new_with_metadata(
-        format: String,
+        format: reallyme_ssi_proto::GuardedJsonString,
         meta: CredentialMetadata,
-        claims: Vec<String>,
+        claims: Vec<reallyme_ssi_proto::GuardedJsonString>,
     ) -> Result<Self, RegistrationError> {
         super::validation::validate_items(&claims, true)?;
         let format = BoundedText::try_from_owned(format)?;

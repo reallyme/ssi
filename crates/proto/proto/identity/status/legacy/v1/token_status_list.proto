@@ -1,0 +1,35 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.status.legacy.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.status.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Existing OAuth Token Status List JWT JSON. The adapter validates bits as
+// an octet, preserves numeric dates, and requires the nested status_list.
+message LegacyTokenStatusListClaims {
+  string sub = 1 [debug_redact = true];
+  uint64 iat = 2 [debug_redact = true];
+  optional uint64 exp = 3 [debug_redact = true];
+  optional uint64 ttl = 4 [debug_redact = true];
+  LegacyTokenStatusListPayload status_list = 5 [debug_redact = true];
+}
+
+message LegacyTokenStatusListPayload {
+  uint32 bits = 1;
+  string lst = 2 [debug_redact = true];
+  optional string aggregation_uri = 3 [debug_redact = true];
+}
+
+// The certificate trust profile permits only these protected members.
+// The adapter requires a JSON object and validates algorithm, type and bounds.
+message TokenStatusX5cProtectedHeader {
+  string alg = 1;
+  string typ = 2;
+  repeated string x5c = 3 [debug_redact = true];
+}

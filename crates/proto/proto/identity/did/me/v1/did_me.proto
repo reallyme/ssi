@@ -18,9 +18,9 @@ option swift_prefix = "ReallyMeIdentityProto";
 // decoded core is imported from the official me-id protobuf contract; identity
 // code must not maintain a parallel did:me core schema.
 message DidMeCoreSnapshot {
-  string cid = 1;
-  bytes canonical_dag_cbor = 2;
-  meid.did.v1.Core core = 3;
+  string cid = 1 [debug_redact = true];
+  bytes canonical_dag_cbor = 2 [debug_redact = true];
+  meid.did.v1.Core core = 3 [debug_redact = true];
 }
 
 // DidMeRecord composes the official did:me protobuf document with the
@@ -28,8 +28,8 @@ message DidMeCoreSnapshot {
 // did:me wire shape; document is the generic DID view used by cross-method
 // identity code.
 message DidMeRecord {
-  meid.did.v1.DIDDocument spec_document = 1;
-  identity.did.v1.DidDocument document = 2;
-  repeated DidMeCoreSnapshot core_chain = 3;
-  meid.did.v1.GenesisBinding genesis_binding = 4;
+  meid.did.v1.DIDDocument spec_document = 1 [debug_redact = true];
+  identity.did.v1.DidDocument document = 2 [debug_redact = true];
+  repeated DidMeCoreSnapshot core_chain = 3 [debug_redact = true];
+  meid.did.v1.GenesisBinding genesis_binding = 4 [debug_redact = true];
 }

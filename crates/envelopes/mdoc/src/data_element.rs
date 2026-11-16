@@ -7,7 +7,12 @@
 use core::fmt;
 
 use ciborium::value::Value as CborValue;
-use serde_json::{Map as JsonMap, Number as JsonNumber, Value as JsonValue};
+use reallyme_ssi_proto::generated::legacy_json::{
+    __buffa::oneof::legacy_json_value::Kind, LegacyJsonArray, LegacyJsonMember, LegacyJsonObject,
+    LegacyJsonValue,
+};
+use serde_json::Value as JsonValue;
+use std::collections::BTreeSet;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::{MdocEnvelopeError, MdocInvalidInputReason};
@@ -55,48 +60,58 @@ pub fn decode_mdoc_data_element_json(
     element_value_cbor: &[u8],
 ) -> Result<MdocDataElementJson, MdocEnvelopeError> {
     let value = crate::cbor::cbor_bytes_to_value(element_value_cbor)?;
-    cbor_to_json(&value).map(MdocDataElementJson)
+    let guarded = cbor_to_json(&value)?;
+    Ok(MdocDataElementJson(guarded.to_json_value()))
 }
 
-fn cbor_to_json(value: &CborValue) -> Result<JsonValue, MdocEnvelopeError> {
-    match value {
-        CborValue::Null => Ok(JsonValue::Null),
-        CborValue::Bool(value) => Ok(JsonValue::Bool(*value)),
+fn cbor_to_json(value: &CborValue) -> Result<LegacyJsonValue, MdocEnvelopeError> {
+    let kind = match value {
+        CborValue::Null => Kind::NullValue(true),
+        CborValue::Bool(value) => Kind::BooleanValue(*value),
         CborValue::Integer(value) => {
             let value = i128::from(*value);
             if let Ok(signed) = i64::try_from(value) {
-                return Ok(JsonValue::Number(JsonNumber::from(signed)));
+                Kind::SignedValue(signed)
+            } else {
+                Kind::UnsignedValue(u64::try_from(value).map_err(|_| projection_error())?)
             }
-            let unsigned = u64::try_from(value).map_err(|_| projection_error())?;
-            Ok(JsonValue::Number(JsonNumber::from(unsigned)))
         }
-        CborValue::Float(value) => JsonNumber::from_f64(*value)
-            .map(JsonValue::Number)
-            .ok_or_else(projection_error),
-        CborValue::Text(value) => Ok(JsonValue::String(value.clone())),
-        CborValue::Bytes(value) => Ok(JsonValue::String(
-            reallyme_codec::base64url::bytes_to_base64url(value),
-        )),
-        CborValue::Array(values) => values
-            .iter()
-            .map(cbor_to_json)
-            .collect::<Result<Vec<_>, _>>()
-            .map(JsonValue::Array),
+        CborValue::Float(value) if value.is_finite() => Kind::RealValue(*value),
+        CborValue::Text(value) => Kind::StringValue(value.clone().into()),
+        CborValue::Bytes(value) => {
+            Kind::StringValue(reallyme_codec::base64url::bytes_to_base64url(value).into())
+        }
+        CborValue::Array(values) => {
+            let mut array = LegacyJsonArray::default();
+            for value in values {
+                array.values.push(cbor_to_json(value)?);
+            }
+            Kind::ArrayValue(Box::new(array))
+        }
         CborValue::Map(entries) => {
-            let mut object = JsonMap::new();
+            let mut object = LegacyJsonObject::default();
+            let mut names = BTreeSet::new();
             for (key, value) in entries {
                 let CborValue::Text(key) = key else {
                     return Err(projection_error());
                 };
-                if object.insert(key.clone(), cbor_to_json(value)?).is_some() {
+                if !names.insert(key.as_str()) {
                     return Err(projection_error());
                 }
+                object.members.push(
+                    LegacyJsonMember::default()
+                        .with_name(key.clone())
+                        .with_value(cbor_to_json(value)?),
+                );
             }
-            Ok(JsonValue::Object(object))
+            Kind::ObjectValue(Box::new(object))
         }
-        CborValue::Tag(_, value) => cbor_to_json(value),
-        _ => Err(projection_error()),
-    }
+        CborValue::Tag(_, value) => return cbor_to_json(value),
+        _ => return Err(projection_error()),
+    };
+    // Every accumulated child is a generated wiping owner. A later unsupported
+    // map key or value cannot release earlier identifying content unprotected.
+    Ok(LegacyJsonValue::default().with_kind(kind))
 }
 
 fn zeroize_json_value(value: &mut JsonValue) {

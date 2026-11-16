@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use reallyme_ssi_proto::generated::legacy_registration::LegacyWrprcSemanticClaims;
 use reallyme_ssi_proto::GuardedBytes;
+use reallyme_ssi_proto::GuardedJsonString;
 use serde::{Deserialize, Serialize};
 use url::Url;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
@@ -26,6 +27,10 @@ const MAX_REGISTERED_TEXTS: usize = 128;
 #[cfg(test)]
 #[path = "digest_tests.rs"]
 mod digest_tests;
+
+#[cfg(test)]
+#[path = "parse_cleanup_tests.rs"]
+mod parse_cleanup_tests;
 
 /// Parses strict TS 119 475 WRPRC JWT payload claims without authenticating
 /// them or evaluating them against a clock.
@@ -179,26 +184,26 @@ fn parse_raw_claims(
 #[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
 #[serde(deny_unknown_fields)]
 struct RawWrprc {
-    name: String,
-    sub: String,
-    sub_ln: Option<String>,
-    given_name: Option<String>,
-    family_name: Option<String>,
-    country: String,
-    registry_uri: String,
+    name: GuardedJsonString,
+    sub: GuardedJsonString,
+    sub_ln: Option<GuardedJsonString>,
+    given_name: Option<GuardedJsonString>,
+    family_name: Option<GuardedJsonString>,
+    country: GuardedJsonString,
+    registry_uri: GuardedJsonString,
     srv_description: StrictValue,
     entitlements: StrictValue,
     privacy_policy: StrictValue,
     info_uri: StrictValue,
     support_uri: StrictValue,
     supervisory_authority: StrictValue,
-    policy_id: Vec<String>,
-    certificate_policy: String,
+    policy_id: Vec<GuardedJsonString>,
+    certificate_policy: GuardedJsonString,
     iat: u64,
     exp: u64,
     status: RawStatus,
     purpose: StrictValue,
-    intended_use_id: Option<String>,
+    intended_use_id: Option<GuardedJsonString>,
     credentials: Vec<RawWrprcCredential>,
     #[serde(default)]
     provides_attestations: Option<StrictValue>,
@@ -216,14 +221,14 @@ struct RawStatus {
 #[serde(deny_unknown_fields)]
 struct RawStatusList {
     idx: u64,
-    uri: String,
+    uri: GuardedJsonString,
 }
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct RawWrprcCredential {
-    format: String,
-    meta: BTreeMap<String, StrictValue>,
+    format: GuardedJsonString,
+    meta: BTreeMap<GuardedJsonString, StrictValue>,
     claims: Vec<RawWrprcClaim>,
 }
 
@@ -249,14 +254,14 @@ impl ZeroizeOnDrop for RawWrprcCredential {}
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(deny_unknown_fields)]
 struct RawWrprcClaim {
-    path: String,
+    path: GuardedJsonString,
 }
 
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(deny_unknown_fields)]
 struct RawIntermediary {
-    sub: String,
-    name: String,
+    sub: GuardedJsonString,
+    name: GuardedJsonString,
 }
 
 fn semantic_claims_projection(
@@ -274,11 +279,11 @@ fn semantic_claims_projection(
         .with_info_uri(encode_external_json(&raw.info_uri)?)
         .with_support_uri(encode_external_json(&raw.support_uri)?)
         .with_supervisory_authority(encode_external_json(&raw.supervisory_authority)?);
-    wire.policy_id = raw.policy_id.iter().cloned().map(Into::into).collect();
-    wire.subject_legal_name = raw.sub_ln.clone().map(Into::into);
-    wire.subject_given_name = raw.given_name.clone().map(Into::into);
-    wire.subject_family_name = raw.family_name.clone().map(Into::into);
-    wire.intended_use_id = raw.intended_use_id.clone().map(Into::into);
+    wire.policy_id = raw.policy_id.iter().cloned().collect();
+    wire.subject_legal_name = raw.sub_ln.clone();
+    wire.subject_given_name = raw.given_name.clone();
+    wire.subject_family_name = raw.family_name.clone();
+    wire.intended_use_id = raw.intended_use_id.clone();
     wire.provides_attestations = raw
         .provides_attestations
         .as_ref()
@@ -303,16 +308,14 @@ fn encode_external_json<T: Serialize + ?Sized>(
 #[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
 #[serde(deny_unknown_fields)]
 struct RawSignedLocalizedText {
-    lang: String,
-    content: String,
+    lang: GuardedJsonString,
+    content: GuardedJsonString,
 }
 
 fn parse_localized_texts(
     value: &StrictValue,
 ) -> Result<Vec<SignedLocalizedText>, RegistrationError> {
-    let encoded = Zeroizing::new(serde_json::to_vec(value).map_err(|_error| {
-        RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed)
-    })?);
+    let encoded = encode_json(value)?;
     let entries: Vec<RawSignedLocalizedText> = serde_json::from_slice(&encoded)
         .map_err(|_error| RegistrationError::from_reason(RegistrationErrorReason::InvalidField))?;
     if entries.is_empty() || entries.len() > MAX_REGISTERED_TEXTS {
@@ -332,20 +335,25 @@ fn parse_localized_texts(
 }
 
 fn parse_privacy_policy_uris(value: &StrictValue) -> Result<Vec<BoundedText>, RegistrationError> {
-    let encoded = Zeroizing::new(serde_json::to_vec(value).map_err(|_error| {
-        RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed)
-    })?);
-    let entries: Vec<String> = serde_json::from_slice(&encoded)
-        .map_err(|_error| RegistrationError::from_reason(RegistrationErrorReason::InvalidField))?;
+    let StrictValue::Array(entries) = value else {
+        return Err(RegistrationError::from_reason(
+            RegistrationErrorReason::InvalidField,
+        ));
+    };
     if entries.is_empty() || entries.len() > MAX_REGISTERED_TEXTS {
         return Err(RegistrationError::from_reason(
             RegistrationErrorReason::ResourceLimitExceeded,
         ));
     }
     entries
-        .into_iter()
+        .iter()
         .map(|entry| {
-            let canonical = canonical_uri(&entry)?;
+            let StrictValue::String(entry) = entry else {
+                return Err(RegistrationError::from_reason(
+                    RegistrationErrorReason::InvalidField,
+                ));
+            };
+            let canonical = canonical_uri(entry)?;
             BoundedText::try_new(&canonical)
         })
         .collect()
@@ -369,7 +377,7 @@ fn canonical_uri(value: &str) -> Result<Zeroizing<String>, RegistrationError> {
 }
 
 fn validate_policy_identifiers(
-    policy_identifiers: &[String],
+    policy_identifiers: &[GuardedJsonString],
 ) -> Result<RegistrationCertificatePolicy, RegistrationError> {
     if policy_identifiers.len() == 1
         && policy_identifiers

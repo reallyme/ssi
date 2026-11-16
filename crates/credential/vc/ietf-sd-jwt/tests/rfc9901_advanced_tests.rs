@@ -399,7 +399,10 @@ fn holder_presentation_api_and_kb_jwt_binding_work() {
 
     let mut input = Rfc9901IssueInput::new("https://example.com/issuer", claims);
     input.strategy = SelectiveDisclosureStrategy::AllLevels;
-    input.confirmation_jwk = Some(holder_jwk.clone());
+    input.confirmation_jwk = Some(
+        envelopes_jwk::proto_options::ProtectedJwk::try_from(holder_jwk.clone())
+            .expect("valid holder JWK"),
+    );
 
     let artifact = issue_rfc9901_sd_jwt(&input, &issuer_jwk, &issuer_priv).expect("issue");
 

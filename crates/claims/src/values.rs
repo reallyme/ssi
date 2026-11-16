@@ -6,7 +6,7 @@ use crate::{ClaimPath, ClaimPathSegment, ClaimsError, ClaimsInvalidReason};
 use std::collections::BTreeMap;
 use time::format_description::well_known::Rfc3339;
 use time::{Date, Month, OffsetDateTime};
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 /// Maximum UTF-8 bytes accepted for one string-like claim value.
 pub const MAX_CLAIM_STRING_BYTES: usize = 4096;
@@ -97,9 +97,11 @@ impl ClaimValue {
 impl ClaimDecimal {
     /// Construct a decimal after canonical lexical validation.
     pub fn new(value: impl Into<String>) -> Result<Self, ClaimsError> {
-        let lexical = value.into();
+        let mut lexical = Zeroizing::new(value.into());
         validate_decimal(lexical.as_str())?;
-        Ok(Self { lexical })
+        Ok(Self {
+            lexical: core::mem::take(&mut *lexical),
+        })
     }
 
     /// Return the canonical decimal spelling.
@@ -111,9 +113,11 @@ impl ClaimDecimal {
 impl ClaimDate {
     /// Construct a date after ISO 8601 calendar-date validation.
     pub fn new(value: impl Into<String>) -> Result<Self, ClaimsError> {
-        let iso8601 = value.into();
+        let mut iso8601 = Zeroizing::new(value.into());
         validate_date(iso8601.as_str())?;
-        Ok(Self { iso8601 })
+        Ok(Self {
+            iso8601: core::mem::take(&mut *iso8601),
+        })
     }
 
     /// Return the ISO 8601 calendar date spelling.
@@ -125,13 +129,15 @@ impl ClaimDate {
 impl ClaimDateTime {
     /// Construct a date-time after RFC 3339 validation.
     pub fn new(value: impl Into<String>) -> Result<Self, ClaimsError> {
-        let submitted = value.into();
+        let mut submitted = Zeroizing::new(value.into());
         OffsetDateTime::parse(submitted.as_str(), &Rfc3339)
             .map_err(|_| ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidDateTime))?;
         // Preserve the authenticated lexical form. Normalizing an offset to
         // UTC would change the V1 commitment bytes for credentials issued by
         // 0.2.x even though the represented instant is identical.
-        Ok(Self { rfc3339: submitted })
+        Ok(Self {
+            rfc3339: core::mem::take(&mut *submitted),
+        })
     }
 
     /// Return the RFC 3339 date-time spelling.

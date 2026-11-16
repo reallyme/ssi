@@ -7,7 +7,7 @@
 #![allow(clippy::panic)]
 #![allow(clippy::expect_used)]
 
-use buffa_types::google::protobuf::{value::Kind, ListValue, Value};
+use buffa_types::sensitive::{__buffa::oneof::value::Kind, ListValue, Value};
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
 use reallyme_codec::cbor::{encode_dag_cbor, CborValue};
 use reallyme_did_types::{Controller, DIDDocument, Service, UpdatePolicy};
@@ -40,8 +40,7 @@ fn minimal_policy() -> UpdatePolicy {
 
 fn controller_value(controller: &str) -> Option<Value> {
     Some(Value {
-        kind: Some(Kind::StringValue(controller.to_string())),
-        ..Value::default()
+        kind: Some(Kind::StringValue(controller.to_string().into())),
     })
 }
 
@@ -50,13 +49,21 @@ fn controller_value(controller: &str) -> Option<Value> {
 // Proto3 default ↔ JSON absence invariants
 // -----------------------------------------------------------------------------
 
+// Build the generated wiping owner before assigning fixture fields.
+macro_rules! did_proto_fixture {
+    ($($field:ident: $value:expr),* $(,)?) => {{
+        let mut fixture = PbDIDDocument::default();
+        $(fixture.$field = $value;)*
+        fixture
+    }};
+}
+
 #[test]
 fn proto_defaults_become_json_none() {
-    let proto = PbDIDDocument {
+    let proto = did_proto_fixture! {
         id: "did:me:123".into(),
         controller: controller_value("did:me:123").into(),
-        update_policy: PbUpdatePolicy::default().into(),
-        ..Default::default()
+        update_policy: PbUpdatePolicy::default().into()
     };
 
     let json = proto_to_json(&proto).unwrap();
@@ -90,12 +97,11 @@ fn false_bool_is_preserved() {
 
 #[test]
 fn unknown_user_verification_string_is_preserved() {
-    let proto = PbDIDDocument {
+    let proto = did_proto_fixture! {
         id: "did:me:123".into(),
         controller: controller_value("did:me:123").into(),
         user_verification_method: "future-method".into(),
-        update_policy: PbUpdatePolicy::default().into(),
-        ..Default::default()
+        update_policy: PbUpdatePolicy::default().into()
     };
 
     let json = proto_to_json(&proto).unwrap();
@@ -107,10 +113,9 @@ fn unknown_user_verification_string_is_preserved() {
 
 #[test]
 fn missing_update_policy_is_rejected_symmetrically() {
-    let proto = PbDIDDocument {
+    let proto = did_proto_fixture! {
         id: "did:me:123".into(),
-        controller: controller_value("did:me:123").into(),
-        ..Default::default()
+        controller: controller_value("did:me:123").into()
     };
 
     assert_eq!(
@@ -175,11 +180,10 @@ fn service_endpoint_json_is_preserved() {
 
 #[test]
 fn minimal_proto_document_decodes() {
-    let proto = PbDIDDocument {
+    let proto = did_proto_fixture! {
         id: "did:me:min".into(),
         controller: controller_value("did:me:min").into(),
-        update_policy: PbUpdatePolicy::default().into(),
-        ..Default::default()
+        update_policy: PbUpdatePolicy::default().into()
     };
 
     let json = proto_to_json(&proto).unwrap();
@@ -209,10 +213,9 @@ fn json_to_proto_is_deterministic() {
 
 #[test]
 fn did_proto_rejects_truncated_buffa_message() {
-    let proto = PbDIDDocument {
+    let proto = did_proto_fixture! {
         id: "did:me:truncated".into(),
-        controller: controller_value("did:me:truncated").into(),
-        ..Default::default()
+        controller: controller_value("did:me:truncated").into()
     };
     let mut encoded = encode_proto(&proto).unwrap();
     encoded.truncate(encoded.len().saturating_sub(1));
@@ -235,9 +238,8 @@ fn did_proto_rejects_oversized_input_before_decoding() {
 
 #[test]
 fn did_proto_rejects_oversized_encoding() {
-    let proto = PbDIDDocument {
-        id: "d".repeat(MAX_DID_PROTO_MESSAGE_BYTES),
-        ..Default::default()
+    let proto = did_proto_fixture! {
+        id: "d".repeat(MAX_DID_PROTO_MESSAGE_BYTES).into()
     };
 
     assert_eq!(
@@ -248,10 +250,9 @@ fn did_proto_rejects_oversized_encoding() {
 
 #[test]
 fn did_proto_rejects_unknown_fields() {
-    let proto = PbDIDDocument {
+    let proto = did_proto_fixture! {
         id: "did:me:unknown".into(),
-        controller: controller_value("did:me:unknown").into(),
-        ..Default::default()
+        controller: controller_value("did:me:unknown").into()
     };
     let mut encoded = encode_proto(&proto).unwrap();
     // Field 1000, wire type varint, value 1.
@@ -267,21 +268,17 @@ fn did_proto_rejects_unknown_fields() {
 fn did_proto_rejects_excessive_value_nesting() {
     let mut nested = Value {
         kind: Some(Kind::StringValue("did:me:deep".into())),
-        ..Value::default()
     };
     for _ in 0..64 {
         nested = Value {
             kind: Some(Kind::ListValue(Box::new(ListValue {
-                values: vec![nested],
-                ..ListValue::default()
+                values: vec![nested].into(),
             }))),
-            ..Value::default()
         };
     }
-    let proto = PbDIDDocument {
+    let proto = did_proto_fixture! {
         id: "did:me:deep".into(),
-        controller: Some(nested).into(),
-        ..Default::default()
+        controller: Some(nested).into()
     };
     let encoded = encode_proto(&proto).unwrap();
 

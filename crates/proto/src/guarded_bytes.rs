@@ -104,3 +104,14 @@ impl ProtoElemJson for GuardedBytes {
         Self::deserialize_json(deserializer)
     }
 }
+
+impl PartialEq<Vec<u8>> for GuardedBytes {
+    fn eq(&self, other: &Vec<u8>) -> bool {
+        self.0.eq(other)
+    }
+}
+impl PartialEq<GuardedBytes> for Vec<u8> {
+    fn eq(&self, other: &GuardedBytes) -> bool {
+        other.0.eq(self)
+    }
+}

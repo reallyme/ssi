@@ -5,7 +5,7 @@
 //! Compatibility, strict admission, and exact-byte relay for did:me documents.
 
 use buffa::{DecodeOptions, Message, MessageField};
-use buffa_types::google::protobuf::{value::Kind, ListValue, Value};
+use buffa_types::sensitive::{__buffa::oneof::value::Kind, ListValue, Value};
 use reallyme_ssi_proto::generated::proto::meid::did::v1::{DIDDocument, UpdatePolicy};
 use reallyme_ssi_proto_codec::{
     did::{
@@ -18,15 +18,23 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 fn assert_wiping_owner(_: &impl ZeroizeOnDrop) {}
 
+// Build the generated wiping owner before assigning fixture fields.
+macro_rules! did_proto_fixture {
+    ($($field:ident: $value:expr),* $(,)?) => {{
+        let mut fixture = DIDDocument::default();
+        $(fixture.$field = $value;)*
+        fixture
+    }};
+}
+
 #[test]
 fn guarded_decode_matches_existing_did_wire_types() -> Result<(), DidProtoCodecError> {
-    let original = DIDDocument {
-        id: "did:me:private-identifier".to_owned(),
-        context: vec!["https://example.invalid/context".to_owned()],
+    let original = did_proto_fixture! {
+        id: "did:me:private-identifier".to_owned().into(),
+        context: vec!["https://example.invalid/context".into()].into(),
         controller: MessageField::some(Value::from("did:me:controller".to_owned())),
-        core_cbor: vec![1, 2, 3],
-        update_policy: MessageField::some(UpdatePolicy::default()),
-        ..DIDDocument::default()
+        core_cbor: vec![1, 2, 3].into(),
+        update_policy: MessageField::some(UpdatePolicy::default())
     };
     let wire = encode_proto(&original)?;
     let mut protected = decode_sensitive_proto(&wire)?;
@@ -87,15 +95,15 @@ fn decoded_did_preserves_last_singular_value_for_known_fields() -> Result<(), Di
 #[test]
 fn compatibility_view_preserves_protobuf_submessage_merge_rules() -> Result<(), DidProtoCodecError>
 {
-    let with_controller = |label: &str| DIDDocument {
-        controller: MessageField::some(Value {
-            kind: Some(Kind::ListValue(Box::new(ListValue {
-                values: vec![Value::from(label.to_owned())],
-                ..ListValue::default()
-            }))),
-            ..Value::default()
-        }),
-        ..DIDDocument::default()
+    let with_controller = |label: &str| {
+        did_proto_fixture! {
+            controller: MessageField::some(Value {
+                kind: Some(Kind::ListValue(Box::new(ListValue {
+                    values: vec![Value::from(label.to_owned())].into(),
+                }))),
+
+            })
+        }
     };
     let mut wire = with_controller("first").encode_to_vec();
     wire.extend_from_slice(&with_controller("second").encode_to_vec());
@@ -136,9 +144,8 @@ fn malformed_suffixes_and_oversized_did_frames_fail_closed() {
         Some(ProtobufForwardingError::ResourceLimit)
     );
 
-    let oversized = DIDDocument {
-        core_cbor: vec![0; MAX_DID_PROTO_MESSAGE_BYTES],
-        ..DIDDocument::default()
+    let oversized = did_proto_fixture! {
+        core_cbor: vec![0; MAX_DID_PROTO_MESSAGE_BYTES].into()
     };
     assert_eq!(
         encode_proto(&oversized),

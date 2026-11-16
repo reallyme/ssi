@@ -24,7 +24,8 @@ fn parse_names(raw: RawInternationalNames) -> Result<Vec<LocalizedText>, TslErro
         .collect()
 }
 
-fn parse_language_tag(value: String) -> Result<String, TslError> {
+fn parse_language_tag(value: impl Into<Zeroizing<String>>) -> Result<String, TslError> {
+    let mut value = value.into();
     const MAX_LANGUAGE_TAG_BYTES: usize = 35;
     if value.is_empty()
         || value.len() > MAX_LANGUAGE_TAG_BYTES
@@ -34,10 +35,11 @@ fn parse_language_tag(value: String) -> Result<String, TslError> {
     {
         return Err(TslError::InvalidStructure(TslStructureFailure::Text));
     }
-    Ok(value)
+    Ok(core::mem::take(&mut *value))
 }
 
-fn parse_pointer_language_tag(value: String) -> Result<String, TslError> {
+fn parse_pointer_language_tag(value: impl Into<Zeroizing<String>>) -> Result<String, TslError> {
+    let value = value.into();
     const MAX_LANGUAGE_TAG_BYTES: usize = 35;
     if value.is_empty() || value.len() > MAX_LANGUAGE_TAG_BYTES || !value.is_ascii() {
         return Err(TslError::InvalidStructure(TslStructureFailure::Text));
@@ -46,11 +48,11 @@ fn parse_pointer_language_tag(value: String) -> Result<String, TslError> {
     // constraint for multilingual character strings, but deliberately omits
     // it for multilingual pointers. Normalize pointer tags so downstream
     // equality remains deterministic without rejecting valid source casing.
-    let normalized = value.to_ascii_lowercase();
+    let mut normalized = Zeroizing::new(value.to_ascii_lowercase());
     if !language_tag_has_valid_shape(&normalized) {
         return Err(TslError::InvalidStructure(TslStructureFailure::Text));
     }
-    Ok(normalized)
+    Ok(core::mem::take(&mut *normalized))
 }
 
 fn language_tag_has_valid_shape(value: &str) -> bool {
@@ -167,7 +169,8 @@ fn valid_alphanumeric(value: &str, minimum: usize, maximum: usize) -> bool {
         && value.bytes().all(|byte| byte.is_ascii_alphanumeric())
 }
 
-fn parse_timestamp(value: String) -> Result<TslTimestamp, TslError> {
+fn parse_timestamp(value: impl Into<Zeroizing<String>>) -> Result<TslTimestamp, TslError> {
+    let value = value.into();
     parse_utc_timestamp(&value).map(tsl_timestamp)
 }
 
@@ -190,7 +193,8 @@ fn tsl_timestamp(timestamp: OffsetDateTime) -> TslTimestamp {
     )
 }
 
-fn parse_uri(value: String) -> Result<TslUri, TslError> {
+fn parse_uri(value: impl Into<Zeroizing<String>>) -> Result<TslUri, TslError> {
+    let mut value = value.into();
     if value.is_empty()
         || value.len() > MAX_TSL_URI_BYTES
         || value.chars().any(char::is_whitespace)
@@ -201,10 +205,11 @@ fn parse_uri(value: String) -> Result<TslUri, TslError> {
     if url::Url::parse(&value).is_err() {
         return Err(TslError::InvalidUri);
     }
-    Ok(TslUri::new(value))
+    Ok(TslUri::new(core::mem::take(&mut *value)))
 }
 
-fn parse_service_type(value: String) -> Result<TrustServiceType, TslError> {
+fn parse_service_type(value: impl Into<Zeroizing<String>>) -> Result<TrustServiceType, TslError> {
+    let value = value.into();
     let uri = parse_uri(value)?;
     let typed = match uri.as_str() {
         "http://uri.etsi.org/TrstSvc/Svctype/CA/QC" => TrustServiceType::CaQualifiedCertificates,
@@ -220,7 +225,8 @@ fn parse_service_type(value: String) -> Result<TrustServiceType, TslError> {
     Ok(typed)
 }
 
-fn parse_service_status(value: String) -> Result<TrustServiceStatus, TslError> {
+fn parse_service_status(value: impl Into<Zeroizing<String>>) -> Result<TrustServiceStatus, TslError> {
+    let value = value.into();
     let uri = parse_uri(value)?;
     let typed = match uri.as_str() {
         "http://uri.etsi.org/TrstSvc/TrustedList/Svcstatus/granted" => TrustServiceStatus::Granted,
@@ -257,43 +263,47 @@ fn parse_service_status(value: String) -> Result<TrustServiceStatus, TslError> {
     Ok(typed)
 }
 
-fn bounded_text(value: String) -> Result<String, TslError> {
-    let value = bounded_xml_string(value)?;
+fn bounded_text(value: impl Into<Zeroizing<String>>) -> Result<String, TslError> {
+    let value = value.into();
+    let mut value = Zeroizing::new(bounded_xml_string(value)?);
     // XML Schema Part 2 defines normalizedString with the whiteSpace facet
     // fixed to "replace". ETSI TS 119 612 uses normalizedString-derived
     // types for names and identifiers, so the portable parser must apply the
     // same tab/CR/LF replacement as an XSD-validating processor. Rejecting
     // those code points would incorrectly reject schema-valid trusted lists.
-    let mut bytes = value.into_bytes();
-    for byte in &mut bytes {
+    let mut bytes = Zeroizing::new(core::mem::take(&mut *value).into_bytes());
+    for byte in bytes.iter_mut() {
         if matches!(*byte, b'\t' | b'\n' | b'\r') {
             *byte = b' ';
         }
     }
-    String::from_utf8(bytes)
+    core::str::from_utf8(&bytes)
+        .map(str::to_owned)
         .map_err(|_| TslError::InvalidStructure(TslStructureFailure::Text))
 }
 
-fn bounded_multilingual_text(value: String) -> Result<String, TslError> {
-    let value = bounded_xml_string(value)?;
+fn bounded_multilingual_text(value: impl Into<Zeroizing<String>>) -> Result<String, TslError> {
+    let value = value.into();
+    let mut value = Zeroizing::new(bounded_xml_string(value)?);
     if value.chars().any(is_prohibited_multilingual_character) {
         return Err(TslError::InvalidStructure(TslStructureFailure::Text));
     }
-    Ok(value)
+    Ok(core::mem::take(&mut *value))
 }
 
-fn bounded_multilingual_legal_notice_text(value: String) -> Result<String, TslError> {
+fn bounded_multilingual_legal_notice_text(value: impl Into<Zeroizing<String>>) -> Result<String, TslError> {
+    let value = value.into();
     // Annex E.2 prohibits control characters in multilingual strings. The
     // signed Commission LOTL nevertheless serializes paragraph boundaries in
     // TSLLegalNotice as TAB/CR/LF. Treat those three layout characters as
     // spaces before applying the Annex E.2 character restrictions. Keeping
     // this compatibility rule specific to legal notices prevents a deployed
     // LOTL quirk from weakening names, addresses, or other identity fields.
-    let value = bounded_text(value)?;
+    let mut value = Zeroizing::new(bounded_text(value)?);
     if value.chars().any(is_prohibited_multilingual_character) {
         return Err(TslError::InvalidStructure(TslStructureFailure::Text));
     }
-    Ok(value)
+    Ok(core::mem::take(&mut *value))
 }
 
 fn is_prohibited_multilingual_character(character: char) -> bool {
@@ -307,7 +317,8 @@ fn is_prohibited_multilingual_character(character: char) -> bool {
         )
 }
 
-fn bounded_xml_string(value: String) -> Result<String, TslError> {
+fn bounded_xml_string(value: impl Into<Zeroizing<String>>) -> Result<String, TslError> {
+    let mut value = value.into();
     if value.is_empty()
         || value.len() > MAX_TEXT_FIELD_BYTES
         || value
@@ -316,10 +327,11 @@ fn bounded_xml_string(value: String) -> Result<String, TslError> {
     {
         return Err(TslError::InvalidStructure(TslStructureFailure::Text));
     }
-    Ok(value)
+    Ok(core::mem::take(&mut *value))
 }
 
-fn bounded_optional_xml_string(value: String) -> Result<Option<String>, TslError> {
+fn bounded_optional_xml_string(value: impl Into<Zeroizing<String>>) -> Result<Option<String>, TslError> {
+    let value = value.into();
     if value.is_empty() {
         return Ok(None);
     }

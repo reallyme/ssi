@@ -30,18 +30,7 @@ fn validate_leaf_serial_and_criticality(
 }
 
 fn absolute_uri_syntax(value: &str) -> bool {
-    let Some((scheme, remainder)) = value.split_once(':') else {
-        return false;
-    };
-    !scheme.is_empty()
-        && scheme.bytes().enumerate().all(|(index, byte)| match index {
-            0 => byte.is_ascii_alphabetic(),
-            _ => byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'-' | b'.'),
-        })
-        && !remainder.is_empty()
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii() && !byte.is_ascii_whitespace())
+    crate::validate_general_name_uri(value).is_ok()
 }
 
 fn telephone_other_name_is_valid(other_name: &crate::OtherName) -> bool {

@@ -2,8 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, ZeroizeOnDrop};
+
+#[path = "model_json.rs"]
+mod json;
 
 /// SIOP v2 Authentication Request (minimal, transport-neutral).
 ///
@@ -48,7 +50,7 @@ pub struct SiopAuthenticationResponse {
 /// Minimal typed JWT claims for SIOP id_token verification.
 ///
 /// Only fields enforced by verifier logic are modeled.
-#[derive(Serialize, Deserialize, PartialEq, Eq, Zeroize, ZeroizeOnDrop)]
+#[derive(PartialEq, Eq, Zeroize, ZeroizeOnDrop)]
 pub struct SiopIdTokenClaims {
     /// Issuer identifier from the SIOP ID token.
     pub iss: String,
@@ -57,11 +59,9 @@ pub struct SiopIdTokenClaims {
     pub sub: String,
 
     /// Audience values accepted by the ID token verifier.
-    #[serde(deserialize_with = "aud_deserialize", serialize_with = "aud_serialize")]
     pub aud: Vec<String>,
 
     /// Authorized party. Required when `aud` contains multiple values.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub azp: Option<String>,
 
     /// Nonce value that must match the originating request.
@@ -77,7 +77,6 @@ pub struct SiopIdTokenClaims {
     ///
     /// Required when `sub` uses the JWK thumbprint subject syntax type and
     /// rejected for DID subjects.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sub_jwk: Option<SiopSubjectJwk>,
 }
 
@@ -86,7 +85,7 @@ pub struct SiopIdTokenClaims {
 /// Only asymmetric `EC` and `OKP` signature keys are modeled; other members
 /// such as `alg`, `use`, or `kid` are ignored because they do not participate
 /// in the thumbprint.
-#[derive(Serialize, Deserialize, PartialEq, Eq, Zeroize, ZeroizeOnDrop)]
+#[derive(PartialEq, Eq, Zeroize, ZeroizeOnDrop)]
 pub struct SiopSubjectJwk {
     /// JWK key type (`EC` or `OKP`).
     pub kty: String,
@@ -98,7 +97,6 @@ pub struct SiopSubjectJwk {
     pub x: String,
 
     /// Base64url y coordinate for `EC` keys.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub y: Option<String>,
 }
 
@@ -129,30 +127,3 @@ impl_redacted_debug!(
     SiopIdTokenClaims,
     SiopSubjectJwk,
 );
-
-fn aud_deserialize<'de, D>(d: D) -> Result<Vec<String>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    #[derive(Deserialize)]
-    #[serde(untagged)]
-    enum Aud {
-        One(String),
-        Many(Vec<String>),
-    }
-
-    match Aud::deserialize(d)? {
-        Aud::One(s) => Ok(vec![s]),
-        Aud::Many(v) => Ok(v),
-    }
-}
-
-fn aud_serialize<S>(aud: &Vec<String>, s: S) -> Result<S::Ok, S::Error>
-where
-    S: serde::Serializer,
-{
-    match aud.as_slice() {
-        [only] => s.serialize_str(only),
-        _ => aud.serialize(s),
-    }
-}

@@ -30,10 +30,6 @@ pub mod __buffa {
 #[doc(inline)]
 pub use self::__buffa::view::DidMeCoreSnapshotView;
 #[doc(inline)]
-pub use self::__buffa::view::DidMeCoreSnapshotOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::DidMeRecordView;
-#[doc(inline)]
-pub use self::__buffa::view::DidMeRecordOwnedView;
 #[doc(inline)]
 pub use self::__buffa::register_types;

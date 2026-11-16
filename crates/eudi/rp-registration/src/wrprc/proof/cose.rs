@@ -18,7 +18,7 @@ const MAX_PROTECTED_HEADER_BYTES: usize = 786_432;
 const MAX_HEADER_PARAMETERS: usize = 3;
 const MAX_CERTIFICATE_CHAIN_LENGTH: usize = 10;
 const WRPRC_CWT_TYPE: &str = "rc-wrp+cwt";
-const SIGNATURE_CONTEXT: &[u8] = b"Signature1";
+const SIGNATURE_CONTEXT: &str = "Signature1";
 const ES256_COSE_ALGORITHM: i64 = -7;
 const EDDSA_COSE_ALGORITHM: i64 = -8;
 const ES256_SIGNATURE_BYTES: usize = 64;
@@ -44,6 +44,11 @@ pub(super) fn authenticate_attached_cose_sign1<'a>(
     if !allowed_algorithms.contains(&parsed.algorithm) {
         return Err(invalid(RegistrationErrorReason::UnsupportedProfile));
     }
+    // The published COSE Sign1 verifier caps the complete envelope at 64 KiB;
+    // this registration boundary permits larger bounded credential payloads
+    // and certificate paths. Keep TS 119 475 header and key-binding policy in
+    // this adapter, delegating byte mechanics to Codec and verification to the
+    // shared cryptographic providers without lowering the accepted size limit.
     let signing_input = build_signature_structure(parsed.protected, parsed.payload)?;
     match (parsed.algorithm, subject_public_key.algorithm) {
         (
@@ -310,75 +315,20 @@ fn build_signature_structure(
     protected: &[u8],
     payload: &[u8],
 ) -> Result<Zeroizing<Vec<u8>>, RegistrationError> {
-    const ARRAY_AND_CONTEXT_HEADER_BYTES: usize = 2;
-    const EMPTY_EXTERNAL_AAD_BYTES: usize = 1;
-    const MAX_BYTE_STRING_HEADER_BYTES: usize = 9;
-    let capacity = ARRAY_AND_CONTEXT_HEADER_BYTES
-        .checked_add(SIGNATURE_CONTEXT.len())
-        .and_then(|value| value.checked_add(MAX_BYTE_STRING_HEADER_BYTES))
-        .and_then(|value| value.checked_add(protected.len()))
-        .and_then(|value| value.checked_add(EMPTY_EXTERNAL_AAD_BYTES))
-        .and_then(|value| value.checked_add(MAX_BYTE_STRING_HEADER_BYTES))
-        .and_then(|value| value.checked_add(payload.len()))
-        .ok_or_else(|| invalid(RegistrationErrorReason::CapacityUnavailable))?;
-    let mut encoded = Zeroizing::new(Vec::new());
-    encoded
-        .try_reserve_exact(capacity)
-        .map_err(|_error| invalid(RegistrationErrorReason::CapacityUnavailable))?;
-    encoded.push(0x84);
-    encoded.push(0x6a);
-    encoded.extend_from_slice(SIGNATURE_CONTEXT);
-    append_byte_string(&mut encoded, protected)?;
-    encoded.push(0x40);
-    append_byte_string(&mut encoded, payload)?;
-    Ok(encoded)
-}
-
-fn append_byte_string(output: &mut Vec<u8>, value: &[u8]) -> Result<(), RegistrationError> {
-    append_major_length(output, 2, value.len())?;
-    output.extend_from_slice(value);
-    Ok(())
-}
-
-fn append_major_length(
-    output: &mut Vec<u8>,
-    major: u8,
-    length: usize,
-) -> Result<(), RegistrationError> {
-    let value = u64::try_from(length)
-        .map_err(|_error| invalid(RegistrationErrorReason::CapacityUnavailable))?;
-    let prefix = major
-        .checked_shl(5)
-        .ok_or_else(|| invalid(RegistrationErrorReason::SerializationFailed))?;
-    if value <= 23 {
-        let encoded = u8::try_from(value)
-            .map_err(|_error| invalid(RegistrationErrorReason::SerializationFailed))?;
-        output.push(prefix | encoded);
-    } else if value <= u64::from(u8::MAX) {
-        output.push(prefix | 24);
-        output.push(
-            u8::try_from(value)
-                .map_err(|_error| invalid(RegistrationErrorReason::SerializationFailed))?,
-        );
-    } else if value <= u64::from(u16::MAX) {
-        output.push(prefix | 25);
-        output.extend_from_slice(
-            &u16::try_from(value)
-                .map_err(|_error| invalid(RegistrationErrorReason::SerializationFailed))?
-                .to_be_bytes(),
-        );
-    } else if value <= u64::from(u32::MAX) {
-        output.push(prefix | 26);
-        output.extend_from_slice(
-            &u32::try_from(value)
-                .map_err(|_error| invalid(RegistrationErrorReason::SerializationFailed))?
-                .to_be_bytes(),
-        );
-    } else {
-        output.push(prefix | 27);
-        output.extend_from_slice(&value.to_be_bytes());
-    }
-    Ok(())
+    use reallyme_codec::cbor::general::{encode, Limits, Profile, ValueRef};
+    let fields = [
+        ValueRef::Text(SIGNATURE_CONTEXT),
+        ValueRef::Bytes(protected),
+        ValueRef::Bytes(&[]),
+        ValueRef::Bytes(payload),
+    ];
+    let encoded = encode(
+        &ValueRef::Array(&fields),
+        Profile::received(),
+        Limits::default(),
+    )
+    .map_err(|_| invalid(RegistrationErrorReason::SerializationFailed))?;
+    Ok(Zeroizing::new(encoded.as_bytes().to_vec()))
 }
 
 const fn invalid(reason: RegistrationErrorReason) -> RegistrationError {

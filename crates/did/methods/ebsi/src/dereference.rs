@@ -4,6 +4,9 @@
 
 //! Pure local did:ebsi DID URL dereferencing.
 
+use reallyme_ssi_proto::generated::legacy_json::{
+    __buffa::oneof::legacy_json_value::Kind, LegacyJsonMember, LegacyJsonObject, LegacyJsonValue,
+};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::{DidEbsiDocument, DidEbsiError, DidEbsiErrorReason};
@@ -85,11 +88,21 @@ pub fn dereference_did_ebsi_document(
         .verification_method(did_url)
         .or_else(|| document.service(did_url))
         .ok_or(DidEbsiError::new(DidEbsiErrorReason::InvalidDidUrl))?;
-    let encoded = serde_json::to_vec(resource)
+    let mut object = LegacyJsonObject::default();
+    object.members = resource
+        .iter()
+        .map(|(name, value)| {
+            LegacyJsonMember::default()
+                .with_name(name.clone())
+                .with_value(LegacyJsonValue::from_json_value(value))
+        })
+        .collect();
+    let guarded = LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object)));
+    let mut encoded = identity_core_primitives::encode_json::encode_guarded_json(&guarded)
         .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::InvalidDocument))?;
     Ok(DidEbsiDereferenceResult {
         kind: DidEbsiDereferenceKind::Fragment,
-        encoded,
+        encoded: core::mem::take(&mut *encoded),
     })
 }
 

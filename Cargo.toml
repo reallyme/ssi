@@ -4,7 +4,6 @@
 
 [workspace]
 resolver = "2"
-exclude = ["vendor/generated/serde_json"]
 members = [
     "crates/ssi",
     "crates/compression/brotli",
@@ -72,11 +71,6 @@ members = [
     "crates/presentation/sd-jwt",
     "crates/presentation/validator",
 ]
-
-# This checkout uses the audited scratch-buffer patch for SSI and its transitive
-# JSON consumers, including JOSE. Cargo applies patches at the workspace root.
-[patch.crates-io]
-serde_json = { path = "vendor/generated/serde_json" }
 
 # The Data Integrity crate owns the did:me `es256-jws-cid-2025` cryptosuite
 # used to bind DID documents to their current core CID.

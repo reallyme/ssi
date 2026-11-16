@@ -20,12 +20,11 @@ use assign_digest_id::assign_digest_id;
 use reallyme_crypto::core::{HashAlgorithm, RngOutputKind};
 use reallyme_crypto::csprng::{generate_bytes, OsSecureRandom, SecureRandom};
 use reallyme_crypto::dispatch::hash_digest;
-use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use zeroize::Zeroize;
 
 /// Configuration for issuer-side mdoc issuance.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize, Zeroize)]
+#[derive(Clone, Eq, PartialEq, Zeroize)]
 #[zeroize(drop)]
 pub struct MdocIssueConfig {
     /// mdoc document type.
@@ -100,7 +99,7 @@ impl MdocIssueConfig {
 }
 
 /// Data element to include in an issuer-signed mdoc.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize, Zeroize)]
+#[derive(Clone, Eq, PartialEq, Zeroize)]
 #[zeroize(drop)]
 pub struct MdocElement {
     /// ISO mdoc namespace.
@@ -121,7 +120,7 @@ pub struct MdocElement {
 }
 
 /// Issuance output containing both the document and signed MSO model.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Eq, PartialEq)]
 pub struct IssuedMdoc {
     /// Portable issuer-signed document.
     pub document: MdocIssuerSignedDocument,

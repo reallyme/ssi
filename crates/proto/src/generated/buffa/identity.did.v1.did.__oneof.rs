@@ -5,14 +5,37 @@
 pub mod verification_method {
     #[allow(unused_imports)]
     use super::*;
-    #[derive(Clone, PartialEq, Debug)]
+    #[derive(Clone, PartialEq)]
     pub enum PublicKey {
-        PublicKeyMultibase(::buffa::alloc::string::String),
+        PublicKeyMultibase(crate::GuardedJsonString),
         PublicKeyJwk(
             ::buffa::alloc::boxed::Box<
                 ::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::JsonWebKey,
             >,
         ),
+    }
+    impl ::core::fmt::Debug for PublicKey {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("PublicKey([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for PublicKey {
+        fn zeroize(&mut self) {
+            match self {
+                Self::PublicKeyMultibase(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
+                }
+                Self::PublicKeyJwk(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+            }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for PublicKey {}
+    impl ::core::ops::Drop for PublicKey {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
     }
     impl ::buffa::Oneof for PublicKey {}
     impl ::core::convert::From<
@@ -33,7 +56,12 @@ pub mod verification_method {
             let mut map = s.serialize_map(Some(1))?;
             match self {
                 Self::PublicKeyMultibase(v) => {
-                    map.serialize_entry("publicKeyMultibase", v)?;
+                    map.serialize_entry(
+                        "publicKeyMultibase",
+                        &::buffa::json_helpers::StringPolicyJson::<
+                            crate::GuardedJsonString,
+                        >::new(::core::convert::AsRef::<str>::as_ref(v)),
+                    )?;
                 }
                 Self::PublicKeyJwk(v) => {
                     map.serialize_entry("publicKeyJwk", &**v)?;
@@ -46,12 +74,35 @@ pub mod verification_method {
 pub mod verification_reference {
     #[allow(unused_imports)]
     use super::*;
-    #[derive(Clone, PartialEq, Debug)]
+    #[derive(Clone, PartialEq)]
     pub enum Reference {
-        VerificationMethodId(::buffa::alloc::string::String),
+        VerificationMethodId(crate::GuardedJsonString),
         VerificationMethod(
             ::buffa::alloc::boxed::Box<super::super::super::VerificationMethod>,
         ),
+    }
+    impl ::core::fmt::Debug for Reference {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Reference([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Reference {
+        fn zeroize(&mut self) {
+            match self {
+                Self::VerificationMethodId(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
+                }
+                Self::VerificationMethod(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+            }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Reference {}
+    impl ::core::ops::Drop for Reference {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
     }
     impl ::buffa::Oneof for Reference {}
     impl ::core::convert::From<super::super::super::VerificationMethod> for Reference {
@@ -74,7 +125,12 @@ pub mod verification_reference {
             let mut map = s.serialize_map(Some(1))?;
             match self {
                 Self::VerificationMethodId(v) => {
-                    map.serialize_entry("verificationMethodId", v)?;
+                    map.serialize_entry(
+                        "verificationMethodId",
+                        &::buffa::json_helpers::StringPolicyJson::<
+                            crate::GuardedJsonString,
+                        >::new(::core::convert::AsRef::<str>::as_ref(v)),
+                    )?;
                 }
                 Self::VerificationMethod(v) => {
                     map.serialize_entry("verificationMethod", &**v)?;

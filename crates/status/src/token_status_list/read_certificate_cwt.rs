@@ -115,7 +115,7 @@ pub(super) fn text(
     if frame.header().major_type() != MajorType::Text {
         return Err(invalid());
     }
-    let mut output = Zeroizing::new(String::new());
+    let mut output = Zeroizing::new(String::with_capacity(frame.received_bytes().len()));
     for chunk in frame.string_chunks().map_err(|_| invalid())? {
         let bytes = chunk.map_err(|_| invalid())?;
         let length = output.len().checked_add(bytes.len()).ok_or_else(invalid)?;
@@ -134,7 +134,7 @@ pub(super) fn bytes(
     if frame.header().major_type() != MajorType::Bytes {
         return Err(invalid());
     }
-    let mut output = Zeroizing::new(Vec::new());
+    let mut output = Zeroizing::new(Vec::with_capacity(frame.received_bytes().len()));
     for chunk in frame.string_chunks().map_err(|_| invalid())? {
         let chunk = chunk.map_err(|_| invalid())?;
         let length = output.len().checked_add(chunk.len()).ok_or_else(invalid)?;
@@ -161,7 +161,14 @@ pub(super) fn common(
         &integer_member(map, SUBJECT)?.ok_or_else(invalid)?,
         MAX_STATUS_URI_BYTES,
     )?;
-    if subject.is_empty() || url::Url::parse(&subject).is_err() {
+    let parsed_uri = url::Url::parse(&subject);
+    let valid_uri = parsed_uri.is_ok();
+    if let Ok(uri) = parsed_uri {
+        // Url owns a normalized identifying copy; transfer that allocation
+        // into a wiping owner rather than dropping its ordinary String.
+        drop(Zeroizing::new(String::from(uri)));
+    }
+    if subject.is_empty() || !valid_uri {
         return Err(TokenStatusListError::InvalidInput(
             TokenStatusListInvalidReason::InvalidUri,
         ));

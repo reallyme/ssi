@@ -2,12 +2,12 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::cbor::{cbor_bytes_to_value, cbor_value_to_bytes, expect_map};
 use crate::{MdocEnvelopeError, MdocInvalidInputReason};
 use reallyme_cose::containers::SignatureSuite;
 use reallyme_cose::{
-    cose_key_from_slice, cose_key_to_public_bytes, cose_sign1_detached, cose_verify1_detached,
-    Algorithm,
+    cose_key_from_slice, cose_key_signature_algorithm, cose_key_to_public_bytes,
+    cose_sign1_detached, cose_verify1_detached_with_exact_algorithm, Algorithm, CosePolicy,
+    CoseSignatureAlgorithm,
 };
 use resolve_device_key_algorithm::{curve_algorithm, resolve_device_key_algorithm};
 use std::cell::Cell;
@@ -17,7 +17,19 @@ use zeroize::Zeroizing;
 mod resolve_device_key_algorithm;
 
 #[path = "iso_device_auth.rs"]
-mod iso_device_auth;
+pub(super) mod iso_device_auth;
+
+#[path = "encode_device_authentication.rs"]
+mod encode_device_authentication;
+
+#[path = "verify_exact_device_authentication.rs"]
+mod verify_exact_device_authentication;
+pub use verify_exact_device_authentication::{
+    verify_exact_device_authentication, verify_exact_device_authentication_with_mac_key,
+};
+
+#[path = "verify_device_mac.rs"]
+mod verify_device_mac;
 
 /// ISO 18013-5 DeviceAuthentication context string.
 pub const DEVICE_AUTHENTICATION_CONTEXT: &str = "DeviceAuthentication";
@@ -34,7 +46,7 @@ pub trait DeviceAuthSigner {
 /// DeviceAuth signer backed by `reallyme-cose`.
 pub struct CoseDeviceAuthSigner<'a> {
     /// Crypto algorithm to use for DeviceAuth. P-256, P-384 and P-521 select
-    /// ISO COSE ES256, ES384 and ES512 respectively.
+    /// ISO COSE ES256, ES384 and ES512 respectively; Ed25519 selects EdDSA.
     pub alg: Algorithm,
 
     /// Device private key bytes accepted by the selected ReallyMe Crypto lane.
@@ -50,7 +62,7 @@ impl DeviceAuthSigner for CoseDeviceAuthSigner<'_> {
         device_authentication_cbor: &[u8],
     ) -> Result<Vec<u8>, MdocEnvelopeError> {
         if let Some(suite) =
-            iso_device_auth::nist_device_suite(self.alg).map_err(|_| MdocEnvelopeError::Signing)?
+            iso_device_auth::iso_device_suite(self.alg).map_err(|_| MdocEnvelopeError::Signing)?
         {
             return iso_device_auth::sign(
                 self.alg,
@@ -82,7 +94,8 @@ pub struct DeviceAuthenticationInput<'a> {
     /// mdoc document type bound into the DeviceAuthentication payload.
     pub doc_type: &'a str,
 
-    /// CBOR bytes of `deviceSigned.nameSpaces`.
+    /// Exact CBOR namespace map, or the complete received tag-24
+    /// `DeviceNameSpacesBytes` wrapper when available.
     pub device_name_spaces_cbor: &'a [u8],
 }
 
@@ -104,7 +117,7 @@ pub struct DeviceAuthenticationValidationInput<'a> {
     pub device_name_spaces_cbor: &'a [u8],
 }
 
-/// Build canonical ISO `DeviceAuthenticationBytes`.
+/// Build ISO `DeviceAuthenticationBytes`, preserving received component bytes.
 ///
 /// ISO/IEC 18013-5 signs tag 24 over a byte string containing the encoded
 /// `DeviceAuthentication` array. Its fourth element is itself the tag-24
@@ -124,75 +137,80 @@ pub fn build_device_authentication_cbor(
         ));
     }
 
-    let session_transcript = cbor_bytes_to_value(input.session_transcript_cbor).map_err(|_| {
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidSessionTranscript)
-    })?;
-    let device_name_spaces = cbor_bytes_to_value(input.device_name_spaces_cbor).map_err(|_| {
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidDeviceNameSpaces)
-    })?;
-    expect_map(
-        &device_name_spaces,
-        MdocInvalidInputReason::InvalidDeviceNameSpaces,
-    )?;
-
-    let device_authentication = cbor_value_to_bytes(&ciborium::value::Value::Array(vec![
-        ciborium::value::Value::Text(DEVICE_AUTHENTICATION_CONTEXT.to_owned()),
-        session_transcript.as_value().clone(),
-        ciborium::value::Value::Text(input.doc_type.to_owned()),
-        ciborium::value::Value::Tag(
-            crate::ENCODED_CBOR_DATA_ITEM_TAG,
-            Box::new(ciborium::value::Value::Bytes(
-                input.device_name_spaces_cbor.to_vec(),
-            )),
-        ),
-    ]))?;
-
-    cbor_value_to_bytes(&ciborium::value::Value::Tag(
-        crate::ENCODED_CBOR_DATA_ITEM_TAG,
-        Box::new(ciborium::value::Value::Bytes(device_authentication)),
-    ))
+    let mut encoded = encode_device_authentication::encode_authentication(input)?;
+    Ok(core::mem::take(&mut *encoded))
 }
 
 /// Validate detached DeviceAuth and return the expected authenticated bytes.
 ///
 /// The DeviceAuth COSE algorithm must match the algorithm bound to the MSO
 /// device key's type and curve. NIST P-256, P-384 and P-521 require their exact
-/// ISO signature registrations.
+/// ISO signature registrations. Ed25519 requires legacy EdDSA (`-8`),
+/// including when the authenticated COSE_Key omits its optional algorithm.
 /// An algorithm mismatch returns
 /// [`MdocInvalidInputReason::DeviceKeyAlgorithmMismatch`].
 pub fn validate_device_auth(
     input: &DeviceAuthenticationValidationInput<'_>,
 ) -> Result<Vec<u8>, MdocEnvelopeError> {
-    let expected = build_device_authentication_cbor(&DeviceAuthenticationInput {
-        session_transcript_cbor: input.expected_session_transcript_cbor,
-        doc_type: input.doc_type,
-        device_name_spaces_cbor: input.device_name_spaces_cbor,
-    })?;
-    if let Some(suite) = nist_device_key_suite(input.device_key_cose_key_cbor)? {
+    let mut expected = Zeroizing::new(build_device_authentication_cbor(
+        &DeviceAuthenticationInput {
+            session_transcript_cbor: input.expected_session_transcript_cbor,
+            doc_type: input.doc_type,
+            device_name_spaces_cbor: input.device_name_spaces_cbor,
+        },
+    )?);
+    if let Some(suite) = iso_device_key_suite(input.device_key_cose_key_cbor)? {
         let public_key = iso_device_auth::public_key(suite, input.device_key_cose_key_cbor)?;
-        iso_device_auth::verify(suite, public_key, input.device_auth, &expected)?;
-        return Ok(expected);
+        iso_device_auth::verify(
+            suite,
+            public_key,
+            input.device_auth,
+            &expected,
+            crate::MdocValidationProfile::Iso18013_5_2021,
+        )?;
+        return Ok(core::mem::take(&mut *expected));
     }
 
     let public_key = Zeroizing::new(legacy_device_public_key(input.device_key_cose_key_cbor)?);
     let device_key_algorithm = resolve_device_key_algorithm(input.device_key_cose_key_cbor)?;
+    let key = cose_key_from_slice(input.device_key_cose_key_cbor)
+        .map_err(|_| iso_device_auth::invalid_device_key())?;
+    let registration = match cose_key_signature_algorithm(&key)
+        .map_err(|_| iso_device_auth::invalid_device_key())?
+    {
+        Some(registration) => registration,
+        None => match device_key_algorithm {
+            Algorithm::Ed25519 => CoseSignatureAlgorithm::Ed25519,
+            Algorithm::Secp256k1 => CoseSignatureAlgorithm::Es256K,
+            Algorithm::MlDsa44 => CoseSignatureAlgorithm::MlDsa44,
+            Algorithm::MlDsa65 => CoseSignatureAlgorithm::MlDsa65,
+            Algorithm::MlDsa87 => CoseSignatureAlgorithm::MlDsa87,
+            _ => return Err(iso_device_auth::invalid_device_key()),
+        },
+    };
     let algorithm_mismatch = Cell::new(false);
-    let verified = cose_verify1_detached(input.device_auth, &expected, |algorithm, _| {
-        if algorithm == device_key_algorithm {
-            Some(public_key.to_vec())
-        } else {
-            algorithm_mismatch.set(true);
-            None
-        }
-    });
+    let verified = cose_verify1_detached_with_exact_algorithm(
+        input.device_auth,
+        &expected,
+        &[],
+        &CosePolicy::default(),
+        |algorithm, _| {
+            if algorithm == registration {
+                Some(public_key.to_vec())
+            } else {
+                algorithm_mismatch.set(true);
+                None
+            }
+        },
+    );
     if algorithm_mismatch.get() {
         return Err(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::DeviceKeyAlgorithmMismatch,
         ));
     }
-    verified.map_err(|_| MdocEnvelopeError::InvalidDeviceSignature)?;
+    drop(verified.map_err(|_| MdocEnvelopeError::InvalidDeviceSignature)?);
 
-    Ok(expected)
+    Ok(core::mem::take(&mut *expected))
 }
 
 /// Extract public key bytes from an ISO mdoc device COSE_Key.
@@ -202,9 +220,9 @@ pub fn device_public_key_from_cose_key_cbor(
     if let Ok(bytes) = legacy_device_public_key(device_key_cose_key_cbor) {
         return Ok(bytes);
     }
-    // The general extractor only recognizes fully specified registrations
-    // for P-384 and P-521. Resolve those ISO registrations against the curve.
-    let suite = nist_device_key_suite(device_key_cose_key_cbor)?
+    // Legacy registrations that require a named curve are resolved through
+    // the ISO container key inspector, including EdDSA with Ed25519.
+    let suite = iso_device_key_suite(device_key_cose_key_cbor)?
         .ok_or_else(iso_device_auth::invalid_device_key)?;
     let mut bytes = iso_device_auth::public_key(suite, device_key_cose_key_cbor)?;
     Ok(std::mem::take(&mut *bytes))
@@ -216,9 +234,19 @@ fn legacy_device_public_key(encoded: &[u8]) -> Result<Vec<u8>, MdocEnvelopeError
         .map_err(|_| iso_device_auth::invalid_device_key())
 }
 
-fn nist_device_key_suite(encoded: &[u8]) -> Result<Option<SignatureSuite>, MdocEnvelopeError> {
+pub(super) fn iso_device_key_suite(
+    encoded: &[u8],
+) -> Result<Option<SignatureSuite>, MdocEnvelopeError> {
     let Some(algorithm) = curve_algorithm(encoded)? else {
         return Ok(None);
     };
-    iso_device_auth::nist_device_suite(algorithm).map_err(|_| iso_device_auth::invalid_device_key())
+    iso_device_auth::iso_device_suite(algorithm).map_err(|_| iso_device_auth::invalid_device_key())
 }
+
+#[cfg(test)]
+#[path = "device_auth_contract_tests.rs"]
+mod contract_tests;
+
+#[cfg(test)]
+#[path = "device_mac_contract_tests.rs"]
+mod device_mac_contract_tests;

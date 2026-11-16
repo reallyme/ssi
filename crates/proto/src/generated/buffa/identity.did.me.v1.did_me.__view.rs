@@ -6,7 +6,7 @@
 /// together with the canonical DAG-CBOR bytes that are hashed into its CID. The
 /// decoded core is imported from the official me-id protobuf contract; identity
 /// code must not maintain a parallel did:me core schema.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct DidMeCoreSnapshotView<'a> {
     /// Field 1: `cid`
     pub cid: &'a str,
@@ -18,7 +18,34 @@ pub struct DidMeCoreSnapshotView<'a> {
             'a,
         >,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::core::fmt::Debug for DidMeCoreSnapshotView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("DidMeCoreSnapshotView")
+            .field("cid", &::core::format_args!("[REDACTED]"))
+            .field("canonical_dag_cbor", &::core::format_args!("[REDACTED]"))
+            .field("core", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for DidMeCoreSnapshotView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::super::super::super::super::meid::did::v1::__buffa::view::CoreView<
+                'a,
+            >,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.core);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for DidMeCoreSnapshotView<'a> {}
+impl<'a> ::core::ops::Drop for DidMeCoreSnapshotView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for DidMeCoreSnapshotView<'a> {
     type Owned = super::super::DidMeCoreSnapshot;
@@ -42,7 +69,7 @@ impl<'a> ::buffa::MessageView<'a> for DidMeCoreSnapshotView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -86,9 +113,7 @@ impl<'a> ::buffa::MessageView<'a> for DidMeCoreSnapshotView<'a> {
                 }
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -110,23 +135,23 @@ impl<'a> ::buffa::MessageView<'a> for DidMeCoreSnapshotView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::DidMeCoreSnapshot {
-            cid: self.cid.to_string(),
-            canonical_dag_cbor: (self.canonical_dag_cbor).to_vec(),
-            core: match self.core.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
+        let mut __owned = <super::super::DidMeCoreSnapshot as ::core::default::Default>::default();
+        __owned.cid = ::buffa::ProtoString::copy_from_str(self.cid);
+        __owned.canonical_dag_cbor = ::core::convert::Into::into(
+            (self.canonical_dag_cbor).to_vec(),
+        );
+        __owned.core = match self.core.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::super::super::super::super::meid::did::v1::Core,
+                    ::buffa::Inline<
                         super::super::super::super::super::super::meid::did::v1::Core,
-                        ::buffa::Inline<
-                            super::super::super::super::super::super::meid::did::v1::Core,
-                        >,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+                    >,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for DidMeCoreSnapshotView<'a> {
@@ -151,7 +176,6 @@ impl<'a> ::buffa::ViewEncode<'a> for DidMeCoreSnapshotView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -176,43 +200,18 @@ impl<'a> ::buffa::ViewEncode<'a> for DidMeCoreSnapshotView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
-/// Serializes this view as protobuf JSON.
-///
-/// Implicit-presence fields with default values are omitted, `required`
-/// fields are always emitted, explicit-presence (`optional`) fields are
-/// emitted only when set, bytes fields are base64-encoded, and enum
-/// values are their proto name strings.
-///
-/// This impl uses `serialize_map(None)` because the number of emitted
-/// fields depends on default-omission rules; serializers that require
-/// known map lengths (e.g. `bincode`) will return a runtime error.
-/// Use the owned message type for those formats.
 impl<'__a> ::serde::Serialize for DidMeCoreSnapshotView<'__a> {
     fn serialize<__S: ::serde::Serializer>(
         &self,
-        __s: __S,
+        _serializer: __S,
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        use ::serde::ser::SerializeMap as _;
-        let mut __map = __s.serialize_map(::core::option::Option::None)?;
-        if !::buffa::json_helpers::skip_if::is_empty_str(self.cid) {
-            __map.serialize_entry("cid", self.cid)?;
-        }
-        if !::buffa::json_helpers::skip_if::is_empty_bytes(self.canonical_dag_cbor) {
-            __map
-                .serialize_entry(
-                    "canonicalDagCbor",
-                    &::buffa::json_helpers::BytesJson(self.canonical_dag_cbor),
-                )?;
-        }
-        {
-            if let ::core::option::Option::Some(__v) = self.core.as_option() {
-                __map.serialize_entry("core", __v)?;
-            }
-        }
-        __map.end()
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
     }
 }
 impl<'a> ::buffa::MessageName for DidMeCoreSnapshotView<'a> {
@@ -224,147 +223,11 @@ impl<'a> ::buffa::MessageName for DidMeCoreSnapshotView<'a> {
 ::buffa::impl_default_view_instance!(DidMeCoreSnapshotView);
 ::buffa::impl_view_reborrow!(DidMeCoreSnapshotView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(DidMeCoreSnapshotView);
-/** Self-contained, `'static` owned view of a `DidMeCoreSnapshot` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`DidMeCoreSnapshotView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`DidMeCoreSnapshotView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct DidMeCoreSnapshotOwnedView(
-    ::buffa::OwnedView<DidMeCoreSnapshotView<'static>>,
-);
-impl DidMeCoreSnapshotOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            DidMeCoreSnapshotOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            DidMeCoreSnapshotOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::DidMeCoreSnapshot,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            DidMeCoreSnapshotOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`DidMeCoreSnapshotView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &DidMeCoreSnapshotView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::DidMeCoreSnapshot {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `cid`
-    #[must_use]
-    pub fn cid(&self) -> &'_ str {
-        self.0.reborrow().cid
-    }
-    /// Field 2: `canonical_dag_cbor`
-    #[must_use]
-    pub fn canonical_dag_cbor(&self) -> &'_ [u8] {
-        self.0.reborrow().canonical_dag_cbor
-    }
-    /// Field 3: `core`
-    #[must_use]
-    pub fn core(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::super::super::super::super::meid::did::v1::__buffa::view::CoreView<
-            '_,
-        >,
-    > {
-        &self.0.reborrow().core
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<DidMeCoreSnapshotView<'static>>>
-for DidMeCoreSnapshotOwnedView {
-    fn from(inner: ::buffa::OwnedView<DidMeCoreSnapshotView<'static>>) -> Self {
-        DidMeCoreSnapshotOwnedView(inner)
-    }
-}
-impl ::core::convert::From<DidMeCoreSnapshotOwnedView>
-for ::buffa::OwnedView<DidMeCoreSnapshotView<'static>> {
-    fn from(wrapper: DidMeCoreSnapshotOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<DidMeCoreSnapshotView<'static>>>
-for DidMeCoreSnapshotOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<DidMeCoreSnapshotView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::DidMeCoreSnapshot {
-    type View<'a> = DidMeCoreSnapshotView<'a>;
-    type ViewHandle = DidMeCoreSnapshotOwnedView;
-}
-impl ::serde::Serialize for DidMeCoreSnapshotOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 /// DidMeRecord composes the official did:me protobuf document with the
 /// method-neutral identity DID projection. The spec_document is the authoritative
 /// did:me wire shape; document is the generic DID view used by cross-method
 /// identity code.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct DidMeRecordView<'a> {
     /// Field 1: `spec_document`
     pub spec_document: ::buffa::MessageFieldView<
@@ -377,7 +240,7 @@ pub struct DidMeRecordView<'a> {
         super::super::super::super::v1::__buffa::view::DidDocumentView<'a>,
     >,
     /// Field 3: `core_chain`
-    pub core_chain: ::buffa::RepeatedView<
+    pub core_chain: ::buffa::sensitive::RepeatedView<
         'a,
         super::super::__buffa::view::DidMeCoreSnapshotView<'a>,
     >,
@@ -387,7 +250,49 @@ pub struct DidMeRecordView<'a> {
             'a,
         >,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::core::fmt::Debug for DidMeRecordView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("DidMeRecordView")
+            .field("spec_document", &::core::format_args!("[REDACTED]"))
+            .field("document", &::core::format_args!("[REDACTED]"))
+            .field("core_chain", &::core::format_args!("[REDACTED]"))
+            .field("genesis_binding", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for DidMeRecordView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::super::super::super::super::meid::did::v1::__buffa::view::DIDDocumentView<
+                'a,
+            >,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::super::super::v1::__buffa::view::DidDocumentView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::DidMeCoreSnapshotView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::super::super::super::super::meid::did::v1::__buffa::view::GenesisBindingView<
+                'a,
+            >,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.spec_document);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.document);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.core_chain);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.genesis_binding);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for DidMeRecordView<'a> {}
+impl<'a> ::core::ops::Drop for DidMeRecordView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for DidMeRecordView<'a> {
     type Owned = super::super::DidMeRecord;
@@ -411,7 +316,7 @@ impl<'a> ::buffa::MessageView<'a> for DidMeRecordView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -503,9 +408,7 @@ impl<'a> ::buffa::MessageView<'a> for DidMeRecordView<'a> {
                     );
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -527,46 +430,44 @@ impl<'a> ::buffa::MessageView<'a> for DidMeRecordView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::DidMeRecord {
-            spec_document: match self.spec_document.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
+        let mut __owned = <super::super::DidMeRecord as ::core::default::Default>::default();
+        __owned.spec_document = match self.spec_document.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::super::super::super::super::meid::did::v1::DIDDocument,
+                    ::buffa::Inline<
                         super::super::super::super::super::super::meid::did::v1::DIDDocument,
-                        ::buffa::Inline<
-                            super::super::super::super::super::super::meid::did::v1::DIDDocument,
-                        >,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            document: match self.document.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::super::super::v1::DidDocument,
-                        ::buffa::Inline<super::super::super::super::v1::DidDocument>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            core_chain: self
-                .core_chain
-                .iter()
-                .map(|v| v.to_owned_from_source(__buffa_src))
-                .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
-            genesis_binding: match self.genesis_binding.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
+                    >,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.document = match self.document.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::super::super::v1::DidDocument,
+                    ::buffa::Inline<super::super::super::super::v1::DidDocument>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.core_chain = self
+            .core_chain
+            .iter()
+            .map(|v| v.to_owned_from_source(__buffa_src))
+            .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?;
+        __owned.genesis_binding = match self.genesis_binding.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::super::super::super::super::meid::did::v1::GenesisBinding,
+                    ::buffa::Inline<
                         super::super::super::super::super::super::meid::did::v1::GenesisBinding,
-                        ::buffa::Inline<
-                            super::super::super::super::super::super::meid::did::v1::GenesisBinding,
-                        >,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+                    >,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for DidMeRecordView<'a> {
@@ -607,7 +508,6 @@ impl<'a> ::buffa::ViewEncode<'a> for DidMeRecordView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -650,46 +550,18 @@ impl<'a> ::buffa::ViewEncode<'a> for DidMeRecordView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
-/// Serializes this view as protobuf JSON.
-///
-/// Implicit-presence fields with default values are omitted, `required`
-/// fields are always emitted, explicit-presence (`optional`) fields are
-/// emitted only when set, bytes fields are base64-encoded, and enum
-/// values are their proto name strings.
-///
-/// This impl uses `serialize_map(None)` because the number of emitted
-/// fields depends on default-omission rules; serializers that require
-/// known map lengths (e.g. `bincode`) will return a runtime error.
-/// Use the owned message type for those formats.
 impl<'__a> ::serde::Serialize for DidMeRecordView<'__a> {
     fn serialize<__S: ::serde::Serializer>(
         &self,
-        __s: __S,
+        _serializer: __S,
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        use ::serde::ser::SerializeMap as _;
-        let mut __map = __s.serialize_map(::core::option::Option::None)?;
-        {
-            if let ::core::option::Option::Some(__v) = self.spec_document.as_option() {
-                __map.serialize_entry("specDocument", __v)?;
-            }
-        }
-        {
-            if let ::core::option::Option::Some(__v) = self.document.as_option() {
-                __map.serialize_entry("document", __v)?;
-            }
-        }
-        if !self.core_chain.is_empty() {
-            __map.serialize_entry("coreChain", &*self.core_chain)?;
-        }
-        {
-            if let ::core::option::Option::Some(__v) = self.genesis_binding.as_option() {
-                __map.serialize_entry("genesisBinding", __v)?;
-            }
-        }
-        __map.end()
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
     }
 }
 impl<'a> ::buffa::MessageName for DidMeRecordView<'a> {
@@ -701,155 +573,3 @@ impl<'a> ::buffa::MessageName for DidMeRecordView<'a> {
 ::buffa::impl_default_view_instance!(DidMeRecordView);
 ::buffa::impl_view_reborrow!(DidMeRecordView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(DidMeRecordView);
-/** Self-contained, `'static` owned view of a `DidMeRecord` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`DidMeRecordView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`DidMeRecordView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct DidMeRecordOwnedView(::buffa::OwnedView<DidMeRecordView<'static>>);
-impl DidMeRecordOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            DidMeRecordOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            DidMeRecordOwnedView(::buffa::OwnedView::decode_with_options(bytes, opts)?),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::DidMeRecord,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            DidMeRecordOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`DidMeRecordView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &DidMeRecordView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::DidMeRecord {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `spec_document`
-    #[must_use]
-    pub fn spec_document(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::super::super::super::super::meid::did::v1::__buffa::view::DIDDocumentView<
-            '_,
-        >,
-    > {
-        &self.0.reborrow().spec_document
-    }
-    /// Field 2: `document`
-    #[must_use]
-    pub fn document(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::super::super::v1::__buffa::view::DidDocumentView<'_>,
-    > {
-        &self.0.reborrow().document
-    }
-    /// Field 3: `core_chain`
-    #[must_use]
-    pub fn core_chain(
-        &self,
-    ) -> &::buffa::RepeatedView<
-        '_,
-        super::super::__buffa::view::DidMeCoreSnapshotView<'_>,
-    > {
-        &self.0.reborrow().core_chain
-    }
-    /// Field 4: `genesis_binding`
-    #[must_use]
-    pub fn genesis_binding(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::super::super::super::super::meid::did::v1::__buffa::view::GenesisBindingView<
-            '_,
-        >,
-    > {
-        &self.0.reborrow().genesis_binding
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<DidMeRecordView<'static>>>
-for DidMeRecordOwnedView {
-    fn from(inner: ::buffa::OwnedView<DidMeRecordView<'static>>) -> Self {
-        DidMeRecordOwnedView(inner)
-    }
-}
-impl ::core::convert::From<DidMeRecordOwnedView>
-for ::buffa::OwnedView<DidMeRecordView<'static>> {
-    fn from(wrapper: DidMeRecordOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<DidMeRecordView<'static>>>
-for DidMeRecordOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<DidMeRecordView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::DidMeRecord {
-    type View<'a> = DidMeRecordView<'a>;
-    type ViewHandle = DidMeRecordOwnedView;
-}
-impl ::serde::Serialize for DidMeRecordOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}

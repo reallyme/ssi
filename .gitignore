@@ -45,9 +45,6 @@ proptest-regressions/
 !crates/proto/src/generated/**
 !crates/keys/src/generated/
 !crates/keys/src/generated/**
-!vendor/generated/
-!vendor/generated/serde_json/
-!vendor/generated/serde_json/**
 **/src/pb
 **/src/pb/**
 **/src/prost

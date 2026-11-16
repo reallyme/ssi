@@ -3,8 +3,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use x509_parser::certificate::X509Certificate as ParsedCertificate;
+use x509_parser::extensions::ParsedExtension;
 
-use crate::{X509Error, X509SignatureFailure};
+use crate::parse::extension_kind;
+use crate::{
+    CertificateExtensionKind, X509Error, X509ResourceLimit, X509SignatureFailure,
+    MAX_X509_EXTENSIONS,
+};
 
 /// RFC 5280 Section 4.2.1.10 id-ce-nameConstraints.
 const OID_NAME_CONSTRAINTS: &str = "2.5.29.30";
@@ -31,14 +36,49 @@ const UNPROCESSED_PATH_CONSTRAINT_OIDS: [&str; 3] = [
 pub(super) fn reject_unprocessed_path_constraints(
     certificate: &ParsedCertificate<'_>,
 ) -> Result<(), X509Error> {
-    let carries_unprocessed_constraint = certificate.extensions().iter().any(|extension| {
-        let oid = extension.oid.to_id_string();
-        UNPROCESSED_PATH_CONSTRAINT_OIDS.contains(&oid.as_str())
-    });
-    if carries_unprocessed_constraint {
-        return Err(X509Error::SignatureFailed(
-            X509SignatureFailure::UnsupportedPathConstraint,
+    if certificate.extensions().len() > MAX_X509_EXTENSIONS {
+        return Err(X509Error::ResourceLimitExceeded(
+            X509ResourceLimit::TooManyExtensions,
         ));
     }
+    certificate
+        .extensions_map()
+        .map_err(|_| X509Error::DuplicateExtension)?;
+    for extension in certificate.extensions() {
+        let oid = extension.oid.to_id_string();
+        if UNPROCESSED_PATH_CONSTRAINT_OIDS.contains(&oid.as_str())
+            || (extension.critical
+                && (matches!(extension_kind(&oid)?, CertificateExtensionKind::Other(_))
+                    || matches!(
+                        extension.parsed_extension(),
+                        ParsedExtension::ParseError { .. }
+                    )))
+        {
+            return Err(unsupported_path_constraint());
+        }
+    }
     Ok(())
+}
+
+/// Check the authority's signed extensions at the point it is used to verify
+/// a child. The caller can edit the public certificate projections.
+pub(super) fn require_issuer_authority(
+    certificate: &ParsedCertificate<'_>,
+) -> Result<(), X509Error> {
+    let constraints = certificate
+        .basic_constraints()
+        .map_err(|_| unsupported_path_constraint())?;
+    let key_usage = certificate
+        .key_usage()
+        .map_err(|_| unsupported_path_constraint())?;
+    if !constraints.is_some_and(|value| value.value.ca)
+        || !key_usage.is_some_and(|value| value.value.key_cert_sign())
+    {
+        return Err(unsupported_path_constraint());
+    }
+    Ok(())
+}
+
+const fn unsupported_path_constraint() -> X509Error {
+    X509Error::SignatureFailed(X509SignatureFailure::UnsupportedPathConstraint)
 }

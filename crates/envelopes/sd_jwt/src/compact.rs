@@ -4,7 +4,7 @@
 
 use core::fmt;
 
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::sensitive::zeroize_strings;
 use crate::SdJwtEnvelopeError;
@@ -180,7 +180,7 @@ pub fn serialize_sd_jwt_kb_compact(
     disclosures: &[String],
     key_binding_jwt: &str,
 ) -> Result<String, SdJwtEnvelopeError> {
-    let mut output = serialize_sd_jwt_compact(issuer_signed_jwt, disclosures)?;
+    let output = Zeroizing::new(serialize_sd_jwt_compact(issuer_signed_jwt, disclosures)?);
     validate_jwt_compact(key_binding_jwt, SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
     let output_bytes = output
         .len()
@@ -189,8 +189,14 @@ pub fn serialize_sd_jwt_kb_compact(
     if output_bytes > MAX_SD_JWT_COMPACT_BYTES {
         return Err(SdJwtEnvelopeError::InputTooLarge);
     }
-    output.push_str(key_binding_jwt);
-    Ok(output)
+    // Do not grow a buffer that already contains the encoded credential.
+    let mut combined = String::new();
+    combined
+        .try_reserve_exact(output_bytes)
+        .map_err(|_| SdJwtEnvelopeError::InputTooLarge)?;
+    combined.push_str(&output);
+    combined.push_str(key_binding_jwt);
+    Ok(combined)
 }
 
 fn parse_sd_jwt_parts(parts: &[&str]) -> Result<SdJwtCompact, SdJwtEnvelopeError> {
@@ -199,7 +205,7 @@ fn parse_sd_jwt_parts(parts: &[&str]) -> Result<SdJwtCompact, SdJwtEnvelopeError
         .ok_or(SdJwtEnvelopeError::InvalidCompactSerialization)?;
     validate_jwt_compact(issuer_signed_jwt, SdJwtEnvelopeError::InvalidIssuerJwt)?;
 
-    let mut disclosures = Vec::new();
+    let mut disclosures = Zeroizing::new(Vec::new());
     let disclosures_slice = parts
         .get(1..)
         .ok_or(SdJwtEnvelopeError::InvalidCompactSerialization)?;
@@ -211,7 +217,7 @@ fn parse_sd_jwt_parts(parts: &[&str]) -> Result<SdJwtCompact, SdJwtEnvelopeError
 
     Ok(SdJwtCompact {
         issuer_signed_jwt: (*issuer_signed_jwt).to_owned(),
-        disclosures,
+        disclosures: core::mem::take(&mut disclosures),
     })
 }
 

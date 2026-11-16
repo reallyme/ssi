@@ -51,54 +51,28 @@ pub mod __buffa {
 #[doc(inline)]
 pub use self::__buffa::view::CoreKeyView;
 #[doc(inline)]
-pub use self::__buffa::view::CoreKeyOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::VerificationMethodView;
-#[doc(inline)]
-pub use self::__buffa::view::VerificationMethodOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::ServiceView;
 #[doc(inline)]
-pub use self::__buffa::view::ServiceOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::MessagingServiceEndpointView;
-#[doc(inline)]
-pub use self::__buffa::view::MessagingServiceEndpointOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::AttestationView;
 #[doc(inline)]
-pub use self::__buffa::view::AttestationOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::DataIntegrityProofView;
-#[doc(inline)]
-pub use self::__buffa::view::DataIntegrityProofOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::DomainVerificationView;
 #[doc(inline)]
-pub use self::__buffa::view::DomainVerificationOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::DNSBindingView;
-#[doc(inline)]
-pub use self::__buffa::view::DNSBindingOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::WellKnownBindingView;
 #[doc(inline)]
-pub use self::__buffa::view::WellKnownBindingOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::UpdatePolicyView;
-#[doc(inline)]
-pub use self::__buffa::view::UpdatePolicyOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::CoreView;
 #[doc(inline)]
-pub use self::__buffa::view::CoreOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::GenesisBindingView;
 #[doc(inline)]
-pub use self::__buffa::view::GenesisBindingOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::DIDDocumentView;
-#[doc(inline)]
-pub use self::__buffa::view::DIDDocumentOwnedView;
 #[doc(inline)]
 pub use self::__buffa::register_types;

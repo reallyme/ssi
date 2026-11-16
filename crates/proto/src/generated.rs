@@ -4,6 +4,17 @@
 
 //! Generated Buffa code boundary.
 
+/// Guarded compatibility projections for the existing mdoc JSON interface.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.credential.mdoc.legacy.v1.mod.rs"]
+pub mod legacy_mdoc;
+
 /// Canonical identity audit package.
 pub const AUDIT_PROTO_PACKAGE: &str = "identity.audit.v1";
 
@@ -58,6 +69,72 @@ pub mod guarded_did;
 #[path = "generated/buffa/identity.credential.legacy.v1.mod.rs"]
 pub mod legacy_credential;
 
+/// Generated encoding projections for the wallet delivery adapter.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.delivery.web.legacy.v1.mod.rs"]
+pub mod legacy_wallet_delivery;
+
+/// Generated encoding projections for SIOP ID-token claims.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.delivery.siop.legacy.v1.mod.rs"]
+pub mod legacy_siop;
+
+/// Generated encoding projections for OAuth Token Status List JWTs.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.status.legacy.v1.mod.rs"]
+pub mod legacy_token_status;
+
+/// Generated encoding projections for OAuth authorization records.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.oauth.legacy.v1.mod.rs"]
+pub mod legacy_oauth;
+
+/// Generated guarded JSON values shared by protocol compatibility adapters.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.json.legacy.v1.mod.rs"]
+pub mod legacy_json;
+
+/// Generated guarded ETSI JAdES header projections.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.trust.jades.legacy.v1.mod.rs"]
+pub mod legacy_jades;
+
 /// Generated encoding projection for existing DID diagnostics.
 #[doc(hidden)]
 #[allow(
@@ -79,6 +156,17 @@ pub mod legacy_did_validation;
 #[cfg(feature = "generated")]
 #[path = "generated/buffa/identity.did.attestation.legacy.v1.mod.rs"]
 pub mod legacy_did_attestation;
+
+/// Generated guarded did:me JSON compatibility projections.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.did.document.legacy.v1.mod.rs"]
+pub mod legacy_did_document;
 
 /// Generated encoding projection for the DID core's projection hash.
 #[doc(hidden)]

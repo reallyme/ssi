@@ -52,10 +52,13 @@ fn text_entry(key: &str, value: DeterministicCborValue) -> DeterministicCborMapE
 fn encode_claims(
     claims: &TokenStatusListClaims,
 ) -> Result<Zeroizing<Vec<u8>>, TokenStatusListError> {
-    let compressed = validate_claims(claims)?.compressed;
+    let mut compressed = validate_claims(claims)?.compressed;
     let mut status_entries = vec![
         text_entry("bits", integer_value(u64::from(claims.status_list.bits))),
-        text_entry("lst", DeterministicCborValue::Bytes(compressed)),
+        text_entry(
+            "lst",
+            DeterministicCborValue::Bytes(core::mem::take(&mut *compressed)),
+        ),
     ];
     if let Some(uri) = claims.status_list.aggregation_uri.as_ref() {
         status_entries.push(text_entry(
@@ -155,14 +158,14 @@ pub fn verify_token_status_list_cwt(
         return Err(TokenStatusListError::Authentication);
     }
     let (claims, compressed) = decode_claims(&verified.payload)?;
-    let packed_statuses = validate_claims_with_compressed(&claims, &compressed)?;
+    let mut packed_statuses = validate_claims_with_compressed(&claims, &compressed)?;
     if claims.sub != expected_status_list_uri {
         return Err(TokenStatusListError::SubjectMismatch);
     }
     check_freshness(&claims, now_unix, freshness)?;
     Ok(VerifiedTokenStatusList {
         claims,
-        packed_statuses,
+        packed_statuses: core::mem::take(&mut *packed_statuses),
     })
 }
 

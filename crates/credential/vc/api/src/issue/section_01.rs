@@ -202,7 +202,7 @@ pub fn issue_and_encode_with_rng<R: SaltRng>(
         signing.private_key_bytes(),
         rng,
     )?;
-    let public_bytes = match public_format {
+    let public_bytes: Result<Vec<u8>, VcApiError> = match public_format {
         PublicFormat::JwtVc => {
             #[cfg(feature = "jwt")]
             {
@@ -219,11 +219,11 @@ pub fn issue_and_encode_with_rng<R: SaltRng>(
                     None,
                 )
                 .map_err(|_| VcApiError::EncodingFailed)?;
-                jwt.into_bytes()
+                Ok(jwt.into_bytes())
             }
             #[cfg(not(feature = "jwt"))]
             {
-                return Err(VcApiError::EncoderNotAvailable);
+                Err(VcApiError::EncoderNotAvailable)
             }
         }
 
@@ -246,14 +246,15 @@ pub fn issue_and_encode_with_rng<R: SaltRng>(
                 )
                 .map_err(|_| VcApiError::EncodingFailed)?;
                 let mut compact = out.to_compact().map_err(|_| VcApiError::EncodingFailed)?;
-                core::mem::take(&mut *compact).into_bytes()
+                Ok(core::mem::take(&mut *compact).into_bytes())
             }
             #[cfg(not(feature = "ietf-sd-jwt"))]
             {
-                return Err(VcApiError::EncoderNotAvailable);
+                Err(VcApiError::EncoderNotAvailable)
             }
         }
     };
+    let public_bytes = public_bytes?;
 
     Ok(IssuedAndEncoded {
         public_format,
@@ -283,7 +284,7 @@ pub fn issue_and_encode_with_signer_with_rng<R: SaltRng>(
     let (core_in, issued_claims) = prepare_issue_request(req, now_unix)?;
     let issued = issue_credential_with_signer(core_in, &issued_claims, signer, rng)
         .map_err(|_| VcApiError::IssuanceFailed)?;
-    let public_bytes = match public_format {
+    let public_bytes: Result<Vec<u8>, VcApiError> = match public_format {
         PublicFormat::JwtVc => {
             #[cfg(feature = "jwt")]
             {
@@ -300,11 +301,11 @@ pub fn issue_and_encode_with_signer_with_rng<R: SaltRng>(
                     None,
                 )
                 .map_err(|_| VcApiError::EncodingFailed)?;
-                jwt.into_bytes()
+                Ok(jwt.into_bytes())
             }
             #[cfg(not(feature = "jwt"))]
             {
-                return Err(VcApiError::EncoderNotAvailable);
+                Err(VcApiError::EncoderNotAvailable)
             }
         }
 
@@ -327,14 +328,15 @@ pub fn issue_and_encode_with_signer_with_rng<R: SaltRng>(
                 )
                 .map_err(|_| VcApiError::EncodingFailed)?;
                 let mut compact = out.to_compact().map_err(|_| VcApiError::EncodingFailed)?;
-                core::mem::take(&mut *compact).into_bytes()
+                Ok(core::mem::take(&mut *compact).into_bytes())
             }
             #[cfg(not(feature = "ietf-sd-jwt"))]
             {
-                return Err(VcApiError::EncoderNotAvailable);
+                Err(VcApiError::EncoderNotAvailable)
             }
         }
     };
+    let public_bytes = public_bytes?;
 
     Ok(IssuedAndEncoded {
         public_format,

@@ -6,8 +6,10 @@
 
 use reallyme_crypto::operations::constant_time::equal as constant_time_equal;
 use reallyme_crypto::sha2::digest as digest_sha2_256;
-use serde::Deserialize;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use reallyme_ssi_proto::generated::legacy_oauth::{
+    LegacyClientAttestationHeader as ClientAttestationHeader,
+    LegacyClientAttestationTemporalClaims as ClientAttestationTemporalClaims,
+};
 
 use super::{
     AttestationClientAuthentication, AttestationClientAuthenticationValidationContext,
@@ -76,21 +78,6 @@ pub fn validate_attestation_client_authentication(
     ))
 }
 
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-struct ClientAttestationHeader {
-    typ: String,
-    alg: String,
-    kid: Option<String>,
-    crit: Option<Vec<String>>,
-    b64: Option<bool>,
-}
-
-#[derive(Deserialize)]
-struct ClientAttestationTemporalClaims {
-    exp: i64,
-    iat: Option<i64>,
-}
-
 fn validate_client_attestation_envelope(
     client_attestation: &CompactJwt,
     current_time: i64,
@@ -104,13 +91,13 @@ fn validate_client_attestation_envelope(
     let latest_permitted_iat = current_time
         .checked_add(MAX_ATTESTATION_FUTURE_IAT_SKEW_SECONDS)
         .ok_or_else(|| OauthError::new(Reason::InvalidClientAttestation))?;
-    if header.typ != "oauth-client-attestation+jwt"
+    if header.typ.as_ref() != "oauth-client-attestation+jwt"
         || claims.exp <= current_time
         // This layer does not implement critical extensions or RFC 7797
         // unencoded payloads. Ordinary JOSE metadata remains available to the
         // injected trust verifier, but these processing directives must fail
         // before any verifier can interpret the signing input differently.
-        || header.crit.is_some()
+        || header.crit.is_set()
         || header.b64.is_some()
         || claims
             .iat

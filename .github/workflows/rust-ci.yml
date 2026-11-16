@@ -514,6 +514,23 @@ jobs:
           cargo test --locked -p identity-revocation-ocsp-dispatch
           --no-default-features --features wasm --target wasm32-unknown-unknown
 
+      - name: Test Wasm X.509 signatures and GeneralName syntax
+        working-directory: reallyme/ssi
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
+        run: >-
+          cargo test --locked -p reallyme-trust-x509
+          --test ecdsa_signature_tests --test ecdsa_cross_hash_tests --test general_name_syntax_tests
+          --no-default-features --features wasm --target wasm32-unknown-unknown
+
+      - name: Test Wasm mdoc authentication contracts
+        working-directory: reallyme/ssi
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
+        run: >-
+          cargo test --locked -p reallyme-mdoc --lib --test issuer_suite_tests
+          --no-default-features --features wasm --target wasm32-unknown-unknown
+
       - name: Check shared dependency boundaries
         working-directory: reallyme/ssi
         run: node scripts/check-shared-dependency-boundaries.mjs

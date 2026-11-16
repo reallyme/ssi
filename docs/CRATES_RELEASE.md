@@ -18,12 +18,26 @@ secret-scanning, and repository-security workflows for the release commit,
 then **Crates Package Preflight** with version `0.8.0` and the full commit SHA.
 Publish only after those gates pass.
 
-The workspace resolves ReallyMe Crypto 0.4.2, Codec 0.4.3, JOSE 0.5.0, and
+The workspace resolves ReallyMe Crypto 0.4.2, Codec 0.4.3, JOSE 0.5.1, and
 COSE 0.3.0 from crates.io. Conformance evidence pins the published JOSE and
 COSE checksums and the source commits recorded in their crate archives.
 
+Before packaging, adopt published dependency fixes for guarded JWK and PEM
+parsing and COSE's ISO 2021 received-MSO payload handling. Local changes in
+those dependency checkouts do not change the registry archives resolved here.
+The consumer must retain original signed MSO wrapper bytes; normalization is
+not a substitute for the COSE correction.
+
 All 35 packages use normal fresh-version packaging for 0.8.0. The historical
 0.7.0 reuse policy does not apply to this version.
+
+## JSON memory ownership
+
+SSI uses the published `serde_json` dependency for local validation and packaged
+consumer builds. Generated guards clear decoded identifying fields, and SSI
+protects the input, output, and intermediate buffers it owns. Memory managed
+internally by the third-party parser follows its upstream implementation and
+is outside SSI's owned-buffer cleanup guarantee.
 
 ## Completed 0.7.0 recovery
 

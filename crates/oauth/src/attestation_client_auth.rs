@@ -6,7 +6,6 @@
 
 use core::fmt;
 
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -42,7 +41,7 @@ pub const OAUTH_CLIENT_ATTESTATION_HEADER: &str = "OAuth-Client-Attestation";
 pub const OAUTH_CLIENT_ATTESTATION_POP_HEADER: &str = "OAuth-Client-Attestation-PoP";
 
 /// Wallet attestation client authentication header values.
-#[derive(PartialEq, Eq, Serialize, Deserialize)]
+#[derive(PartialEq, Eq)]
 pub struct AttestationClientAuthentication {
     /// Client Attestation JWT.
     pub client_attestation: String,
@@ -105,8 +104,7 @@ impl AttestationClientAuthentication {
 }
 
 /// Client Attestation PoP JWT header.
-#[derive(PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(PartialEq, Eq)]
 pub struct AttestationPopHeader {
     /// JOSE type.
     pub typ: String,
@@ -136,7 +134,7 @@ impl Drop for AttestationPopHeader {
 impl ZeroizeOnDrop for AttestationPopHeader {}
 
 /// Client Attestation PoP JWT claims.
-#[derive(PartialEq, Eq, Serialize, Deserialize)]
+#[derive(PartialEq, Eq)]
 pub struct AttestationPopClaims {
     /// Audience, normally the RFC 8414 Authorization Server issuer identifier.
     pub aud: String,
@@ -145,7 +143,6 @@ pub struct AttestationPopClaims {
     /// Issued-at Unix timestamp.
     pub iat: i64,
     /// Optional server-provided challenge.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub challenge: Option<String>,
 }
 
@@ -364,22 +361,13 @@ impl AttestationPopRequest {
             challenge: self.challenge.clone(),
         };
         claims.validate()?;
-        // Borrow the optional identity so this profile adapter creates no new
-        // long-lived plaintext owner. Compact JWT encoding owns zeroization.
-        #[derive(Serialize)]
-        struct ProfileClaims<'a> {
-            #[serde(skip_serializing_if = "Option::is_none")]
-            iss: Option<&'a str>,
-            #[serde(flatten)]
-            claims: &'a AttestationPopClaims,
-        }
-        sign_compact_jwt(
-            &header,
-            &ProfileClaims {
-                iss: issuer,
-                claims: &claims,
-            },
-            signer,
-        )
+        let mut profile =
+            reallyme_ssi_proto::generated::legacy_oauth::LegacyAttestationProfileClaims::default()
+                .with_aud(claims.aud.clone())
+                .with_jti(claims.jti.clone())
+                .with_iat(claims.iat);
+        profile.iss = issuer.map(|value| value.to_owned().into());
+        profile.challenge = claims.challenge.clone().map(Into::into);
+        sign_compact_jwt(&header, &profile, signer)
     }
 }

@@ -9,14 +9,14 @@ use reallyme_jose::jwt::{
     decode_verify_jwt_signature_only_with_header_validation, JwtHeaderValidationOptions,
 };
 use serde_json::Value;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::holder_binding::{
     hash_algorithm_from_payload, validate_key_binding_confirmation, verify_key_binding_jwt,
     KeyBindingVerificationOptions,
 };
 use crate::present::resolve_sd_jwt_payload;
-use crate::sensitive::{zeroize_json_value, zeroize_strings};
+use crate::sensitive::{zeroize_json_value, zeroize_strings, JsonOwner};
 use crate::validate_temporal_claims::{
     validate_credential_temporal_claims, DEFAULT_SD_JWT_CLOCK_SKEW_SECONDS,
     MAX_SD_JWT_CLOCK_SKEW_SECONDS,
@@ -214,11 +214,17 @@ fn verify_sd_jwt_with(
         ),
     };
 
+    // The compact owner's fields must not become ordinary locals while
+    // signature, disclosure, temporal, or holder-binding checks can still fail.
+    let mut issuer_signed_jwt = Zeroizing::new(issuer_signed_jwt);
+    let mut disclosures = Zeroizing::new(disclosures);
+    let mut key_binding_jwt = Zeroizing::new(key_binding_jwt);
+
     if options.require_key_binding && key_binding_jwt.is_none() {
         return Err(SdJwtEnvelopeError::InvalidKeyBindingJwt);
     }
 
-    let issuer_payload: Value = decode_verify_jwt_signature_only_with_header_validation(
+    let mut issuer_payload: JsonOwner = decode_verify_jwt_signature_only_with_header_validation(
         &issuer_signed_jwt,
         issuer_jwk,
         issuer_public_key,
@@ -249,7 +255,11 @@ fn verify_sd_jwt_with(
         binding.as_ref().map_err(|error| *error)?;
     }
 
-    let resolved_payload = resolve(&issuer_payload, &disclosures, options.processing_policy)?;
+    let mut resolved_payload = JsonOwner::new(resolve(
+        &issuer_payload,
+        &disclosures,
+        options.processing_policy,
+    )?);
     validate_credential_temporal_claims(
         &issuer_payload,
         &resolved_payload,
@@ -258,27 +268,27 @@ fn verify_sd_jwt_with(
         options.require_exp,
     )?;
 
-    let key_binding_payload = match binding? {
+    let mut key_binding_payload = match binding? {
         Some((kb_jwt, kb_options)) => {
             validate_key_binding_confirmation(&issuer_payload, &kb_options)?;
-            Some(verify_key_binding_jwt(
+            Some(JsonOwner::new(verify_key_binding_jwt(
                 &issuer_signed_jwt,
                 &disclosures,
                 kb_jwt,
                 &kb_options,
                 hash_algorithm,
-            )?)
+            )?))
         }
         None => None,
     };
 
     Ok(VerifiedSdJwt {
-        issuer_signed_jwt,
-        issuer_payload,
-        resolved_payload,
-        disclosures,
-        key_binding_jwt,
-        key_binding_payload,
+        issuer_signed_jwt: core::mem::take(&mut *issuer_signed_jwt),
+        issuer_payload: issuer_payload.take(),
+        resolved_payload: resolved_payload.take(),
+        disclosures: core::mem::take(&mut *disclosures),
+        key_binding_jwt: core::mem::take(&mut *key_binding_jwt),
+        key_binding_payload: key_binding_payload.as_mut().map(JsonOwner::take),
     })
 }
 
@@ -303,10 +313,12 @@ fn issuer_typ_requires_vct(compact_jwt: &str) -> Result<bool, SdJwtEnvelopeError
         .split('.')
         .next()
         .ok_or(SdJwtEnvelopeError::InvalidIssuerJwt)?;
-    let header_bytes = reallyme_codec::base64url::base64url_to_bytes(encoded_header)
-        .map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
-    let header: Value =
-        serde_json::from_slice(&header_bytes).map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
+    let header_bytes = Zeroizing::new(
+        reallyme_codec::base64url::base64url_to_bytes(encoded_header)
+            .map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?,
+    );
+    let header =
+        JsonOwner::parse(&header_bytes).map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
     let Some(media_type) = header.get("typ").and_then(Value::as_str) else {
         return Ok(false);
     };

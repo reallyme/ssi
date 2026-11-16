@@ -9,8 +9,11 @@ use reallyme_crypto::dispatch::hash_digest;
 use serde_json::Value;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
-use crate::sensitive::zeroize_json_value;
+use crate::sensitive::{zeroize_json_value, JsonOwner};
 use crate::{SdJwtEnvelopeError, SdJwtHashAlgorithm, MAX_SD_JWT_DISCLOSURE_BYTES};
+use reallyme_ssi_proto::generated::legacy_json::{
+    __buffa::oneof::legacy_json_value::Kind, LegacyJsonArray, LegacyJsonValue,
+};
 
 const OBJECT_DISCLOSURE_ELEMENTS: usize = 3;
 const ARRAY_DISCLOSURE_ELEMENTS: usize = 2;
@@ -127,28 +130,24 @@ pub fn create_object_property_disclosure(
     claim_name: &str,
     claim_value: Value,
 ) -> Result<Disclosure, SdJwtEnvelopeError> {
+    // Own the caller's plaintext before the first validation can reject it.
+    let mut claim = JsonOwner::new(claim_value);
     validate_object_claim_name(claim_name)?;
     validate_salt(salt)?;
-
-    let mut values = vec![
-        Value::String(salt.to_owned()),
-        Value::String(claim_name.to_owned()),
-        claim_value,
-    ];
-    let stored_claim_value = values
-        .get(OBJECT_DISCLOSURE_ELEMENTS - 1)
-        .cloned()
-        .ok_or(SdJwtEnvelopeError::InvalidDisclosureFormat)?;
-    let array = Value::Array(core::mem::take(&mut values));
-    let json = serde_json::to_vec(&array)?;
+    let array = LegacyJsonArray::default().with_values(vec![
+        LegacyJsonValue::default().with_kind(Kind::StringValue(salt.into())),
+        LegacyJsonValue::default().with_kind(Kind::StringValue(claim_name.into())),
+        LegacyJsonValue::from_json_value(&claim),
+    ]);
+    let message = LegacyJsonValue::default().with_kind(Kind::ArrayValue(Box::new(array)));
+    let json = crate::sensitive::serialize_json(&message)?;
     let encoded = bytes_to_base64url(&json);
-
     Ok(Disclosure {
         encoded,
         salt: salt.to_owned(),
         kind: DisclosureKind::ObjectProperty {
             claim_name: claim_name.to_owned(),
-            claim_value: stored_claim_value,
+            claim_value: claim.take(),
         },
     })
 }
@@ -158,22 +157,20 @@ pub fn create_array_element_disclosure(
     salt: &str,
     claim_value: Value,
 ) -> Result<Disclosure, SdJwtEnvelopeError> {
+    let mut claim = JsonOwner::new(claim_value);
     validate_salt(salt)?;
-
-    let mut values = vec![Value::String(salt.to_owned()), claim_value];
-    let stored_claim_value = values
-        .get(ARRAY_DISCLOSURE_ELEMENTS - 1)
-        .cloned()
-        .ok_or(SdJwtEnvelopeError::InvalidDisclosureFormat)?;
-    let array = Value::Array(core::mem::take(&mut values));
-    let json = serde_json::to_vec(&array)?;
+    let array = LegacyJsonArray::default().with_values(vec![
+        LegacyJsonValue::default().with_kind(Kind::StringValue(salt.into())),
+        LegacyJsonValue::from_json_value(&claim),
+    ]);
+    let message = LegacyJsonValue::default().with_kind(Kind::ArrayValue(Box::new(array)));
+    let json = crate::sensitive::serialize_json(&message)?;
     let encoded = bytes_to_base64url(&json);
-
     Ok(Disclosure {
         encoded,
         salt: salt.to_owned(),
         kind: DisclosureKind::ArrayElement {
-            claim_value: stored_claim_value,
+            claim_value: claim.take(),
         },
     })
 }
@@ -188,15 +185,14 @@ pub fn decode_disclosure(encoded: &str) -> Result<Disclosure, SdJwtEnvelopeError
     if decoded.len() > MAX_SD_JWT_DISCLOSURE_BYTES {
         return Err(SdJwtEnvelopeError::InvalidDisclosureEncoding);
     }
-    let value: Value = serde_json::from_slice(&decoded)?;
-    let mut elements = match value {
-        Value::Array(elements) => elements,
-        _ => return Err(SdJwtEnvelopeError::InvalidDisclosureFormat),
-    };
+    let mut value = crate::sensitive::JsonOwner::parse(&decoded)?;
+    let elements = value
+        .as_array_mut()
+        .ok_or(SdJwtEnvelopeError::InvalidDisclosureFormat)?;
 
     match elements.len() {
-        OBJECT_DISCLOSURE_ELEMENTS => decode_object_property_disclosure(encoded, &mut elements),
-        ARRAY_DISCLOSURE_ELEMENTS => decode_array_element_disclosure(encoded, &mut elements),
+        OBJECT_DISCLOSURE_ELEMENTS => decode_object_property_disclosure(encoded, elements),
+        ARRAY_DISCLOSURE_ELEMENTS => decode_array_element_disclosure(encoded, elements),
         _ => Err(SdJwtEnvelopeError::InvalidDisclosureFormat),
     }
 }
@@ -243,56 +239,76 @@ fn decode_object_property_disclosure(
     encoded: &str,
     elements: &mut Vec<Value>,
 ) -> Result<Disclosure, SdJwtEnvelopeError> {
-    let claim_value = elements
+    let salt = elements
+        .first()
+        .and_then(Value::as_str)
+        .ok_or(SdJwtEnvelopeError::InvalidDisclosureFormat)?;
+    let claim_name = elements
+        .get(1)
+        .and_then(Value::as_str)
+        .ok_or(SdJwtEnvelopeError::InvalidDisclosureFormat)?;
+    validate_object_claim_name(claim_name)?;
+    validate_salt(salt)?;
+    let mut disclosure = Disclosure {
+        encoded: encoded.to_owned(),
+        salt: String::new(),
+        kind: DisclosureKind::ObjectProperty {
+            claim_name: String::new(),
+            claim_value: Value::Null,
+        },
+    };
+    // The cardinality was checked by decode_disclosure. Extract into a live
+    // owner nevertheless, so even a future validation error remains protected.
+    let DisclosureKind::ObjectProperty {
+        claim_name,
+        claim_value,
+    } = &mut disclosure.kind
+    else {
+        return Err(SdJwtEnvelopeError::InvalidDisclosureFormat);
+    };
+    *claim_value = elements
         .pop()
         .ok_or(SdJwtEnvelopeError::InvalidDisclosureFormat)?;
-    let claim_name = match elements
-        .pop()
-        .ok_or(SdJwtEnvelopeError::InvalidDisclosureFormat)?
-    {
-        Value::String(claim_name) => claim_name,
-        _ => return Err(SdJwtEnvelopeError::InvalidDisclosureFormat),
-    };
-    let salt = match elements
-        .pop()
-        .ok_or(SdJwtEnvelopeError::InvalidDisclosureFormat)?
-    {
-        Value::String(salt) => salt,
-        _ => return Err(SdJwtEnvelopeError::InvalidDisclosureFormat),
-    };
-
-    validate_object_claim_name(&claim_name)?;
-    validate_salt(&salt)?;
-
-    Ok(Disclosure {
-        encoded: encoded.to_owned(),
-        salt,
-        kind: DisclosureKind::ObjectProperty {
-            claim_name,
-            claim_value,
-        },
-    })
+    *claim_name = pop_text(elements)?;
+    disclosure.salt = pop_text(elements)?;
+    Ok(disclosure)
 }
 
 fn decode_array_element_disclosure(
     encoded: &str,
     elements: &mut Vec<Value>,
 ) -> Result<Disclosure, SdJwtEnvelopeError> {
-    let claim_value = elements
+    let salt = elements
+        .first()
+        .and_then(Value::as_str)
+        .ok_or(SdJwtEnvelopeError::InvalidDisclosureFormat)?;
+    validate_salt(salt)?;
+    let mut disclosure = Disclosure {
+        encoded: encoded.to_owned(),
+        salt: String::new(),
+        kind: DisclosureKind::ArrayElement {
+            claim_value: Value::Null,
+        },
+    };
+    let DisclosureKind::ArrayElement { claim_value } = &mut disclosure.kind else {
+        return Err(SdJwtEnvelopeError::InvalidDisclosureFormat);
+    };
+    *claim_value = elements
         .pop()
         .ok_or(SdJwtEnvelopeError::InvalidDisclosureFormat)?;
-    let salt = match elements
-        .pop()
-        .ok_or(SdJwtEnvelopeError::InvalidDisclosureFormat)?
-    {
-        Value::String(salt) => salt,
-        _ => return Err(SdJwtEnvelopeError::InvalidDisclosureFormat),
-    };
-    validate_salt(&salt)?;
+    disclosure.salt = pop_text(elements)?;
+    Ok(disclosure)
+}
 
-    Ok(Disclosure {
-        encoded: encoded.to_owned(),
-        salt,
-        kind: DisclosureKind::ArrayElement { claim_value },
-    })
+// Keep the extraction fail-closed if this helper gains another caller: the
+// containing owner cannot wipe a value after it has been removed from its array.
+fn pop_text(elements: &mut Vec<Value>) -> Result<String, SdJwtEnvelopeError> {
+    match elements.pop() {
+        Some(Value::String(text)) => Ok(text),
+        Some(mut value) => {
+            zeroize_json_value(&mut value);
+            Err(SdJwtEnvelopeError::InvalidDisclosureFormat)
+        }
+        None => Err(SdJwtEnvelopeError::InvalidDisclosureFormat),
+    }
 }

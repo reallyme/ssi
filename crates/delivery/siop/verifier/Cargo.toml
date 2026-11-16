@@ -19,7 +19,7 @@ wasm   = ["envelopes-jwk/wasm", "envelopes-jwt/wasm"]
 identity-presentation-delivery-siop-core = { version = "0.8.0", path = "../core" }
 reallyme-ssi-proto = { workspace = true }
 envelopes-jwt = { workspace = true }
-envelopes-jwk = { package = "reallyme-crypto-jwk", version = "0.4.2", default-features = false }
+envelopes-jwk = { package = "reallyme-crypto-jwk", version = "0.4.2", default-features = false, features = ["proto"] }
 codec-base64url = { package = "reallyme-codec-base64url", version = "0.4.3" }
 reallyme-crypto = { workspace = true, features = ["constant-time", "sha2"] }
 thiserror = { workspace = true }

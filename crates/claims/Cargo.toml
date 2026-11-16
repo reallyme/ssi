@@ -33,12 +33,13 @@ wasm = ["reallyme-cose/wasm", "reallyme-crypto/wasm"]
 
 [dependencies]
 buffa = { workspace = true, optional = true }
+buffa-types = { workspace = true, features = ["sensitive"] }
 reallyme-codec = { workspace = true, features = ["base64", "base64url", "multikey"] }
 reallyme-cose = { workspace = true }
-reallyme-crypto = { workspace = true, features = ["jwk", "sha2"] }
+reallyme-crypto = { workspace = true, features = ["jwk", "sha2", "operation-response"] }
 reallyme-ssi-proto = { workspace = true }
 serde = { workspace = true }
-serde_json = { workspace = true }
+serde_json = { workspace = true, features = ["raw_value"] }
 thiserror = { workspace = true }
 time = { workspace = true, features = ["parsing"] }
 reallyme-trust-x509 = { path = "../trust/x509", version = "0.8.0", default-features = false }

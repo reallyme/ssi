@@ -2,12 +2,17 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_ssi_proto::generated::legacy_json::{
+    __buffa::oneof::legacy_json_value::Kind as JsonKind,
+    LegacyJsonArray, LegacyJsonMember, LegacyJsonObject, LegacyJsonValue,
+};
+
 const DECOY_ENTROPY_BYTES: usize = 32;
 const MAX_POSITION_SAMPLING_ATTEMPTS: usize = 64;
 
 struct TransformCtx<'a> {
     strategy: SelectiveDisclosureStrategy,
-    json_paths: BTreeSet<String>,
+    json_paths: BTreeSet<&'a str>,
     salt_rng: &'a mut dyn Rfc9901SaltRng,
     object_decoys: u8,
     array_decoys: u8,
@@ -97,11 +102,11 @@ fn transform_value(
     path: &str,
     ctx: &mut TransformCtx,
     is_root: bool,
-) -> Result<Value, IetfSdJwtVcError> {
+) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
     match value {
         Value::Object(map) => transform_object(map, path, ctx, is_root),
         Value::Array(arr) => transform_array(arr, path, ctx),
-        _ => Ok(value.clone()),
+        _ => Ok(LegacyJsonValue::from_json_value(value)),
     }
 }
 
@@ -110,9 +115,9 @@ fn transform_object(
     path: &str,
     ctx: &mut TransformCtx,
     is_root: bool,
-) -> Result<Value, IetfSdJwtVcError> {
-    let mut out = Map::new();
-    let mut sd_digests = Vec::new();
+) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
+    let mut out = LegacyJsonObject::default();
+    let mut sd_digests = Zeroizing::new(Vec::<String>::new());
 
     for (k, v) in map {
         if SD_JWT_STRUCTURAL_CLAIMS.contains(&k.as_str()) {
@@ -121,30 +126,29 @@ fn transform_object(
         if is_root && is_non_selectively_disclosable_claim(k) {
             // Registered SD-JWT VC claims stay verbatim in the issuer payload;
             // neither the claim nor any nested member becomes disclosable.
-            out.insert(k.clone(), v.clone());
+            out.members.push(LegacyJsonMember::default().with_name(k.clone())
+                .with_value(LegacyJsonValue::from_json_value(v)));
             continue;
         }
 
-        let child_path = if path == "$" {
-            format!("$.{k}")
-        } else {
-            format!("{path}.{k}")
-        };
+        let child_path = object_path(path, k)?;
 
         let transformed_child = transform_value(v, &child_path, ctx, false)?;
 
         if should_disclose(&child_path, is_root, ctx.strategy, &ctx.json_paths) {
-            ctx.matched_paths.insert(child_path.clone());
-            let encoded = encode_object_disclosure(ctx.salt_rng, k, transformed_child.clone())?;
-            let digest = bytes_to_base64url(sha2_256_digest(encoded.as_bytes()).as_bytes());
-            sd_digests.push(digest.clone());
+            if !ctx.matched_paths.contains(child_path.as_str()) {
+                ctx.matched_paths.insert(child_path.to_string());
+            }
+            let mut encoded = Zeroizing::new(encode_object_disclosure(ctx.salt_rng, k, &transformed_child)?);
+            let mut digest = Zeroizing::new(bytes_to_base64url(sha2_256_digest(encoded.as_bytes()).as_bytes()));
+            sd_digests.push(digest.to_string());
             ctx.disclosures.push(DisclosureRecord {
-                path: child_path,
-                encoded,
-                digest,
+                path: child_path.to_string(),
+                encoded: core::mem::take(&mut *encoded),
+                digest: core::mem::take(&mut *digest),
             });
         } else {
-            out.insert(k.clone(), transformed_child);
+            out.members.push(LegacyJsonMember::default().with_name(k.clone()).with_value(transformed_child));
         }
     }
 
@@ -156,45 +160,45 @@ fn transform_object(
 
     if !sd_digests.is_empty() {
         sd_digests.sort();
-        out.insert(
-            "_sd".to_string(),
-            Value::Array(sd_digests.into_iter().map(Value::String).collect()),
-        );
+        let mut values = LegacyJsonArray::default();
+        values.values = sd_digests.iter().map(|value| json_string(value)).collect();
+        out.members.push(LegacyJsonMember::default().with_name("_sd".to_owned())
+            .with_value(LegacyJsonValue::default().with_kind(JsonKind::ArrayValue(Box::new(values)))));
         if is_root {
-            out.insert("_sd_alg".to_string(), Value::String("sha-256".to_string()));
+            out.members.push(LegacyJsonMember::default().with_name("_sd_alg".to_owned())
+                .with_value(json_string("sha-256")));
         }
     }
-
-    Ok(Value::Object(out))
+    Ok(LegacyJsonValue::default().with_kind(JsonKind::ObjectValue(Box::new(out))))
 }
 
 fn transform_array(
     arr: &[Value],
     path: &str,
     ctx: &mut TransformCtx,
-) -> Result<Value, IetfSdJwtVcError> {
-    let capacity = arr
-        .len()
-        .checked_add(usize::from(ctx.array_decoys))
+) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
+    arr.len().checked_add(usize::from(ctx.array_decoys))
         .ok_or(IetfSdJwtVcError::InvalidInput)?;
-    let mut out = Vec::with_capacity(capacity);
+    let mut out = LegacyJsonArray::default();
 
     for (idx, v) in arr.iter().enumerate() {
-        let child_path = format!("{path}[{idx}]");
+        let child_path = array_path(path, idx)?;
         let transformed = transform_value(v, &child_path, ctx, false)?;
 
         if should_disclose(&child_path, false, ctx.strategy, &ctx.json_paths) {
-            ctx.matched_paths.insert(child_path.clone());
-            let encoded = encode_array_disclosure(ctx.salt_rng, transformed.clone())?;
-            let digest = bytes_to_base64url(sha2_256_digest(encoded.as_bytes()).as_bytes());
-            out.push(serde_json::json!({"...": digest.clone()}));
+            if !ctx.matched_paths.contains(child_path.as_str()) {
+                ctx.matched_paths.insert(child_path.to_string());
+            }
+            let mut encoded = Zeroizing::new(encode_array_disclosure(ctx.salt_rng, &transformed)?);
+            let mut digest = Zeroizing::new(bytes_to_base64url(sha2_256_digest(encoded.as_bytes()).as_bytes()));
+            out.values.push(array_digest(digest.to_string())?);
             ctx.disclosures.push(DisclosureRecord {
-                path: child_path,
-                encoded,
-                digest,
+                path: child_path.to_string(),
+                encoded: core::mem::take(&mut *encoded),
+                digest: core::mem::take(&mut *digest),
             });
         } else {
-            out.push(transformed);
+            out.values.push(transformed);
         }
     }
 
@@ -203,11 +207,27 @@ fn transform_array(
         let decoy = bytes_to_base64url(sha2_256_digest(&rnd).as_bytes());
         // RFC 9901 §4.2.5: decoys appended at a fixed position would be
         // trivially distinguishable from real element placeholders.
-        let position = random_insert_position(ctx.salt_rng, out.len())?;
-        out.insert(position, serde_json::json!({"...": decoy}));
+        let position = random_insert_position(ctx.salt_rng, out.values.len())?;
+        // Shift generated owners in place; unlike a plain Vec, List also
+        // wipes its outgrown storage when the final carried item is appended.
+        let mut carry = array_digest(decoy)?;
+        for slot in out.values.iter_mut().skip(position) {
+            core::mem::swap(slot, &mut carry);
+        }
+        out.values.push(carry);
     }
 
-    Ok(Value::Array(out))
+    Ok(LegacyJsonValue::default().with_kind(JsonKind::ArrayValue(Box::new(out))))
+}
+
+fn array_digest(digest: String) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
+    let placeholder = reallyme_ssi_proto::generated::legacy_credential::SdJwtArrayDigest {
+        digest: digest.into(),
+    };
+    let value = crate::guard_json::JsonValueOwner::new(
+        serde_json::to_value(&placeholder).map_err(|_| IetfSdJwtVcError::InvalidInput)?,
+    );
+    Ok(LegacyJsonValue::from_json_value(&value))
 }
 
 /// Draw a uniformly distributed insertion index in `0..=len`.
@@ -246,7 +266,7 @@ fn should_disclose(
     path: &str,
     is_direct_root_member: bool,
     strategy: SelectiveDisclosureStrategy,
-    json_paths: &BTreeSet<String>,
+    json_paths: &BTreeSet<&str>,
 ) -> bool {
     match strategy {
         SelectiveDisclosureStrategy::TopLevel => is_direct_root_member,
@@ -258,28 +278,45 @@ fn should_disclose(
 fn encode_object_disclosure(
     rng: &mut dyn Rfc9901SaltRng,
     key: &str,
-    value: Value,
+    value: &LegacyJsonValue,
 ) -> Result<String, IetfSdJwtVcError> {
-    let salt_b64u = bytes_to_base64url(&rng.random_bytes(16)?);
-    let disclosure = Value::Array(vec![
-        Value::String(salt_b64u),
-        Value::String(key.to_string()),
-        value,
-    ]);
-    let bytes = Zeroizing::new(
-        serde_json::to_vec(&disclosure).map_err(|_| IetfSdJwtVcError::Serialization)?,
-    );
+    let salt = Zeroizing::new(bytes_to_base64url(&rng.random_bytes(16)?));
+    let bytes = crate::disclosure_json::encode(&salt, Some(key), value.clone())?;
     Ok(bytes_to_base64url(&bytes))
 }
 
 fn encode_array_disclosure(
     rng: &mut dyn Rfc9901SaltRng,
-    value: Value,
+    value: &LegacyJsonValue,
 ) -> Result<String, IetfSdJwtVcError> {
-    let salt_b64u = bytes_to_base64url(&rng.random_bytes(16)?);
-    let disclosure = Value::Array(vec![Value::String(salt_b64u), value]);
-    let bytes = Zeroizing::new(
-        serde_json::to_vec(&disclosure).map_err(|_| IetfSdJwtVcError::Serialization)?,
-    );
+    let salt = Zeroizing::new(bytes_to_base64url(&rng.random_bytes(16)?));
+    let bytes = crate::disclosure_json::encode(&salt, None, value.clone())?;
     Ok(bytes_to_base64url(&bytes))
+}
+
+fn json_string(value: &str) -> LegacyJsonValue {
+    LegacyJsonValue::default().with_kind(JsonKind::StringValue(value.to_owned().into()))
+}
+
+fn object_path(parent: &str, member: &str) -> Result<Zeroizing<String>, IetfSdJwtVcError> {
+    join_path(&[parent, ".", member])
+}
+
+fn array_path(parent: &str, index: usize) -> Result<Zeroizing<String>, IetfSdJwtVcError> {
+    join_path(&[parent, "[", &index.to_string(), "]"])
+}
+
+fn join_path(parts: &[&str]) -> Result<Zeroizing<String>, IetfSdJwtVcError> {
+    let capacity = parts.iter().try_fold(0usize, |length, part| length.checked_add(part.len()))
+        .ok_or(IetfSdJwtVcError::InvalidInput)?;
+    let mut path = Zeroizing::new(String::new());
+    path.try_reserve_exact(capacity).map_err(|_| IetfSdJwtVcError::InvalidInput)?;
+    for part in parts { path.push_str(part); }
+    Ok(path)
+}
+
+impl Drop for TransformCtx<'_> {
+    fn drop(&mut self) {
+        for mut path in core::mem::take(&mut self.matched_paths) { path.zeroize(); }
+    }
 }

@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::{cbor_bytes_to_value, cbor_value_to_bytes, expect_map, integer_to_u64};
+use super::{cbor_bytes_to_value, expect_map, integer_to_u64};
 use crate::{
     MdocEnvelopeError, MdocIdentifierList, MdocInvalidInputReason, MdocStatus, MdocStatusExtension,
-    MdocStatusList,
+    MdocStatusList, MAX_MDOC_STATUS_EXTENSION_VALUE_BYTES,
 };
 use ciborium::value::Value;
 
@@ -69,7 +69,12 @@ fn extension_from_value(
     name: &str,
     value: &Value,
 ) -> Result<MdocStatusExtension, MdocEnvelopeError> {
-    MdocStatusExtension::new(name.to_owned(), cbor_value_to_bytes(value)?)
+    let mut encoded = super::encode_bounded::encode_bounded_with_limit(
+        value,
+        MAX_MDOC_STATUS_EXTENSION_VALUE_BYTES,
+        invalid(MdocInvalidInputReason::MsoStatusExtensionTooLong),
+    )?;
+    MdocStatusExtension::new(name.to_owned(), core::mem::take(&mut *encoded))
 }
 
 fn collect_extensions(

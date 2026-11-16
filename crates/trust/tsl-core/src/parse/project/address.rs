@@ -49,9 +49,9 @@ fn parse_provider_information_uris(
                 // normalize only that unambiguous host-shaped form to HTTPS.
                 normalized.push_str("https://");
                 normalized.push_str(&source);
-                normalized
+                Zeroizing::new(normalized)
             } else {
-                source
+                source.into()
             };
             let uri = parse_uri(normalized).map_err(|_| invalid_error)?;
             Ok(LocalizedUri { language, uri })

@@ -167,3 +167,274 @@ impl<'a> ::buffa::MessageName for LegacyCoreAttestationView<'a> {
 ::buffa::impl_default_view_instance!(LegacyCoreAttestationView);
 ::buffa::impl_view_reborrow!(LegacyCoreAttestationView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(LegacyCoreAttestationView);
+/// The es256-jws-cid-2025 signing preimage is the legacy JSON array
+/// \[current_core, created\], in exactly that order. It is not ProtoJSON.
+#[derive(Clone, Default)]
+pub struct LegacyDataIntegrityPayloadView<'a> {
+    /// Field 1: `current_core`
+    pub current_core: &'a str,
+    /// Field 2: `created`
+    pub created: &'a str,
+}
+impl<'a> ::core::fmt::Debug for LegacyDataIntegrityPayloadView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyDataIntegrityPayloadView")
+            .field("current_core", &::core::format_args!("[REDACTED]"))
+            .field("created", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for LegacyDataIntegrityPayloadView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for LegacyDataIntegrityPayloadView<'a> {}
+impl<'a> ::core::ops::Drop for LegacyDataIntegrityPayloadView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for LegacyDataIntegrityPayloadView<'a> {
+    type Owned = super::super::LegacyDataIntegrityPayload;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.current_core = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.created = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::LegacyDataIntegrityPayload,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::LegacyDataIntegrityPayload,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::LegacyDataIntegrityPayload as ::core::default::Default>::default();
+        __owned.current_core = ::buffa::ProtoString::copy_from_str(self.current_core);
+        __owned.created = ::buffa::ProtoString::copy_from_str(self.created);
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for LegacyDataIntegrityPayloadView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.current_core.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.current_core) as u64;
+        }
+        if !self.created.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.created) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.current_core.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.current_core, buf);
+        }
+        if !self.created.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.created, buf);
+        }
+    }
+}
+impl<'a> ::buffa::MessageName for LegacyDataIntegrityPayloadView<'a> {
+    const PACKAGE: &'static str = "identity.did.attestation.legacy.v1";
+    const NAME: &'static str = "LegacyDataIntegrityPayload";
+    const FULL_NAME: &'static str = "identity.did.attestation.legacy.v1.LegacyDataIntegrityPayload";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.did.attestation.legacy.v1.LegacyDataIntegrityPayload";
+}
+::buffa::impl_default_view_instance!(LegacyDataIntegrityPayloadView);
+::buffa::impl_view_reborrow!(LegacyDataIntegrityPayloadView);
+::buffa::unsafe_impl_view_lifetime_parametric!(LegacyDataIntegrityPayloadView);
+/// The suite permits only this protected JWS member. Admission rejects
+/// duplicate or additional members before authenticating the signing input.
+#[derive(Clone, Default)]
+pub struct LegacyDataIntegrityHeaderView<'a> {
+    /// Field 1: `alg`
+    pub alg: &'a str,
+}
+impl<'a> ::core::fmt::Debug for LegacyDataIntegrityHeaderView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyDataIntegrityHeaderView")
+            .field("alg", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for LegacyDataIntegrityHeaderView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for LegacyDataIntegrityHeaderView<'a> {}
+impl<'a> ::core::ops::Drop for LegacyDataIntegrityHeaderView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for LegacyDataIntegrityHeaderView<'a> {
+    type Owned = super::super::LegacyDataIntegrityHeader;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.alg = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::LegacyDataIntegrityHeader,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::LegacyDataIntegrityHeader,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::LegacyDataIntegrityHeader as ::core::default::Default>::default();
+        __owned.alg = ::buffa::ProtoString::copy_from_str(self.alg);
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for LegacyDataIntegrityHeaderView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.alg.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.alg) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.alg.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.alg, buf);
+        }
+    }
+}
+impl<'a> ::buffa::MessageName for LegacyDataIntegrityHeaderView<'a> {
+    const PACKAGE: &'static str = "identity.did.attestation.legacy.v1";
+    const NAME: &'static str = "LegacyDataIntegrityHeader";
+    const FULL_NAME: &'static str = "identity.did.attestation.legacy.v1.LegacyDataIntegrityHeader";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.did.attestation.legacy.v1.LegacyDataIntegrityHeader";
+}
+::buffa::impl_default_view_instance!(LegacyDataIntegrityHeaderView);
+::buffa::impl_view_reborrow!(LegacyDataIntegrityHeaderView);
+::buffa::unsafe_impl_view_lifetime_parametric!(LegacyDataIntegrityHeaderView);

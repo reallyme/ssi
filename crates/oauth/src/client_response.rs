@@ -4,11 +4,10 @@
 
 //! Pure OAuth client decisions for security-sensitive HTTP responses.
 
-use serde_json::Value;
+use reallyme_ssi_proto::generated::proto::identity::oauth::v1::AttestationChallengeResponse;
 use zeroize::Zeroizing;
 
 use crate::error::{OauthError, OauthResult, Reason};
-use crate::sensitive::zeroize_json_value;
 use crate::strict_json::validate_strict_json;
 use crate::validation::{validate_issuer_identifier, validate_token, MAX_JSON_BYTES};
 
@@ -17,7 +16,6 @@ const HTTP_STATUS_BAD_REQUEST: u16 = 400;
 const HTTP_STATUS_UNAUTHORIZED: u16 = 401;
 const USE_DPOP_NONCE: &str = "use_dpop_nonce";
 const APPLICATION_JSON: &str = "application/json";
-const ATTESTATION_CHALLENGE_MEMBER: &str = "attestation_challenge";
 
 /// Server-provided client-attestation challenge with zeroizing ownership.
 pub struct AttestationChallenge {
@@ -83,19 +81,17 @@ pub fn parse_attestation_challenge_response(
     }
     validate_strict_json(body)
         .map_err(|_| OauthError::new(Reason::InvalidAttestationChallengeResponse))?;
-    let mut value: Value = serde_json::from_slice(body)
+    let value: AttestationChallengeResponse = serde_json::from_slice(body)
         .map_err(|_| OauthError::new(Reason::InvalidAttestationChallengeResponse))?;
     let challenge = value
-        .as_object()
-        .and_then(|object| object.get(ATTESTATION_CHALLENGE_MEMBER))
-        .and_then(Value::as_str)
-        .map(|challenge| Zeroizing::new(challenge.to_owned()))
-        .ok_or_else(|| OauthError::new(Reason::InvalidAttestationChallengeResponse));
-    zeroize_json_value(&mut value);
-    let challenge = challenge?;
-    validate_token(&challenge)
+        .attestation_challenge
+        .as_ref()
+        .ok_or_else(|| OauthError::new(Reason::InvalidAttestationChallengeResponse))?;
+    validate_token(challenge.as_ref())
         .map_err(|_| OauthError::new(Reason::InvalidAttestationChallengeResponse))?;
-    Ok(AttestationChallenge { value: challenge })
+    Ok(AttestationChallenge {
+        value: Zeroizing::new(challenge.as_ref().to_owned()),
+    })
 }
 
 /// Parses a fresh `OAuth-Client-Attestation-Challenge` response header.

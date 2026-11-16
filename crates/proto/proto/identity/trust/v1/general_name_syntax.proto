@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.trust.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.trust.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Fixed, non-identifying results for borrowed GeneralName syntax validation.
+enum GeneralNameSyntaxErrorReason {
+  GENERAL_NAME_SYNTAX_ERROR_REASON_UNSPECIFIED = 0;
+  GENERAL_NAME_SYNTAX_ERROR_REASON_INPUT_TOO_LARGE = 1;
+  GENERAL_NAME_SYNTAX_ERROR_REASON_INVALID_URI = 2;
+  GENERAL_NAME_SYNTAX_ERROR_REASON_INVALID_MAILBOX = 3;
+  GENERAL_NAME_SYNTAX_ERROR_REASON_UNSUPPORTED_ADDRESS_LITERAL = 4;
+  GENERAL_NAME_SYNTAX_ERROR_REASON_INVALID_URI_AUTHORITY = 5;
+}

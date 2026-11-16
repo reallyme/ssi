@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use zeroize::Zeroize;
 
@@ -92,7 +91,7 @@ pub const MAX_MDOC_KEY_INFO_BYTES: usize = 64 * 1024;
 /// The `element_value_cbor` field stores the already-encoded CBOR data element
 /// value. Keeping the value encoded avoids forcing a JSON-like data model over
 /// ISO mdoc namespaces and lets higher layers own schema-specific validation.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize, Zeroize)]
+#[derive(Clone, Eq, PartialEq, Zeroize)]
 #[zeroize(drop)]
 pub struct IssuerSignedItem {
     /// Digest identifier referenced by the MobileSecurityObject valueDigests map.
@@ -110,7 +109,7 @@ pub struct IssuerSignedItem {
 
 /// ISO `IssuerSignedItemBytes`: tag 24 over a byte string containing an
 /// encoded [`IssuerSignedItem`].
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize, Zeroize)]
+#[derive(Clone, Eq, PartialEq, Zeroize)]
 #[zeroize(drop)]
 pub struct IssuerSignedItemBytes {
     /// CBOR tag number. Must be [`ENCODED_CBOR_DATA_ITEM_TAG`].
@@ -121,8 +120,7 @@ pub struct IssuerSignedItemBytes {
 
     // Received wrapper bytes are part of the authenticated digest input. Keep
     // them private and check consistency with the legacy editable projection.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    received_cbor: Option<Vec<u8>>,
+    pub(crate) received_cbor: Option<Vec<u8>>,
 }
 
 impl IssuerSignedItemBytes {
@@ -167,7 +165,7 @@ pub type IssuerNameSpaces = BTreeMap<String, Vec<IssuerSignedItemBytes>>;
 pub type ValueDigests = BTreeMap<String, BTreeMap<u64, Vec<u8>>>;
 
 /// MobileSecurityObject validity window.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, Zeroize)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Zeroize)]
 pub struct ValidityInfo {
     /// Timestamp at which the MSO was signed.
     pub signed: u64,
@@ -179,12 +177,11 @@ pub struct ValidityInfo {
     pub valid_until: u64,
 
     /// Optional expected time for the next mobile document update.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expected_update: Option<u64>,
 }
 
 /// Holder device key information.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize, Zeroize)]
+#[derive(Clone, Eq, PartialEq, Zeroize)]
 #[zeroize(drop)]
 pub struct DeviceKeyInfo {
     /// CBOR bytes encoding the holder device COSE_Key.
@@ -196,7 +193,7 @@ pub struct DeviceKeyInfo {
 }
 
 /// ISO/IEC 18013-5 device-key authorization limits.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Eq, PartialEq)]
 pub struct DeviceKeyAuthorizations {
     /// Namespaces for which the device key may authenticate every element.
     pub name_spaces: Vec<String>,
@@ -221,7 +218,7 @@ impl Drop for DeviceKeyAuthorizations {
 }
 
 /// MobileSecurityObject fields signed by issuerAuth.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Eq, PartialEq)]
 pub struct MobileSecurityObject {
     /// MSO version.
     pub version: String,
@@ -242,7 +239,6 @@ pub struct MobileSecurityObject {
     pub value_digests: ValueDigests,
 
     /// Optional ISO/IEC 18013-5 credential status reference.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<MdocStatus>,
 }
 
@@ -259,10 +255,9 @@ impl Drop for MobileSecurityObject {
 }
 
 /// IssuerSigned container: optional issuer namespaces plus issuerAuth COSE_Sign1.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Eq, PartialEq)]
 pub struct IssuerSigned {
     /// Disclosed issuer namespaces.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub name_spaces: Option<IssuerNameSpaces>,
 
     /// COSE_Sign1 bytes over the MobileSecurityObject payload.
@@ -279,7 +274,7 @@ impl Drop for IssuerSigned {
 }
 
 /// Portable issuer-signed mdoc document.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Eq, PartialEq)]
 pub struct MdocIssuerSignedDocument {
     /// mdoc document type.
     pub doc_type: String,
@@ -295,7 +290,7 @@ impl Drop for MdocIssuerSignedDocument {
 }
 
 /// ISO 18013-5 DeviceResponse.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Eq, PartialEq)]
 pub struct MdocDeviceResponse {
     /// DeviceResponse version.
     pub version: String,
@@ -314,7 +309,7 @@ impl Drop for MdocDeviceResponse {
 }
 
 /// A single document inside an ISO 18013-5 DeviceResponse.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Eq, PartialEq)]
 pub struct MdocDeviceDocument {
     /// mdoc document type.
     pub doc_type: String,
@@ -333,7 +328,7 @@ impl Drop for MdocDeviceDocument {
 }
 
 /// Device-signed namespace data and DeviceAuth COSE_Sign1.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize, Zeroize)]
+#[derive(Clone, Eq, PartialEq, Zeroize)]
 #[zeroize(drop)]
 pub struct MdocDeviceSigned {
     /// CBOR bytes of `deviceSigned.nameSpaces`.

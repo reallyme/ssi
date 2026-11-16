@@ -9,6 +9,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { upstreamCheckoutPinFailures } from "./check_upstream_checkout_pins.mjs";
 import { wasmBindgenCliPinFailures } from "./check_wasm_bindgen_cli_pin.mjs";
+import { hasGuardedSpkiOwnership } from "./check_guarded_spki_ownership.mjs";
 
 const releaseReadinessCoreUrl = process.env.RELEASE_READINESS_CORE_URL;
 if (typeof releaseReadinessCoreUrl !== "string" || releaseReadinessCoreUrl.length === 0) {
@@ -275,7 +276,6 @@ shared.assertRepositoryShapePolicy({
   optionalLanes: ["vectors", "fuzz"],
   exceptions: [
     { path: "contexts", reason: "organization-specific" },
-    { path: "vendor", reason: "vendored" },
   ],
   crates: [
     { path: "crates/audit", role: "domain" },
@@ -362,7 +362,6 @@ const generatedRustPrefixes = [
   "crates/proto/src/generated/buffa",
   "crates/proto/src/generated/guarded_did",
   "crates/keys/src/generated",
-  "vendor/generated/serde_json",
 ];
 
 shared.assertRustSourcePolicy({
@@ -1153,7 +1152,8 @@ for (const sourcePath of rustSourcePaths) {
   );
   for (const marker of manualMarkers) {
     const typeName = marker[1];
-    if (!source.includes(`impl Drop for ${typeName} {`)) {
+    const fieldOwnedCleanup = hasGuardedSpkiOwnership(sourcePath, typeName, source);
+    if (!source.includes(`impl Drop for ${typeName} {`) && !fieldOwnedCleanup) {
       fail(
         `${sourcePath} marks ${typeName} as ZeroizeOnDrop without a destructor that performs cleanup`,
       );
@@ -1247,10 +1247,15 @@ assertContains(
   "crates/presentation/api/src/commands.rs",
   "impl ZeroizeOnDrop for PresentationRequestCreateRequest",
 );
-assertContains(
-  "crates/proto/src/zeroize_did.rs",
-  "impl Zeroize for pb::DIDDocument",
-);
+assertMissing("crates/proto/src/zeroize_did.rs");
+for (const [path, message] of [
+  ["crates/proto/src/generated/buffa/meid.did.v1.did.rs", "DIDDocument"],
+  ["crates/proto/src/generated/buffa/identity.did.v1.did.rs", "DidDocument"],
+  ["crates/proto/src/generated/buffa/identity.did.me.v1.did_me.rs", "DidMeRecord"],
+]) {
+  assertContains(path, `impl ::buffa::sensitive::ZeroizeOnDrop for ${message}`);
+  assertContains(path, `impl ::core::ops::Drop for ${message}`);
+}
 assertContains(
   "crates/proto-codec/src/did/sensitive_document.rs",
   "impl ZeroizeOnDrop for SensitiveDidDocument",

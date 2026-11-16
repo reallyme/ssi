@@ -41,6 +41,12 @@ JSON must enter this crate through explicit normalization such as
 rejects non-ASCII claim names before data can be treated as trusted identity
 claims.
 
+Public JWK admission uses the guarded `PublicJwkAdmission` protobuf schema,
+then adapts directly to the shared protected cryptographic key owner. It rejects
+unknown, private, symmetric, and duplicate members and validates key operations
+without constructing or reserializing a handwritten JSON object. Complete and
+partial decodes clear identifying strings on every return path.
+
 ## Layering Rules
 
 `crates/claims` is safe for lower-layer identity consumers such as envelope,

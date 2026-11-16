@@ -1,0 +1,107 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.did.document.legacy.v1;
+
+import "identity/json/legacy/v1/value.proto";
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.did.document.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Guarded admission and encoding projections for the existing did:me JSON
+// contract. Field order, required members and absence rules stay unchanged.
+message LegacyDIDDocument {
+  repeated string context = 1 [debug_redact = true];
+  string id = 2 [debug_redact = true];
+  LegacyController controller = 3 [debug_redact = true];
+  repeated string also_known_as = 4 [debug_redact = true];
+  uint64 sequence = 5 [debug_redact = true];
+  optional string prev = 6 [debug_redact = true];
+  optional string nonce = 7 [debug_redact = true];
+  optional bool hardware_bound = 8 [debug_redact = true];
+  optional bool biometric_protected = 9 [debug_redact = true];
+  optional string user_verification_method = 10 [debug_redact = true];
+  optional string device_model = 11 [debug_redact = true];
+  string core_cbor = 12 [debug_redact = true];
+  string current_core = 13 [debug_redact = true];
+  repeated string key_history = 14 [debug_redact = true];
+  repeated LegacyVerificationMethod verification_method = 15 [debug_redact = true];
+  repeated string authentication = 16 [debug_redact = true];
+  repeated string assertion_method = 17 [debug_redact = true];
+  repeated string capability_invocation = 18 [debug_redact = true];
+  repeated string key_agreement = 19 [debug_redact = true];
+  repeated LegacyService service = 20 [debug_redact = true];
+  LegacyUpdatePolicy update_policy = 21 [debug_redact = true];
+  repeated LegacyAttestation attestations = 22 [debug_redact = true];
+  LegacyDataIntegrityProof data_integrity_proof = 23 [debug_redact = true];
+  repeated LegacyDomainVerification domain_verification = 24 [debug_redact = true];
+  optional string eudi_level_of_assurance = 25 [debug_redact = true];
+  optional string eudi_schema_version = 26 [debug_redact = true];
+}
+
+message LegacyVerificationMethod {
+  string id = 1 [debug_redact = true];
+  string vm_type = 2 [debug_redact = true];
+  string controller = 3 [debug_redact = true];
+  string public_key_multibase = 4 [debug_redact = true];
+  optional string algorithm = 5 [debug_redact = true];
+}
+
+message LegacyService {
+  string id = 1 [debug_redact = true];
+  string service_type = 2 [debug_redact = true];
+  identity.json.legacy.v1.LegacyJsonValue service_endpoint = 3 [debug_redact = true];
+}
+
+message LegacyUpdatePolicy {
+  repeated string allowed_verification_methods = 1 [debug_redact = true];
+  optional uint64 threshold = 2 [debug_redact = true];
+}
+
+message LegacyAttestation {
+  string alg = 1 [debug_redact = true];
+  string vm = 2 [debug_redact = true];
+  string sig = 3 [debug_redact = true];
+}
+
+message LegacyDataIntegrityProof {
+  string proof_type = 1 [debug_redact = true];
+  optional string cryptosuite = 2 [debug_redact = true];
+  optional string proof_purpose = 3 [debug_redact = true];
+  optional string verification_method = 4 [debug_redact = true];
+  optional string created = 5 [debug_redact = true];
+  optional string jws = 6 [debug_redact = true];
+}
+
+message LegacyDomainVerification {
+  string verification_type = 1 [debug_redact = true];
+  string method = 2 [debug_redact = true];
+  string domain = 3 [debug_redact = true];
+  LegacyDNSBinding dns = 4 [debug_redact = true];
+  LegacyWellKnownBinding wellknown = 5 [debug_redact = true];
+}
+
+message LegacyDNSBinding {
+  string record_name = 1 [debug_redact = true];
+  string txt_value = 2 [debug_redact = true];
+}
+
+message LegacyWellKnownBinding {
+  string uri = 1 [debug_redact = true];
+  string content = 2 [debug_redact = true];
+}
+
+// DID Core controller is either a string or an ordered array of strings.
+message LegacyController {
+  oneof kind {
+    string single = 1 [debug_redact = true];
+    LegacyControllers multiple = 2 [debug_redact = true];
+  }
+}
+message LegacyControllers {
+  repeated string values = 1 [debug_redact = true];
+}

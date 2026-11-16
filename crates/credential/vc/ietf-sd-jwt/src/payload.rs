@@ -4,7 +4,6 @@
 
 use core::fmt;
 
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -13,7 +12,7 @@ use crate::sensitive::zeroize_json_value;
 /// SD-JWT disclosure payload.
 ///
 /// The disclosure JSON array shape is `[salt, key, value]`.
-#[derive(Serialize, Deserialize, PartialEq)]
+#[derive(PartialEq)]
 pub struct SdJwtDisclosure {
     /// Base64url-encoded disclosure salt.
     pub salt_b64u: String,

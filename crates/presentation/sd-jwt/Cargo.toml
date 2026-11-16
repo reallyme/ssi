@@ -17,6 +17,7 @@ wasm = ["envelopes-jwt/wasm", "reallyme-credential/wasm"]
 
 
 [dependencies]
+identity-core-primitives = { workspace = true }
 buffa = { workspace = true }
 reallyme-ssi-proto = { workspace = true }
 reallyme-crypto-proto = { workspace = true }
@@ -34,7 +35,7 @@ identity-credential-claims-core = { workspace = true }
 
 
 envelopes-jwt = { workspace = true }
-envelopes-jwk = { package = "reallyme-crypto-jwk", version = "0.4.2", default-features = false }
+envelopes-jwk = { package = "reallyme-crypto-jwk", version = "0.4.2", default-features = false, features = ["proto"] }
 
 crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "0.4.2", default-features = false }
 crypto-core = { package = "reallyme-crypto-core", version = "0.4.2" }

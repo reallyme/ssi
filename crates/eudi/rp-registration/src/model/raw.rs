@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use reallyme_ssi_proto::GuardedJsonString;
 use serde::Deserialize;
 use time::format_description::well_known::Rfc3339;
 use time::OffsetDateTime;
@@ -27,32 +28,32 @@ pub(crate) struct RawWalletRelyingParty {
     #[serde(rename = "isPSB")]
     is_psb: Option<bool>,
     supervisory_authority: Option<RawSupervisoryAuthority>,
-    trade_name: String,
+    trade_name: GuardedJsonString,
     #[serde(rename = "registryURI")]
-    registry_uri: String,
+    registry_uri: GuardedJsonString,
     services: Vec<RawService>,
     #[serde(default)]
     policy: Vec<RawPolicy>,
     provider_type: Option<i64>,
-    x5c: Option<String>,
+    x5c: Option<GuardedJsonString>,
 }
 
 #[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawService {
-    service_trade_name: String,
-    service_identifier: String,
+    service_trade_name: GuardedJsonString,
+    service_identifier: GuardedJsonString,
     #[serde(rename = "supportURI")]
-    support_uri: Option<String>,
-    email: Option<String>,
-    phone: Option<String>,
+    support_uri: Option<GuardedJsonString>,
+    email: Option<GuardedJsonString>,
+    phone: Option<GuardedJsonString>,
     #[serde(rename = "srvDescription", default)]
     service_descriptions: Vec<Vec<RawLocalizedText>>,
     intended_uses: Vec<RawIntendedUse>,
     #[serde(default)]
-    entitlements: Vec<String>,
+    entitlements: Vec<GuardedJsonString>,
     #[serde(default)]
-    sub_entitlements: Vec<String>,
+    sub_entitlements: Vec<GuardedJsonString>,
     #[serde(default)]
     provides_attestations: Vec<RawProvidedAttestation>,
     #[serde(default)]
@@ -60,7 +61,7 @@ struct RawService {
     #[serde(default)]
     is_intermediary: bool,
     #[serde(default)]
-    served_wrp_services: Vec<String>,
+    served_wrp_services: Vec<GuardedJsonString>,
 }
 
 #[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
@@ -68,54 +69,54 @@ struct RawService {
 struct RawIntendedUse {
     purpose: Vec<RawLocalizedText>,
     privacy_policy: Vec<RawPolicy>,
-    intended_use_identifier: String,
-    created_at: Option<String>,
-    revoked_at: Option<String>,
+    intended_use_identifier: GuardedJsonString,
+    created_at: Option<GuardedJsonString>,
+    revoked_at: Option<GuardedJsonString>,
     credentials: Vec<RawCredential>,
 }
 
 #[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
 #[serde(deny_unknown_fields)]
 pub(super) struct RawLocalizedText {
-    lang: String,
-    content: String,
+    lang: GuardedJsonString,
+    content: GuardedJsonString,
 }
 
 #[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
 #[serde(deny_unknown_fields)]
 struct RawProvidedAttestation {
-    format: String,
+    format: GuardedJsonString,
     #[serde(rename = "type")]
-    kind: String,
+    kind: GuardedJsonString,
 }
 
 #[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawSupervisoryAuthority {
-    country: String,
-    name: String,
+    country: GuardedJsonString,
+    name: GuardedJsonString,
     #[serde(default)]
-    email: Vec<String>,
+    email: Vec<GuardedJsonString>,
     #[serde(rename = "formURI", default)]
-    form_uri: Vec<String>,
+    form_uri: Vec<GuardedJsonString>,
     #[serde(default)]
-    phone: Vec<String>,
+    phone: Vec<GuardedJsonString>,
 }
 
 #[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct RawPolicy {
     #[serde(rename = "policyURI")]
-    pub(super) policy_uri: String,
+    pub(super) policy_uri: GuardedJsonString,
     #[serde(rename = "type")]
-    pub(super) kind: String,
+    pub(super) kind: GuardedJsonString,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct RawCredential {
-    format: String,
-    meta: BTreeMap<String, StrictValue>,
+    format: GuardedJsonString,
+    meta: BTreeMap<GuardedJsonString, StrictValue>,
     claims: Vec<RawClaim>,
 }
 
@@ -142,7 +143,7 @@ impl ZeroizeOnDrop for RawCredential {}
 #[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
 #[serde(deny_unknown_fields)]
 struct RawClaim {
-    path: String,
+    path: GuardedJsonString,
 }
 
 impl RawWalletRelyingParty {

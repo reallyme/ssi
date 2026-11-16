@@ -18,9 +18,8 @@ pub fn attestation_to_proto(a: &JsonAtt) -> Result<PbAtt, DidProtoCodecError> {
     let sig = base64url_to_bytes(&a.sig).map_err(|_| DidProtoCodecError::InvalidBase64Url)?;
     Ok(PbAtt {
         alg: EnumValue::from(alg),
-        vm: a.vm.clone(),
-        sig,
-        ..PbAtt::default()
+        vm: a.vm.clone().into(),
+        sig: sig.into(),
     })
 }
 
@@ -34,7 +33,7 @@ pub fn attestation_from_proto(p: &PbAtt) -> Result<JsonAtt, DidProtoCodecError> 
         )
         .ok_or(DidProtoCodecError::UnsupportedAlgorithm)?
         .to_owned(),
-        vm: p.vm.clone(),
+        vm: p.vm.as_ref().to_owned(),
         sig: bytes_to_base64url(&p.sig),
     })
 }

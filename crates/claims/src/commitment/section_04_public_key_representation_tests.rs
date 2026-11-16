@@ -238,13 +238,13 @@
             reference: KeyReference::X509Certificate(certificate_der.clone()),
             public_key: PublicKeyRepresentation::Raw {
                 serialization: RawPublicKeySerialization::Sec1Uncompressed,
-                bytes: certificate_key.public_key.clone(),
+                bytes: certificate_key.public_key.to_vec(),
             },
             assurance: KeyAssurance::None,
         };
         assert!(validate_public_key_ref(&valid).is_ok());
 
-        let mut wrong_key = certificate_key.public_key;
+        let mut wrong_key = certificate_key.public_key.to_vec();
         wrong_key[1] ^= 0x01;
         let mismatched = PublicKeyRef {
             alg: CredentialAlgorithm::P256,

@@ -9,7 +9,7 @@ use crate::did::mapping::{
 };
 use crate::did::DidProtoCodecError;
 
-use buffa_types::google::protobuf::{value::Kind, Value};
+use buffa_types::sensitive::{__buffa::oneof::value::Kind, Value};
 use reallyme_codec::base64url::bytes_to_base64url;
 use reallyme_did_types::{Controller, DIDDocument};
 use reallyme_ssi_proto::generated::proto::meid::did::v1::DIDDocument as PbDIDDocument;
@@ -25,30 +25,56 @@ pub fn proto_to_json(p: &PbDIDDocument) -> Result<DIDDocument, DidProtoCodecErro
             .as_option()
             .ok_or(DidProtoCodecError::MissingRequiredField)?,
     )?;
-    document.context.clone_from(&p.context);
-    document.id.clone_from(&p.id);
-    document.also_known_as.clone_from(&p.also_known_as);
+    document.context = p
+        .context
+        .iter()
+        .map(|text| text.as_ref().to_owned())
+        .collect();
+    document.id = p.id.as_ref().to_owned();
+    document.also_known_as = p
+        .also_known_as
+        .iter()
+        .map(|text| text.as_ref().to_owned())
+        .collect();
     document.sequence = p.sequence;
-    document.prev.clone_from(&p.prev);
+    document.prev = p.prev.as_ref().map(|text| text.as_ref().to_owned());
     document.nonce = p.nonce.as_ref().map(|nonce| bytes_to_base64url(nonce));
     document.hardware_bound = p.hardware_bound;
     document.biometric_protected = p.biometric_protected;
     document.user_verification_method = non_empty(&p.user_verification_method);
     document.device_model = non_empty(&p.device_model);
     document.core_cbor = bytes_to_base64url(&p.core_cbor);
-    document.current_core.clone_from(&p.current_core);
-    document.key_history.clone_from(&p.key_history);
+    document.current_core = p.current_core.as_ref().to_owned();
+    document.key_history = p
+        .key_history
+        .iter()
+        .map(|text| text.as_ref().to_owned())
+        .collect();
 
     for method in &p.verification_method {
         document.verification_method.push(vm_from_proto(method)?);
     }
 
-    document.authentication.clone_from(&p.authentication);
-    document.assertion_method.clone_from(&p.assertion_method);
-    document
+    document.authentication = p
+        .authentication
+        .iter()
+        .map(|text| text.as_ref().to_owned())
+        .collect();
+    document.assertion_method = p
+        .assertion_method
+        .iter()
+        .map(|text| text.as_ref().to_owned())
+        .collect();
+    document.capability_invocation = p
         .capability_invocation
-        .clone_from(&p.capability_invocation);
-    document.key_agreement.clone_from(&p.key_agreement);
+        .iter()
+        .map(|text| text.as_ref().to_owned())
+        .collect();
+    document.key_agreement = p
+        .key_agreement
+        .iter()
+        .map(|text| text.as_ref().to_owned())
+        .collect();
     for service in &p.service {
         document.service.push(service_from_proto(service)?);
     }
@@ -77,12 +103,12 @@ pub fn proto_to_json(p: &PbDIDDocument) -> Result<DIDDocument, DidProtoCodecErro
 
 fn project_controller(ctrl: &Value) -> Result<Controller, DidProtoCodecError> {
     match ctrl.kind.as_ref() {
-        Some(Kind::StringValue(value)) => Ok(Controller::Single(value.clone())),
+        Some(Kind::StringValue(value)) => Ok(Controller::Single(value.as_ref().to_owned())),
         Some(Kind::ListValue(list)) => {
             let mut out = Zeroizing::new(Vec::with_capacity(list.values.len()));
             for value in &list.values {
                 match value.kind.as_ref() {
-                    Some(Kind::StringValue(item)) => out.push(item.clone()),
+                    Some(Kind::StringValue(item)) => out.push(item.as_ref().to_owned()),
                     _ => return Err(DidProtoCodecError::InvalidController),
                 }
             }

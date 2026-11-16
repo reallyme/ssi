@@ -165,9 +165,9 @@
     "section": "5 Certificate Revocation List and CRL Extensions Profile",
     "keyword": "MUST",
     "feature": "authenticated_complete_crl_issuer_scope_freshness_and_status",
-    "implementation": ["crates/revocation/crl/openssl/src/parse.rs", "crates/revocation/crl/openssl/src/checker.rs", "crates/revocation/crl/openssl/src/inspect_extensions.rs"],
-    "positive_tests": ["crl_checker_allows_non_revoked", "pem_and_der_paths_agree", "unknown_non_critical_crl_extension_is_accepted"],
-    "negative_tests": ["crl_checker_detects_revocation", "issuer_without_crl_sign_key_usage_is_rejected", "non_ca_issuer_is_rejected_even_with_crl_sign_key_usage", "missing_next_update_is_rejected", "delta_crl_is_rejected", "unknown_critical_crl_extension_is_rejected", "tampered_signature_is_rejected", "crl_issuer_name_must_match_issuer_certificate"],
+    "implementation": ["crates/revocation/src/crl_openssl/parse.rs", "crates/revocation/src/crl_openssl/checker.rs", "crates/revocation/src/crl_openssl/inspect_extensions.rs", "crates/revocation/src/crl_openssl/inspect_scope.rs"],
+    "positive_tests": ["crl_checker_allows_non_revoked", "pem_and_der_paths_agree", "unknown_non_critical_crl_extension_is_accepted", "named_scope_applies_to_the_original_certificate_and_signed_serials"],
+    "negative_tests": ["crl_checker_detects_revocation", "issuer_without_crl_sign_key_usage_is_rejected", "non_ca_issuer_is_rejected_even_with_crl_sign_key_usage", "missing_next_update_is_rejected", "delta_crl_is_rejected", "unknown_critical_crl_extension_is_rejected", "tampered_signature_is_rejected", "crl_issuer_name_must_match_issuer_certificate", "malformed_and_forbidden_idp_scope_is_rejected", "compatibility_keeps_noncritical_scope_and_requires_direct_all_reason_certificate_points"],
     "applicable": true,
     "exclusion_reason": null
   },

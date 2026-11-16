@@ -40,11 +40,13 @@ mdoc-crypto = [
 ]
 
 [dependencies]
+buffa = { workspace = true }
 ciborium = { workspace = true }
 reallyme-cose = { workspace = true }
 reallyme-codec = { workspace = true, features = ["base64url", "cbor"] }
 reallyme-crypto = { workspace = true, features = ["csprng"] }
 reallyme-ssi-proto = { workspace = true }
+envelopes-x509 = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -56,6 +58,7 @@ zeroize = { workspace = true, features = ["derive"] }
 wasm-bindgen-test = "0.3"
 
 [dev-dependencies]
+buffa = { workspace = true }
 envelopes-x509 = { workspace = true, features = ["native"] }
 reallyme-credential-claims = { path = "../../claims", version = "0.8.0" }
 reallyme-ssi-proto = { workspace = true }

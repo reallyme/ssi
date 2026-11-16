@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_crypto::jwk::proto_options::ProtectedJwk;
 use serde::Deserialize;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -109,13 +110,13 @@ impl RegistryJwsVerifier for JoseRegistryJwsVerifier {
         let header = parse_protected_header(compact_jws)?;
         let document: JwksDocument = deserialize_strict(jwks.expose_body())?;
         let (jwk, certificate_chain) = select_signing_key(document, &header)?;
-        let public_key = Zeroizing::new(jwk.public_key_bytes().map_err(|_error| {
+        let public_key = Zeroizing::new(jwk.as_jwk().public_key_bytes().map_err(|_error| {
             RegistrationError::from_reason(RegistrationErrorReason::InvalidField)
         })?);
         let policy = reallyme_jose::jwt::JwtHeaderValidationOptions::standard_jwt();
         let payload = reallyme_jose::jwt::decode_verify_jwt_claims_json_signature_only_with_header_validation(
             compact_text,
-            &jwk,
+            jwk.as_jwk(),
             &public_key,
             &policy,
         )
@@ -179,7 +180,7 @@ pub(super) fn parse_protected_header(compact: &[u8]) -> Result<ProtectedHeader, 
 pub(super) fn select_signing_key(
     mut document: JwksDocument,
     header: &ProtectedHeader,
-) -> Result<(reallyme_jose::Jwk, RegistrarCertificateChain), RegistrationError> {
+) -> Result<(ProtectedJwk, RegistrarCertificateChain), RegistrationError> {
     let mut selected = None;
     for mut key in core::mem::take(&mut document.keys) {
         let Some(mut members) = key.take_object() else {
@@ -210,10 +211,13 @@ pub(super) fn select_signing_key(
         let certificate_chain = extract_certificate_chain(members.remove("x5c"))?;
         validate_key_operations(members.remove("key_ops"))?;
         let encoded_key = Zeroizing::new(canonical_json(&StrictValue::Object(members))?);
-        let jwk: reallyme_jose::Jwk = serde_json::from_slice(&encoded_key).map_err(|_error| {
-            RegistrationError::from_reason(RegistrationErrorReason::InvalidField)
-        })?;
-        bind_jwk_to_certificate(&jwk, certificate_chain.leaf_der()?, &header.alg)?;
+        let jwk = ProtectedJwk::try_from(
+            serde_json::from_slice::<reallyme_jose::Jwk>(&encoded_key).map_err(|_error| {
+                RegistrationError::from_reason(RegistrationErrorReason::InvalidField)
+            })?,
+        )
+        .map_err(|_| RegistrationError::from_reason(RegistrationErrorReason::InvalidField))?;
+        bind_jwk_to_certificate(jwk.as_jwk(), certificate_chain.leaf_der()?, &header.alg)?;
         selected = Some((jwk, certificate_chain));
     }
     selected.ok_or_else(|| RegistrationError::from_reason(RegistrationErrorReason::InvalidField))
@@ -251,9 +255,10 @@ pub(super) fn bind_jwk_to_certificate(
     certificate_der: &[u8],
     algorithm: &str,
 ) -> Result<(), RegistrationError> {
-    let jwk_public_key = jwk
-        .public_key_bytes()
-        .map_err(|_error| RegistrationError::from_reason(RegistrationErrorReason::InvalidField))?;
+    let jwk_public_key =
+        Zeroizing::new(jwk.public_key_bytes().map_err(|_error| {
+            RegistrationError::from_reason(RegistrationErrorReason::InvalidField)
+        })?);
     let certificate_key = reallyme_trust_x509::certificate_subject_public_key_info(certificate_der)
         .map_err(|_error| {
             RegistrationError::from_reason(RegistrationErrorReason::InvalidCertificate)
@@ -269,9 +274,12 @@ pub(super) fn bind_jwk_to_certificate(
         )
     );
     let key_matches = match algorithm {
-        "ES256" => compress_p256_sec1(&certificate_key.public_key)
-            .is_some_and(|certificate_public_key| jwk_public_key == certificate_public_key),
-        "EdDSA" => jwk_public_key == certificate_key.public_key,
+        "ES256" => {
+            compress_p256_sec1(&certificate_key.public_key).is_some_and(|certificate_public_key| {
+                jwk_public_key.as_slice() == certificate_public_key.as_slice()
+            })
+        }
+        "EdDSA" => jwk_public_key.as_slice() == certificate_key.public_key.as_slice(),
         _ => false,
     };
     if !algorithm_matches || !key_matches {
@@ -282,7 +290,7 @@ pub(super) fn bind_jwk_to_certificate(
     Ok(())
 }
 
-fn compress_p256_sec1(uncompressed: &[u8]) -> Option<[u8; 33]> {
+fn compress_p256_sec1(uncompressed: &[u8]) -> Option<Zeroizing<[u8; 33]>> {
     const UNCOMPRESSED_P256_BYTES: usize = 65;
     const COMPRESSED_P256_BYTES: usize = 33;
     const X_COORDINATE_END: usize = 33;
@@ -297,8 +305,8 @@ fn compress_p256_sec1(uncompressed: &[u8]) -> Option<[u8; 33]> {
     }
     let x_coordinate = uncompressed.get(1..X_COORDINATE_END)?;
     let y_last = uncompressed.last().copied()?;
-    let mut compressed = [0_u8; COMPRESSED_P256_BYTES];
-    compressed[0] = if y_last & 1 == 0 {
+    let mut compressed = Zeroizing::new([0_u8; COMPRESSED_P256_BYTES]);
+    *compressed.first_mut()? = if y_last & 1 == 0 {
         COMPRESSED_EVEN_Y_PREFIX
     } else {
         COMPRESSED_ODD_Y_PREFIX

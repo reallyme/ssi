@@ -5,10 +5,31 @@
 pub mod domain_verification {
     #[allow(unused_imports)]
     use super::*;
-    #[derive(Clone, PartialEq, Debug)]
+    #[derive(Clone, PartialEq)]
     pub enum Binding {
         Dns(::buffa::alloc::boxed::Box<super::super::super::DNSBinding>),
         WellKnown(::buffa::alloc::boxed::Box<super::super::super::WellKnownBinding>),
+    }
+    impl ::core::fmt::Debug for Binding {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Binding([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Binding {
+        fn zeroize(&mut self) {
+            match self {
+                Self::Dns(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::WellKnown(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+            }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Binding {}
+    impl ::core::ops::Drop for Binding {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
     }
     impl ::buffa::Oneof for Binding {}
     impl ::core::convert::From<super::super::super::DNSBinding> for Binding {

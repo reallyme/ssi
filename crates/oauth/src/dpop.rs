@@ -6,13 +6,15 @@
 
 use core::fmt;
 
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::bind_attested_client_key::validate_public_signature_jwk;
 use crate::error::{OauthError, OauthResult, Reason};
-use crate::jwt::{decode_compact_jwt, sign_compact_jwt, verify_compact_jwt, CompactJwt, JwtSigner};
+use crate::jwt::{
+    decode_compact_jwt, encode_bounded_json, sign_compact_jwt, verify_compact_jwt, CompactJwt,
+    JwtSigner,
+};
 use crate::sensitive::{zeroize_json_value, zeroize_option};
 use crate::validation::{
     normalize_uri_without_query_or_fragment, validate_asymmetric_jose_alg, validate_token,
@@ -20,12 +22,18 @@ use crate::validation::{
 use reallyme_codec::base64url::bytes_to_base64url;
 use reallyme_crypto::operations::constant_time::equal as constant_time_equal;
 use reallyme_crypto::sha2::digest as digest_sha2_256;
+use reallyme_ssi_proto::generated::legacy_credential::JwkThumbprintProjection;
+use reallyme_ssi_proto::GuardedJsonString;
 
 const MAX_JWK_THUMBPRINT_MEMBER_BYTES: usize = 8_192;
+const MAX_JSON_ESCAPE_BYTES_PER_INPUT_BYTE: usize = 6;
+const MAX_JWK_THUMBPRINT_JSON_SYNTAX_BYTES: usize = 64;
+
+#[path = "dpop_json.rs"]
+mod json;
 
 /// DPoP proof header.
-#[derive(PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(PartialEq)]
 pub struct DpopHeader {
     /// JOSE type.
     pub typ: String,
@@ -60,13 +68,14 @@ impl ZeroizeOnDrop for DpopHeader {}
 impl DpopHeader {
     /// Creates a DPoP header.
     pub fn new(alg: String, jwk: Value) -> OauthResult<Self> {
-        validate_token(&alg)?;
-        validate_dpop_public_jwk(&alg, &jwk)?;
-        Ok(Self {
+        let header = Self {
             typ: "dpop+jwt".to_owned(),
             alg,
             jwk,
-        })
+        };
+        validate_token(&header.alg)?;
+        validate_dpop_public_jwk(&header.alg, &header.jwk)?;
+        Ok(header)
     }
 
     /// Validates the DPoP header.
@@ -91,7 +100,7 @@ fn validate_dpop_public_jwk(alg: &str, jwk: &Value) -> OauthResult<()> {
 }
 
 /// DPoP proof claims.
-#[derive(PartialEq, Eq, Serialize, Deserialize)]
+#[derive(PartialEq, Eq)]
 pub struct DpopClaims {
     /// Unique proof identifier.
     pub jti: String,
@@ -102,10 +111,8 @@ pub struct DpopClaims {
     /// Issued-at Unix timestamp.
     pub iat: i64,
     /// Access-token hash.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub ath: Option<String>,
     /// DPoP nonce.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub nonce: Option<String>,
 }
 
@@ -202,10 +209,10 @@ impl DpopProofRequest {
         validate_token(&self.method)?;
         validate_token(&self.jti)?;
         let header = DpopHeader::new(signer.algorithm().to_owned(), self.public_jwk.clone())?;
-        let claims = DpopClaims {
+        let mut claims = DpopClaims {
             jti: self.jti.clone(),
             htm: self.method.to_uppercase(),
-            htu: normalize_uri_without_query_or_fragment(&self.target_uri)?,
+            htu: String::new(),
             iat: self.iat,
             ath: self
                 .access_token
@@ -213,6 +220,7 @@ impl DpopProofRequest {
                 .map(|token| hash_ascii(token.as_bytes())),
             nonce: self.nonce.clone(),
         };
+        claims.htu = normalize_uri_without_query_or_fragment(&self.target_uri)?;
         claims.validate()?;
         let jwt = sign_compact_jwt(&header, &claims, signer)?;
         Ok(DpopProof { jwt })
@@ -287,8 +295,10 @@ fn validate_proof_claims(
     if !claims.htm.eq_ignore_ascii_case(&context.method) {
         return Err(OauthError::new(Reason::InvalidDpopProof));
     }
-    let expected_htu = normalize_uri_without_query_or_fragment(&context.target_uri)?;
-    let observed_htu = normalize_uri_without_query_or_fragment(&claims.htu)?;
+    let expected_htu = Zeroizing::new(normalize_uri_without_query_or_fragment(
+        &context.target_uri,
+    )?);
+    let observed_htu = Zeroizing::new(normalize_uri_without_query_or_fragment(&claims.htu)?);
     if observed_htu != expected_htu {
         return Err(OauthError::new(Reason::InvalidDpopProof));
     }
@@ -310,7 +320,7 @@ fn validate_proof_claims(
         if context.confirmed_jkt.is_none() {
             return Err(OauthError::new(Reason::InvalidDpopProof));
         }
-        let expected_ath = hash_ascii(access_token.as_bytes());
+        let expected_ath = Zeroizing::new(hash_ascii(access_token.as_bytes()));
         if claims
             .ath
             .as_deref()
@@ -326,7 +336,7 @@ fn validate_proof_claims(
     // token is bound to, by comparing the RFC 7638 JWK thumbprint of the
     // proof header key against the token's confirmed `cnf.jkt`.
     if let Some(confirmed_jkt) = &context.confirmed_jkt {
-        let proof_jkt = jwk_thumbprint(&header.jwk)?;
+        let proof_jkt = Zeroizing::new(jwk_thumbprint(&header.jwk)?);
         if !constant_time_equal(proof_jkt.as_bytes(), confirmed_jkt.as_bytes()) {
             return Err(OauthError::new(Reason::InvalidDpopProof));
         }
@@ -381,55 +391,54 @@ impl ZeroizeOnDrop for DpopValidationContext {}
 /// Computes the RFC 7638 JWK SHA-256 thumbprint (base64url, no padding) used as
 /// the DPoP `jkt` confirmation value.
 pub fn jwk_thumbprint(jwk: &Value) -> OauthResult<String> {
-    let object = jwk
-        .as_object()
-        .ok_or(OauthError::new(Reason::InvalidDpopProof))?;
-    let kty = object
-        .get("kty")
-        .and_then(Value::as_str)
-        .ok_or(OauthError::new(Reason::InvalidDpopProof))?;
-    // RFC 7638 §3.2: the required members, in lexicographic order, with no
-    // whitespace, per key type.
-    let required: &[&str] = match kty {
-        "EC" => &["crv", "kty", "x", "y"],
-        "OKP" => &["crv", "kty", "x"],
-        "RSA" => &["e", "kty", "n"],
-        "oct" => &["k", "kty"],
-        _ => return Err(OauthError::new(Reason::InvalidDpopProof)),
-    };
-    let mut canonical = Zeroizing::new(String::from("{"));
-    for (index, member) in required.iter().enumerate() {
-        let value = object
-            .get(*member)
+    let invalid = OauthError::new(Reason::InvalidDpopProof);
+    let object = jwk.as_object().ok_or(invalid)?;
+    let kty = object.get("kty").and_then(Value::as_str).ok_or(invalid)?;
+    let required = |member| -> OauthResult<GuardedJsonString> {
+        object
+            .get(member)
             .and_then(Value::as_str)
-            .ok_or(OauthError::new(Reason::InvalidDpopProof))?;
-        if value.is_empty() || value.len() > MAX_JWK_THUMBPRINT_MEMBER_BYTES {
-            return Err(OauthError::new(Reason::InvalidDpopProof));
+            .filter(|value| !value.is_empty() && value.len() <= MAX_JWK_THUMBPRINT_MEMBER_BYTES)
+            .map(|value| value.to_owned().into())
+            .ok_or(invalid)
+    };
+    let mut projection = JwkThumbprintProjection::default().with_kty(kty.to_owned());
+    match kty {
+        "EC" | "OKP" => {
+            projection.crv = Some(required("crv")?);
+            projection.x = Some(required("x")?);
+            if kty == "EC" {
+                projection.y = Some(required("y")?);
+            }
         }
-        if index > 0 {
-            canonical.push(',');
+        "RSA" => {
+            projection.e = Some(required("e")?);
+            projection.n = Some(required("n")?);
         }
-        write_json_string(&mut canonical, member)?;
-        canonical.push(':');
-        write_json_string(&mut canonical, value)?;
+        "oct" => projection.k = Some(required("k")?),
+        _ => return Err(invalid),
     }
-    canonical.push('}');
+    // RFC 7638 orders the required members lexicographically. The generated
+    // projection owns their order. Bound escaping so an oct key never passes
+    // through a growing serialization allocation.
+    let capacity = [
+        projection.crv.as_deref(),
+        projection.e.as_deref(),
+        projection.k.as_deref(),
+        projection.n.as_deref(),
+        projection.x.as_deref(),
+        projection.y.as_deref(),
+    ]
+    .into_iter()
+    .flatten()
+    .try_fold(kty.len(), |total, part| total.checked_add(part.len()))
+    .and_then(|length| length.checked_mul(MAX_JSON_ESCAPE_BYTES_PER_INPUT_BYTE))
+    .and_then(|length| length.checked_add(MAX_JWK_THUMBPRINT_JSON_SYNTAX_BYTES))
+    .ok_or(invalid)?;
+    let canonical = encode_bounded_json(&projection, capacity).map_err(|_| invalid)?;
     Ok(bytes_to_base64url(
-        digest_sha2_256(canonical.as_bytes()).as_bytes(),
+        digest_sha2_256(canonical.as_slice()).as_bytes(),
     ))
-}
-
-/// Appends one complete RFC 8259 JSON string representation.
-///
-/// RFC 7638 §3.2 requires the thumbprint input to be a valid JSON object.
-/// Delegating all mandatory control-character escaping to the JSON serializer
-/// avoids producing a non-JSON canonical form for adversarial direct callers.
-fn write_json_string(out: &mut String, value: &str) -> OauthResult<()> {
-    let encoded = Zeroizing::new(
-        serde_json::to_string(value).map_err(|_| OauthError::new(Reason::InvalidDpopProof))?,
-    );
-    out.push_str(&encoded);
-    Ok(())
 }
 
 /// DPoP verifier with signature and replay hooks.

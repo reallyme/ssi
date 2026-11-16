@@ -22,6 +22,8 @@ include = [
 ]
 
 [dependencies]
+buffa = { workspace = true }
+reallyme-ssi-proto = { workspace = true }
 identity-core-primitives = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

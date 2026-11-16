@@ -235,14 +235,14 @@ fn merge_identity_representation<T: PartialEq>(
     Ok(())
 }
 
-fn parse_non_pki_identifier(value: String) -> Result<TslNonPkiIdentifier, TslError> {
-    let value = bounded_text(value)?;
+fn parse_non_pki_identifier(value: impl Into<Zeroizing<String>>) -> Result<TslNonPkiIdentifier, TslError> {
+    let mut value = Zeroizing::new(bounded_text(value)?);
     if value.len() > MAX_TSL_URI_BYTES || value.trim().is_empty() {
         return Err(TslError::DigitalIdentity(
             TslDigitalIdentityFailure::InvalidNonPkiIdentifier,
         ));
     }
-    Ok(TslNonPkiIdentifier::new(value))
+    Ok(TslNonPkiIdentifier::new(core::mem::take(&mut *value)))
 }
 
 fn one_non_pki_identifier(
@@ -312,13 +312,13 @@ fn parse_key_value(raw: RawKeyValue) -> Result<XmlDsigKeyValue, TslError> {
     }
 }
 
-fn decode_required_key_component(value: Option<String>) -> Result<Vec<u8>, TslError> {
+fn decode_required_key_component(value: Option<GuardedJsonString>) -> Result<Vec<u8>, TslError> {
     decode_key_component(value.ok_or(TslError::DigitalIdentity(
         TslDigitalIdentityFailure::MalformedRepresentation,
     ))?)
 }
 
-fn decode_key_component(value: String) -> Result<Vec<u8>, TslError> {
+fn decode_key_component(value: GuardedJsonString) -> Result<Vec<u8>, TslError> {
     decode_base64_binary(
         value,
         MAX_KEY_COMPONENT_BASE64_BYTES,
@@ -327,14 +327,13 @@ fn decode_key_component(value: String) -> Result<Vec<u8>, TslError> {
 }
 
 fn decode_base64_binary(
-    value: String,
+    value: impl Into<Zeroizing<String>>,
     maximum_source_bytes: usize,
     invalid_error: TslError,
 ) -> Result<Vec<u8>, TslError> {
-    let compact: String = value
-        .chars()
-        .filter(|character| !character.is_whitespace())
-        .collect();
+    let value = value.into();
+    let mut compact = Zeroizing::new(String::with_capacity(value.len()));
+    compact.extend(value.chars().filter(|character| !character.is_whitespace()));
     if compact.is_empty() || compact.len() > maximum_source_bytes {
         return Err(invalid_error);
     }

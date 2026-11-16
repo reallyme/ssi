@@ -127,8 +127,10 @@ pub(crate) fn resolve_sd_jwt_payload_queued(
 ))]
 fn accept_queued_disclosures(
     mut pending: PendingDisclosures,
-    expected: &mut HashSet<String>,
-    mut collect: impl FnMut(&DisclosureKind) -> Result<HashSet<String>, SdJwtEnvelopeError>,
+    expected: &mut HashSet<super::GuardedDigest>,
+    mut collect: impl FnMut(
+        &DisclosureKind,
+    ) -> Result<HashSet<super::GuardedDigest>, SdJwtEnvelopeError>,
 ) -> Result<AcceptedDisclosures, SdJwtEnvelopeError> {
     let count = pending.len();
     let mut slot_by_digest = HashMap::with_capacity(count);

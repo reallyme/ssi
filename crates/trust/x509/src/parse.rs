@@ -9,10 +9,10 @@ use crate::{
         DistinguishedName, ExtendedKeyUsagePurpose, KeyUsage, NameAttribute, NameAttributeKind,
         NameAttributeValue, ObjectIdentifier, OtherName, PublicKeyProfile, QcStatementId,
         QcStatements, QcType, RelativeDistinguishedName, RsaPssHashAlgorithm,
-        RsaPssMaskGenerationAlgorithm, RsaPssParameters, SignatureAlgorithm,
-        SubjectAlternativeNames, X509Certificate, MAX_X509_CERTIFICATE_DER_BYTES,
-        MAX_X509_CERTIFICATE_PEM_BYTES, MAX_X509_CHAIN_CERTIFICATES, MAX_X509_CHAIN_PEM_BYTES,
-        MAX_X509_EXTENSIONS, MAX_X509_SERIAL_BYTES,
+        RsaPssMaskGenerationAlgorithm, RsaPssParameters, SignatureAlgorithm, X509Certificate,
+        MAX_X509_CERTIFICATE_DER_BYTES, MAX_X509_CERTIFICATE_PEM_BYTES,
+        MAX_X509_CHAIN_CERTIFICATES, MAX_X509_CHAIN_PEM_BYTES, MAX_X509_EXTENSIONS,
+        MAX_X509_SERIAL_BYTES,
     },
     qcstatements::{
         parse_qc_statements, OID_ETSI_QCS_QC_COMPLIANCE, OID_ETSI_QCS_QC_SSCD,
@@ -23,7 +23,6 @@ use crate::{
 };
 
 use ::pem::{parse, parse_many};
-use ::time::OffsetDateTime;
 use asn1_rs::{FromDer, Ia5String};
 use std::collections::BTreeSet;
 use x509_parser::{
@@ -38,6 +37,7 @@ use x509_parser::{
     signature_algorithm::RsaSsaPssParams,
     x509::{AlgorithmIdentifier, X509Name},
 };
+use zeroize::Zeroizing;
 
 const OID_EKU_ANY: &str = "2.5.29.37.0";
 const OID_EKU_SERVER_AUTH: &str = "1.3.6.1.5.5.7.3.1";
@@ -82,10 +82,12 @@ pub fn parse_cert_pem(pem_bytes: &[u8]) -> Result<X509Certificate, X509Error> {
         ));
     }
     let p = parse(pem_bytes).map_err(|_| X509Error::InvalidPem)?;
-    if p.tag() != "CERTIFICATE" {
+    let is_certificate = p.tag() == "CERTIFICATE";
+    let der = Zeroizing::new(p.into_contents());
+    if !is_certificate {
         return Err(X509Error::UnsupportedPemLabel);
     }
-    parse_cert_der(p.contents())
+    parse_cert_der(&der)
 }
 
 /// Parses a PEM certificate chain while rejecting malformed, ambiguous, or oversized input.
@@ -95,17 +97,26 @@ pub fn parse_chain_pem(bundle: &[u8]) -> Result<Vec<X509Certificate>, X509Error>
             X509ResourceLimit::CertificatePemBundleTooLarge,
         ));
     }
+    // Protect every successfully decoded block before validating any of them.
+    // A later bad certificate must also clear blocks not yet visited.
     let pems = parse_many(bundle).map_err(|_| X509Error::InvalidPem)?;
+    let blocks = pems
+        .into_iter()
+        .map(|p| {
+            let is_certificate = p.tag() == "CERTIFICATE";
+            (is_certificate, Zeroizing::new(p.into_contents()))
+        })
+        .collect::<Vec<_>>();
     let mut out = Vec::new();
 
-    for p in pems {
-        if p.tag() == "CERTIFICATE" {
+    for (is_certificate, der) in blocks {
+        if is_certificate {
             if out.len() >= MAX_X509_CHAIN_CERTIFICATES {
                 return Err(X509Error::ResourceLimitExceeded(
                     X509ResourceLimit::CertificateChainTooLong,
                 ));
             }
-            out.push(parse_cert_der(p.contents())?);
+            out.push(parse_cert_der(&der)?);
         }
     }
 
@@ -117,21 +128,45 @@ pub fn parse_chain_pem(bundle: &[u8]) -> Result<Vec<X509Certificate>, X509Error>
 }
 
 fn project_cert(der: Vec<u8>, cert: &ParsedCert<'_>) -> Result<X509Certificate, X509Error> {
+    // Establish the wiping owner before rendering names or copying DER. All
+    // subsequent validation may fail, including duplicate-extension rejection.
+    let mut projected = X509Certificate {
+        der,
+        subject: String::new(),
+        issuer: String::new(),
+        subject_der: Vec::new(),
+        issuer_der: Vec::new(),
+        serial: Vec::new(),
+        not_before: cert.validity().not_before.to_datetime(),
+        not_after: cert.validity().not_after.to_datetime(),
+        spki_der: Vec::new(),
+        signature_algorithm_oid: String::new(),
+        basic_constraints: None,
+        key_usage: None,
+        extended_key_usage: None,
+        subject_key_identifier: None,
+        authority_key_identifier: None,
+        san_dns: Vec::new(),
+        san_ip: Vec::new(),
+        certificate_policies: Vec::new(),
+        profile: CertificateProfile::default(),
+        qc_statements: QcStatements::default(),
+    };
     // The rendered strings are lossy display projections. Chaining and
     // identity decisions use the exact DER Name encodings retained below.
-    let subject = cert.subject().to_string();
-    let issuer = cert.issuer().to_string();
-    let subject_der = cert.subject().as_raw().to_vec();
-    let issuer_der = cert.issuer().as_raw().to_vec();
+    projected.subject = crate::render_name::render(cert.subject())?;
+    projected.issuer = crate::render_name::render(cert.issuer())?;
+    projected.subject_der = cert.subject().as_raw().to_vec();
+    projected.issuer_der = cert.issuer().as_raw().to_vec();
     let encoded_serial = cert.raw_serial();
     let Some(first) = encoded_serial.first().copied() else {
         return Err(X509Error::InvalidSerialNumber);
     };
     // DER prefixes a positive INTEGER whose magnitude begins with a high bit
     // with one zero sign octet. Retain the canonical unsigned magnitude in the
-    // model so RFC 5280's 20-octet limit is applied to the serial value rather
+    // model so RFC 5280's 20-octet limit is applied to the projected.serial value rather
     // than its encoding overhead. A high bit without that prefix is negative.
-    let serial = if first == 0 && encoded_serial.len() > 1 {
+    projected.serial = if first == 0 && encoded_serial.len() > 1 {
         encoded_serial
             .get(1..)
             .ok_or(X509Error::InvalidSerialNumber)?
@@ -146,36 +181,18 @@ fn project_cert(der: Vec<u8>, cert: &ParsedCert<'_>) -> Result<X509Certificate, 
     // occur in authenticated legacy EU trusted-list anchors. Retain the value
     // only as an identifier; signature, key, and purpose-specific profile
     // policy still govern whether the certificate may authorize a chain.
-    if serial.len() > MAX_X509_SERIAL_BYTES {
+    if projected.serial.len() > MAX_X509_SERIAL_BYTES {
         return Err(X509Error::InvalidSerialNumber);
     }
 
-    let not_before: OffsetDateTime = cert.validity().not_before.to_datetime();
-    let not_after: OffsetDateTime = cert.validity().not_after.to_datetime();
-
-    let spki_der = cert.public_key().raw.to_vec();
-    let signature_algorithm_oid = cert.signature_algorithm.algorithm.to_id_string();
-    let rsa_public_exponent = match cert.public_key().parsed() {
+    projected.spki_der = cert.public_key().raw.to_vec();
+    projected.signature_algorithm_oid = cert.signature_algorithm.algorithm.to_id_string();
+    projected.profile.rsa_public_exponent = match cert.public_key().parsed() {
         Ok(PublicKey::RSA(public_key)) => Some(public_key.exponent.to_vec()),
         _ => None,
     };
 
-    let mut basic_constraints = None;
-    let mut key_usage = None;
-    let mut extended_key_usage = None;
-    let mut ski = None;
-    let mut aki = None;
-    let mut san_dns = Vec::new();
-    let mut san_ip = Vec::new();
-    let mut certificate_policies = Vec::new();
-    let mut certificate_policy_cps_uris = Vec::new();
-    let mut qc_statements = QcStatements::default();
     let mut extension_oids = BTreeSet::new();
-    let mut extensions = Vec::new();
-    let mut subject_alternative_names = SubjectAlternativeNames::default();
-    let mut authority_information_access = Vec::new();
-    let mut crl_distribution_point_uris = Vec::new();
-    let mut no_rev_avail = false;
 
     if cert.extensions().len() > MAX_X509_EXTENSIONS {
         return Err(X509Error::ResourceLimitExceeded(
@@ -188,13 +205,13 @@ fn project_cert(der: Vec<u8>, cert: &ParsedCert<'_>) -> Result<X509Certificate, 
         if !extension_oids.insert(oid.clone()) {
             return Err(X509Error::DuplicateExtension);
         }
-        extensions.push(CertificateExtension {
+        projected.profile.extensions.push(CertificateExtension {
             kind: extension_kind(&oid)?,
             critical: ext.critical,
         });
         match ext.parsed_extension() {
             ParsedExtension::BasicConstraints(bc) => {
-                basic_constraints = Some(BasicConstraints {
+                projected.basic_constraints = Some(BasicConstraints {
                     ca: bc.ca,
                     path_len_constraint: bc.path_len_constraint,
                 });
@@ -204,7 +221,7 @@ fn project_cert(der: Vec<u8>, cert: &ParsedCert<'_>) -> Result<X509Certificate, 
                 // KeyUsage is a BIT STRING. Bits are defined in RFC 5280:
                 // 0 digitalSignature, 1 contentCommitment, 2 keyEncipherment,
                 // 4 keyAgreement, 5 keyCertSign, 6 cRLSign, ...
-                key_usage = Some(KeyUsage {
+                projected.key_usage = Some(KeyUsage {
                     digital_signature: flags & (1 << 0) != 0,
                     content_commitment: flags & (1 << 1) != 0,
                     key_encipherment: flags & (1 << 2) != 0,
@@ -218,16 +235,16 @@ fn project_cert(der: Vec<u8>, cert: &ParsedCert<'_>) -> Result<X509Certificate, 
             }
 
             ParsedExtension::ExtendedKeyUsage(eku) => {
-                extended_key_usage = Some(project_extended_key_usage(eku));
+                projected.extended_key_usage = Some(project_extended_key_usage(eku));
             }
 
             ParsedExtension::SubjectKeyIdentifier(k) => {
-                ski = Some(k.0.to_vec());
+                projected.subject_key_identifier = Some(k.0.to_vec());
             }
 
             ParsedExtension::AuthorityKeyIdentifier(k) => {
                 if let Some(id) = &k.key_identifier {
-                    aki = Some(id.0.to_vec());
+                    projected.authority_key_identifier = Some(id.0.to_vec());
                 }
             }
 
@@ -239,19 +256,27 @@ fn project_cert(der: Vec<u8>, cert: &ParsedCert<'_>) -> Result<X509Certificate, 
                         // Preserve the certificate's IA5String source form;
                         // relying-party matching applies the current RFC 9549
                         // profile instead of lossy display normalization here.
-                        GeneralName::DNSName(d) => san_dns.push(d.to_string()),
-                        GeneralName::IPAddress(b) => san_ip.push(b.to_vec()),
-                        GeneralName::URI(uri) => {
-                            subject_alternative_names.uris.push((*uri).to_owned())
-                        }
-                        GeneralName::RFC822Name(email) => subject_alternative_names
+                        GeneralName::DNSName(d) => projected.san_dns.push(d.to_string()),
+                        GeneralName::IPAddress(b) => projected.san_ip.push(b.to_vec()),
+                        GeneralName::URI(uri) => projected
+                            .profile
+                            .subject_alternative_names
+                            .uris
+                            .push((*uri).to_owned()),
+                        GeneralName::RFC822Name(email) => projected
+                            .profile
+                            .subject_alternative_names
                             .email_addresses
                             .push((*email).to_owned()),
                         GeneralName::OtherName(type_id, value_der) => {
-                            subject_alternative_names.other_names.push(OtherName {
-                                type_id: bounded_oid(type_id.to_id_string())?,
-                                value_der: value_der.to_vec(),
-                            });
+                            projected
+                                .profile
+                                .subject_alternative_names
+                                .other_names
+                                .push(OtherName {
+                                    type_id: bounded_oid(type_id.to_id_string())?,
+                                    value_der: value_der.to_vec(),
+                                });
                         }
                         _ => {}
                     }
@@ -260,7 +285,9 @@ fn project_cert(der: Vec<u8>, cert: &ParsedCert<'_>) -> Result<X509Certificate, 
 
             ParsedExtension::CertificatePolicies(pols) => {
                 for p in pols {
-                    certificate_policies.push(p.policy_id.to_id_string());
+                    projected
+                        .certificate_policies
+                        .push(p.policy_id.to_id_string());
                     if let Some(qualifiers) = &p.policy_qualifiers {
                         for qualifier in qualifiers {
                             if qualifier.policy_qualifier_id.to_id_string()
@@ -271,7 +298,10 @@ fn project_cert(der: Vec<u8>, cert: &ParsedCert<'_>) -> Result<X509Certificate, 
                                 if !remaining.is_empty() {
                                     return Err(X509Error::ParseError);
                                 }
-                                certificate_policy_cps_uris.push(cps_uri.as_ref().to_owned());
+                                projected
+                                    .profile
+                                    .certificate_policy_cps_uris
+                                    .push(cps_uri.as_ref().to_owned());
                             }
                         }
                     }
@@ -281,12 +311,14 @@ fn project_cert(der: Vec<u8>, cert: &ParsedCert<'_>) -> Result<X509Certificate, 
             ParsedExtension::AuthorityInfoAccess(access) => {
                 for descriptor in &access.accessdescs {
                     if let GeneralName::URI(uri) = &descriptor.access_location {
-                        authority_information_access.push(AuthorityAccessDescription {
-                            method: authority_access_method(
-                                &descriptor.access_method.to_id_string(),
-                            )?,
-                            uri: (*uri).to_owned(),
-                        });
+                        projected.profile.authority_information_access.push(
+                            AuthorityAccessDescription {
+                                method: authority_access_method(
+                                    &descriptor.access_method.to_id_string(),
+                                )?,
+                                uri: (*uri).to_owned(),
+                            },
+                        );
                     }
                 }
             }
@@ -297,7 +329,10 @@ fn project_cert(der: Vec<u8>, cert: &ParsedCert<'_>) -> Result<X509Certificate, 
                     {
                         for name in names {
                             if let GeneralName::URI(uri) = name {
-                                crl_distribution_point_uris.push((*uri).to_owned());
+                                projected
+                                    .profile
+                                    .crl_distribution_point_uris
+                                    .push((*uri).to_owned());
                             }
                         }
                     }
@@ -306,7 +341,7 @@ fn project_cert(der: Vec<u8>, cert: &ParsedCert<'_>) -> Result<X509Certificate, 
 
             ParsedExtension::ParseError { .. } => {
                 // A malformed critical extension cannot be interpreted safely.
-                // Non-critical legacy extensions contribute no policy claim and
+                // Non-critical legacy projected.profile.extensions contribute no policy claim and
                 // may be retained as typed extension metadata without blocking
                 // publication of an independently authenticated TSL anchor.
                 if ext.critical {
@@ -320,79 +355,54 @@ fn project_cert(der: Vec<u8>, cert: &ParsedCert<'_>) -> Result<X509Certificate, 
 
         if oid == OID_QC_STATEMENTS_EXT {
             match parse_qc_statements(ext.value) {
-                Ok(statements) => qc_statements = statements,
+                Ok(statements) => projected.qc_statements = statements,
                 Err(_) if ext.critical => return Err(X509Error::ParseError),
                 Err(_) => continue,
             }
         }
         if oid == OID_NO_REV_AVAIL {
-            no_rev_avail = true;
+            projected.profile.no_rev_avail = true;
         }
     }
 
-    certificate_policies.sort();
-    certificate_policies.dedup();
-    let typed_signature_algorithm = signature_algorithm(&signature_algorithm_oid)?;
+    projected.certificate_policies.sort();
+    projected.certificate_policies.dedup();
+    let typed_signature_algorithm = signature_algorithm(&projected.signature_algorithm_oid)?;
     let typed_rsa_pss_parameters = rsa_pss_parameters(&cert.signature_algorithm)?;
-    let typed_certificate_policies = certificate_policies
+    let typed_certificate_policies = projected
+        .certificate_policies
         .iter()
         .map(|oid| certificate_policy(oid))
         .collect::<Result<Vec<_>, _>>()?;
-    let typed_extended_key_usage = extended_key_usage
+    let typed_extended_key_usage = projected
+        .extended_key_usage
         .as_deref()
         .unwrap_or_default()
         .iter()
         .map(|oid| extended_key_usage_purpose(oid))
         .collect::<Result<Vec<_>, _>>()?;
 
-    Ok(X509Certificate {
-        der,
-        subject,
-        issuer,
-        subject_der,
-        issuer_der,
-        serial,
-        not_before,
-        not_after,
-        spki_der,
-        signature_algorithm_oid,
-        basic_constraints,
-        key_usage,
-        extended_key_usage,
-        subject_key_identifier: ski,
-        authority_key_identifier: aki,
-        san_dns,
-        san_ip,
-        certificate_policies,
-        profile: CertificateProfile {
-            version: certificate_version(cert.version().0)?,
-            subject: project_name(cert.subject())?,
-            issuer: project_name(cert.issuer())?,
-            extensions,
-            subject_alternative_names,
-            authority_information_access,
-            crl_distribution_point_uris,
-            no_rev_avail,
-            public_key: public_key_profile(cert)?,
-            rsa_public_exponent,
-            signature_algorithm: typed_signature_algorithm,
-            rsa_pss_parameters: typed_rsa_pss_parameters,
-            extended_key_usage: typed_extended_key_usage,
-            certificate_policies: typed_certificate_policies,
-            certificate_policy_cps_uris,
-            qc_statement_ids: qc_statements
-                .statement_ids
-                .iter()
-                .map(|oid| qc_statement_id(oid))
-                .collect::<Result<Vec<_>, _>>()?,
-            qc_types: qc_statements
-                .qc_types
-                .iter()
-                .map(|oid| qc_type(oid))
-                .collect::<Result<Vec<_>, _>>()?,
-        },
-        qc_statements,
-    })
+    projected.profile.version = certificate_version(cert.version().0)?;
+    projected.profile.subject = project_name(cert.subject())?;
+    projected.profile.issuer = project_name(cert.issuer())?;
+    projected.profile.public_key = public_key_profile(cert)?;
+    projected.profile.signature_algorithm = typed_signature_algorithm;
+    projected.profile.rsa_pss_parameters = typed_rsa_pss_parameters;
+    projected.profile.extended_key_usage = typed_extended_key_usage;
+    projected.profile.certificate_policies = typed_certificate_policies;
+    projected.profile.qc_statement_ids = projected
+        .qc_statements
+        .statement_ids
+        .iter()
+        .map(|oid| qc_statement_id(oid))
+        .collect::<Result<Vec<_>, _>>()?;
+    projected.profile.qc_types = projected
+        .qc_statements
+        .qc_types
+        .iter()
+        .map(|oid| qc_type(oid))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(projected)
 }
 
 fn bounded_oid(value: String) -> Result<ObjectIdentifier, X509Error> {
@@ -410,7 +420,7 @@ fn certificate_version(version: u32) -> Result<CertificateVersion, X509Error> {
     }
 }
 
-fn extension_kind(oid: &str) -> Result<CertificateExtensionKind, X509Error> {
+pub(crate) fn extension_kind(oid: &str) -> Result<CertificateExtensionKind, X509Error> {
     let kind = match oid {
         "2.5.29.19" => CertificateExtensionKind::BasicConstraints,
         "2.5.29.15" => CertificateExtensionKind::KeyUsage,

@@ -19,9 +19,8 @@ pub fn domain_to_proto(d: &DomainVerification) -> Result<PbDomainVerification, D
             .filter(|_| d.wellknown.is_none())
             .map(|dns| {
                 Binding::Dns(Box::new(PbDnsBinding {
-                    record_name: dns.record_name.clone(),
-                    txt_value: dns.txt_value.clone(),
-                    ..PbDnsBinding::default()
+                    record_name: dns.record_name.clone().into(),
+                    txt_value: dns.txt_value.clone().into(),
                 }))
             })
             .ok_or(DidProtoCodecError::InvalidDomainVerification)?,
@@ -31,9 +30,8 @@ pub fn domain_to_proto(d: &DomainVerification) -> Result<PbDomainVerification, D
             .filter(|_| d.dns.is_none())
             .map(|wellknown| {
                 Binding::WellKnown(Box::new(PbWellKnownBinding {
-                    uri: wellknown.uri.clone(),
-                    content: wellknown.content.clone(),
-                    ..PbWellKnownBinding::default()
+                    uri: wellknown.uri.clone().into(),
+                    content: wellknown.content.clone().into(),
                 }))
             })
             .ok_or(DidProtoCodecError::InvalidDomainVerification)?,
@@ -41,11 +39,10 @@ pub fn domain_to_proto(d: &DomainVerification) -> Result<PbDomainVerification, D
     };
 
     Ok(PbDomainVerification {
-        r#type: d.verification_type.clone(),
-        domain: d.domain.clone(),
-        method: d.method.clone(),
+        r#type: d.verification_type.clone().into(),
+        domain: d.domain.clone().into(),
+        method: d.method.clone().into(),
         binding: Some(binding),
-        ..PbDomainVerification::default()
     })
 }
 
@@ -53,28 +50,28 @@ pub fn domain_to_proto(d: &DomainVerification) -> Result<PbDomainVerification, D
 pub fn domain_from_proto(
     p: &PbDomainVerification,
 ) -> Result<DomainVerification, DidProtoCodecError> {
-    let (dns, wellknown) = match (p.method.as_str(), p.binding.as_ref()) {
+    let (dns, wellknown) = match (p.method.as_ref(), p.binding.as_ref()) {
         ("dns", Some(Binding::Dns(dns))) => (
             Some(DNSBinding {
-                record_name: dns.record_name.clone(),
-                txt_value: dns.txt_value.clone(),
+                record_name: dns.record_name.as_ref().to_owned(),
+                txt_value: dns.txt_value.as_ref().to_owned(),
             }),
             None,
         ),
         ("wellknown", Some(Binding::WellKnown(wellknown))) => (
             None,
             Some(WellKnownBinding {
-                uri: wellknown.uri.clone(),
-                content: wellknown.content.clone(),
+                uri: wellknown.uri.as_ref().to_owned(),
+                content: wellknown.content.as_ref().to_owned(),
             }),
         ),
         _ => return Err(DidProtoCodecError::InvalidDomainVerification),
     };
 
     Ok(DomainVerification {
-        verification_type: p.r#type.clone(),
-        method: p.method.clone(),
-        domain: p.domain.clone(),
+        verification_type: p.r#type.as_ref().to_owned(),
+        method: p.method.as_ref().to_owned(),
+        domain: p.domain.as_ref().to_owned(),
         dns,
         wellknown,
     })

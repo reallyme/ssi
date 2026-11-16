@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+mod encode_bounded;
 #[cfg(feature = "mdoc-crypto")]
 #[path = "cbor/mso.rs"]
 mod mso;
@@ -9,6 +10,7 @@ mod mso;
 mod mso_status;
 #[cfg(feature = "mdoc-crypto")]
 mod project_mso_fields;
+mod project_received;
 mod scan_cbor_limits;
 mod validate_tree_input;
 pub(crate) use scan_cbor_limits::scan_cbor_limits as scan_received_limits;

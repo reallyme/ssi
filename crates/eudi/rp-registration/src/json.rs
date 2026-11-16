@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::cell::Cell;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt;
 
 use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
@@ -22,7 +22,7 @@ thread_local! {
     static PARSE_REASON: Cell<Option<RegistrationErrorReason>> = const { Cell::new(None) };
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Serialize)]
 #[serde(untagged)]
 #[non_exhaustive]
 pub(crate) enum StrictValue {
@@ -32,6 +32,37 @@ pub(crate) enum StrictValue {
     String(String),
     Array(Vec<StrictValue>),
     Object(BTreeMap<String, StrictValue>),
+}
+
+// Serde's untagged buffering would first allocate ordinary String fields
+// while trying enum alternatives. Admit generic JSON through the generated
+// guarded graph before projecting into this external-format domain adapter.
+impl<'de> Deserialize<'de> for StrictValue {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let guarded =
+            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::deserialize(deserializer)?;
+        Ok(Self::from_json_value(guarded.to_json_value()))
+    }
+}
+
+impl StrictValue {
+    fn from_json_value(value: serde_json::Value) -> Self {
+        match value {
+            serde_json::Value::Null => Self::Null,
+            serde_json::Value::Bool(value) => Self::Bool(value),
+            serde_json::Value::Number(value) => Self::Number(value),
+            serde_json::Value::String(value) => Self::String(value),
+            serde_json::Value::Array(values) => {
+                Self::Array(values.into_iter().map(Self::from_json_value).collect())
+            }
+            serde_json::Value::Object(values) => Self::Object(
+                values
+                    .into_iter()
+                    .map(|(name, value)| (name, Self::from_json_value(value)))
+                    .collect(),
+            ),
+        }
+    }
 }
 
 impl Zeroize for StrictValue {
@@ -123,10 +154,15 @@ pub(crate) fn encode_json<T>(value: &T) -> Result<Zeroizing<Vec<u8>>, Registrati
 where
     T: Serialize + ?Sized,
 {
-    let mut encoded = Zeroizing::new(Vec::new());
-    serde_json::to_writer(&mut *encoded, value).map_err(|_error| {
+    let mut encoded = Zeroizing::new(vec![0_u8; MAX_JSON_BYTES]);
+    let mut writer = std::io::Cursor::new(encoded.as_mut_slice());
+    serde_json::to_writer(&mut writer, value).map_err(|_error| {
         RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed)
     })?;
+    let length = usize::try_from(writer.position()).map_err(|_| {
+        RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed)
+    })?;
+    encoded.truncate(length);
     Ok(encoded)
 }
 
@@ -240,8 +276,9 @@ impl<'de> Visitor<'de> for ValueVisitor {
     where
         E: serde::de::Error,
     {
+        let mut value = Zeroizing::new(value);
         validate_string::<E>(&value)?;
-        Ok(StrictValue::String(value))
+        Ok(StrictValue::String(core::mem::take(&mut *value)))
     }
 
     fn visit_seq<A>(self, mut sequence: A) -> Result<Self::Value, A::Error>
@@ -264,20 +301,23 @@ impl<'de> Visitor<'de> for ValueVisitor {
         A: MapAccess<'de>,
     {
         let depth = next_depth(self.depth)?;
-        let mut names = BTreeSet::new();
-        let mut values = BTreeMap::new();
+        let mut owner = StrictValue::Object(BTreeMap::new());
+        let StrictValue::Object(values) = &mut owner else {
+            return Err(fail(RegistrationErrorReason::InvalidField));
+        };
         while let Some(name) = map.next_key::<String>()? {
+            let mut name = Zeroizing::new(name);
             validate_string::<A::Error>(&name)?;
             if values.len() >= MAX_JSON_MEMBERS {
                 return Err(fail(RegistrationErrorReason::ResourceLimitExceeded));
             }
-            if !names.insert(name.clone()) {
+            if values.contains_key(name.as_str()) {
                 return Err(fail(RegistrationErrorReason::DuplicateJsonMember));
             }
             let value = map.next_value_seed(ValueSeed { depth })?;
-            values.insert(name, value);
+            values.insert(core::mem::take(&mut *name), value);
         }
-        Ok(StrictValue::Object(values))
+        Ok(owner)
     }
 }
 

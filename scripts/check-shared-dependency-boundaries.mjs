@@ -59,6 +59,8 @@ const narrowlyOwnedDependencies = new Map([
   ["foreign-types", new Set(["crates/revocation/ocsp/openssl/Cargo.toml"])],
   ["oid-registry", new Set(["Cargo.toml", "crates/trust/x509/Cargo.toml"])],
   ["pem", new Set(["Cargo.toml", "crates/trust/x509/Cargo.toml"])],
+  // Borrowed RFC 3986 validation is owned by the shared certificate service.
+  ["iri-string", new Set(["crates/trust/x509/Cargo.toml"])],
   [
     "x509-parser",
     new Set([
@@ -67,7 +69,8 @@ const narrowlyOwnedDependencies = new Map([
       // The portable trust backend measures significant RSA modulus bits from
       // authenticated DER; the released X.509 projection rounds to octets.
       "crates/trust/facade/Cargo.toml",
-      "crates/revocation/crl/openssl/Cargo.toml",
+      // The opt-in shared CRL verifier inspects the signed CRL and issuer DER.
+      "crates/revocation/Cargo.toml",
     ]),
   ],
 ]);

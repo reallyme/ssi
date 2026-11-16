@@ -373,11 +373,80 @@ fn pure_rust_lane_rejects_issuer_name_that_only_matches_by_display_string() {
     assert_eq!(leaf_cert.issuer, root_cert.subject);
     assert_ne!(leaf_cert.issuer_der, root_cert.subject_der);
 
+    assert_eq!(
+        verify_chain_signatures_pure_rust(&chain),
+        Err(X509Error::SignatureFailed(
+            X509SignatureFailure::ChainIssuerMismatch,
+        ))
+    );
+    let mut chain = chain;
+    chain.certs[0].issuer_der = chain.certs[1].subject_der.clone();
     let err = verify_chain_signatures_pure_rust(&chain).unwrap_err();
 
     assert_eq!(
         err,
         X509Error::SignatureFailed(X509SignatureFailure::ChainIssuerMismatch)
+    );
+}
+
+#[test]
+fn pure_rust_lane_checks_signed_unknown_critical_extensions() {
+    let (root, root_key) = build_root_with_extension(
+        "Root",
+        raw_extension("1.3.6.1.4.1.99999.1", true, &[0x05, 0x00]),
+    );
+    let leaf = build_leaf("Leaf", &root, &root_key, 203);
+    let mut chain = parsed_chain(&[&leaf, &root]);
+    chain.certs[1].profile.extensions.clear();
+    assert_eq!(
+        verify_chain_signatures_pure_rust(&chain),
+        Err(X509Error::SignatureFailed(
+            X509SignatureFailure::UnsupportedPathConstraint,
+        ))
+    );
+}
+
+#[test]
+fn pure_rust_lane_checks_signed_certificate_authority() {
+    let (authority, key) = build_root("Root");
+    // Create a self-issued certificate for the same subject and key holder
+    // that lacks CA authority. It still signs the child with the correct key.
+    let mut builder = X509Builder::new().unwrap();
+    builder.set_version(2).unwrap();
+    set_serial(&mut builder, 4);
+    builder.set_issuer_name(authority.subject_name()).unwrap();
+    builder.set_subject_name(authority.subject_name()).unwrap();
+    builder.set_pubkey(&key).unwrap();
+    builder.set_not_before(authority.not_before()).unwrap();
+    builder.set_not_after(authority.not_after()).unwrap();
+    builder
+        .append_extension(BasicConstraints::new().critical().build().unwrap())
+        .unwrap();
+    builder
+        .append_extension(
+            KeyUsage::new()
+                .critical()
+                .digital_signature()
+                .build()
+                .unwrap(),
+        )
+        .unwrap();
+    let ski = SubjectKeyIdentifier::new()
+        .build(&builder.x509v3_context(None, None))
+        .unwrap();
+    builder.append_extension(ski).unwrap();
+    builder.sign(&key, MessageDigest::sha256()).unwrap();
+    let signer = builder.build();
+    let leaf = build_leaf("Leaf", &signer, &key, 204);
+    let mut chain = parsed_chain(&[&leaf, &signer]);
+    let projected_ca = parse_cert_der(&authority.to_der().unwrap()).unwrap();
+    chain.certs[1].basic_constraints = projected_ca.basic_constraints.clone();
+    chain.certs[1].key_usage = projected_ca.key_usage.clone();
+    assert_eq!(
+        verify_chain_signatures_pure_rust(&chain),
+        Err(X509Error::SignatureFailed(
+            X509SignatureFailure::UnsupportedPathConstraint,
+        ))
     );
 }
 

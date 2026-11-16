@@ -427,5 +427,7 @@ pub fn validate_public_key_ref(key: &PublicKeyRef) -> Result<(), ClaimsError> {
 /// bytes consumed by cryptographic providers.
 pub fn public_key_bytes(key: &PublicKeyRef) -> Result<Vec<u8>, ClaimsError> {
     validate_public_key_ref(key)?;
-    decode_public_key_bytes(&key.public_key)
+    // This legacy byte-returning API transfers ownership only after complete
+    // validation. Internal comparisons retain the wiping owner on every exit.
+    decode_public_key_bytes(&key.public_key).map(|mut bytes| std::mem::take(&mut *bytes))
 }

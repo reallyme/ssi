@@ -37,10 +37,11 @@ sd-jwt-crypto = [
 
 [dependencies]
 reallyme-codec = { workspace = true, features = ["base64", "base64url", "jcs"] }
-reallyme-crypto = { workspace = true, features = ["constant-time"] }
+reallyme-crypto = { workspace = true, features = ["constant-time", "operation-response"] }
 reallyme-ssi-proto = { workspace = true }
 reallyme-jose = { workspace = true }
 serde_json = { workspace = true }
+serde = { workspace = true }
 thiserror = { workspace = true }
 zeroize = { workspace = true }
 

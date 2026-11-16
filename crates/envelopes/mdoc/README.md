@@ -55,7 +55,9 @@ numeric future minor versions under major version 1. Known fields remain
 mandatory and typed; duplicate keys, unknown major versions, malformed values,
 and resource-limit violations reject. Other maps retain their existing schemas.
 Draft issuer items must also satisfy preferred serialization, including the
-embedded item. The original authenticated MSO remains available through
+embedded item. Both editions require minimum argument widths for major types
+0–5; the 2021 policy additionally permits wider tag and float representations.
+The original authenticated MSO remains available through
 `VerifiedMdoc::signed_mso_cbor()` and the issuer-auth receipt payload, so unknown
 RFU data is not silently rewritten or used as a known field.
 
@@ -65,9 +67,50 @@ implement `ZeroizeOnDrop`, covering key, certificate, payload and validity-windo
 ownership. The shared COSE verifier receives the key by move and returns protected
 certificate owners. No diagnostic formatting is provided for these owners.
 
+For explicit ES256/P-256, ES384/P-384, and ES512/P-521 issuer selection, use
+`validate_x5chain_issuer_auth_with_policy()` or the complete document API
+`verify_issuer_signed_mdoc_with_x5chain_policy()`. Their suite allowlist,
+certificate-path result, and authentication receipt are Buffa-generated types
+with generated cleanup guards. The allowlist must be nonempty and contain
+distinct, known suites. SSI checks the returned suite and exact public-key
+bytes against the original certificate's named curve before accepting the
+signature. Fully specified ESP registrations are distinct and reject.
+These APIs apply the selected ISO container and MSO profile, including untagged
+Sign1 and edition-specific certificate-header placement, then retain the original
+authenticated payload. Existing ES256 resolver APIs remain available.
+`CoseX5ChainIssuerAuthSigner` also supports the larger ISO suites through COSE's
+explicit container API; its ES256 serialization remains unchanged.
+
 The COSE 0.3 integration requires Rust 1.100. Application-specific ISO/AAMVA
 profiles, certificate trust, revocation and conditional service policy remain
 with the caller.
+
+## Exact device authentication
+
+`build_device_authentication_cbor()` preserves the supplied SessionTranscript
+and a complete received `DeviceNameSpacesBytes` wrapper. A bare namespace map
+is wrapped without changing its bytes. For a reader that already has the
+complete expected authentication bytes, `verify_exact_device_authentication()`
+borrows the guarded, generated `MdocDeviceAuthenticationVerificationInput`
+and requires an explicit edition profile. It validates the payload shape and
+encoding, then verifies the original bytes against the authenticated MSO key.
+
+The generated authentication choice also carries detached `deviceMac` evidence.
+`verify_exact_device_authentication_with_mac_key()` accepts the caller's
+protected `CoseMacKey` and supports untagged HMAC 256/256 with an algorithm-only
+protected header and empty unprotected map. The caller derives and binds that
+key to its authenticated MSO device key and actual session; SSI never derives a
+session key from unauthenticated input. Selecting the wrong verification
+mechanism fails closed. Existing OpenID4VP response helpers remain explicitly
+signature-only and reject device-MAC input.
+
+The stock signer selects ES256/P-256, ES384/P-384, ES512/P-521, or EdDSA/Ed25519
+for ISO authentication. An absent key algorithm inherits that exact suite from
+the key's type and curve. An explicitly different registration rejects, even
+when it names the same mathematical primitive. Authentication payload, key,
+and serialization scratch allocations are protected through failure paths.
+The legacy functions returning `Vec<u8>` transfer ownership to the caller,
+which must protect and clear those returned bytes.
 
 ## License
 

@@ -4,6 +4,7 @@
 
 //! Pure, local did:web DID URL dereferencing.
 
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use serde_json::Value;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -91,11 +92,12 @@ pub fn dereference_did_web_document(
     let resource = find_fragment_resource(document.as_json(), did_url).ok_or(DidWebError::new(
         DidWebErrorReason::UnresolvedRelationshipReference,
     ))?;
-    let resource_json = serde_json::to_vec(resource)
+    let guarded = LegacyJsonValue::from_json_value(resource);
+    let mut resource_json = identity_core_primitives::encode_json::encode_guarded_json(&guarded)
         .map_err(|_| DidWebError::new(DidWebErrorReason::InvalidDocument))?;
     Ok(DidWebDereferenceResult {
         kind: DidWebDereferenceKind::Fragment,
-        resource_json,
+        resource_json: core::mem::take(&mut *resource_json),
     })
 }
 

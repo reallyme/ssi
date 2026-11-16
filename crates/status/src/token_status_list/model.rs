@@ -6,6 +6,9 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
+#[path = "model_json.rs"]
+mod json;
+
 /// Protected JWT `typ` value required by OAuth Token Status List draft-21.
 pub const STATUS_LIST_JWT_TYPE: &str = "statuslist+jwt";
 /// HTTP media type for a Token Status List JWT response.
@@ -106,24 +109,21 @@ impl TokenStatusBits {
 }
 
 /// JSON representation of the `status_list` claim.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Eq, PartialEq, Zeroize, ZeroizeOnDrop)]
 pub struct TokenStatusListPayload {
     /// Bits allocated to each status value.
     pub bits: u8,
     /// Base64url-without-padding encoded ZLIB-compressed status bytes.
     pub lst: String,
     /// Optional URI of a Status List Aggregation document.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub aggregation_uri: Option<String>,
 }
 
 /// JWT claim set for an IETF Token Status List.
 /// Cloning produces an independent zeroizing owner; diagnostics redact the claims.
-#[derive(Clone, Eq, PartialEq, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
+#[derive(Clone, Eq, PartialEq, Zeroize, ZeroizeOnDrop)]
 pub struct TokenStatusListClaims {
     /// Explicit local wire profile; it is not serialized as a token claim.
-    #[serde(skip)]
     #[zeroize(skip)]
     pub profile: TokenStatusListProfile,
     /// URI that uniquely identifies this status list.
@@ -131,10 +131,8 @@ pub struct TokenStatusListClaims {
     /// NumericDate at which the list was issued.
     pub iat: u64,
     /// Optional NumericDate after which the token is invalid.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub exp: Option<u64>,
     /// Optional maximum cache lifetime in seconds.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub ttl: Option<u64>,
     /// Compressed status-list claim.
     pub status_list: TokenStatusListPayload,

@@ -54,7 +54,7 @@ buffa-types = { workspace = true, optional = true }
 flate2 = { workspace = true }
 reallyme-codec = { workspace = true, features = ["base64", "base64url", "cbor"] }
 reallyme-cose = { workspace = true, optional = true }
-reallyme-crypto = { workspace = true, optional = true }
+reallyme-crypto = { workspace = true, optional = true, features = ["operation-response"] }
 reallyme-ssi-proto = { workspace = true }
 reallyme-jose = { workspace = true, optional = true }
 serde = { workspace = true, features = ["derive"] }

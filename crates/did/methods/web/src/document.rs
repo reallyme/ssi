@@ -4,6 +4,7 @@
 
 //! Pure did:web DID-document parsing and validation.
 
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use serde_json::Value;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -125,10 +126,16 @@ fn parse_and_validate_document(
     }
     identity_core_primitives::validate_json::validate_json(bytes)
         .map_err(|_| DidWebError::new(DidWebErrorReason::InvalidDocument))?;
-    let value: Value = serde_json::from_slice(bytes)
+    let value: LegacyJsonValue = serde_json::from_slice(bytes)
         .map_err(|_| DidWebError::new(DidWebErrorReason::InvalidDocument))?;
-    validate_shape_limits(&value, limits)?;
-    if value
+    let mut document = DidWebDocument {
+        value: value.to_json_value(),
+        encoded: Vec::new(),
+    };
+    drop(value);
+    validate_shape_limits(&document.value, limits)?;
+    if document
+        .value
         .as_object()
         .is_some_and(|object| object.contains_key("@context"))
     {
@@ -139,30 +146,21 @@ fn parse_and_validate_document(
             .validate_json_ld(bytes)
             .map_err(|_| DidWebError::new(DidWebErrorReason::InvalidJsonLd))?;
     }
-    validate_document(requested, &value)?;
-    Ok(DidWebDocument {
-        value,
-        encoded: bytes.to_vec(),
-    })
+    validate_document(requested, &document.value)?;
+    document.encoded = bytes.to_vec();
+    Ok(document)
 }
 
 fn zeroize_json(value: &mut Value) {
-    match value {
-        Value::String(value) => value.zeroize(),
-        Value::Array(values) => {
-            for value in values.iter_mut() {
-                zeroize_json(value);
-            }
-            values.clear();
-        }
+    match core::mem::replace(value, Value::Null) {
+        Value::String(mut value) => value.zeroize(),
+        Value::Array(mut values) => values.iter_mut().for_each(zeroize_json),
         Value::Object(values) => {
-            for value in values.values_mut() {
-                zeroize_json(value);
+            for (mut name, mut value) in values {
+                name.zeroize();
+                zeroize_json(&mut value);
             }
-            values.clear();
         }
-        Value::Number(_) => *value = Value::Null,
-        Value::Bool(boolean) => *boolean = false,
-        Value::Null => {}
+        Value::Null | Value::Bool(_) | Value::Number(_) => {}
     }
 }

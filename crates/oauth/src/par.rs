@@ -17,6 +17,9 @@ use crate::pkce::{CodeChallengeMethod, PkceChallenge};
 use crate::sensitive::{zeroize_option, zeroize_string_map};
 use crate::validation::{validate_https_url, validate_token};
 
+#[path = "authorization_json.rs"]
+mod json;
+
 const FORM_ENCODE_SET: &AsciiSet = &CONTROLS
     .add(b' ')
     .add(b'"')
@@ -66,8 +69,7 @@ const MANAGED_AUTHORIZATION_PARAMETERS: &[&str] = &[
 /// The collection deliberately keeps protocol-owned parameter names out of
 /// the extension path. Otherwise a caller could create duplicate form keys
 /// whose interpretation varies between authorization servers.
-#[derive(PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(transparent)]
+#[derive(PartialEq, Eq, Default)]
 pub struct AdditionalAuthorizationParameters {
     parameters: BTreeMap<String, String>,
 }
@@ -149,51 +151,37 @@ pub enum GrantType {
 }
 
 /// PAR request body as form parameters.
-#[derive(PartialEq, Eq, Serialize, Deserialize)]
+#[derive(PartialEq, Eq)]
 pub struct ParRequest {
     /// OAuth client identifier.
     pub client_id: String,
     /// OAuth response type.
     pub response_type: String,
     /// Redirect URI.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub redirect_uri: Option<String>,
     /// OAuth scope.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub scope: Option<String>,
     /// CSRF state.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub state: Option<String>,
     /// PKCE S256 challenge.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub pkce: Option<PkceChallenge>,
     /// DPoP JWK thumbprint binding parameter.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub dpop_jkt: Option<String>,
     /// RFC 9396 authorization details, encoded as a JSON array.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub authorization_details: Option<String>,
     /// RFC 8707 resource indicator.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub resource: Option<String>,
     /// OpenID4VCI issuer-provided authorization context.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub issuer_state: Option<String>,
     /// RFC 9101 Request Object carried by the PAR `request` parameter.
     ///
     /// This remains opaque at the OAuth form boundary. JAR signature,
     /// encryption, audience, and claim validation belongs to the protocol
     /// component that creates or consumes the Request Object.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub request: Option<String>,
     /// Optional wallet attestation client authentication headers.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub attestation_client_authentication: Option<AttestationClientAuthentication>,
     /// Authorization request extensions not owned by this request builder.
-    #[serde(
-        default,
-        skip_serializing_if = "AdditionalAuthorizationParameters::is_empty"
-    )]
     pub additional_parameters: AdditionalAuthorizationParameters,
 }
 
@@ -357,7 +345,7 @@ fn validate_additional_parameter(key: &str, value: &str) -> OauthResult<()> {
 }
 
 /// Successful RFC 9126 PAR response.
-#[derive(PartialEq, Eq, Serialize, Deserialize)]
+#[derive(PartialEq, Eq)]
 pub struct ParResponse {
     /// Request URI reference for the authorization endpoint.
     pub request_uri: String,

@@ -28,7 +28,7 @@ pub(crate) fn resolve_presented_certificates(
         return Err(JadesError::new(JadesErrorReason::ResourceLimit));
     }
 
-    let Some(encoded_chain) = header.x5c.as_ref() else {
+    let Some(encoded_chain) = header.x5c.as_option().map(|chain| &chain.values) else {
         if supplied.is_empty() {
             return Err(JadesError::new(JadesErrorReason::InvalidSigningCertificate));
         }
@@ -54,7 +54,7 @@ pub(crate) fn resolve_presented_certificates(
         // RFC 7515 §4.1.6 uses the RFC 4648 base64 alphabet. Re-encoding
         // rejects whitespace, missing padding, and other non-canonical forms
         // before any certificate identity comparison is made.
-        if bytes_to_base64(der.as_slice()) != *encoded {
+        if Zeroizing::new(bytes_to_base64(der.as_slice())).as_str() != encoded.as_ref() {
             return Err(JadesError::new(
                 JadesErrorReason::InvalidCertificateReference,
             ));
@@ -130,8 +130,8 @@ pub(crate) fn validate_certificate_references(
         }
     }
 
-    if let Some(reference) = header.x5t_o.as_ref() {
-        if reference.algorithm == "sha-256" {
+    if let Some(reference) = header.x5t_o.as_option() {
+        if reference.algorithm.as_ref() == "sha-256" {
             return Err(JadesError::new(
                 JadesErrorReason::InvalidCertificateReference,
             ));
@@ -139,7 +139,7 @@ pub(crate) fn validate_certificate_references(
         validate_digest_reference(reference, leaf, false)?;
     }
 
-    if let Some(references) = header.sig_x5ts.as_ref() {
+    if let Some(references) = header.sig_x5ts.as_option().map(|list| &list.values) {
         if references.len() < 2 || references.len() > certificates.len() {
             return Err(JadesError::new(
                 JadesErrorReason::InvalidCertificateReference,
@@ -240,8 +240,8 @@ fn digest_reference_matches(
     certificate: &X509Certificate,
     allow_sha256: bool,
 ) -> Result<bool, JadesError> {
-    let algorithm = parse_digest_algorithm(reference.algorithm.as_str(), allow_sha256)?;
-    let expected = decode_reference_value(reference.value.as_str())?;
+    let algorithm = parse_digest_algorithm(&reference.algorithm, allow_sha256)?;
+    let expected = decode_reference_value(&reference.value)?;
     let actual = Zeroizing::new(
         digest(algorithm, certificate.der.as_slice())
             .map_err(|_| JadesError::new(JadesErrorReason::UnsupportedDigestAlgorithm))?,

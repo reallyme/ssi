@@ -7,9 +7,9 @@
 use core::fmt;
 
 use reallyme_codec::base64url::base64url_to_bytes;
-use serde::Deserialize;
+use reallyme_ssi_proto::generated::legacy_oauth::LegacyClientAttestationBindingClaims;
 use serde_json::Value;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::dpop::jwk_thumbprint;
 use crate::error::{OauthError, OauthResult, Reason};
@@ -18,18 +18,6 @@ use crate::sensitive::zeroize_json_value;
 use crate::validation::{validate_asymmetric_jose_alg, validate_token};
 
 const COMMON_PUBLIC_JWK_MEMBERS: &[&str] = &["kty", "use", "key_ops", "alg", "kid"];
-
-#[derive(Deserialize)]
-struct ClientAttestationBindingClaims {
-    sub: String,
-    cnf: ClientAttestationConfirmation,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ClientAttestationConfirmation {
-    jwk: Value,
-}
 
 /// Client Instance Key extracted from a cryptographically verified attestation.
 ///
@@ -106,25 +94,30 @@ impl AttestedClientKey {
     }
 
     pub(crate) fn from_client_attestation(client_attestation: &CompactJwt) -> OauthResult<Self> {
-        let (_header, claims, _signature): (Value, ClientAttestationBindingClaims, Vec<u8>) =
-            decode_compact_jwt(client_attestation)
-                .map_err(|_| OauthError::new(Reason::InvalidClientAttestation))?;
-        validate_token(&claims.sub)
-            .map_err(|_| OauthError::new(Reason::InvalidClientAttestation))?;
-        let public_jwk = claims.cnf.jwk;
-        let thumbprint = validate_attested_public_jwk(&public_jwk)?;
-        let mut decoded_thumbprint = base64url_to_bytes(&thumbprint)
-            .map_err(|_| OauthError::new(Reason::InvalidClientAttestation))?;
-        let thumbprint_result = <[u8; 32]>::try_from(decoded_thumbprint.as_slice());
-        decoded_thumbprint.zeroize();
-        let thumbprint_sha256 =
-            thumbprint_result.map_err(|_| OauthError::new(Reason::InvalidClientAttestation))?;
-        Ok(Self {
-            client_id: claims.sub,
+        let invalid = OauthError::new(Reason::InvalidClientAttestation);
+        let (_header, claims, _signature): (
+            serde::de::IgnoredAny,
+            LegacyClientAttestationBindingClaims,
+            Vec<u8>,
+        ) = decode_compact_jwt(client_attestation).map_err(|_| invalid)?;
+        let confirmation = claims.cnf.as_option().ok_or(invalid)?;
+        let jwk = confirmation.jwk.as_option().ok_or(invalid)?;
+        let public_jwk = serde_json::to_value(jwk).map_err(|_| invalid)?;
+        // Install the public boundary's owner before key validation. Both
+        // malformed claims and invalid keys now wipe on every error path.
+        let mut key = Self {
+            client_id: claims.sub.as_ref().to_owned(),
             public_jwk,
-            thumbprint,
-            thumbprint_sha256,
-        })
+            thumbprint: String::new(),
+            thumbprint_sha256: [0; 32],
+        };
+        validate_token(&key.client_id).map_err(|_| invalid)?;
+        key.thumbprint = validate_attested_public_jwk(&key.public_jwk)?;
+        let decoded_thumbprint =
+            Zeroizing::new(base64url_to_bytes(&key.thumbprint).map_err(|_| invalid)?);
+        key.thumbprint_sha256 =
+            <[u8; 32]>::try_from(decoded_thumbprint.as_slice()).map_err(|_| invalid)?;
+        Ok(key)
     }
 }
 

@@ -31,8 +31,15 @@ buf generate "${BUF_WORKSPACE}" \
 buf build "${BUF_WORKSPACE}" \
   --as-file-descriptor-set \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/contact/v1" \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/delivery/web/legacy/v1" \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/delivery/siop/legacy/v1" \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/status/legacy/v1" \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/oauth/legacy/v1" \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/json/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/credential/v1/signed_credential_transport.proto" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/credential/legacy/v1" \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/credential/mdoc/legacy/v1" \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/did/document/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/did/attestation/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/did/projection/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/did/validation/legacy/v1" \
@@ -40,6 +47,7 @@ buf build "${BUF_WORKSPACE}" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/presentation/policy/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/profile/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/trust/revocation/legacy/v1" \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/trust/jades/legacy/v1" \
   --output "${BUF_WORKSPACE}/legacy-projections.binpb"
 cargo run --locked --quiet --manifest-path "${SSI_ROOT}/Cargo.toml" \
   --package reallyme-ssi-proto --no-default-features --example generate_legacy_projections -- \

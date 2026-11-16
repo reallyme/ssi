@@ -12,15 +12,19 @@ use reallyme_jose::jwt::{
     encode_signed_jwt_with_header_options, JwtClaimsValidationPolicy, JwtHeaderEncodeOptions,
     JwtHeaderValidationOptions, JwtTemporalValidationPolicy,
 };
-use serde_json::json;
+use reallyme_ssi_proto::generated::legacy_credential::{
+    JwkThumbprintProjection, SdJwtKeyBindingClaims,
+};
 use serde_json::Value;
 use zeroize::{Zeroize, Zeroizing};
 
+use crate::sensitive::{zeroize_json_value, JsonOwner};
 use crate::{serialize_sd_jwt_compact, SdJwtEnvelopeError, SdJwtHashAlgorithm};
+use reallyme_crypto::jwk::proto_options::ProtectedJwk;
+use serde::Deserialize;
 
 const KEY_BINDING_TYP_VALUES: &[&str] = &["kb+jwt"];
 const SD_HASH_CLAIM_NAME: &str = "sd_hash";
-const AUDIENCE_CLAIM_NAME: &str = "aud";
 const NONCE_CLAIM_NAME: &str = "nonce";
 // A verifier may choose a shorter freshness window, but never a bearer-like
 // multi-day lifetime through accidental policy configuration.
@@ -108,27 +112,33 @@ pub fn build_key_binding_jwt(
         return Err(SdJwtEnvelopeError::InvalidKeyBindingJwt);
     }
 
-    let compact_without_kb = serialize_sd_jwt_compact(issuer_signed_jwt, disclosures)?;
+    let compact_without_kb =
+        Zeroizing::new(serialize_sd_jwt_compact(issuer_signed_jwt, disclosures)?);
     let hash_algorithm = hash_algorithm_from_issuer_jwt(issuer_signed_jwt)?;
     let sd_hash = bytes_to_base64url(&hash_digest(
         hash_algorithm.dispatch_algorithm(),
         compact_without_kb.as_bytes(),
     )?);
 
-    let payload = json!({
-        SD_HASH_CLAIM_NAME: sd_hash,
-        AUDIENCE_CLAIM_NAME: options.audience,
-        NONCE_CLAIM_NAME: options.nonce,
-        "iat": options.issued_at_unix,
-    });
-
-    encode_signed_jwt_with_header_options(
+    let claims = SdJwtKeyBindingClaims {
+        sd_hash: sd_hash.into(),
+        aud: options.audience.to_owned().into(),
+        nonce: options.nonce.to_owned().into(),
+        iat: options.issued_at_unix,
+    };
+    // Use the same JSON map ordering as the established compact format in
+    // both standalone and feature-unified builds.
+    let mut payload =
+        serde_json::to_value(&claims).map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
+    let token = encode_signed_jwt_with_header_options(
         &payload,
         options.holder_jwk,
         options.holder_private_key,
         &JwtHeaderEncodeOptions::new(Some("kb+jwt".to_owned())),
     )
-    .map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)
+    .map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt);
+    zeroize_json_value(&mut payload);
+    token
 }
 
 pub(crate) fn verify_key_binding_jwt(
@@ -148,7 +158,7 @@ pub(crate) fn verify_key_binding_jwt(
     );
     let claims_policy =
         JwtClaimsValidationPolicy::new(temporal_policy, options.expected_audience, None, None);
-    let payload: Value = decode_verify_jwt_with_claims_validation_and_header_validation(
+    let mut payload: JsonOwner = decode_verify_jwt_with_claims_validation_and_header_validation(
         key_binding_jwt,
         options.holder_jwk,
         options.holder_public_key,
@@ -164,11 +174,12 @@ pub(crate) fn verify_key_binding_jwt(
         .ok_or(SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
     validate_binding_age(issued_at, options.now_unix, options.max_iat_age_seconds)?;
 
-    let compact_without_kb = serialize_sd_jwt_compact(issuer_signed_jwt, disclosures)?;
-    let expected_sd_hash = bytes_to_base64url(&hash_digest(
+    let compact_without_kb =
+        Zeroizing::new(serialize_sd_jwt_compact(issuer_signed_jwt, disclosures)?);
+    let expected_sd_hash = Zeroizing::new(bytes_to_base64url(&hash_digest(
         hash_algorithm.dispatch_algorithm(),
         compact_without_kb.as_bytes(),
-    )?);
+    )?));
 
     let object = payload
         .as_object()
@@ -186,7 +197,7 @@ pub(crate) fn verify_key_binding_jwt(
         options.expected_nonce.as_bytes(),
     )?;
 
-    Ok(payload)
+    Ok(payload.take())
 }
 
 fn validate_binding_age(issued_at: u64, now: u64, max_age: u64) -> Result<(), SdJwtEnvelopeError> {
@@ -245,8 +256,7 @@ fn hash_algorithm_from_issuer_jwt(
     if payload.len() > MAX_ISSUER_PAYLOAD_BYTES {
         return Err(SdJwtEnvelopeError::InvalidIssuerJwt);
     }
-    let value: Value =
-        serde_json::from_slice(&payload).map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
+    let value = JsonOwner::parse(&payload).map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
     hash_algorithm_from_payload(&value)
 }
 
@@ -259,16 +269,21 @@ pub(crate) fn validate_key_binding_confirmation(
         .and_then(Value::as_object)
         .and_then(|confirmation| confirmation.get("jwk"))
         .ok_or(SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
-    let confirmation_jwk: Jwk = serde_json::from_value(confirmation_jwk.clone())
-        .map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
-    let confirmation_public_key = confirmation_jwk
-        .public_key_bytes()
-        .map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
+    let confirmation_jwk = ProtectedJwk::try_from(
+        Jwk::deserialize(confirmation_jwk).map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?,
+    )
+    .map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
+    let confirmation_public_key = Zeroizing::new(
+        confirmation_jwk
+            .as_jwk()
+            .public_key_bytes()
+            .map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?,
+    );
     // RFC 9901 §§4.1.2 and 7.3 bind KB-JWT verification to the key fixed by
     // the issuer-signed `cnf` claim. The thumbprint binds the supplied JWK to
     // the confirmation JWK; the raw comparison then binds the caller's actual
     // verification bytes to that authenticated confirmation key.
-    let confirmation_thumbprint = jwk_thumbprint_sha256(&confirmation_jwk)?;
+    let confirmation_thumbprint = jwk_thumbprint_sha256(confirmation_jwk.as_jwk())?;
     let supplied_thumbprint = jwk_thumbprint_sha256(options.holder_jwk)?;
     validate_confirmation_material(
         &confirmation_thumbprint,
@@ -294,33 +309,31 @@ fn validate_confirmation_material(
 }
 
 fn jwk_thumbprint_sha256(jwk: &Jwk) -> Result<[u8; 32], SdJwtEnvelopeError> {
-    let value = serde_json::to_value(jwk).map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
-    let object = value
-        .as_object()
-        .ok_or(SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
-    let key_type = object
-        .get("kty")
-        .and_then(Value::as_str)
-        .ok_or(SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
-    let required_members: &[&str] = match key_type {
-        "EC" => &["crv", "kty", "x", "y"],
-        "OKP" => &["crv", "kty", "x"],
-        "RSA" => &["e", "kty", "n"],
-        _ => return Err(SdJwtEnvelopeError::InvalidKeyBindingJwt),
+    let invalid = SdJwtEnvelopeError::InvalidKeyBindingJwt;
+    let (kty, crv, x, y) = match jwk {
+        Jwk::Ec(ec) => (
+            ec.kty.as_str(),
+            ec.crv.as_str(),
+            ec.x.as_str(),
+            Some(ec.y.as_str()),
+        ),
+        Jwk::Okp(okp) => (okp.kty.as_str(), okp.crv.as_str(), okp.x.as_str(), None),
+        _ => return Err(invalid),
     };
-    let mut canonical = serde_json::Map::new();
-    for member in required_members {
-        let member_value = object
-            .get(*member)
-            .and_then(Value::as_str)
-            .filter(|value| !value.is_empty())
-            .ok_or(SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
-        canonical.insert((*member).to_owned(), Value::String(member_value.to_owned()));
+    let y = match kty {
+        "EC" => Some(y.filter(|value| !value.is_empty()).ok_or(invalid)?),
+        "OKP" => None,
+        _ => return Err(invalid),
+    };
+    if crv.is_empty() || x.is_empty() {
+        return Err(invalid);
     }
-    let mut encoded = Zeroizing::new(
-        serde_json::to_vec(&Value::Object(canonical))
-            .map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?,
-    );
+    let mut projection = JwkThumbprintProjection::default()
+        .with_crv(crv.to_owned())
+        .with_kty(kty.to_owned())
+        .with_x(x.to_owned());
+    projection.y = y.map(|value| value.to_owned().into());
+    let mut encoded = crate::sensitive::serialize_json(&projection).map_err(|_| invalid)?;
     let mut digest = hash_digest(HashAlgorithm::Sha2_256, &encoded)?;
     encoded.zeroize();
     let result = <[u8; 32]>::try_from(digest.as_slice())

@@ -5,7 +5,23 @@
 pub mod domain_verification {
     #[allow(unused_imports)]
     use super::*;
-    #[derive(Clone, Debug)]
+    impl<'a> ::buffa::sensitive::Zeroize for Binding<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::Dns(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::WellKnown(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Binding<'a> {}
+    impl<'a> ::core::ops::Drop for Binding<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
+    #[derive(Clone)]
     pub enum Binding<'a> {
         Dns(
             ::buffa::alloc::boxed::Box<
@@ -17,5 +33,10 @@ pub mod domain_verification {
                 super::super::super::super::__buffa::view::WellKnownBindingView<'a>,
             >,
         ),
+    }
+    impl<'a> ::core::fmt::Debug for Binding<'a> {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Binding([REDACTED])")
+        }
     }
 }

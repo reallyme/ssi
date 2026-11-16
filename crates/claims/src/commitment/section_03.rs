@@ -4,13 +4,12 @@
 
 fn decode_public_key_bytes(
     representation: &PublicKeyRepresentation,
-) -> Result<Vec<u8>, ClaimsError> {
+) -> Result<Zeroizing<Vec<u8>>, ClaimsError> {
     match representation {
         PublicKeyRepresentation::JwkJson(value) => {
-            let jwk = serde_json::from_slice::<reallyme_crypto::jwk::Jwk>(value).map_err(|_| {
-                ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentMaterial)
-            })?;
-            jwk.public_key_bytes().map_err(|_| {
+            let parsed = parse_public_jwk(value)?;
+            let jwk = protected_public_jwk(&parsed)?;
+            jwk.as_jwk().public_key_bytes().map(Zeroizing::new).map_err(|_| {
                 ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentMaterial)
             })
         }
@@ -18,21 +17,21 @@ fn decode_public_key_bytes(
             let key = cose_key_from_slice(value).map_err(|_| {
                 ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentMaterial)
             })?;
-            cose_key_to_public_bytes(&key).map_err(|_| {
+            cose_key_to_public_bytes(&key).map(Zeroizing::new).map_err(|_| {
                 ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentMaterial)
             })
         }
         PublicKeyRepresentation::Multikey(value) => reallyme_codec::multikey::parse_multikey(value)
-            .map(|parsed| parsed.public_key().to_vec())
+            .map(|parsed| Zeroizing::new(parsed.public_key().to_vec()))
             .map_err(|_| ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentMaterial)),
         PublicKeyRepresentation::SubjectPublicKeyInfoDer(value) => {
             parse_subject_public_key_info_der(value)
-                .map(|spki| spki.public_key)
+                .map(|spki| spki.public_key.into_zeroizing())
                 .map_err(|_| {
                     ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentMaterial)
                 })
         }
-        PublicKeyRepresentation::Raw { bytes, .. } => Ok(bytes.clone()),
+        PublicKeyRepresentation::Raw { bytes, .. } => Ok(Zeroizing::new(bytes.clone())),
     }
 }
 
@@ -144,16 +143,12 @@ fn valid_public_jwk(algorithm: CredentialAlgorithm, value: &[u8]) -> bool {
     let Ok(parsed) = parse_public_jwk(value) else {
         return false;
     };
-    let Ok(sanitized) = serde_json::to_vec(&parsed.members) else {
+    let Ok(jwk) = protected_public_jwk(&parsed) else {
         return false;
     };
-    let Ok(jwk) = serde_json::from_slice::<reallyme_crypto::jwk::Jwk>(&sanitized) else {
-        return false;
-    };
-    // The shared JWK parser rejects private and symmetric members before their
-    // values are materialized. Extracting bytes also validates the supported
-    // public-key profile rather than accepting an object with only a `kty`.
-    let exact_algorithm_matches = match (&jwk, algorithm) {
+    // Generated admission rejects private and symmetric members. The shared
+    // protected adapter also validates the complete public-key profile.
+    let exact_algorithm_matches = match (jwk.as_jwk(), algorithm) {
         (reallyme_crypto::jwk::Jwk::Ec(value), CredentialAlgorithm::P256) => value.crv == "P-256",
         (reallyme_crypto::jwk::Jwk::Ec(value), CredentialAlgorithm::Secp256k1) => {
             value.crv == "secp256k1"
@@ -182,9 +177,11 @@ fn valid_public_jwk(algorithm: CredentialAlgorithm, value: &[u8]) -> bool {
         _ => false,
     };
     exact_algorithm_matches
-        && valid_jwk_key_operations(algorithm, parsed.key_operations.as_deref())
+        && valid_jwk_key_operations(algorithm, parsed.key_ops.as_option())
         && jwk
+            .as_jwk()
             .public_key_bytes()
+            .map(Zeroizing::new)
             .is_ok_and(|bytes| public_key_shape_matches(algorithm, bytes.as_slice()))
 }
 
@@ -195,7 +192,7 @@ fn valid_public_cose_key(algorithm: CredentialAlgorithm, value: &[u8]) -> bool {
     let Ok(key) = cose_key_from_slice(value) else {
         return false;
     };
-    let Ok(public_key) = cose_key_to_public_bytes(&key) else {
+    let Ok(public_key) = cose_key_to_public_bytes(&key).map(Zeroizing::new) else {
         return false;
     };
     let signature_algorithm_matches = match cose_key_signature_algorithm(&key) {

@@ -340,7 +340,7 @@ fn zeroize_registry(registry: &mut ClaimsRegistry) {
     }
 }
 
-fn zeroize_claims(claims: &mut BTreeMap<String, serde_json::Value>) {
+pub(crate) fn zeroize_claims(claims: &mut BTreeMap<String, serde_json::Value>) {
     let owned = core::mem::take(claims);
     for (mut key, mut value) in owned {
         key.zeroize();

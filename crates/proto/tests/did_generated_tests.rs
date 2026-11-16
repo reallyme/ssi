@@ -19,6 +19,42 @@ use reallyme_ssi_proto::generated::proto::{
 use serde_json::json;
 use zeroize::Zeroize;
 
+// Build the generated wiping owner before assigning fixture fields.
+macro_rules! did_proto_fixture {
+    ($($field:ident: $value:expr),* $(,)?) => {{
+        let mut fixture = DIDDocument::default();
+        $(fixture.$field = $value;)*
+        fixture
+    }};
+}
+
+// Build the generated wiping owner before assigning fixture fields.
+macro_rules! did_record_fixture {
+    ($($field:ident: $value:expr),* $(,)?) => {{
+        let mut fixture = DidMeRecord::default();
+        $(fixture.$field = $value;)*
+        fixture
+    }};
+}
+
+// Build the generated wiping owner before assigning fixture fields.
+macro_rules! domain_verification_fixture {
+    ($($field:ident: $value:expr),* $(,)?) => {{
+        let mut fixture = DomainVerification::default();
+        $(fixture.$field = $value;)*
+        fixture
+    }};
+}
+
+// Build the generated wiping owner before assigning fixture fields.
+macro_rules! well_known_fixture {
+    ($($field:ident: $value:expr),* $(,)?) => {{
+        let mut fixture = WellKnownBinding::default();
+        $(fixture.$field = $value;)*
+        fixture
+    }};
+}
+
 #[test]
 fn verification_method_type_enum_value_is_stable() {
     assert_eq!(
@@ -47,14 +83,12 @@ fn imported_crypto_kem_numbers_match_the_authoritative_sparse_contract() {
 
 #[test]
 fn did_me_record_round_trips_with_buffa() {
-    let spec_document = DIDDocument {
+    let spec_document = did_proto_fixture! {
         sequence: 1,
-        current_core: "bafyreibasestablecid".to_owned(),
-        ..DIDDocument::default()
+        current_core: "bafyreibasestablecid".to_owned().into()
     };
-    let record = DidMeRecord {
-        spec_document: MessageField::some(spec_document),
-        ..DidMeRecord::default()
+    let record = did_record_fixture! {
+        spec_document: MessageField::some(spec_document)
     };
 
     let encoded = record.encode_to_vec();
@@ -87,7 +121,7 @@ fn did_me_domain_verification_accepts_spec_wellknown_json_key() {
     let parsed: DomainVerification = serde_json::from_value(value).unwrap();
 
     assert_eq!(parsed.method, "wellknown");
-    let binding = parsed.binding.unwrap();
+    let binding = parsed.binding.as_ref().unwrap();
     assert!(matches!(binding, Binding::WellKnown(_)));
     if let Binding::WellKnown(binding) = binding {
         assert_eq!(binding.uri, "/.well-known/did-configuration.json");
@@ -97,16 +131,14 @@ fn did_me_domain_verification_accepts_spec_wellknown_json_key() {
 
 #[test]
 fn did_me_domain_verification_serializes_spec_wellknown_json_key() {
-    let verification = DomainVerification {
-        r#type: "HttpsWellKnownVerification".to_owned(),
-        domain: "example.com".to_owned(),
-        method: "wellknown".to_owned(),
-        binding: Some(Binding::WellKnown(Box::new(WellKnownBinding {
-            uri: "/.well-known/did-configuration.json".to_owned(),
-            content: "{}".to_owned(),
-            ..WellKnownBinding::default()
-        }))),
-        ..DomainVerification::default()
+    let verification = domain_verification_fixture! {
+        r#type: "HttpsWellKnownVerification".to_owned().into(),
+        domain: "example.com".to_owned().into(),
+        method: "wellknown".to_owned().into(),
+        binding: Some(Binding::WellKnown(Box::new(well_known_fixture! {
+            uri: "/.well-known/did-configuration.json".to_owned().into(),
+            content: "{}".to_owned().into()
+        })))
     };
 
     let serialized = serde_json::to_value(verification).unwrap();
@@ -119,19 +151,18 @@ fn did_me_domain_verification_serializes_spec_wellknown_json_key() {
 
 #[test]
 fn did_me_document_package_cleanup_clears_identifying_and_proof_material() {
-    let mut document = DIDDocument {
-        id: "did:me:sensitive".to_owned(),
-        context: vec!["https://example.invalid/private-context".to_owned()],
-        current_core: "private-core-cid".to_owned(),
-        core_cbor: vec![1, 2, 3, 4],
+    let mut document = did_proto_fixture! {
+        id: "did:me:sensitive".to_owned().into(),
+        context: vec!["https://example.invalid/private-context".into()].into(),
+        current_core: "private-core-cid".to_owned().into(),
+        core_cbor: vec![1, 2, 3, 4].into(),
         attestations: vec![
             reallyme_ssi_proto::generated::proto::meid::did::v1::Attestation {
-                vm: "#private-key".to_owned(),
-                sig: vec![5, 6, 7],
+                vm: "#private-key".to_owned().into(),
+                sig: vec![5, 6, 7].into(),
                 ..Default::default()
             },
-        ],
-        ..Default::default()
+        ].into()
     };
 
     document.zeroize();

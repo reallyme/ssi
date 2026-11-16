@@ -181,3 +181,267 @@ impl ::buffa::Message for LegacyCoreAttestation {
         self.signature = ::core::default::Default::default();
     }
 }
+/// The es256-jws-cid-2025 signing preimage is the legacy JSON array
+/// \[current_core, created\], in exactly that order. It is not ProtoJSON.
+#[derive(Clone, PartialEq, Default)]
+pub struct LegacyDataIntegrityPayload {
+    /// Field 1: `current_core`
+    pub current_core: crate::GuardedJsonString,
+    /// Field 2: `created`
+    pub created: crate::GuardedJsonString,
+}
+impl ::core::fmt::Debug for LegacyDataIntegrityPayload {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyDataIntegrityPayload")
+            .field("current_core", &::core::format_args!("[REDACTED]"))
+            .field("created", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl LegacyDataIntegrityPayload {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.did.attestation.legacy.v1.LegacyDataIntegrityPayload";
+}
+impl LegacyDataIntegrityPayload {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::current_core`] to `value`, consuming and returning `self`.
+    pub fn with_current_core(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedJsonString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.current_core);
+        self.current_core = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::created`] to `value`, consuming and returning `self`.
+    pub fn with_created(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedJsonString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.created);
+        self.created = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+};
+impl ::buffa::sensitive::Zeroize for LegacyDataIntegrityPayload {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.current_core);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.created);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for LegacyDataIntegrityPayload {}
+impl ::core::ops::Drop for LegacyDataIntegrityPayload {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(LegacyDataIntegrityPayload);
+impl ::buffa::MessageName for LegacyDataIntegrityPayload {
+    const PACKAGE: &'static str = "identity.did.attestation.legacy.v1";
+    const NAME: &'static str = "LegacyDataIntegrityPayload";
+    const FULL_NAME: &'static str = "identity.did.attestation.legacy.v1.LegacyDataIntegrityPayload";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.did.attestation.legacy.v1.LegacyDataIntegrityPayload";
+}
+impl ::buffa::Message for LegacyDataIntegrityPayload {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.current_core.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.current_core) as u64;
+        }
+        if !self.created.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.created) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.current_core.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.current_core, buf);
+        }
+        if !self.created.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.created, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.current_core = ::buffa::types::decode_string_to(buf)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.created = ::buffa::types::decode_string_to(buf)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.current_core = ::core::default::Default::default();
+        self.created = ::core::default::Default::default();
+    }
+}
+/// The suite permits only this protected JWS member. Admission rejects
+/// duplicate or additional members before authenticating the signing input.
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LegacyDataIntegrityHeader {
+    /// Field 1: `alg`
+    pub alg: crate::GuardedJsonString,
+}
+impl ::core::fmt::Debug for LegacyDataIntegrityHeader {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyDataIntegrityHeader")
+            .field("alg", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl LegacyDataIntegrityHeader {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.did.attestation.legacy.v1.LegacyDataIntegrityHeader";
+}
+impl LegacyDataIntegrityHeader {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::alg`] to `value`, consuming and returning `self`.
+    pub fn with_alg(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedJsonString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.alg);
+        self.alg = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+};
+impl ::buffa::sensitive::Zeroize for LegacyDataIntegrityHeader {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.alg);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for LegacyDataIntegrityHeader {}
+impl ::core::ops::Drop for LegacyDataIntegrityHeader {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(LegacyDataIntegrityHeader);
+impl ::buffa::MessageName for LegacyDataIntegrityHeader {
+    const PACKAGE: &'static str = "identity.did.attestation.legacy.v1";
+    const NAME: &'static str = "LegacyDataIntegrityHeader";
+    const FULL_NAME: &'static str = "identity.did.attestation.legacy.v1.LegacyDataIntegrityHeader";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.did.attestation.legacy.v1.LegacyDataIntegrityHeader";
+}
+impl ::buffa::Message for LegacyDataIntegrityHeader {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.alg.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.alg) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.alg.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.alg, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.alg = ::buffa::types::decode_string_to(buf)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.alg = ::core::default::Default::default();
+    }
+}

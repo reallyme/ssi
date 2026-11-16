@@ -23,12 +23,11 @@ pub fn vm_to_proto(vm: &JsonVM) -> Result<PbVM, DidProtoCodecError> {
         .ok_or(DidProtoCodecError::MissingRequiredField)?;
 
     Ok(PbVM {
-        id: vm.id.clone(),
-        r#type: vm.vm_type.clone(),
-        controller: vm.controller.clone(),
-        public_key_multibase: vm.public_key_multibase.clone(),
+        id: vm.id.clone().into(),
+        r#type: vm.vm_type.clone().into(),
+        controller: vm.controller.clone().into(),
+        public_key_multibase: vm.public_key_multibase.clone().into(),
         algorithm: MessageField::some(algorithm_to_proto(alg)?),
-        ..PbVM::default()
     })
 }
 
@@ -40,10 +39,10 @@ pub fn vm_from_proto(p: &PbVM) -> Result<JsonVM, DidProtoCodecError> {
         .ok_or(DidProtoCodecError::MissingRequiredField)
         .and_then(algorithm_from_proto)?;
     Ok(JsonVM {
-        id: p.id.clone(),
-        vm_type: p.r#type.clone(),
-        controller: p.controller.clone(),
-        public_key_multibase: p.public_key_multibase.clone(),
+        id: p.id.as_ref().to_owned(),
+        vm_type: p.r#type.as_ref().to_owned(),
+        controller: p.controller.as_ref().to_owned(),
+        public_key_multibase: p.public_key_multibase.as_ref().to_owned(),
         algorithm: Some(algorithm),
     })
 }

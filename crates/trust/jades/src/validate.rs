@@ -144,7 +144,7 @@ fn authenticate_compact_jades_inner(
         ));
     }
 
-    let certificates = if expected_signing_certificate.is_some() && header.x5c.is_some() {
+    let certificates = if expected_signing_certificate.is_some() && header.x5c.is_set() {
         resolve_presented_certificates(&header, &[])?
     } else {
         resolve_presented_certificates(&header, presented_certificates)?

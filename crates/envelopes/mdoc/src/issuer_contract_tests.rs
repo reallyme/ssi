@@ -274,7 +274,12 @@ fn p256_device_auth_uses_es256_and_rejects_esp256_with_the_same_key() {
     )
     .unwrap();
     input.device_key_cose_key_cbor = &modern_key;
-    assert_eq!(validate_device_auth(&input).unwrap(), encoded.as_slice());
+    assert_eq!(
+        validate_device_auth(&input),
+        Err(MdocEnvelopeError::InvalidInput(
+            MdocInvalidInputReason::InvalidDeviceAuthentication
+        ))
+    );
 
     let mut key: Value = ciborium::de::from_reader(modern_key.as_slice()).unwrap();
     key.as_map_mut()
@@ -296,7 +301,7 @@ fn p256_device_auth_uses_es256_and_rejects_esp256_with_the_same_key() {
         None,
     )
     .unwrap();
-    input.device_key_cose_key_cbor = &modern_key;
+    input.device_key_cose_key_cbor = &fixture.mso.device_key_info.device_key_cose_key_cbor;
     input.device_auth = &esp256;
     assert_eq!(
         validate_device_auth(&input),
@@ -376,9 +381,15 @@ fn p384_and_p521_device_auth_use_exact_iso_registrations() {
         assert_eq!(validate_device_auth(&input).unwrap(), payload);
 
         input.device_key_cose_key_cbor = &modern_key;
-        assert_eq!(validate_device_auth(&input).unwrap(), payload);
+        assert_eq!(
+            validate_device_auth(&input),
+            Err(MdocEnvelopeError::InvalidInput(
+                MdocInvalidInputReason::InvalidDeviceAuthentication
+            ))
+        );
 
         let modern = cose_sign1_detached(algorithm, &payload, &private, None).unwrap();
+        input.device_key_cose_key_cbor = &key;
         input.device_auth = &modern;
         assert_eq!(
             validate_device_auth(&input),
@@ -421,9 +432,10 @@ fn issuer_item_hashes_exact_received_tag_and_bstr_headers() {
         Err(MdocEnvelopeError::InvalidDigest)
     ));
     fixture.replace_item(&received, true);
-    fixture
-        .verify(MdocValidationProfile::Iso18013_5_2021)
-        .unwrap();
+    assert!(matches!(
+        fixture.verify(MdocValidationProfile::Iso18013_5_2021),
+        Err(MdocEnvelopeError::InvalidDigest)
+    ));
     assert!(matches!(
         fixture.verify(MdocValidationProfile::Edition2Draft),
         Err(MdocEnvelopeError::InvalidDigest)
@@ -435,7 +447,7 @@ fn issuer_item_hashes_exact_received_tag_and_bstr_headers() {
 fn issuer_wire_roundtrip_preserves_item_and_issuer_auth_bytes() {
     let mut fixture = Fixture::new();
     let length = u8::try_from(fixture.item().bstr.len()).unwrap();
-    let received = wrapped(fixture.item(), &[0xd9, 0, 24], &[0x59, 0, length]);
+    let received = wrapped(fixture.item(), &[0xd9, 0, 24], &[0x58, length]);
     fixture.replace_item(&received, true);
     let original = Zeroizing::new(fixture.document.issuer_signed.issuer_auth.clone());
     // Widen only the outer COSE array header. That wrapper is not part of its signature.
@@ -651,7 +663,7 @@ fn draft_rfu_accepts_well_formed_scalars_outside_the_semantic_tree_adapter() {
 fn device_response_forwarding_keeps_received_issuer_item_wrappers() {
     let mut fixture = Fixture::new();
     let length = u8::try_from(fixture.item().bstr.len()).unwrap();
-    let received = wrapped(fixture.item(), &[0xd9, 0, 24], &[0x59, 0, length]);
+    let received = wrapped(fixture.item(), &[0xd9, 0, 24], &[0x58, length]);
     fixture.replace_item(&received, true);
     let response = crate::MdocDeviceResponse {
         version: "1.0".into(),

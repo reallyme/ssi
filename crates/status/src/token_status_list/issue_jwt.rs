@@ -17,13 +17,14 @@ use super::model::{
     TokenStatusListClaims, TokenStatusListError, TokenStatusListInvalidReason,
     MAX_STATUS_URI_BYTES, STATUS_LIST_JWT_TYPE,
 };
+use zeroize::Zeroizing;
 
 /// Status bytes decoded once during claim validation.
 pub(crate) struct DecodedStatusList {
     /// ZLIB-compressed status bytes as carried by the token.
-    pub(crate) compressed: Vec<u8>,
+    pub(crate) compressed: Zeroizing<Vec<u8>>,
     /// Decompressed packed status bytes.
-    pub(crate) packed: Vec<u8>,
+    pub(crate) packed: Zeroizing<Vec<u8>>,
 }
 
 /// Validate claims and return the decoded status list so callers never
@@ -31,10 +32,11 @@ pub(crate) struct DecodedStatusList {
 pub(crate) fn validate_claims(
     claims: &TokenStatusListClaims,
 ) -> Result<DecodedStatusList, TokenStatusListError> {
-    let compressed = reallyme_codec::base64url::base64url_to_bytes(&claims.status_list.lst)
-        .map_err(|_| {
+    let compressed = Zeroizing::new(
+        reallyme_codec::base64url::base64url_to_bytes(&claims.status_list.lst).map_err(|_| {
             TokenStatusListError::InvalidInput(TokenStatusListInvalidReason::InvalidCompressedList)
-        })?;
+        })?,
+    );
     let packed = validate_claims_with_compressed(claims, &compressed)?;
     Ok(DecodedStatusList { compressed, packed })
 }
@@ -44,7 +46,7 @@ pub(crate) fn validate_claims(
 pub(crate) fn validate_claims_with_compressed(
     claims: &TokenStatusListClaims,
     compressed: &[u8],
-) -> Result<Vec<u8>, TokenStatusListError> {
+) -> Result<Zeroizing<Vec<u8>>, TokenStatusListError> {
     if !matches!(
         claims.profile,
         super::model::TokenStatusListProfile::IetfDraft21
@@ -75,7 +77,11 @@ pub(crate) fn validate_claims_with_compressed(
 
 fn validate_uri(value: &str) -> Result<(), TokenStatusListError> {
     let valid_length = !value.is_empty() && value.len() <= MAX_STATUS_URI_BYTES;
-    let is_absolute = url::Url::parse(value).is_ok();
+    let parsed = url::Url::parse(value);
+    let is_absolute = parsed.is_ok();
+    if let Ok(uri) = parsed {
+        drop(Zeroizing::new(String::from(uri)));
+    }
     if !valid_length || !is_absolute {
         return Err(TokenStatusListError::InvalidInput(
             TokenStatusListInvalidReason::InvalidUri,

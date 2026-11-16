@@ -5,7 +5,7 @@
 fn prepare_issue_request(
     mut req: IssueCredentialRequest,
     now_unix: u64,
-) -> Result<(CoreIssueInput, BTreeMap<String, serde_json::Value>), VcApiError> {
+) -> Result<(CoreIssueInput, IssueClaims), VcApiError> {
     if req.valid_until < req.valid_from {
         return Err(VcApiError::InvalidValidity);
     }
@@ -43,7 +43,7 @@ fn prepare_issue_request(
     let valid_from = req.valid_from;
     let valid_until = req.valid_until;
     let status = core::mem::replace(&mut req.status, empty_credential_status());
-    let claims = core::mem::take(&mut req.claims);
+    let claims = IssueClaims(core::mem::take(&mut req.claims));
     let qeaa = req.qeaa.take();
     let CredentialProfile::Custom(profile) = profile;
     let CustomProfile {
@@ -172,7 +172,7 @@ fn ietf_sd_jwt_input_from_envelope(
 #[cfg(feature = "ietf-sd-jwt")]
 fn ietf_sd_jwt_confirmation_jwk(
     binding: &reallyme_credential::committed::model::HolderBinding,
-) -> Result<Option<envelopes_jwk::Jwk>, VcApiError> {
+) -> Result<Option<envelopes_jwk::proto_options::ProtectedJwk>, VcApiError> {
     use reallyme_credential::committed::model::{
         CredentialAlgorithm, HolderBinding, PublicKeyRepresentation, RawPublicKeySerialization,
     };
@@ -193,7 +193,7 @@ fn ietf_sd_jwt_confirmation_jwk(
             }
             let parsed: envelopes_jwk::Jwk =
                 serde_json::from_slice(bytes).map_err(|_| VcApiError::InvalidSubject)?;
-            canonical_public_jwk(parsed, key.alg)?
+            return canonical_public_jwk(parsed, key.alg).map(Some);
         }
         (
             PublicKeyRepresentation::Raw {
@@ -233,49 +233,46 @@ fn ietf_sd_jwt_confirmation_jwk(
         ),
         _ => return Err(VcApiError::InvalidSubject),
     };
-    jwk.public_key_bytes()
-        .map_err(|_| VcApiError::InvalidSubject)?;
-    Ok(Some(jwk))
+    envelopes_jwk::proto_options::ProtectedJwk::try_from(jwk)
+        .map(Some).map_err(|_| VcApiError::InvalidSubject)
 }
 
 /// Rebuild a caller JWK as a minimal public key matching the declared algorithm.
 #[cfg(feature = "ietf-sd-jwt")]
 fn canonical_public_jwk(
-    jwk: envelopes_jwk::Jwk,
+    mut jwk: envelopes_jwk::Jwk,
     alg: reallyme_credential::committed::model::CredentialAlgorithm,
-) -> Result<envelopes_jwk::Jwk, VcApiError> {
+) -> Result<envelopes_jwk::proto_options::ProtectedJwk, VcApiError> {
     use reallyme_credential::committed::model::CredentialAlgorithm;
 
-    match (jwk, alg) {
-        (envelopes_jwk::Jwk::Okp(okp), CredentialAlgorithm::Ed25519)
-            if okp.kty == "OKP" && okp.crv == "Ed25519" =>
-        {
-            Ok(envelopes_jwk::Jwk::Okp(envelopes_jwk::OkpJwk {
-                kty: okp.kty,
-                crv: okp.crv,
-                x: okp.x,
-                alg: None,
-                use_: None,
-                kid: None,
-            }))
+    // The established canonical projection omits metadata before validating
+    // key bytes. Retire that metadata through wiping owners, then immediately
+    // transfer the complete native key to the shared protected adapter.
+    match &mut jwk {
+        envelopes_jwk::Jwk::Okp(value) => {
+            drop(zeroize::Zeroizing::new(value.alg.take()));
+            drop(zeroize::Zeroizing::new(value.use_.take()));
+            drop(zeroize::Zeroizing::new(value.kid.take()));
         }
-        (envelopes_jwk::Jwk::Ec(ec), CredentialAlgorithm::P256)
-            if ec.kty == "EC" && ec.crv == "P-256" =>
-        {
-            Ok(envelopes_jwk::Jwk::Ec(envelopes_jwk::EcJwk {
-                kty: ec.kty,
-                crv: ec.crv,
-                x: ec.x,
-                y: ec.y,
-                alg: None,
-                use_: None,
-                kid: None,
-            }))
+        envelopes_jwk::Jwk::Ec(value) => {
+            drop(zeroize::Zeroizing::new(value.alg.take()));
+            drop(zeroize::Zeroizing::new(value.use_.take()));
+            drop(zeroize::Zeroizing::new(value.kid.take()));
         }
+        envelopes_jwk::Jwk::Akp(_) => {}
+    }
+    let owner = envelopes_jwk::proto_options::ProtectedJwk::try_from(jwk)
+        .map_err(|_| VcApiError::InvalidSubject)?;
+    match (owner.as_jwk(), alg) {
+        (envelopes_jwk::Jwk::Okp(value), CredentialAlgorithm::Ed25519)
+            if value.kty == "OKP" && value.crv == "Ed25519" => Ok(owner),
+        (envelopes_jwk::Jwk::Ec(value), CredentialAlgorithm::P256)
+            if value.kty == "EC" && value.crv == "P-256" => Ok(owner),
         _ => Err(VcApiError::InvalidSubject),
     }
 }
 
+#[cfg(any(feature = "jwt", feature = "ietf-sd-jwt"))]
 fn encoded_party_reference(
     reference: &reallyme_credential::committed::model::PartyReference,
 ) -> Option<&str> {
@@ -295,3 +292,16 @@ fn encoded_party_reference(
 fn unix_seconds_to_u64(value: i64) -> Result<u64, VcApiError> {
     u64::try_from(value).map_err(|_| VcApiError::InvalidValidity)
 }
+
+// This is an ownership boundary, not a second wire contract. Claims must keep
+// their wiping owner when moved out of the public request before issuance.
+struct IssueClaims(BTreeMap<String, serde_json::Value>);
+
+impl core::ops::Deref for IssueClaims {
+    type Target = BTreeMap<String, serde_json::Value>;
+    fn deref(&self) -> &Self::Target { &self.0 }
+}
+impl Drop for IssueClaims {
+    fn drop(&mut self) { crate::model::zeroize_claims(&mut self.0); }
+}
+impl zeroize::ZeroizeOnDrop for IssueClaims {}

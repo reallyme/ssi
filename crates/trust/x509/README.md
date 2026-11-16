@@ -24,11 +24,21 @@ service projections.
 
 ```toml
 [dependencies]
-reallyme-trust-x509 = "0.7.1"
+reallyme-trust-x509 = "0.8.0"
 ```
 
 The default feature set supports parsing without a cryptographic provider.
 Enable `native` for native signature verification, or `wasm` for WebAssembly.
+Both support RSA PKCS#1 v1.5 with SHA-256 and every combination of the named
+issuer curves P-256, P-384, and P-521 with SHA-256, SHA-384, and SHA-512.
+The signature identifier selects the hash independently of the issuer SPKI
+curve. Verification hashes original TBS bytes once and accepts valid high-S
+and low-S DER signatures on path links and the selected anchor's self-signature.
+
+Standalone and certificate SPKI extraction returns guarded public-key bytes.
+Borrow `public_key.as_slice()` for inspection or use
+`public_key.into_zeroizing()` to transfer ownership while retaining cleanup.
+The owning result and identifying byte fields redact diagnostics and wipe on drop.
 
 ## Lossless certificate projections
 
@@ -94,6 +104,18 @@ The extension has a 64-descriptor limit and shares the existing certificate-wide
 GeneralName, distinguished-name attribute, and DER-work budgets. Locations reuse
 the same GeneralName validation, borrowed original-DER views, protected Unicode
 owners, and redacted diagnostics as SAN, IAN, and CRL distribution points.
+
+## Borrowed GeneralName syntax
+
+`validate_general_name_uri()` and `validate_general_name_mailbox()` provide
+bounded, borrowed syntax validation for projected URI and rfc822Name text.
+They preserve the original spelling and quoting and return fixed generated
+error reasons without retaining input. URI validation uses RFC 3986 syntax
+without URL repair or normalization; mailbox validation uses RFC 2821 Mailbox
+syntax, with an explicit unsupported result for unknown address-literal tags.
+Scheme-specific constraints, certificate-profile rules, reachability, and
+issuing-service ownership remain application policy. These checks supplement
+the projection's declared ASN.1 string-encoding validation.
 
 ## License
 

@@ -36,6 +36,7 @@ reallyme-crypto = { workspace = true, features = ["dispatch", "p256"] }
 reallyme-did-types = { path = "../../did/core/types", version = "0.8.0" }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+zeroize = { workspace = true }
 
 [lints]
 workspace = true

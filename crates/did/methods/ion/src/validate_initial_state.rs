@@ -6,6 +6,7 @@
 
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
 use reallyme_codec::jcs::{canonicalize_json_text, canonicalize_trusted_json_value};
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use serde_json::Value;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -28,7 +29,7 @@ fn validate_multihash(encoded: &str) -> Result<(), DidIonError> {
     if encoded.len() != ENCODED_MULTIHASH_BYTES {
         return Err(invalid());
     }
-    let bytes = base64url_to_bytes(encoded).map_err(|_| invalid())?;
+    let bytes = Zeroizing::new(base64url_to_bytes(encoded).map_err(|_| invalid())?);
     if bytes.len() != MULTIHASH_BYTES
         || !bytes.starts_with(&SHA256_MULTIHASH_PREFIX)
         || bytes_to_base64url(&bytes) != encoded
@@ -52,7 +53,9 @@ pub(crate) fn validate_initial_state(suffix: &str, encoded: &str) -> Result<(), 
     if canonical.as_bytes() != decoded.as_slice() {
         return Err(invalid());
     }
-    let state = OwnedJson(serde_json::from_slice(&decoded).map_err(|_| invalid())?);
+    let guarded: LegacyJsonValue = serde_json::from_slice(&decoded).map_err(|_| invalid())?;
+    let state = OwnedJson(guarded.to_json_value());
+    drop(guarded);
     let object = state.0.as_object().ok_or_else(invalid)?;
     if object.len() != 2 {
         return Err(invalid());

@@ -41,9 +41,28 @@ mod legacy_policy_operand;
 mod legacy_json_bytes;
 
 #[cfg(feature = "generated")]
-mod zeroize_credential;
+mod legacy_siop_audience;
+
 #[cfg(feature = "generated")]
-mod zeroize_did;
+mod legacy_status_bits;
+
+#[cfg(feature = "generated")]
+mod legacy_oauth_parameters;
+
+#[cfg(feature = "generated")]
+mod legacy_json_value;
+
+#[cfg(feature = "generated")]
+mod legacy_json_deserializer;
+
+#[cfg(feature = "generated")]
+mod legacy_present;
+
+#[cfg(feature = "generated")]
+mod legacy_data_integrity;
+
+#[cfg(feature = "generated")]
+mod zeroize_credential;
 #[cfg(feature = "generated")]
 mod zeroize_eudi_pid;
 #[cfg(feature = "generated")]
@@ -67,3 +86,6 @@ pub use zeroize_eudi_pid::{
 };
 #[cfg(feature = "generated")]
 pub use zeroize_status::zeroize_status_list;
+
+#[cfg(feature = "generated")]
+mod legacy_did_controller;

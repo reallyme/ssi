@@ -4,8 +4,8 @@
 
 fn build_common_payload(
     input: &IetfSdJwtIssueInput,
-) -> Result<Map<String, Value>, IetfSdJwtVcError> {
-    let mut payload = Map::new();
+) -> Result<crate::guard_json::JsonObjectOwner, IetfSdJwtVcError> {
+    let mut payload = crate::guard_json::JsonObjectOwner::new();
 
     payload.insert("iss".to_string(), Value::String(input.issuer.clone()));
 
@@ -30,7 +30,7 @@ fn build_common_payload(
     }
 
     if let Some(jwk) = &input.confirmation_jwk {
-        payload.insert("cnf".to_string(), serde_json::json!({ "jwk": jwk }));
+        payload.insert("cnf".to_string(), crate::project_claims::confirmation_claim(jwk.as_jwk())?);
     }
 
     if let Some(binding) = &input.me_profile_merkle_binding {
@@ -95,7 +95,7 @@ fn validate_issue_input(input: &IetfSdJwtIssueInput) -> Result<(), IetfSdJwtVcEr
         if key.trim().is_empty() {
             return Err(IetfSdJwtVcError::InvalidInput);
         }
-        if !seen.insert(key.clone()) {
+        if !seen.insert(key.as_str()) {
             return Err(IetfSdJwtVcError::DuplicateClaimKey);
         }
     }
@@ -104,7 +104,7 @@ fn validate_issue_input(input: &IetfSdJwtIssueInput) -> Result<(), IetfSdJwtVcEr
         if key.trim().is_empty() {
             return Err(IetfSdJwtVcError::InvalidInput);
         }
-        if !seen.insert(key.clone()) {
+        if !seen.insert(key.as_str()) {
             return Err(IetfSdJwtVcError::DuplicateClaimKey);
         }
     }
@@ -114,7 +114,7 @@ fn validate_issue_input(input: &IetfSdJwtIssueInput) -> Result<(), IetfSdJwtVcEr
 
 fn build_disclosure<R: SaltRng>(
     key: &str,
-    value: Value,
+    value: &Value,
     salt_len: usize,
     rng: &mut R,
 ) -> Result<SdJwtDisclosure, IetfSdJwtVcError> {
@@ -124,7 +124,7 @@ fn build_disclosure<R: SaltRng>(
     Ok(SdJwtDisclosure {
         salt_b64u: bytes_to_base64url(&salt),
         key: key.to_string(),
-        value,
+        value: value.clone(),
     })
 }
 
@@ -144,8 +144,11 @@ fn issue_jwt_with_typ(
     private_key: &[u8],
     jwt_type: IetfSdJwtJwtType,
 ) -> Result<String, IetfSdJwtVcError> {
+    let json = crate::disclosure_json::encode_value(claims)?;
+    let raw: &serde_json::value::RawValue = serde_json::from_slice(&json)
+        .map_err(|_| IetfSdJwtVcError::Serialization)?;
     encode_signed_jwt_with_header_options(
-        claims,
+        &raw,
         jwk,
         private_key,
         &JwtHeaderEncodeOptions::new(Some(jwt_type.as_str().to_string())),
@@ -159,8 +162,11 @@ fn issue_jwt_with_typ_using_signer(
     signer: &dyn Signer,
     jwt_type: IetfSdJwtJwtType,
 ) -> Result<String, IetfSdJwtVcError> {
+    let json = crate::disclosure_json::encode_value(claims)?;
+    let raw: &serde_json::value::RawValue = serde_json::from_slice(&json)
+        .map_err(|_| IetfSdJwtVcError::Serialization)?;
     encode_signed_jwt_with_signer_and_header_options(
-        claims,
+        &raw,
         jwk,
         signer,
         &JwtHeaderEncodeOptions::new(Some(jwt_type.as_str().to_string())),

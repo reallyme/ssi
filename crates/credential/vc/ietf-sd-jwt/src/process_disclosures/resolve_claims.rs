@@ -22,12 +22,12 @@ impl<'a> Resolver<'a> {
         value: &Value,
         position: ValuePosition,
         depth: usize,
-    ) -> Result<Value, IetfSdJwtVcError> {
+    ) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
         self.budget.visit(depth)?;
         match value {
             Value::Object(object) => self.resolve_object(object, position, depth),
             Value::Array(array) => self.resolve_array(array, depth),
-            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(value.clone()),
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(LegacyJsonValue::from_json_value(value)),
         }
     }
 
@@ -38,15 +38,17 @@ impl<'a> Resolver<'a> {
         object: &Map<String, Value>,
         position: ValuePosition,
         depth: usize,
-    ) -> Result<Value, IetfSdJwtVcError> {
+    ) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
         let child_depth = next_depth(depth)?;
-        let mut resolved = Map::new();
+        let mut resolved = LegacyJsonObject::default();
+        let mut names = BTreeSet::new();
         for (key, child) in object {
             if key == SD_CLAIM_NAME || key == SD_ALG_CLAIM_NAME {
                 continue;
             }
             let child = self.resolve(child, ValuePosition::Nested, child_depth)?;
-            resolved.insert(key.clone(), child);
+            names.insert(key.as_str());
+            resolved.members.push(LegacyJsonMember::default().with_name(key.clone()).with_value(child));
         }
 
         let digests = match object.get(SD_CLAIM_NAME) {
@@ -58,12 +60,12 @@ impl<'a> Resolver<'a> {
             let digest = digest.as_str().ok_or(IetfSdJwtVcError::InvalidSdClaim)?;
             match self.lookup(digest) {
                 Some(DisclosureContent::ObjectProperty { name, value }) => {
-                    validate_disclosed_claim_name(position, name, |name| resolved.contains_key(name))?;
-                    let name = name.clone();
+                    validate_disclosed_claim_name(position, name, |name| names.contains(name))?;
                     let value = resolve_disclosed_child(depth, |child_depth| {
                         self.resolve(value, ValuePosition::Nested, child_depth)
                     })?;
-                    resolved.insert(name, value);
+                    names.insert(name.as_str());
+                    resolved.members.push(LegacyJsonMember::default().with_name(name.clone()).with_value(value));
                 }
                 Some(DisclosureContent::ArrayElement { .. }) => {
                     return Err(IetfSdJwtVcError::InvalidDisclosure);
@@ -71,30 +73,30 @@ impl<'a> Resolver<'a> {
                 None => {}
             }
         }
-        Ok(Value::Object(resolved))
+        Ok(LegacyJsonValue::default().with_kind(JsonKind::ObjectValue(Box::new(resolved))))
     }
 
     fn resolve_array(
         &mut self,
         array: &[Value],
         depth: usize,
-    ) -> Result<Value, IetfSdJwtVcError> {
+    ) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
         let child_depth = next_depth(depth)?;
-        let mut resolved = Vec::with_capacity(array.len());
+        let mut resolved = LegacyJsonArray::default();
         for item in array {
             match select_array_value(item, |digest| self.lookup(digest))? {
                 ArrayValue::Visible(value) => {
-                    resolved.push(self.resolve(value, ValuePosition::ArrayElement, child_depth)?);
+                    resolved.values.push(self.resolve(value, ValuePosition::ArrayElement, child_depth)?);
                 }
                 ArrayValue::Disclosed(value) => {
-                    resolved.push(resolve_disclosed_child(depth, |child_depth| {
+                    resolved.values.push(resolve_disclosed_child(depth, |child_depth| {
                         self.resolve(value, ValuePosition::Nested, child_depth)
                     })?);
                 }
                 ArrayValue::Hidden => {}
             }
         }
-        Ok(Value::Array(resolved))
+        Ok(LegacyJsonValue::default().with_kind(JsonKind::ArrayValue(Box::new(resolved))))
     }
 }
 

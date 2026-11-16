@@ -8,11 +8,12 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::name::ResolveResult;
 use quick_xml::reader::NsReader;
 use quick_xml::XmlVersion;
+use reallyme_ssi_proto::GuardedJsonString;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use time::format_description::well_known::Rfc3339;
 use time::{Date, Duration, Month, OffsetDateTime, UtcOffset};
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::{
     AdditionalServiceInformation, AdditionalServiceInformationKind, LocalizedText, LocalizedUri,
@@ -75,7 +76,7 @@ const EU_LIST_OF_TRUSTED_LISTS_TYPE: &str =
 #[derive(Debug, Deserialize)]
 struct RawEnvelope {
     #[serde(rename = "@TSLTag")]
-    tsl_tag: Option<String>,
+    tsl_tag: Option<GuardedJsonString>,
     #[serde(rename = "SchemeInformation")]
     scheme_information: Option<RawSchemeInformation>,
     #[serde(rename = "TrustServiceProviderList")]
@@ -89,7 +90,7 @@ struct RawSchemeInformation {
     #[serde(rename = "TSLSequenceNumber")]
     sequence_number: Option<u64>,
     #[serde(rename = "TSLType")]
-    tsl_type: Option<String>,
+    tsl_type: Option<GuardedJsonString>,
     #[serde(rename = "SchemeOperatorName")]
     scheme_operator_name: Option<RawInternationalNames>,
     #[serde(rename = "SchemeOperatorAddress")]
@@ -99,17 +100,17 @@ struct RawSchemeInformation {
     #[serde(rename = "SchemeInformationURI")]
     scheme_information_uri: Option<RawInternationalUris>,
     #[serde(rename = "StatusDeterminationApproach")]
-    status_determination_approach: Option<String>,
+    status_determination_approach: Option<GuardedJsonString>,
     #[serde(rename = "SchemeTypeCommunityRules")]
     scheme_type_community_rules: Option<RawInternationalUris>,
     #[serde(rename = "SchemeTerritory")]
-    territory: Option<String>,
+    territory: Option<GuardedJsonString>,
     #[serde(rename = "PolicyOrLegalNotice")]
     policy_or_legal_notice: Option<RawPolicyOrLegalNotice>,
     #[serde(rename = "HistoricalInformationPeriod")]
     historical_information_period: Option<u64>,
     #[serde(rename = "ListIssueDateTime")]
-    issue: Option<String>,
+    issue: Option<GuardedJsonString>,
     #[serde(rename = "NextUpdate")]
     next_update: Option<RawNextUpdate>,
     #[serde(rename = "PointersToOtherTSL")]
@@ -133,17 +134,17 @@ struct RawPostalAddresses {
 #[derive(Debug, Deserialize)]
 struct RawPostalAddress {
     #[serde(rename = "@lang", alias = "@xml:lang")]
-    language: Option<String>,
+    language: Option<GuardedJsonString>,
     #[serde(rename = "StreetAddress")]
-    street_address: Option<String>,
+    street_address: Option<GuardedJsonString>,
     #[serde(rename = "Locality")]
-    locality: Option<String>,
+    locality: Option<GuardedJsonString>,
     #[serde(rename = "StateOrProvince")]
-    state_or_province: Option<String>,
+    state_or_province: Option<GuardedJsonString>,
     #[serde(rename = "PostalCode")]
-    postal_code: Option<String>,
+    postal_code: Option<GuardedJsonString>,
     #[serde(rename = "CountryName")]
-    country_name: Option<String>,
+    country_name: Option<GuardedJsonString>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -157,7 +158,7 @@ struct RawPolicyOrLegalNotice {
 #[derive(Debug, Deserialize)]
 struct RawNextUpdate {
     #[serde(rename = "dateTime")]
-    date_time: Option<String>,
+    date_time: Option<GuardedJsonString>,
 }
 
 #[derive(Debug, Deserialize, Default)]
@@ -169,9 +170,9 @@ struct RawInternationalNames {
 #[derive(Debug, Deserialize)]
 struct RawLocalizedText {
     #[serde(rename = "@lang", alias = "@xml:lang")]
-    language: Option<String>,
+    language: Option<GuardedJsonString>,
     #[serde(rename = "$text")]
-    value: Option<String>,
+    value: Option<GuardedJsonString>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -183,7 +184,7 @@ struct RawPointers {
 #[derive(Debug, Deserialize)]
 struct RawPointer {
     #[serde(rename = "TSLLocation")]
-    url: Option<String>,
+    url: Option<GuardedJsonString>,
     #[serde(rename = "ServiceDigitalIdentities")]
     identities: Option<RawServiceDigitalIdentities>,
     #[serde(rename = "AdditionalInformation")]
@@ -199,15 +200,15 @@ struct RawPointerAdditionalInformation {
 #[derive(Debug, Deserialize)]
 struct RawPointerQualifier {
     #[serde(rename = "TSLType")]
-    tsl_type: Option<String>,
+    tsl_type: Option<GuardedJsonString>,
     #[serde(rename = "SchemeOperatorName")]
     scheme_operator_name: Option<RawInternationalNames>,
     #[serde(rename = "SchemeTypeCommunityRules")]
     scheme_type_community_rules: Option<RawInternationalUris>,
     #[serde(rename = "SchemeTerritory")]
-    territory: Option<String>,
+    territory: Option<GuardedJsonString>,
     #[serde(rename = "MimeType")]
-    mime_type: Option<String>,
+    mime_type: Option<GuardedJsonString>,
 }
 
 #[derive(Debug, Deserialize, Default)]
@@ -259,13 +260,13 @@ struct RawService {
 #[derive(Debug, Deserialize)]
 struct RawServiceInformation {
     #[serde(rename = "ServiceTypeIdentifier")]
-    service_type: Option<String>,
+    service_type: Option<GuardedJsonString>,
     #[serde(rename = "ServiceName")]
     service_names: Option<RawInternationalNames>,
     #[serde(rename = "ServiceStatus")]
-    status: Option<String>,
+    status: Option<GuardedJsonString>,
     #[serde(rename = "StatusStartingTime")]
-    status_time: Option<String>,
+    status_time: Option<GuardedJsonString>,
     #[serde(rename = "ServiceSupplyPoints")]
     supply_points: Option<RawSupplyPoints>,
     #[serde(rename = "ServiceDigitalIdentity")]
@@ -277,7 +278,7 @@ struct RawServiceInformation {
 #[derive(Debug, Deserialize)]
 struct RawSupplyPoints {
     #[serde(rename = "ServiceSupplyPoint", default)]
-    points: Vec<String>,
+    points: Vec<GuardedJsonString>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -295,13 +296,13 @@ struct RawServiceDigitalIdentity {
 #[derive(Debug, Deserialize)]
 struct RawDigitalId {
     #[serde(rename = "X509Certificate")]
-    certificate: Option<String>,
+    certificate: Option<GuardedJsonString>,
     #[serde(rename = "X509SubjectName")]
-    subject_name: Option<String>,
+    subject_name: Option<GuardedJsonString>,
     #[serde(rename = "KeyValue")]
     key_value: Option<RawKeyValue>,
     #[serde(rename = "X509SKI")]
-    subject_key_identifier: Option<String>,
+    subject_key_identifier: Option<GuardedJsonString>,
     #[serde(rename = "Other")]
     other: Option<RawOtherDigitalId>,
 }
@@ -309,7 +310,7 @@ struct RawDigitalId {
 #[derive(Debug, Deserialize)]
 struct RawOtherDigitalId {
     #[serde(rename = "$text")]
-    value: Option<String>,
+    value: Option<GuardedJsonString>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -327,39 +328,39 @@ struct RawEcKeyValue {
     #[serde(rename = "NamedCurve")]
     named_curve: Option<RawNamedCurve>,
     #[serde(rename = "PublicKey")]
-    public_key: Option<String>,
+    public_key: Option<GuardedJsonString>,
 }
 
 #[derive(Debug, Deserialize)]
 struct RawNamedCurve {
     #[serde(rename = "@URI")]
-    uri: Option<String>,
+    uri: Option<GuardedJsonString>,
 }
 
 #[derive(Debug, Deserialize)]
 struct RawRsaKeyValue {
     #[serde(rename = "Modulus")]
-    modulus: Option<String>,
+    modulus: Option<GuardedJsonString>,
     #[serde(rename = "Exponent")]
-    exponent: Option<String>,
+    exponent: Option<GuardedJsonString>,
 }
 
 #[derive(Debug, Deserialize)]
 struct RawDsaKeyValue {
     #[serde(rename = "P")]
-    p: Option<String>,
+    p: Option<GuardedJsonString>,
     #[serde(rename = "Q")]
-    q: Option<String>,
+    q: Option<GuardedJsonString>,
     #[serde(rename = "G")]
-    g: Option<String>,
+    g: Option<GuardedJsonString>,
     #[serde(rename = "Y")]
-    y: Option<String>,
+    y: Option<GuardedJsonString>,
     #[serde(rename = "J")]
-    j: Option<String>,
+    j: Option<GuardedJsonString>,
     #[serde(rename = "Seed")]
-    seed: Option<String>,
+    seed: Option<GuardedJsonString>,
     #[serde(rename = "PgenCounter")]
-    pgen_counter: Option<String>,
+    pgen_counter: Option<GuardedJsonString>,
 }
 
 #[derive(Debug, Deserialize)]

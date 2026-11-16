@@ -38,22 +38,11 @@ pub(crate) fn verify_value_digests(
             let issuer_signed_item_bytes = tagged
                 .encoded_cbor()
                 .map_err(|_| MdocEnvelopeError::InvalidDigest)?;
-            if profile == crate::MdocValidationProfile::Edition2Draft {
-                use reallyme_codec::cbor::general::{validate_exact, Limits, Profile};
-                let validated = validate_exact(
-                    &issuer_signed_item_bytes,
-                    Profile::preferred(),
-                    Limits::default(),
-                )
-                .map_err(|_| MdocEnvelopeError::InvalidDigest)?;
-                validated
-                    .frame()
-                    .tagged_bytes()
-                    .and_then(|tagged| {
-                        tagged.validate_embedded(Profile::preferred(), Limits::default())
-                    })
-                    .map_err(|_| MdocEnvelopeError::InvalidDigest)?;
-            }
+            crate::validate_iso_encoding::validate_tagged_encoding(
+                &issuer_signed_item_bytes,
+                profile,
+            )
+            .map_err(|_| MdocEnvelopeError::InvalidDigest)?;
             let digest = value_digest(digest_algorithm, &issuer_signed_item_bytes)?;
             // A malformed disclosed item is indistinguishable from a digest
             // mismatch at this trust boundary and must not expose parser detail.

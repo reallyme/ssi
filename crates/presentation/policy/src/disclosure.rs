@@ -10,6 +10,10 @@ use identity_presentation_vp_core::model::{
 
 use crate::error::VpPolicyError;
 use crate::evaluate::MAX_POLICY_DISCLOSURES;
+use reallyme_ssi_proto::generated::legacy_json::{
+    __buffa::oneof::legacy_json_value::Kind, LegacyJsonValue,
+};
+use zeroize::Zeroizing;
 
 pub(crate) fn validate_presentation_freshness(
     presentation: &Presentation,
@@ -24,16 +28,28 @@ pub(crate) fn validate_presentation_freshness(
 }
 
 /// A policy-relevant disclosure intent extracted from a presentation.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq, zeroize::Zeroize, zeroize::ZeroizeOnDrop)]
 pub struct DisclosedClaim {
     /// Canonical claim path disclosed by the presentation.
     pub claim_path: String,
 
     /// Semantic disclosure mode satisfied for the claim.
+    #[zeroize(skip)]
     pub mode: DisclosureMode,
 
     /// Authenticated public operand carried by the disclosure or proof.
     pub operand: crate::PredicateOperand,
+}
+
+impl core::fmt::Debug for DisclosedClaim {
+    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        formatter
+            .debug_struct("DisclosedClaim")
+            .field("claim_path", &"[REDACTED]")
+            .field("mode", &self.mode)
+            .field("operand", &"[REDACTED]")
+            .finish()
+    }
 }
 
 /// Extract disclosed claims from any VP presentation (SD-JWT or ZK).
@@ -81,22 +97,27 @@ fn extract_sd_jwt_disclosed_claims(
         .map_err(|_| VpPolicyError::ProofInvalid)?;
 
     for encoded in &vp.disclosures {
-        let bytes = codec_base64url::base64url_to_bytes(encoded)
-            .map_err(|_| VpPolicyError::ProofInvalid)?;
+        let bytes = Zeroizing::new(
+            codec_base64url::base64url_to_bytes(encoded)
+                .map_err(|_| VpPolicyError::ProofInvalid)?,
+        );
 
-        let value: serde_json::Value =
+        let value: LegacyJsonValue =
             serde_json::from_slice(&bytes).map_err(|_| VpPolicyError::ProofInvalid)?;
 
         // Policy only needs the selector. Signature, digest, and value checks stay in
         // the SD-JWT verification layer so policy does not depend on JOSE.
-        let arr = value.as_array().ok_or(VpPolicyError::ProofInvalid)?;
-        let claim_path = arr
-            .get(1)
-            .and_then(|v| v.as_str())
-            .ok_or(VpPolicyError::ProofInvalid)?;
+        let Some(Kind::ArrayValue(array)) = &value.kind else {
+            return Err(VpPolicyError::ProofInvalid);
+        };
+        let Some(Kind::StringValue(claim_path)) =
+            array.values.get(1).and_then(|value| value.kind.as_ref())
+        else {
+            return Err(VpPolicyError::ProofInvalid);
+        };
 
         out.push(DisclosedClaim {
-            claim_path: claim_path.to_owned(),
+            claim_path: claim_path.as_ref().to_owned(),
             mode: DisclosureMode::Reveal,
             operand: crate::PredicateOperand::None,
         });

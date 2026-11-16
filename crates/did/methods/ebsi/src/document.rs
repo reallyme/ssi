@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use serde_json::{Map, Value};
 use url::Url;
 use zeroize::{Zeroize, ZeroizeOnDrop};
@@ -176,14 +177,17 @@ pub fn parse_and_validate_did_ebsi_document_for_state(
     }
     identity_core_primitives::validate_json::validate_json(bytes)
         .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::InvalidDocument))?;
-    let value: Value = serde_json::from_slice(bytes)
+    let value: LegacyJsonValue = serde_json::from_slice(bytes)
         .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::InvalidDocument))?;
-    validate_shape_limits(&value, limits)?;
-    validate_document(requested_did, &value, state)?;
-    Ok(DidEbsiDocument {
-        value,
-        encoded: bytes.to_vec(),
-    })
+    let mut document = DidEbsiDocument {
+        value: value.to_json_value(),
+        encoded: Vec::new(),
+    };
+    drop(value);
+    validate_shape_limits(&document.value, limits)?;
+    validate_document(requested_did, &document.value, state)?;
+    document.encoded = bytes.to_vec();
+    Ok(document)
 }
 
 fn validate_shape_limits(value: &Value, limits: DidEbsiDocumentLimits) -> Result<(), DidEbsiError> {
@@ -466,10 +470,15 @@ fn required_string<'a>(
 }
 
 fn zeroize_json(value: &mut Value) {
-    match value {
-        Value::String(text) => text.zeroize(),
-        Value::Array(values) => values.iter_mut().for_each(zeroize_json),
-        Value::Object(values) => values.values_mut().for_each(zeroize_json),
+    match core::mem::replace(value, Value::Null) {
+        Value::String(mut text) => text.zeroize(),
+        Value::Array(mut values) => values.iter_mut().for_each(zeroize_json),
+        Value::Object(values) => {
+            for (mut name, mut value) in values {
+                name.zeroize();
+                zeroize_json(&mut value);
+            }
+        }
         Value::Null | Value::Bool(_) | Value::Number(_) => {}
     }
 }

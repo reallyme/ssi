@@ -24,3 +24,7 @@ pub mod __buffa {
 }
 #[doc(inline)]
 pub use self::__buffa::view::LegacyCoreAttestationView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyDataIntegrityHeaderView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyDataIntegrityPayloadView;

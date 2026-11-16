@@ -5,7 +5,23 @@
 pub mod verification_method {
     #[allow(unused_imports)]
     use super::*;
-    #[derive(Clone, Debug)]
+    impl<'a> ::buffa::sensitive::Zeroize for PublicKey<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::PublicKeyMultibase(_) => {}
+                Self::PublicKeyJwk(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for PublicKey<'a> {}
+    impl<'a> ::core::ops::Drop for PublicKey<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
+    #[derive(Clone)]
     pub enum PublicKey<'a> {
         PublicKeyMultibase(&'a str),
         PublicKeyJwk(
@@ -16,11 +32,32 @@ pub mod verification_method {
             >,
         ),
     }
+    impl<'a> ::core::fmt::Debug for PublicKey<'a> {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("PublicKey([REDACTED])")
+        }
+    }
 }
 pub mod verification_reference {
     #[allow(unused_imports)]
     use super::*;
-    #[derive(Clone, Debug)]
+    impl<'a> ::buffa::sensitive::Zeroize for Reference<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::VerificationMethodId(_) => {}
+                Self::VerificationMethod(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Reference<'a> {}
+    impl<'a> ::core::ops::Drop for Reference<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
+    #[derive(Clone)]
     pub enum Reference<'a> {
         VerificationMethodId(&'a str),
         VerificationMethod(
@@ -28,5 +65,10 @@ pub mod verification_reference {
                 super::super::super::super::__buffa::view::VerificationMethodView<'a>,
             >,
         ),
+    }
+    impl<'a> ::core::fmt::Debug for Reference<'a> {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Reference([REDACTED])")
+        }
     }
 }

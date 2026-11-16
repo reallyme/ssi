@@ -27,18 +27,24 @@ include = [
 default = []
 native = [
     "reallyme-crypto/native",
+    "reallyme-crypto/ecdsa-explicit",
     "reallyme-crypto/p256",
+    "reallyme-crypto/p384",
+    "reallyme-crypto/p521",
     "reallyme-crypto/rsa",
 ]
 wasm = [
     "reallyme-crypto/wasm",
+    "reallyme-crypto/ecdsa-explicit",
     "reallyme-crypto/p256",
+    "reallyme-crypto/p384",
+    "reallyme-crypto/p521",
     "reallyme-crypto/rsa",
 ]
 
 [dependencies]
 asn1-rs = { workspace = true }
-oid-registry = { workspace = true }
+oid-registry = { workspace = true, features = ["nist_algs", "pkcs1", "x962"] }
 pem = { workspace = true }
 reallyme-ssi-proto = { workspace = true }
 # SHA-2 computes RFC 7093 key identifiers from SubjectPublicKeyInfo.
@@ -48,6 +54,7 @@ thiserror = { workspace = true }
 time = { workspace = true }
 x509-parser = { workspace = true }
 zeroize = { workspace = true, features = ["derive"] }
+iri-string = { version = "0.7.10", default-features = false }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 openssl = "0.10.81"

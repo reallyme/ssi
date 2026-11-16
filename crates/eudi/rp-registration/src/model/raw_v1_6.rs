@@ -12,6 +12,7 @@
 
 use std::collections::BTreeMap;
 
+use reallyme_ssi_proto::GuardedJsonString;
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -23,62 +24,62 @@ mod validate;
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct RawWalletRelyingPartyV1_6 {
-    country: String,
+    country: GuardedJsonString,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    email: Option<Vec<String>>,
+    email: Option<Vec<GuardedJsonString>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     identifier: Option<Vec<RawIdentifier>>,
     #[serde(rename = "infoURI", default, skip_serializing_if = "Option::is_none")]
-    info_uri: Option<Vec<String>>,
+    info_uri: Option<Vec<GuardedJsonString>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     legal_person: Option<RawLegalPerson>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     natural_person: Option<RawNaturalPerson>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    phone: Option<Vec<String>>,
+    phone: Option<Vec<GuardedJsonString>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    postal_address: Option<Vec<String>>,
+    postal_address: Option<Vec<GuardedJsonString>>,
     policy: Vec<RawPolicyV1_6>,
-    provider_type: String,
+    provider_type: GuardedJsonString,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    x5c: Option<Vec<String>>,
+    x5c: Option<Vec<GuardedJsonString>>,
     #[serde(rename = "isPSB")]
     is_psb: bool,
     supervisory_authority: RawSupervisoryAuthority,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    trade_name: Option<String>,
+    trade_name: Option<GuardedJsonString>,
     #[serde(rename = "registryURI")]
-    registry_uri: String,
-    created_at: String,
+    registry_uri: GuardedJsonString,
+    created_at: GuardedJsonString,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    revoked_at: Option<String>,
+    revoked_at: Option<GuardedJsonString>,
     services: Vec<RawServiceV1_6>,
 }
 
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawServiceV1_6 {
-    service_trade_name: String,
+    service_trade_name: GuardedJsonString,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    service_identifier: Option<String>,
+    service_identifier: Option<GuardedJsonString>,
     #[serde(
         rename = "supportURI",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    support_uri: Option<String>,
+    support_uri: Option<GuardedJsonString>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    email: Option<String>,
+    email: Option<GuardedJsonString>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    phone: Option<String>,
+    phone: Option<GuardedJsonString>,
     #[serde(rename = "srvDescription")]
     service_descriptions: Vec<RawLocalizedTextV1_6>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     intended_uses: Option<Vec<RawIntendedUseV1_6>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    entitlements: Option<Vec<String>>,
+    entitlements: Option<Vec<GuardedJsonString>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    sub_entitlements: Option<Vec<String>>,
+    sub_entitlements: Option<Vec<GuardedJsonString>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     provides_attestations: Option<Vec<RawProvidedAttestationV1_6>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -99,26 +100,26 @@ struct RawServiceV1_6 {
 struct RawIntendedUseV1_6 {
     purpose: Vec<RawLocalizedTextV1_6>,
     privacy_policy: Vec<RawPolicyV1_6>,
-    intended_use_identifier: String,
-    created_at: String,
+    intended_use_identifier: GuardedJsonString,
+    created_at: GuardedJsonString,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    revoked_at: Option<String>,
+    revoked_at: Option<GuardedJsonString>,
     credentials: Vec<RawCredentialV1_6>,
 }
 
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(deny_unknown_fields)]
 struct RawLocalizedTextV1_6 {
-    lang: String,
-    content: String,
+    lang: GuardedJsonString,
+    content: GuardedJsonString,
 }
 
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawProvidedAttestationV1_6 {
-    format: String,
+    format: GuardedJsonString,
     #[serde(rename = "type")]
-    kind: String,
+    kind: GuardedJsonString,
     // The v1.6 prose and JSON Schema use `trustedAuthorities`; the OpenAPI
     // artifact currently says `trustAuthorities`. The data-model spelling is
     // intentionally selected here rather than accepting both silently.
@@ -129,8 +130,8 @@ struct RawProvidedAttestationV1_6 {
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawTrustAuthority {
-    framework_type: String,
-    value: String,
+    framework_type: GuardedJsonString,
+    value: GuardedJsonString,
     #[serde(rename = "isLOTE", default, skip_serializing_if = "Option::is_none")]
     is_lote: Option<bool>,
 }
@@ -139,17 +140,17 @@ struct RawTrustAuthority {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawServiceReference {
     identifier: Vec<RawIdentifier>,
-    service_identifier: String,
+    service_identifier: GuardedJsonString,
     #[serde(rename = "registryURI")]
-    registry_uri: String,
+    registry_uri: GuardedJsonString,
 }
 
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(deny_unknown_fields)]
 struct RawIdentifier {
-    identifier: String,
+    identifier: GuardedJsonString,
     #[serde(rename = "type")]
-    kind: String,
+    kind: GuardedJsonString,
 }
 
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
@@ -157,55 +158,55 @@ struct RawIdentifier {
 struct RawLegalPerson {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     established_by_law: Option<Vec<RawLaw>>,
-    legal_name: Vec<String>,
+    legal_name: Vec<GuardedJsonString>,
 }
 
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawLaw {
-    legislative_identifier: String,
+    legislative_identifier: GuardedJsonString,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    legal_basis: Option<Vec<String>>,
+    legal_basis: Option<Vec<GuardedJsonString>>,
 }
 
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawNaturalPerson {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    date_of_birth: Option<String>,
-    family_name: String,
-    given_name: String,
+    date_of_birth: Option<GuardedJsonString>,
+    family_name: GuardedJsonString,
+    given_name: GuardedJsonString,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    place_of_birth: Option<String>,
+    place_of_birth: Option<GuardedJsonString>,
 }
 
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawSupervisoryAuthority {
-    country: String,
-    name: String,
+    country: GuardedJsonString,
+    name: GuardedJsonString,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    email: Option<Vec<String>>,
+    email: Option<Vec<GuardedJsonString>>,
     #[serde(rename = "formURI", default, skip_serializing_if = "Option::is_none")]
-    form_uri: Option<Vec<String>>,
+    form_uri: Option<Vec<GuardedJsonString>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    phone: Option<Vec<String>>,
+    phone: Option<Vec<GuardedJsonString>>,
 }
 
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(deny_unknown_fields)]
 struct RawPolicyV1_6 {
     #[serde(rename = "policyURI")]
-    policy_uri: String,
+    policy_uri: GuardedJsonString,
     #[serde(rename = "type")]
-    kind: String,
+    kind: GuardedJsonString,
 }
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct RawCredentialV1_6 {
-    format: String,
-    meta: BTreeMap<String, StrictValue>,
+    format: GuardedJsonString,
+    meta: BTreeMap<GuardedJsonString, StrictValue>,
     claims: Vec<RawClaimV1_6>,
 }
 

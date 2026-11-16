@@ -3,7 +3,10 @@
 
 include!("identity.credential.v1.claims.rs");
 include!("identity.credential.v1.credential.rs");
+include!("identity.credential.v1.mdoc_device_authentication.rs");
+include!("identity.credential.v1.mdoc_issuer_authentication.rs");
 include!("identity.credential.v1.me_profile.rs");
+include!("identity.credential.v1.public_jwk_admission.rs");
 include!("identity.credential.v1.signed_credential_transport.rs");
 include!("identity.credential.v1.subject_bundle.rs");
 #[allow(
@@ -25,19 +28,26 @@ pub mod __buffa {
         use super::*;
         include!("identity.credential.v1.claims.__view.rs");
         include!("identity.credential.v1.credential.__view.rs");
+        include!("identity.credential.v1.mdoc_device_authentication.__view.rs");
+        include!("identity.credential.v1.mdoc_issuer_authentication.__view.rs");
         include!("identity.credential.v1.me_profile.__view.rs");
+        include!("identity.credential.v1.public_jwk_admission.__view.rs");
         include!("identity.credential.v1.signed_credential_transport.__view.rs");
         include!("identity.credential.v1.subject_bundle.__view.rs");
         pub mod oneof {
             #[allow(unused_imports)]
             use super::*;
             include!("identity.credential.v1.credential.__view_oneof.rs");
+            include!(
+                "identity.credential.v1.mdoc_device_authentication.__view_oneof.rs"
+            );
         }
     }
     pub mod oneof {
         #[allow(unused_imports)]
         use super::*;
         include!("identity.credential.v1.credential.__oneof.rs");
+        include!("identity.credential.v1.mdoc_device_authentication.__oneof.rs");
     }
     /// Register this package's `Any` type entries and extension entries.
     pub fn register_types(reg: &mut ::buffa::type_registry::TypeRegistry) {
@@ -66,8 +76,15 @@ pub mod __buffa {
         reg.register_json_any(super::__CLAIMS_COMMITMENT_JSON_ANY);
         reg.register_json_any(super::__DOMAIN_TAGS_JSON_ANY);
         reg.register_json_any(super::__COMMITMENT_LIMITS_JSON_ANY);
+        reg.register_json_any(
+            super::__MDOC_DEVICE_AUTHENTICATION_VERIFICATION_INPUT_JSON_ANY,
+        );
+        reg.register_json_any(super::__MDOC_ISSUER_AUTHENTICATION_POLICY_JSON_ANY);
+        reg.register_json_any(super::__MDOC_ISSUER_CERTIFICATE_PATH_VALIDATION_JSON_ANY);
+        reg.register_json_any(super::__MDOC_ISSUER_AUTHENTICATION_RECEIPT_JSON_ANY);
         reg.register_json_any(super::__ME_PROFILE_CLAIMS_JSON_ANY);
         reg.register_json_any(super::__ME_PROFILE_MERKLE_BINDING_JSON_ANY);
+        reg.register_json_any(super::__PUBLIC_JWK_ADMISSION_JSON_ANY);
         reg.register_json_any(super::__SIGNED_CREDENTIAL_TRANSPORT_JSON_ANY);
         reg.register_json_any(super::__SUBJECT_PRIVATE_BUNDLE_JSON_ANY);
         reg.register_json_any(super::__MERKLE_TREE_INFO_JSON_ANY);
@@ -149,6 +166,14 @@ pub use self::__buffa::view::DomainTagsView;
 #[doc(inline)]
 pub use self::__buffa::view::CommitmentLimitsView;
 #[doc(inline)]
+pub use self::__buffa::view::MdocDeviceAuthenticationVerificationInputView;
+#[doc(inline)]
+pub use self::__buffa::view::MdocIssuerAuthenticationPolicyView;
+#[doc(inline)]
+pub use self::__buffa::view::MdocIssuerCertificatePathValidationView;
+#[doc(inline)]
+pub use self::__buffa::view::MdocIssuerAuthenticationReceiptView;
+#[doc(inline)]
 pub use self::__buffa::view::MeProfileClaimsView;
 #[doc(inline)]
 pub use self::__buffa::view::MeProfileClaimsOwnedView;
@@ -156,6 +181,8 @@ pub use self::__buffa::view::MeProfileClaimsOwnedView;
 pub use self::__buffa::view::MeProfileMerkleBindingView;
 #[doc(inline)]
 pub use self::__buffa::view::MeProfileMerkleBindingOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::PublicJwkAdmissionView;
 #[doc(inline)]
 pub use self::__buffa::view::SignedCredentialTransportView;
 #[doc(inline)]

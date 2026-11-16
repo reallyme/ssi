@@ -16,7 +16,7 @@ use reallyme_trust_x509::{
     certificate_subject_public_key_info, parse_subject_public_key_info_der,
     validate_certificate_der, SubjectPublicKeyAlgorithm,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 /// Hash byte length for ReallyMe claim commitments using SHA-256.
