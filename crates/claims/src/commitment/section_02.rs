@@ -193,14 +193,10 @@ pub fn build_claims_commitment(
         };
 
         validate_claim_value(definition, value)?;
-        let canonical_value = canonical_typed_claim_value_bytes(definition.claim_type, value)?;
-        if canonical_value.len() > max_value_len {
-            return Err(ClaimsError::InvalidInput(
-                ClaimsInvalidReason::ClaimValueLimitExceeded,
-            ));
-        }
+        let mut canonical_value =
+            canonical_typed_claim_value_bytes(definition.claim_type, value, max_value_len)?;
 
-        let mut salt = vec![0_u8; salt_len];
+        let mut salt = Zeroizing::new(vec![0_u8; salt_len]);
         salt_source.fill_salt(path_text.as_str(), salt.as_mut_slice())?;
         let leaf = claim_leaf_hash(
             &input.domain_tags,
@@ -214,8 +210,8 @@ pub fn build_claims_commitment(
         leaves.push(leaf);
         openings.push(ClaimOpening {
             claim_path: path_text,
-            salt,
-            value: canonical_value,
+            salt: core::mem::take(&mut *salt),
+            value: core::mem::take(&mut *canonical_value),
             index,
             merkle_path: Vec::new(),
         });

@@ -406,12 +406,6 @@ fn validate_hash(value: &[u8]) -> Result<(), ClaimsError> {
     }
 }
 
-fn canonical_claim_value_bytes(value: &ClaimValue) -> Result<Vec<u8>, ClaimsError> {
-    let mut out = Vec::new();
-    write_canonical_claim_value(value, &mut out)?;
-    Ok(out)
-}
-
 /// Encode a top-level claim value after normalizing integers to the variant
 /// named by the declared claim type.
 ///
@@ -423,19 +417,20 @@ fn canonical_claim_value_bytes(value: &ClaimValue) -> Result<Vec<u8>, ClaimsErro
 fn canonical_typed_claim_value_bytes(
     claim_type: ClaimType,
     value: &ClaimValue,
-) -> Result<Vec<u8>, ClaimsError> {
+    limit: usize,
+) -> Result<Zeroizing<Vec<u8>>, ClaimsError> {
     match (claim_type, value) {
         (ClaimType::Integer | ClaimType::SignedInteger, ClaimValue::Unsigned(unsigned)) => {
             let signed = i64::try_from(*unsigned).map_err(|_| {
                 ClaimsError::InvalidInput(ClaimsInvalidReason::ClaimValueTypeMismatch)
             })?;
-            canonical_claim_value_bytes(&ClaimValue::Signed(signed))
+            encode_claim_value::encode(&ClaimValue::Signed(signed), limit)
         }
         (ClaimType::UnsignedInteger, ClaimValue::Signed(signed)) => {
             let unsigned = u64::try_from(*signed).map_err(|_| {
                 ClaimsError::InvalidInput(ClaimsInvalidReason::ClaimValueTypeMismatch)
             })?;
-            canonical_claim_value_bytes(&ClaimValue::Unsigned(unsigned))
+            encode_claim_value::encode(&ClaimValue::Unsigned(unsigned), limit)
         }
         // `Number` admits both integer storage variants. Preserve the V1
         // commitment encoding used by 0.2.x: non-negative integers commit as
@@ -445,8 +440,8 @@ fn canonical_typed_claim_value_bytes(
             let unsigned = u64::try_from(*signed).map_err(|_| {
                 ClaimsError::InvalidInput(ClaimsInvalidReason::ClaimValueTypeMismatch)
             })?;
-            canonical_claim_value_bytes(&ClaimValue::Unsigned(unsigned))
+            encode_claim_value::encode(&ClaimValue::Unsigned(unsigned), limit)
         }
-        _ => canonical_claim_value_bytes(value),
+        _ => encode_claim_value::encode(value, limit),
     }
 }

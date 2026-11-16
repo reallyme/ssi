@@ -7,7 +7,6 @@ use crate::{
     ClaimValue, ClaimsError, ClaimsInvalidReason, ClaimsRegistry, MAX_CLAIMS_PER_REGISTRY,
     MAX_CLAIM_BYTES_VALUE_BYTES,
 };
-use reallyme_codec::base64url::bytes_to_base64url;
 use reallyme_cose::{
     cose_key_from_slice, cose_key_signature_algorithm, cose_key_to_private_bytes,
     cose_key_to_public_bytes, CoseError, CoseSignatureAlgorithm,

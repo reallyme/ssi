@@ -12,11 +12,20 @@ const protoRoot = join(root, "crates/proto/proto");
 const generator = readFileSync(join(root, "buf.gen.yaml"), "utf8");
 const guardedMessages = [...generator.matchAll(/^\s*- zeroize_in=(\.[\w.]+)\s*$/gmu)]
   .map((match) => match[1]);
+const commitmentGenerator = readFileSync(
+  join(root, "crates/proto/tools/generate_legacy_commitment.rs"),
+  "utf8",
+);
+const guardedCommitment = /^const MESSAGE: &str = "(\.[\w.]+)";$/mu.exec(commitmentGenerator)?.[1];
+if (guardedCommitment !== undefined && commitmentGenerator.includes(".zeroize_in(&[MESSAGE])")) {
+  guardedMessages.push(guardedCommitment);
+}
 // These privacy-sensitive fields must remain redacted even if an annotation is
 // accidentally removed. Annotation-driven discovery alone cannot detect that
 // regression.
 const REQUIRED_REDACTED_FIELDS_BY_PROTO = new Map([
   ["identity/credential/v1/subject_bundle.proto", ["salt", "value"]],
+  ["identity/credential/legacy/v1/commitment_value.proto", ["v"]],
 ]);
 
 function walk(directory) {

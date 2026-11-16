@@ -36,6 +36,17 @@ pub const TRUST_PROTO_PACKAGE: &str = "identity.trust.v1";
 #[path = "generated/buffa/mod.rs"]
 mod buffa;
 
+/// Generated encoding projection for existing claim commitments.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.credential.legacy.v1.mod.rs"]
+pub mod legacy_commitment;
+
 /// Generated Buffa protobuf message types.
 #[allow(missing_docs)]
 #[cfg(feature = "generated")]

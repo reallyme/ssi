@@ -81,6 +81,7 @@ function filesBelow(directory, predicate) {
 
 const schemaPackages = [
   "identity/audit/v1",
+  "identity/credential/legacy/v1",
   "identity/credential/v1",
   "identity/contact/v1",
   "identity/did/me/v1",
@@ -192,6 +193,11 @@ requireText("buf.gen.yaml", "clean: true");
 requireText("buf.gen.yaml", "strategy: all");
 requireText("buf.gen.yaml", "views=true");
 requireText("buf.gen.yaml", "json=true");
+requireText(
+  "crates/claims/src/commitment/encode_claim_value.rs",
+  "LegacyCommitmentValue::default()",
+);
+rejectText("crates/claims/src/commitment/section_04.rs", "write_canonical_claim_value");
 requireText("crates/proto/Cargo.toml", '"/proto/**/*.proto"');
 requireText("crates/proto/Cargo.toml", '"/tests/**/*"');
 rejectText("crates/proto/Cargo.toml", "reallyme-ssi-proto-codec");

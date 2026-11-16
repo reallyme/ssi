@@ -2,84 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-fn write_canonical_claim_value(value: &ClaimValue, out: &mut Vec<u8>) -> Result<(), ClaimsError> {
-    match value {
-        ClaimValue::Null => out.extend_from_slice(br#"{"t":"null","v":null}"#),
-        ClaimValue::Boolean(value) => {
-            out.extend_from_slice(br#"{"t":"boolean","v":"#);
-            if *value {
-                out.extend_from_slice(b"true");
-            } else {
-                out.extend_from_slice(b"false");
-            }
-            out.push(b'}');
-        }
-        ClaimValue::String(value) => {
-            write_tagged_string(out, "string", value.as_str())?;
-        }
-        ClaimValue::Signed(value) => {
-            out.extend_from_slice(br#"{"t":"signed","v":"#);
-            out.extend_from_slice(value.to_string().as_bytes());
-            out.push(b'}');
-        }
-        ClaimValue::Unsigned(value) => {
-            out.extend_from_slice(br#"{"t":"unsigned","v":"#);
-            out.extend_from_slice(value.to_string().as_bytes());
-            out.push(b'}');
-        }
-        ClaimValue::Decimal(value) => {
-            write_tagged_string(out, "decimal", value.as_str())?;
-        }
-        ClaimValue::Bytes(value) => {
-            let encoded = bytes_to_base64url(value);
-            write_tagged_string(out, "bytes", encoded.as_str())?;
-        }
-        ClaimValue::Date(value) => {
-            write_tagged_string(out, "date", value.as_str())?;
-        }
-        ClaimValue::DateTime(value) => {
-            write_tagged_string(out, "date-time", value.as_str())?;
-        }
-        ClaimValue::Array(values) => {
-            out.extend_from_slice(br#"{"t":"array","v":["#);
-            for (index, item) in values.iter().enumerate() {
-                if index > 0 {
-                    out.push(b',');
-                }
-                write_canonical_claim_value(item, out)?;
-            }
-            out.extend_from_slice(b"]}");
-        }
-        ClaimValue::Object(values) => {
-            out.extend_from_slice(br#"{"t":"object","v":{"#);
-            for (index, (key, item)) in values.iter().enumerate() {
-                if index > 0 {
-                    out.push(b',');
-                }
-                write_json_string(out, key.as_str())?;
-                out.push(b':');
-                write_canonical_claim_value(item, out)?;
-            }
-            out.extend_from_slice(b"}}");
-        }
-    }
-    Ok(())
-}
-
-fn write_tagged_string(out: &mut Vec<u8>, tag: &str, value: &str) -> Result<(), ClaimsError> {
-    out.extend_from_slice(br#"{"t":"#);
-    write_json_string(out, tag)?;
-    out.extend_from_slice(br#","v":"#);
-    write_json_string(out, value)?;
-    out.push(b'}');
-    Ok(())
-}
-
-fn write_json_string(out: &mut Vec<u8>, value: &str) -> Result<(), ClaimsError> {
-    serde_json::to_writer(&mut *out, value)
-        .map_err(|_| ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidClaimPayloadJson))
-}
-
 struct BuiltMerkleTree {
     root: Vec<u8>,
     depth: u32,
@@ -286,7 +208,7 @@ fn validate_commitment_limits(limits: CommitmentLimits) -> Result<(), ClaimsErro
     }
     let max_value_len = usize::try_from(limits.max_value_len)
         .map_err(|_| ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentMaterial))?;
-    if max_value_len > MAX_CLAIM_BYTES_VALUE_BYTES {
+    if max_value_len > reallyme_ssi_proto::CommitmentJsonValue::MAX_BYTES {
         return Err(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ClaimValueLimitExceeded,
         ));

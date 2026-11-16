@@ -21,6 +21,12 @@ mod guarded_bytes;
 pub use guarded_bytes::GuardedBytes;
 
 #[cfg(feature = "generated")]
+mod commitment_json_value;
+#[cfg(feature = "generated")]
+#[doc(hidden)]
+pub use commitment_json_value::CommitmentJsonValue;
+
+#[cfg(feature = "generated")]
 mod zeroize_credential;
 #[cfg(feature = "generated")]
 mod zeroize_did;

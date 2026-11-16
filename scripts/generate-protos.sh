@@ -27,6 +27,14 @@ buf generate "${BUF_WORKSPACE}" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/reallyme"
 
+buf build "${BUF_WORKSPACE}" \
+  --as-file-descriptor-set \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/credential/legacy/v1/commitment_value.proto" \
+  --output "${BUF_WORKSPACE}/legacy-commitment.binpb"
+cargo run --locked --quiet --manifest-path "${SSI_ROOT}/Cargo.toml" \
+  --package reallyme-ssi-proto --no-default-features --example generate_legacy_commitment -- \
+  "${BUF_WORKSPACE}/legacy-commitment.binpb" "${SSI_ROOT}/crates/proto/src/generated/buffa"
+
 node "${SSI_ROOT}/scripts/sync-did-crypto-proto-boundary.mjs"
 
 # Keep generated Rust byte-for-byte aligned with the repository formatter so

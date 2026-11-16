@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#[path = "commitment/encode_claim_value.rs"]
+mod encode_claim_value;
+
 include!("commitment/section_01.rs");
 include!("commitment/section_02.rs");
 include!("commitment/section_03.rs");

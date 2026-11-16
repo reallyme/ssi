@@ -17,6 +17,7 @@ include = [
     "/src/**/*.rs",
     "/proto/**/*.proto",
     "/tests/**/*",
+    "/tools/generate_legacy_commitment.rs",
     "/Cargo.toml",
     "/README.md",
     "/LICENSE-MIT",
@@ -35,6 +36,7 @@ generated = [
     "dep:reallyme-crypto-proto",
     "reallyme-crypto-proto/generated",
     "dep:serde",
+    "dep:serde_json",
     "dep:zeroize",
 ]
 
@@ -43,10 +45,16 @@ buffa = { workspace = true, optional = true }
 buffa-types = { workspace = true, features = ["sensitive"], optional = true }
 reallyme-crypto-proto = { workspace = true, optional = true }
 serde = { workspace = true, optional = true }
+serde_json = { workspace = true, features = ["raw_value"], optional = true }
 zeroize = { workspace = true, optional = true }
 
 [dev-dependencies]
+buffa-build = { package = "reallyme-buffa-build", version = "=0.1.2" }
 serde_json = { workspace = true }
+
+[[example]]
+name = "generate_legacy_commitment"
+path = "tools/generate_legacy_commitment.rs"
 
 [lints]
 workspace = true
