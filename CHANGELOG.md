@@ -23,8 +23,10 @@ fuzz workspace advance together to 0.8.0.
 - Protect issuer-validation certificate/key/payload owners and partial MSO
   projections, including cleanup on signature, resolver, parsing and time errors.
 - Use Codec 0.4.3 borrowed spans and COSE 0.3.0 protected transfers with
-  Crypto 0.4.2 and JOSE 0.5.0. Regenerate protobuf bindings with ReallyMe
+  Crypto 0.4.2 and JOSE 0.5.1. Regenerate protobuf bindings with ReallyMe
   Buffa 0.1.2 and verify the release with Release Readiness 0.9.5.
+- Use JOSE's generated provider contract for OAuth compact JWTs. DPoP and
+  client-attestation proofs retain their protected header and payload bytes.
 
 - Add certificate-backed status-list and identifier-list CWT verification with
   protected x5chain, mandatory expiry, bounded claims and typed binary revocation.
@@ -37,6 +39,12 @@ fuzz workspace advance together to 0.8.0.
 - Generate wipe-owning subject bundles and claim openings with ReallyMe Buffa,
   including their nested signature and key data. Private borrowed views support
   binary access, and owned messages retain their ProtoJSON representation.
+- Extend generated zeroization to sensitive protobuf fields and protect partial
+  presentation decoding. Rust callers that construct generated messages must
+  use the guarded field types for those values.
+- Retain received presentation, credential envelope, and status-list protobuf
+  bytes for transparent forwarding, including unknown fields and their original
+  encodings. Use the strict decoders when interpreting or verifying a message.
 
 ## 0.7.0
 

@@ -7,20 +7,22 @@ use crate::validate::{
     validate_domain_entry, DidDocumentViewForDV, DomainVerificationEnv, DomainVerificationError,
 };
 use reallyme_did_types::DIDDocument;
-use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::fmt;
+use zeroize::{Zeroize, ZeroizeOnDrop};
+
+#[path = "domain_response_json.rs"]
+mod json;
 
 /// Caller-supplied domain responses used to validate `domainVerification` claims.
 ///
 /// This type is intentionally network-free: callers perform DNS/HTTP outside
 /// the identity-core engine and supply the raw responses here.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Default)]
 pub struct DomainResponse {
     /// DNS TXT record strings observed for a binding's record name.
     ///
     /// Map: queried record name (`_did.{domain}`) -> TXT strings
-    #[serde(default)]
     pub dns_txt: HashMap<String, Vec<String>>,
 
     /// Well-known response bodies observed for a URL.
@@ -30,9 +32,35 @@ pub struct DomainResponse {
     /// For did:me well-known validation, the engine will request:
     /// `https://{domain}{uri}` (for example,
     /// `https://example.com/.well-known/did-configuration.json`).
-    #[serde(default)]
     pub wellknown: HashMap<String, String>,
 }
+
+impl fmt::Debug for DomainResponse {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("DomainResponse([REDACTED])")
+    }
+}
+
+impl Zeroize for DomainResponse {
+    fn zeroize(&mut self) {
+        for (mut name, mut records) in self.dns_txt.drain() {
+            name.zeroize();
+            records.zeroize();
+        }
+        for (mut url, mut body) in self.wellknown.drain() {
+            url.zeroize();
+            body.zeroize();
+        }
+    }
+}
+
+impl Drop for DomainResponse {
+    fn drop(&mut self) {
+        self.zeroize();
+    }
+}
+
+impl ZeroizeOnDrop for DomainResponse {}
 
 /// Validate all `domainVerification` claims in a DID document against a caller-supplied response.
 pub fn validate_domain_response(

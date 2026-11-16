@@ -75,14 +75,14 @@
     },
     {
       "source": "RFC7515/RFC7519/RFC8725",
-      "path": "crates.io:reallyme-jose@0.5.0/tests",
+      "path": "crates.io:reallyme-jose@0.5.1/tests",
       "execution": {
-        "id": "reallyme-jose-0.5.0",
+        "id": "reallyme-jose-0.5.1",
         "repository": "https://github.com/reallyme/jose",
-        "source_commit": "9aeae6356b65512a2c53832c46719de36e1d7e86",
+        "source_commit": "f7812b6f44d5ca2f84621bfb1213f092dcc8555f",
         "package": "reallyme-jose",
-        "version": "0.5.0",
-        "cargo_checksum": "11334f299163278b01df9ed75462542ec48e9f1172a0c25aac2542d240189b17",
+        "version": "0.5.1",
+        "cargo_checksum": "af56194fdb335f2056ffb01d5d0d32b5901fb2073abe16b6aa38df2c1f952cc0",
         "crate_path": "crates/jose",
         "test_binaries": ["jws_eddsa_tests", "jws_es256_tests", "jwt"],
         "command": ["cargo", "test", "--locked", "-p", "reallyme-jose", "--features", "native", "--test", "jws_eddsa_tests", "--test", "jws_es256_tests", "--test", "jwt"]
@@ -157,14 +157,14 @@
     },
     {
       "source": "RFC7516",
-      "path": "crates.io:reallyme-jose@0.5.0/tests/jwe_tests.rs",
+      "path": "crates.io:reallyme-jose@0.5.1/tests/jwe_tests.rs",
       "execution": {
-        "id": "reallyme-jose-jwe-0.5.0",
+        "id": "reallyme-jose-jwe-0.5.1",
         "repository": "https://github.com/reallyme/jose",
-        "source_commit": "9aeae6356b65512a2c53832c46719de36e1d7e86",
+        "source_commit": "f7812b6f44d5ca2f84621bfb1213f092dcc8555f",
         "package": "reallyme-jose",
-        "version": "0.5.0",
-        "cargo_checksum": "11334f299163278b01df9ed75462542ec48e9f1172a0c25aac2542d240189b17",
+        "version": "0.5.1",
+        "cargo_checksum": "af56194fdb335f2056ffb01d5d0d32b5901fb2073abe16b6aa38df2c1f952cc0",
         "crate_path": "crates/jose",
         "test_binaries": ["jwe_tests"],
         "command": ["cargo", "test", "--locked", "-p", "reallyme-jose", "--features", "native", "--test", "jwe_tests"]

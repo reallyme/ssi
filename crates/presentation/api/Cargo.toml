@@ -32,7 +32,6 @@ reallyme-ssi-proto = { workspace = true }
 reallyme-vp-core = { path = "../core", version = "0.8.0" }
 reallyme-vp-policy = { path = "../policy", version = "0.8.0" }
 reallyme-crypto = { workspace = true, features = ["constant-time"] }
-serde.workspace = true
 thiserror.workspace = true
 zeroize.workspace = true
 

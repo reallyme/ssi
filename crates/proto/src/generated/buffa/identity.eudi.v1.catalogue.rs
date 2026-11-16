@@ -107,12 +107,12 @@ impl ::buffa::Enumeration for EudiCatalogueKind {
 /// The SSI codec rejects malformed, duplicate-member, oversized, and
 /// profile-inconsistent JSON before it reaches product dispatch.
 #[derive(Clone, PartialEq, Default)]
-#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[derive(::serde::Serialize)]
 pub struct EudiCatalogueDocument {
     /// Field 1: `kind`
     #[serde(
         rename = "kind",
-        with = "::buffa::json_helpers::proto_enum",
+        with = "::buffa::json_helpers::guarded_enum::open",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
     )]
     #[serde(default)]
@@ -120,19 +120,16 @@ pub struct EudiCatalogueDocument {
     /// Field 2: `json`
     #[serde(
         rename = "json",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub json: ::buffa::alloc::vec::Vec<u8>,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+    pub json: crate::GuardedBytes,
 }
 impl ::core::fmt::Debug for EudiCatalogueDocument {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("EudiCatalogueDocument")
-            .field("kind", &self.kind)
+            .field("kind", &::core::format_args!("[REDACTED]"))
             .field("json", &::core::format_args!("[REDACTED]"))
             .finish()
     }
@@ -143,6 +140,48 @@ impl EudiCatalogueDocument {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/identity.eudi.v1.EudiCatalogueDocument";
+}
+impl EudiCatalogueDocument {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::kind`] to `value`, consuming and returning `self`.
+    pub fn with_kind(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::EnumValue<EudiCatalogueKind>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+        self.kind = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::json`] to `value`, consuming and returning `self`.
+    pub fn with_json(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.json);
+        self.json = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedBytes>();
+};
+impl ::buffa::sensitive::Zeroize for EudiCatalogueDocument {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.json);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for EudiCatalogueDocument {}
+impl ::core::ops::Drop for EudiCatalogueDocument {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 ::buffa::impl_default_instance!(EudiCatalogueDocument);
 impl ::buffa::MessageName for EudiCatalogueDocument {
@@ -173,7 +212,6 @@ impl ::buffa::Message for EudiCatalogueDocument {
         if !self.json.is_empty() {
             size += 1u64 + ::buffa::types::bytes_encoded_len(&self.json) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -192,7 +230,6 @@ impl ::buffa::Message for EudiCatalogueDocument {
         if !self.json.is_empty() {
             ::buffa::types::put_shared_bytes_field(2u32, &self.json, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -217,28 +254,105 @@ impl ::buffa::Message for EudiCatalogueDocument {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.json, buf)?;
+                self.json = ::buffa::types::decode_bytes_to(buf)?;
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
         self.kind = ::buffa::EnumValue::from(0);
-        self.json.clear();
-        self.__buffa_unknown_fields.clear();
+        self.json = ::core::default::Default::default();
     }
 }
-impl ::buffa::ExtensionSet for EudiCatalogueDocument {
-    const PROTO_FQN: &'static str = "identity.eudi.v1.EudiCatalogueDocument";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+impl<'de> ::serde::Deserialize<'de> for EudiCatalogueDocument {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = EudiCatalogueDocument;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct EudiCatalogueDocument")
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<EudiCatalogueDocument, __A::Error> {
+                let mut __r = <EudiCatalogueDocument as ::core::default::Default>::default();
+                let mut __f_kind = false;
+                let mut __f_json = false;
+                while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    match key.as_str() {
+                        "kind" => {
+                            if __f_kind {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("kind"),
+                                );
+                            }
+                            __f_kind = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::EnumValue<EudiCatalogueKind>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::EnumValue<EudiCatalogueKind>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::guarded_enum::open::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.kind);
+                            __r.kind = value;
+                        }
+                        "json" => {
+                            if __f_json {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("json"),
+                                );
+                            }
+                            __f_json = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.json);
+                            __r.json = value;
+                        }
+                        _ => {
+                            map.next_value::<::serde::de::IgnoredAny>()?;
+                        }
+                    }
+                }
+                Ok(__r)
+            }
+        }
+        d.deserialize_map(_V)
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for EudiCatalogueDocument {

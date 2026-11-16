@@ -2,14 +2,12 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::de::{MapAccess, SeqAccess, Visitor};
-use serde::Deserialize;
 use std::io::Write;
 use zeroize::Zeroizing;
 
-#[path = "proto_json_zk.rs"]
-mod zk;
-use zk::validate_zk_json;
+#[path = "json_limits.rs"]
+mod json_limits;
+use json_limits::validate_json;
 
 use super::{
     encode_proto, presentation_to_proto, take_proto_into_presentation,
@@ -76,186 +74,32 @@ pub fn json_to_proto(json: &str) -> Result<SensitivePresentationProto, VpProtoEr
         return Err(VpProtoError::JsonTooLarge);
     }
 
-    let value = serde_json::from_str::<DuplicateRejectingJsonValue>(json)
-        .map_err(|_| VpProtoError::JsonDeserialize)?
-        .0;
-    validate_json_resource_limits(&value)?;
-    validate_proto_json_shape(&value)?;
+    validate_json(json)?;
     let presentation: PbPresentation =
-        serde_json::from_value(value).map_err(|_| VpProtoError::JsonDeserialize)?;
+        serde_json::from_str(json).map_err(|_| VpProtoError::JsonDeserialize)?;
     let sensitive = SensitivePresentationProto::new(presentation);
+    validate_presentation_profile(sensitive.as_proto())?;
     let encoded = encode_proto(sensitive.as_proto())?;
     drop(encoded);
     Ok(sensitive)
 }
 
-fn validate_proto_json_shape(value: &serde_json::Value) -> Result<(), VpProtoError> {
-    let root = json_object_with_keys(value, &["zk", "sdJwtVc", "sd_jwt_vc", "mdoc"])?;
-    if root.len() != 1 {
-        return Err(VpProtoError::JsonDeserialize);
-    }
-    if let Some(value) = root.get("zk") {
-        validate_zk_json(value)?;
-    }
-    if let Some(value) = root.get("sdJwtVc").or_else(|| root.get("sd_jwt_vc")) {
-        json_object_with_keys(
-            value,
-            &[
-                "sdJwt",
-                "sd_jwt",
-                "disclosures",
-                "kbJwt",
-                "kb_jwt",
-                "vct",
-                "envelopeHash",
-                "envelope_hash",
-            ],
-        )?;
-    }
-    if let Some(value) = root.get("mdoc") {
-        json_object_with_keys(
-            value,
-            &[
-                "deviceResponse",
-                "device_response",
-                "envelopeHash",
-                "envelope_hash",
-                "docType",
-                "doc_type",
-            ],
-        )?;
-    }
-    Ok(())
-}
+fn validate_presentation_profile(presentation: &PbPresentation) -> Result<(), VpProtoError> {
+    use reallyme_ssi_proto::generated::proto::identity::presentation::v1::__buffa::oneof::presentation::Kind;
 
-struct DuplicateRejectingJsonValue(serde_json::Value);
-
-impl<'de> Deserialize<'de> for DuplicateRejectingJsonValue {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        deserializer.deserialize_any(DuplicateRejectingJsonVisitor)
-    }
-}
-
-struct DuplicateRejectingJsonVisitor;
-
-impl<'de> Visitor<'de> for DuplicateRejectingJsonVisitor {
-    type Value = DuplicateRejectingJsonValue;
-
-    fn expecting(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        formatter.write_str("a JSON value without duplicate object members")
-    }
-
-    fn visit_bool<E>(self, value: bool) -> Result<Self::Value, E> {
-        Ok(DuplicateRejectingJsonValue(serde_json::Value::Bool(value)))
-    }
-
-    fn visit_i64<E>(self, value: i64) -> Result<Self::Value, E> {
-        Ok(DuplicateRejectingJsonValue(serde_json::Value::Number(
-            value.into(),
-        )))
-    }
-
-    fn visit_u64<E>(self, value: u64) -> Result<Self::Value, E> {
-        Ok(DuplicateRejectingJsonValue(serde_json::Value::Number(
-            value.into(),
-        )))
-    }
-
-    fn visit_f64<E>(self, value: f64) -> Result<Self::Value, E>
-    where
-        E: serde::de::Error,
-    {
-        serde_json::Number::from_f64(value)
-            .map(serde_json::Value::Number)
-            .map(DuplicateRejectingJsonValue)
-            .ok_or_else(|| E::custom("non-finite JSON number"))
-    }
-
-    fn visit_str<E>(self, value: &str) -> Result<Self::Value, E> {
-        Ok(DuplicateRejectingJsonValue(serde_json::Value::String(
-            value.to_owned(),
-        )))
-    }
-
-    fn visit_string<E>(self, value: String) -> Result<Self::Value, E> {
-        Ok(DuplicateRejectingJsonValue(serde_json::Value::String(
-            value,
-        )))
-    }
-
-    fn visit_none<E>(self) -> Result<Self::Value, E> {
-        Ok(DuplicateRejectingJsonValue(serde_json::Value::Null))
-    }
-
-    fn visit_unit<E>(self) -> Result<Self::Value, E> {
-        Ok(DuplicateRejectingJsonValue(serde_json::Value::Null))
-    }
-
-    fn visit_seq<A>(self, mut sequence: A) -> Result<Self::Value, A::Error>
-    where
-        A: SeqAccess<'de>,
-    {
-        let mut values = Vec::new();
-        while let Some(value) = sequence.next_element::<DuplicateRejectingJsonValue>()? {
-            values.push(value.0);
-        }
-        Ok(DuplicateRejectingJsonValue(serde_json::Value::Array(
-            values,
-        )))
-    }
-
-    fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-    where
-        A: MapAccess<'de>,
-    {
-        let mut values = serde_json::Map::new();
-        while let Some((key, value)) = map.next_entry::<String, DuplicateRejectingJsonValue>()? {
-            if values.insert(key, value.0).is_some() {
-                return Err(serde::de::Error::custom("duplicate JSON object member"));
-            }
-        }
-        Ok(DuplicateRejectingJsonValue(serde_json::Value::Object(
-            values,
-        )))
-    }
-}
-
-fn json_object_with_keys<'a>(
-    value: &'a serde_json::Value,
-    allowed: &[&str],
-) -> Result<&'a serde_json::Map<String, serde_json::Value>, VpProtoError> {
-    let object = value.as_object().ok_or(VpProtoError::JsonDeserialize)?;
-    if object.keys().any(|key| !allowed.contains(&key.as_str())) {
-        return Err(VpProtoError::JsonDeserialize);
-    }
-    Ok(object)
-}
-
-fn validate_json_resource_limits(value: &serde_json::Value) -> Result<(), VpProtoError> {
-    let mut pending = vec![value];
-    let mut nodes = 0_usize;
-    while let Some(current) = pending.pop() {
-        nodes = nodes.checked_add(1).ok_or(VpProtoError::JsonTooLarge)?;
-        if nodes > MAX_PRESENTATION_PROTO_JSON_NODES {
-            return Err(VpProtoError::JsonTooLarge);
-        }
-        match current {
-            serde_json::Value::Array(values) => {
-                if values.len() > MAX_PRESENTATION_PROTO_JSON_COLLECTION_ITEMS {
-                    return Err(VpProtoError::JsonTooLarge);
-                }
-                pending.extend(values);
-            }
-            serde_json::Value::Object(values) => {
-                if values.len() > MAX_PRESENTATION_PROTO_JSON_COLLECTION_ITEMS {
-                    return Err(VpProtoError::JsonTooLarge);
-                }
-                pending.extend(values.values());
-            }
-            _ => {}
+    let kind = presentation
+        .kind
+        .as_ref()
+        .ok_or(VpProtoError::JsonDeserialize)?;
+    if let Kind::Zk(zk) = kind {
+        if zk.additional_profile.is_some()
+            && (zk.freshness.is_set()
+                || zk.credential.is_set()
+                || !zk.disclosures.is_empty()
+                || zk.zk_proof.is_set()
+                || zk.qeaa.is_set())
+        {
+            return Err(VpProtoError::JsonDeserialize);
         }
     }
     Ok(())

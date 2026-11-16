@@ -31,8 +31,20 @@ pub const STATUS_PROTO_PACKAGE: &str = "identity.status.v1";
 /// Canonical identity trust package.
 pub const TRUST_PROTO_PACKAGE: &str = "identity.trust.v1";
 
-/// Generated Buffa protobuf message types.
 #[allow(missing_docs)]
 #[cfg(feature = "generated")]
 #[path = "generated/buffa/mod.rs"]
-pub mod proto;
+mod buffa;
+
+/// Generated Buffa protobuf message types.
+#[allow(missing_docs)]
+#[cfg(feature = "generated")]
+pub mod proto {
+    pub use super::buffa::{identity, meid};
+
+    pub mod reallyme {
+        // Use Crypto's published contract while preserving the SSI import path.
+        pub use super::super::buffa::reallyme::{identity, identity_core};
+        pub use reallyme_crypto_proto::generated::proto::reallyme::crypto;
+    }
+}

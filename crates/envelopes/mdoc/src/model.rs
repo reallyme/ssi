@@ -26,6 +26,10 @@ pub const ENCODED_CBOR_DATA_ITEM_TAG: u64 = 24;
 /// Length in bytes of SHA-256 value digests.
 pub const SHA256_DIGEST_LEN: usize = 32;
 
+/// Inclusive ISO 18013-5 bound for issuer-item and valueDigests identifiers.
+#[cfg(feature = "mdoc-crypto")]
+pub(crate) const MAX_ISO_DIGEST_ID: u64 = 0x7fff_ffff;
+
 /// Maximum issuer-signed elements accepted for a single mdoc.
 ///
 /// The limit keeps issuance and verification bounded while leaving enough room

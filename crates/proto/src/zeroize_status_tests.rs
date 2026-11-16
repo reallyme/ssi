@@ -8,17 +8,14 @@ use super::zeroize_status_list;
 use crate::generated::proto::identity::status::v1 as pb;
 #[test]
 fn status_cleanup_clears_payload_and_signature_material() {
-    let mut list = pb::StatusList {
-        issuer_did: "did:example:issuer".to_owned(),
-        encoded_list: vec![1, 2, 3],
-        length: 24,
-        list_id: vec![4; 32],
-        signature: MessageField::some(pb::StatusListSignature {
-            sig_bytes: vec![5; 64],
-            ..Default::default()
-        }),
-        ..Default::default()
-    };
+    let mut list = pb::StatusList::default()
+        .with_issuer_did("did:example:issuer")
+        .with_encoded_list(vec![1, 2, 3])
+        .with_length(24)
+        .with_list_id(vec![4; 32])
+        .with_signature(MessageField::some(
+            pb::StatusListSignature::default().with_sig_bytes(vec![5; 64]),
+        ));
 
     zeroize_status_list(&mut list);
 

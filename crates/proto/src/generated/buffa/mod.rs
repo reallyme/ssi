@@ -65,6 +65,35 @@ pub mod identity {
         clippy::doc_lazy_continuation,
         clippy::module_inception
     )]
+    pub mod contact {
+        use super::*;
+        #[allow(
+            non_camel_case_types,
+            dead_code,
+            unused_imports,
+            unused_qualifications,
+            clippy::derivable_impls,
+            clippy::match_single_binding,
+            clippy::uninlined_format_args,
+            clippy::doc_lazy_continuation,
+            clippy::module_inception
+        )]
+        pub mod v1 {
+            use super::*;
+            include!("identity.contact.v1.mod.rs");
+        }
+    }
+    #[allow(
+        non_camel_case_types,
+        dead_code,
+        unused_imports,
+        unused_qualifications,
+        clippy::derivable_impls,
+        clippy::match_single_binding,
+        clippy::uninlined_format_args,
+        clippy::doc_lazy_continuation,
+        clippy::module_inception
+    )]
     pub mod credential {
         use super::*;
         #[allow(
@@ -96,6 +125,35 @@ pub mod identity {
     )]
     pub mod did {
         use super::*;
+        #[allow(
+            non_camel_case_types,
+            dead_code,
+            unused_imports,
+            unused_qualifications,
+            clippy::derivable_impls,
+            clippy::match_single_binding,
+            clippy::uninlined_format_args,
+            clippy::doc_lazy_continuation,
+            clippy::module_inception
+        )]
+        pub mod legacy {
+            use super::*;
+            #[allow(
+                non_camel_case_types,
+                dead_code,
+                unused_imports,
+                unused_qualifications,
+                clippy::derivable_impls,
+                clippy::match_single_binding,
+                clippy::uninlined_format_args,
+                clippy::doc_lazy_continuation,
+                clippy::module_inception
+            )]
+            pub mod v1 {
+                use super::*;
+                include!("identity.did.legacy.v1.mod.rs");
+            }
+        }
         #[allow(
             non_camel_case_types,
             dead_code,
@@ -183,6 +241,35 @@ pub mod identity {
     )]
     pub mod presentation {
         use super::*;
+        #[allow(
+            non_camel_case_types,
+            dead_code,
+            unused_imports,
+            unused_qualifications,
+            clippy::derivable_impls,
+            clippy::match_single_binding,
+            clippy::uninlined_format_args,
+            clippy::doc_lazy_continuation,
+            clippy::module_inception
+        )]
+        pub mod legacy {
+            use super::*;
+            #[allow(
+                non_camel_case_types,
+                dead_code,
+                unused_imports,
+                unused_qualifications,
+                clippy::derivable_impls,
+                clippy::match_single_binding,
+                clippy::uninlined_format_args,
+                clippy::doc_lazy_continuation,
+                clippy::module_inception
+            )]
+            pub mod v1 {
+                use super::*;
+                include!("identity.presentation.legacy.v1.mod.rs");
+            }
+        }
         #[allow(
             non_camel_case_types,
             dead_code,
@@ -314,7 +401,6 @@ pub mod meid {
 )]
 pub mod reallyme {
     use super::*;
-    pub use reallyme_crypto_proto::generated::proto::reallyme::crypto;
     #[allow(
         non_camel_case_types,
         dead_code,

@@ -9,6 +9,8 @@ use envelopes_jwt::jwt::{encode_signed_jwt_with_header_options, JwtHeaderEncodeO
 use identity_presentation_vp_core::model::SdJwtVcPresentation;
 use reallyme_credential::committed::model::SubjectPrivateBundle;
 use reallyme_crypto::sha2::digest as sha2_256_digest;
+use reallyme_ssi_proto::generated::proto::identity::credential::v1::ClaimOpeningView;
+use serde_json::Map;
 use zeroize::Zeroizing;
 
 use crate::error::SdJwtVpError;
@@ -57,22 +59,14 @@ pub fn build_sd_jwt_presentation(
             .find(|c| &c.claim_path == path)
             .ok_or(SdJwtVpError::ClaimNotFound)?;
 
-        let disclosure_json = serde_json::json!([
-            bytes_to_base64url(&opening.salt),
-            opening.claim_path,
-            bytes_to_base64url(&opening.value),
-            opening.index,
-            opening
-                .merkle_path
-                .iter()
-                .map(|h| bytes_to_base64url(h))
-                .collect::<Vec<_>>(),
-        ]);
-
-        let disclosure_bytes =
-            serde_json::to_vec(&disclosure_json).map_err(|_| SdJwtVpError::Serialization)?;
-
-        disclosures.push(bytes_to_base64url(&disclosure_bytes));
+        let wire = ClaimOpeningView {
+            claim_path: &opening.claim_path,
+            salt: &opening.salt,
+            value: &opening.value,
+            index: opening.index,
+            merkle_path: opening.merkle_path.iter().map(Vec::as_slice).collect(),
+        };
+        disclosures.push(crate::legacy_disclosure::encode_opening(&wire)?);
     }
 
     Ok(SdJwtVcPresentation {
@@ -111,13 +105,15 @@ pub fn build_sd_jwt_presentation_with_kb_binding(
 
     let mut pres = build_sd_jwt_presentation(bundle, issuer_sd_jwt, disclose_paths)?;
     let disclosure_set_hash = canonical_disclosure_set_hash(&pres.disclosures)?;
-    let payload = serde_json::json!({
-        "sd_hash": bytes_to_base64url(envelope_hash.as_ref()),
-        "disclosure_set_hash": bytes_to_base64url(disclosure_set_hash.as_bytes()),
-        "aud": binding.aud,
-        "nonce": binding.nonce,
-        "iat": binding.iat_unix,
-    });
+    let extension =
+        crate::legacy_binding::encode_disclosure_set_hash(disclosure_set_hash.as_bytes())?;
+    // Keep the legacy member order for builds that preserve JSON insertion order.
+    let mut payload = Map::new();
+    payload.insert("sd_hash".into(), bytes_to_base64url(&envelope_hash).into());
+    payload.extend(extension);
+    payload.insert("aud".into(), binding.aud.into());
+    payload.insert("nonce".into(), binding.nonce.into());
+    payload.insert("iat".into(), binding.iat_unix.into());
 
     let kb_jwt = encode_signed_jwt_with_header_options(
         &payload,

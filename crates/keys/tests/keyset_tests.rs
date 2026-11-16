@@ -500,3 +500,51 @@ fn rejected_put_key_leaves_no_private_material_behind() {
         Err(KeySetError::MissingPublicKey)
     );
 }
+
+#[test]
+fn key_export_preserves_both_maps_order_escaping_and_empty_maps() {
+    let empty = ExportedKeySet {
+        private: BTreeMap::new(),
+        public: BTreeMap::new(),
+    };
+    assert_eq!(&*empty.to_json().unwrap(), r#"{"private":{},"public":{}}"#);
+    let fixture = r##"{"private":{"#a":"AQ==","#b":"Ag=="},"public":{"#a":"zA","#b":"zB"}}"##;
+    let parsed: ExportedKeySet = serde_json::from_str(fixture).unwrap();
+    assert_eq!(&*parsed.to_json().unwrap(), fixture);
+    let escaped = r#"{"private":{},"public":{"a\"b":"a\nb"}}"#;
+    let parsed: ExportedKeySet = serde_json::from_str(escaped).unwrap();
+    assert_eq!(&*parsed.to_json().unwrap(), escaped);
+
+    for invalid in [
+        r#"{"private":{}}"#,
+        r#"{"private":null,"public":{}}"#,
+        r#"{"private":[],"public":{}}"#,
+        r#"{"private":{"a":false},"public":{}}"#,
+        r#"{"private":{},"public":{},"unknown":{}}"#,
+    ] {
+        assert!(serde_json::from_str::<ExportedKeySet>(invalid).is_err());
+    }
+}
+
+#[test]
+fn raw_key_export_requires_string_maps_and_bounds_both_directions() {
+    for invalid in [
+        r##"{"private":{"#vm":true},"public":{}}"##,
+        r##"{"private":{},"public":{"#vm":[]}}"##,
+        r##"{"private":{},"public":{"#vm":{"key":"value"}}}"##,
+        r#"{"private":null,"public":{}}"#,
+        r##"{"private":{},"public":{"#vm":null}}"##,
+        r#"{"private":{}}"#,
+    ] {
+        assert!(serde_json::from_str::<ExportedKeySet>(invalid).is_err());
+    }
+    let mut exported = ExportedKeySet {
+        private: Default::default(),
+        public: Default::default(),
+    };
+    exported.private.insert(
+        "#key".to_owned(),
+        ExportedPrivateKey::new("x".repeat(21_849)),
+    );
+    assert_eq!(exported.to_json(), Err(KeySetError::SerializationFailed));
+}

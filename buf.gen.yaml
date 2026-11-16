@@ -11,35 +11,152 @@ plugins:
     opt:
       - views=true
       - json=true
-      # Preserve unknown-field round trips outside the guarded subject bundle and its children.
+      - deny_unknown_json_fields_in=.identity.presentation.v1
+      - deny_unknown_json_fields_in=.identity.credential.v1.SignedCredentialTransport
+      # Preserve unknown-field round trips on messages outside the guarded graph.
       - unknown_fields=false
-      - unknown_fields_in=.identity.audit.v1
       - unknown_fields_in=.identity.did.me.v1
-      - unknown_fields_in=.identity.did.v1
-      - unknown_fields_in=.identity.eudi.v1
-      - unknown_fields_in=.identity.presentation.v1
-      - unknown_fields_in=.identity.status.v1
+      - unknown_fields_in=.identity.did.v1.VerificationMethod
+      - unknown_fields_in=.identity.did.v1.VerificationReference
+      - unknown_fields_in=.identity.did.v1.VerificationRelationshipSet
+      - unknown_fields_in=.identity.did.v1.ServiceEndpoint
+      - unknown_fields_in=.identity.did.v1.Service
+      - unknown_fields_in=.identity.did.v1.DataIntegrityProof
+      - unknown_fields_in=.identity.did.v1.DidDocument
+      - unknown_fields_in=.identity.eudi.v1.EudiCatalogueValidation
+      - unknown_fields_in=.identity.eudi.v1.EudiPidValidation
+      - unknown_fields_in=.identity.presentation.v1.VpVerificationReport
       - unknown_fields_in=.identity.trust.v1
       - unknown_fields_in=.meid.did.v1
       - unknown_fields_in=.reallyme.identity.common.v1
-      - unknown_fields_in=.identity.credential.v1.AbsentPartyReference
-      - unknown_fields_in=.identity.credential.v1.BearerWithoutBinding
       - unknown_fields_in=.identity.credential.v1.ClaimDefinition
       - unknown_fields_in=.identity.credential.v1.ClaimDisclosurePolicy
-      - unknown_fields_in=.identity.credential.v1.ClaimsBasedHolderBinding
-      - unknown_fields_in=.identity.credential.v1.ClaimsCommitment
       - unknown_fields_in=.identity.credential.v1.ClaimsRegistry
-      - unknown_fields_in=.identity.credential.v1.CommitmentLimits
-      - unknown_fields_in=.identity.credential.v1.CredentialEnvelope
-      - unknown_fields_in=.identity.credential.v1.CredentialStatus
-      - unknown_fields_in=.identity.credential.v1.CredentialSubject
-      - unknown_fields_in=.identity.credential.v1.DomainTags
-      - unknown_fields_in=.identity.credential.v1.HolderBinding
-      - unknown_fields_in=.identity.credential.v1.PartyReference
-      - unknown_fields_in=.identity.credential.v1.X509IssuerAndSerial
-      - unknown_fields_in=.identity.credential.v1.X509SubjectReference
       # Guarded fields reuse Crypto's bounded binary and ProtoJSON policies.
       - custom_type_impls=false
+      - zeroize_in=.identity.audit.v1
+      - bytes_type_custom_in=.identity.audit.v1=crate::GuardedBytes
+      - string_type_custom_in=.identity.audit.v1=::buffa_types::sensitive::SecretString
+      - borrowed_views_only_in=.identity.audit.v1
+      - zeroize_in=.identity.status.v1
+      - bytes_type_custom_in=.identity.status.v1=crate::GuardedBytes
+      - string_type_custom_in=.identity.status.v1=::buffa_types::sensitive::SecretString
+      - borrowed_views_only_in=.identity.status.v1
+      - zeroize_in=.identity.eudi.v1.EudiCatalogueDocument
+      - zeroize_in=.identity.eudi.v1.EudiCalendarDate
+      - zeroize_in=.identity.eudi.v1.EudiPidProviderMetadata
+      - zeroize_in=.identity.eudi.v1.EudiPidValidityInterval
+      - zeroize_in=.identity.eudi.v1.EudiPidSelectiveDisclosureFacts
+      - zeroize_in=.identity.eudi.v1.EudiPidAttributeEvidence
+      - zeroize_in=.identity.eudi.v1.EudiPidRenewalService
+      - zeroize_in=.identity.eudi.v1.EudiPidCommonProfileFacts
+      - zeroize_in=.identity.eudi.v1.EudiPidCommonAttestationFacts
+      - zeroize_in=.identity.eudi.v1.EudiPidSdJwtFacts
+      - zeroize_in=.identity.eudi.v1.EudiPidMdocFacts
+      - zeroize_in=.identity.eudi.v1.EudiPidBirthPlace
+      - zeroize_in=.identity.eudi.v1.EudiPidPortrait
+      - zeroize_in=.identity.eudi.v1.EudiNaturalPersonPidClaims
+      - zeroize_in=.identity.eudi.v1.EudiNaturalPersonPidFacts
+      - zeroize_in=.identity.eudi.v1.EudiLegalPersonPidFacts
+      - zeroize_in=.identity.eudi.v1.EudiPidIssuanceAuthorizationFacts
+      - zeroize_in=.identity.eudi.v1.EudiPidAllocationKey
+      - zeroize_in=.identity.eudi.v1.EudiPidAllocationFacts
+      - zeroize_in=.identity.eudi.v1.EudiPidRevocationFacts
+      - bytes_type_custom_in=.identity.eudi.v1=crate::GuardedBytes
+      - string_type_custom_in=.identity.eudi.v1=::buffa_types::sensitive::SecretString
+      - borrowed_views_only_in=.identity.eudi.v1.EudiCatalogueDocument
+      - borrowed_views_only_in=.identity.eudi.v1.EudiCalendarDate
+      - borrowed_views_only_in=.identity.eudi.v1.EudiPidProviderMetadata
+      - borrowed_views_only_in=.identity.eudi.v1.EudiPidValidityInterval
+      - borrowed_views_only_in=.identity.eudi.v1.EudiPidSelectiveDisclosureFacts
+      - borrowed_views_only_in=.identity.eudi.v1.EudiPidAttributeEvidence
+      - borrowed_views_only_in=.identity.eudi.v1.EudiPidRenewalService
+      - borrowed_views_only_in=.identity.eudi.v1.EudiPidCommonProfileFacts
+      - borrowed_views_only_in=.identity.eudi.v1.EudiPidCommonAttestationFacts
+      - borrowed_views_only_in=.identity.eudi.v1.EudiPidSdJwtFacts
+      - borrowed_views_only_in=.identity.eudi.v1.EudiPidMdocFacts
+      - borrowed_views_only_in=.identity.eudi.v1.EudiPidBirthPlace
+      - borrowed_views_only_in=.identity.eudi.v1.EudiPidPortrait
+      - borrowed_views_only_in=.identity.eudi.v1.EudiNaturalPersonPidClaims
+      - borrowed_views_only_in=.identity.eudi.v1.EudiNaturalPersonPidFacts
+      - borrowed_views_only_in=.identity.eudi.v1.EudiLegalPersonPidFacts
+      - borrowed_views_only_in=.identity.eudi.v1.EudiPidIssuanceAuthorizationFacts
+      - borrowed_views_only_in=.identity.eudi.v1.EudiPidAllocationKey
+      - borrowed_views_only_in=.identity.eudi.v1.EudiPidAllocationFacts
+      - borrowed_views_only_in=.identity.eudi.v1.EudiPidRevocationFacts
+      - extern_path=.google.protobuf.Timestamp=::buffa_types::sensitive::Timestamp
+      - zeroize_in=.identity.credential.v1.AbsentPartyReference
+      - borrowed_views_only_in=.identity.credential.v1.AbsentPartyReference
+      - zeroize_in=.identity.credential.v1.BearerWithoutBinding
+      - borrowed_views_only_in=.identity.credential.v1.BearerWithoutBinding
+      - zeroize_in=.identity.credential.v1.ClaimsBasedHolderBinding
+      - borrowed_views_only_in=.identity.credential.v1.ClaimsBasedHolderBinding
+      - zeroize_in=.identity.credential.v1.ClaimsCommitment
+      - borrowed_views_only_in=.identity.credential.v1.ClaimsCommitment
+      - zeroize_in=.identity.credential.v1.CommitmentLimits
+      - borrowed_views_only_in=.identity.credential.v1.CommitmentLimits
+      - zeroize_in=.identity.credential.v1.CredentialEnvelope
+      - borrowed_views_only_in=.identity.credential.v1.CredentialEnvelope
+      - zeroize_in=.identity.credential.v1.CredentialStatus
+      - borrowed_views_only_in=.identity.credential.v1.CredentialStatus
+      - zeroize_in=.identity.credential.v1.CredentialSubject
+      - borrowed_views_only_in=.identity.credential.v1.CredentialSubject
+      - zeroize_in=.identity.credential.v1.DomainTags
+      - borrowed_views_only_in=.identity.credential.v1.DomainTags
+      - zeroize_in=.identity.credential.v1.HolderBinding
+      - borrowed_views_only_in=.identity.credential.v1.HolderBinding
+      - zeroize_in=.identity.credential.v1.PartyReference
+      - borrowed_views_only_in=.identity.credential.v1.PartyReference
+      - zeroize_in=.identity.credential.v1.X509IssuerAndSerial
+      - borrowed_views_only_in=.identity.credential.v1.X509IssuerAndSerial
+      - zeroize_in=.identity.credential.v1.X509SubjectReference
+      - borrowed_views_only_in=.identity.credential.v1.X509SubjectReference
+      - bytes_type_custom_in=.identity.credential.v1.ClaimsCommitment=crate::GuardedBytes
+      - bytes_type_custom_in=.identity.credential.v1.CredentialStatus=crate::GuardedBytes
+      - bytes_type_custom_in=.identity.credential.v1.X509IssuerAndSerial=crate::GuardedBytes
+      - bytes_type_custom_in=.identity.credential.v1.X509SubjectReference=crate::GuardedBytes
+      - string_type_custom_in=.identity.credential.v1.ClaimsBasedHolderBinding=::buffa_types::sensitive::SecretString
+      - string_type_custom_in=.identity.credential.v1.ClaimsCommitment=::buffa_types::sensitive::SecretString
+      - string_type_custom_in=.identity.credential.v1.CredentialEnvelope=::buffa_types::sensitive::SecretString
+      - string_type_custom_in=.identity.credential.v1.CredentialStatus=::buffa_types::sensitive::SecretString
+      - string_type_custom_in=.identity.credential.v1.DomainTags=::buffa_types::sensitive::SecretString
+      - string_type_custom_in=.identity.credential.v1.PartyReference=::buffa_types::sensitive::SecretString
+      - zeroize_in=.identity.contact.v1
+      - bytes_type_custom_in=.identity.contact.v1=crate::GuardedBytes
+      - string_type_custom_in=.identity.contact.v1=::buffa_types::sensitive::SecretString
+      - deny_view_json=.identity.contact.v1
+      - borrowed_views_only_in=.identity.contact.v1
+      - zeroize_in=.identity.presentation.v1.Presentation
+      - zeroize_in=.identity.presentation.v1.MdocPresentation
+      - zeroize_in=.identity.presentation.v1.SdJwtVcPresentation
+      - zeroize_in=.identity.presentation.v1.ZkPresentation
+      - zeroize_in=.identity.presentation.v1.ZkPersonaPresentation
+      - zeroize_in=.identity.presentation.v1.ZkPreparedPersonaEvidence
+      - zeroize_in=.identity.presentation.v1.ZkCommonRootPresentation
+      - zeroize_in=.identity.presentation.v1.PresentationFreshness
+      - zeroize_in=.identity.presentation.v1.CredentialReference
+      - zeroize_in=.identity.presentation.v1.CredentialStatusRef
+      - zeroize_in=.identity.presentation.v1.ClaimDisclosure
+      - zeroize_in=.identity.presentation.v1.Range
+      - zeroize_in=.identity.presentation.v1.ValueSet
+      - zeroize_in=.identity.presentation.v1.ZkProof
+      - zeroize_in=.identity.presentation.v1.QeaaVerifierHints
+      - zeroize_in=.identity.presentation.legacy.v1.LegacyMerkleBinding
+      - bytes_type_custom_in=.identity.presentation.v1=crate::GuardedBytes
+      - string_type_custom_in=.identity.presentation.v1=::buffa_types::sensitive::SecretString
+      - string_type_custom_in=.identity.presentation.legacy.v1=::buffa_types::sensitive::SecretString
+      - json_policy_type=::buffa_types::sensitive::SecretString
+      - deny_view_json=.identity.presentation.v1.Presentation
+      - deny_view_json=.identity.presentation.legacy.v1.LegacyMerkleBinding
+      - borrowed_views_only_in=.identity.presentation.v1.Presentation
+      - borrowed_views_only_in=.identity.presentation.legacy.v1.LegacyMerkleBinding
+      - zeroize_in=.identity.credential.v1.SignedCredentialTransport
+      - zeroize_in=.identity.credential.v1.MeProfileClaims
+      - zeroize_in=.identity.credential.v1.MeProfileMerkleBinding
+      - string_type_custom_in=.identity.credential.v1.MeProfileMerkleBinding=::reallyme_crypto_proto::SecretString
+      - deny_view_json=.identity.credential.v1.SignedCredentialTransport
+      - borrowed_views_only_in=.identity.credential.v1.SignedCredentialTransport
+      - bytes_type_custom_in=.identity.credential.v1.SignedCredentialTransport=crate::GuardedBytes
       - zeroize_in=.identity.credential.v1.SubjectPrivateBundle
       - zeroize_in=.identity.credential.v1.ClaimOpening
       - zeroize_in=.identity.credential.v1.MerkleTreeInfo
@@ -65,14 +182,54 @@ plugins:
       - string_type_custom_in=.identity.credential.v1.KeyReference=::reallyme_crypto_proto::SecretString
       - json_policy_type=crate::GuardedBytes
       - json_policy_type=::reallyme_crypto_proto::SecretString
+      - zeroize_in=.identity.did.v1.DomainResponse
+      - zeroize_in=.identity.did.v1.DomainTxtRecords
+      - string_type_custom_in=.identity.did.v1.DomainResponse=::buffa_types::sensitive::SecretString
+      - string_type_custom_in=.identity.did.v1.DomainTxtRecords=::buffa_types::sensitive::SecretString
+      - borrowed_views_only_in=.identity.did.v1.DomainResponse
+      - borrowed_views_only_in=.identity.did.v1.DomainTxtRecords
       - deny_view_json=.identity.credential.v1.SubjectPrivateBundle
       - deny_view_json=.identity.credential.v1.ClaimOpening
       - borrowed_views_only_in=.identity.credential.v1.SubjectPrivateBundle
       - borrowed_views_only_in=.identity.credential.v1.ClaimOpening
       - extern_path=.reallyme.crypto.v1=::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1
       - exclude_package=.reallyme.crypto.v1
+      - exclude_package=.identity.keys.v1
+      - exclude_package=.identity.did.legacy.v1
+  - local: protoc-gen-reallyme-buffa
+    out: crates/proto/src/generated/buffa
+    strategy: all
+    types:
+      - identity.did.legacy.v1.DomainResponseLegacyJson
+    opt:
+      - views=true
+      - json=true
+      - unknown_fields=false
+      - zeroize_in=.identity.did.legacy.v1.DomainResponseLegacyJson
+      - borrowed_views_only_in=.identity.did.legacy.v1.DomainResponseLegacyJson
+      - extern_path=.google.protobuf.Value=::buffa_types::sensitive::Value
   - local: protoc-gen-reallyme-buffa-packaging
     out: crates/proto/src/generated/buffa
     strategy: all
     opt:
       - exclude_package=.reallyme.crypto.v1
+      - exclude_package=.identity.keys.v1
+  - local: protoc-gen-reallyme-buffa
+    out: crates/keys/src/generated
+    strategy: all
+    types:
+      - identity.keys.v1.KeySetExport
+    opt:
+      - views=false
+      - json=true
+      - deny_unknown_json_fields=true
+      - unknown_fields=false
+      - custom_type_impls=false
+      - zeroize_in=.identity.keys.v1.KeySetExport
+      - string_type_custom_in=.identity.keys.v1.KeySetExport=::buffa_types::sensitive::SecretString
+      - json_policy_type=::buffa_types::sensitive::SecretString
+  - local: protoc-gen-reallyme-buffa-packaging
+    out: crates/keys/src/generated
+    strategy: all
+    types:
+      - identity.keys.v1.KeySetExport

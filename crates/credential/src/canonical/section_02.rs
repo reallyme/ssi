@@ -2,11 +2,13 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-fn issuer_credential_to_cbor(issuer: &IssuerCredential) -> Result<CborValue, CredentialError> {
+fn issuer_credential_to_cbor(
+    issuer: &audit::IssuerCredential,
+) -> Result<CborValue, CredentialError> {
     Ok(CborValue::Map(vec![
         (
             "kind".to_owned(),
-            CborValue::String(issuer_credential_kind_label(issuer.kind)?.to_owned()),
+            CborValue::String(issuer_credential_kind_label(known(issuer.kind)?).to_owned()),
         ),
         (
             "certFingerprintSha256".to_owned(),
@@ -18,7 +20,7 @@ fn issuer_credential_to_cbor(issuer: &IssuerCredential) -> Result<CborValue, Cre
         ),
         (
             "trustedListRef".to_owned(),
-            CborValue::String(issuer.trusted_list_ref.clone()),
+            CborValue::String(issuer.trusted_list_ref.as_ref().to_owned()),
         ),
         (
             "policyOids".to_owned(),
@@ -31,32 +33,34 @@ fn issuer_credential_to_cbor(issuer: &IssuerCredential) -> Result<CborValue, Cre
     ]))
 }
 
-fn key_management_to_cbor(keys: &KeyManagement) -> Result<CborValue, CredentialError> {
+fn key_management_to_cbor(keys: &audit::KeyManagement) -> Result<CborValue, CredentialError> {
     Ok(CborValue::Map(vec![
         (
             "signingKeyId".to_owned(),
-            CborValue::String(keys.signing_key_id.clone()),
+            CborValue::String(keys.signing_key_id.as_ref().to_owned()),
         ),
         (
             "protection".to_owned(),
-            CborValue::String(key_protection_label(keys.protection)?.to_owned()),
+            CborValue::String(key_protection_label(known(keys.protection)?).to_owned()),
         ),
     ]))
 }
 
-fn identity_proofing_to_cbor(proofing: &IdentityProofing) -> Result<CborValue, CredentialError> {
+fn identity_proofing_to_cbor(
+    proofing: &audit::IdentityProofing,
+) -> Result<CborValue, CredentialError> {
     Ok(CborValue::Map(vec![
         (
             "standard".to_owned(),
-            CborValue::String(proofing.standard.clone()),
+            CborValue::String(proofing.standard.as_ref().to_owned()),
         ),
         (
             "loip".to_owned(),
-            CborValue::String(identity_proofing_level_label(proofing.loip)?.to_owned()),
+            CborValue::String(identity_proofing_level_label(known(proofing.loip)?).to_owned()),
         ),
         (
             "evidenceRef".to_owned(),
-            CborValue::String(proofing.evidence_ref.clone()),
+            CborValue::String(proofing.evidence_ref.as_ref().to_owned()),
         ),
         (
             "evidenceHash".to_owned(),
@@ -65,15 +69,15 @@ fn identity_proofing_to_cbor(proofing: &IdentityProofing) -> Result<CborValue, C
     ]))
 }
 
-fn audit_info_to_cbor(audit: &AuditInfo) -> Result<CborValue, CredentialError> {
+fn audit_info_to_cbor(audit: &audit::AuditInfo) -> Result<CborValue, CredentialError> {
     Ok(CborValue::Map(vec![
         (
             "auditStandard".to_owned(),
-            CborValue::String(audit.audit_standard.clone()),
+            CborValue::String(audit.audit_standard.as_ref().to_owned()),
         ),
         (
             "auditReportRef".to_owned(),
-            CborValue::String(audit.audit_report_ref.clone()),
+            CborValue::String(audit.audit_report_ref.as_ref().to_owned()),
         ),
         (
             "auditReportHash".to_owned(),
@@ -94,15 +98,17 @@ fn audit_info_to_cbor(audit: &AuditInfo) -> Result<CborValue, CredentialError> {
     ]))
 }
 
-fn revocation_policy_to_cbor(revocation: &RevocationPolicy) -> Result<CborValue, CredentialError> {
+fn revocation_policy_to_cbor(
+    revocation: &audit::RevocationPolicy,
+) -> Result<CborValue, CredentialError> {
     Ok(CborValue::Map(vec![
         (
             "statusMethod".to_owned(),
-            CborValue::String(status_method_label(revocation.status_method)?.to_owned()),
+            CborValue::String(status_method_label(known(revocation.status_method)?).to_owned()),
         ),
         (
             "signingKeyId".to_owned(),
-            CborValue::String(revocation.signing_key_id.clone()),
+            CborValue::String(revocation.signing_key_id.as_ref().to_owned()),
         ),
         (
             "maxStatusAgeSeconds".to_owned(),
@@ -111,103 +117,107 @@ fn revocation_policy_to_cbor(revocation: &RevocationPolicy) -> Result<CborValue,
     ]))
 }
 
-fn string_array_to_cbor(values: &[String]) -> CborValue {
-    CborValue::Array(values.iter().cloned().map(CborValue::String).collect())
+fn string_array_to_cbor<'a, T: AsRef<str> + 'a>(
+    values: impl IntoIterator<Item = &'a T>,
+) -> CborValue {
+    CborValue::Array(
+        values
+            .into_iter()
+            .map(|value| CborValue::String(value.as_ref().to_owned()))
+            .collect(),
+    )
 }
 
-fn bytes_array_to_cbor(values: &[Vec<u8>]) -> CborValue {
-    CborValue::Array(values.iter().cloned().map(CborValue::Bytes).collect())
+fn bytes_array_to_cbor<'a, T: AsRef<[u8]> + 'a>(
+    values: impl IntoIterator<Item = &'a T>,
+) -> CborValue {
+    CborValue::Array(
+        values
+            .into_iter()
+            .map(|value| CborValue::Bytes(value.as_ref().to_vec()))
+            .collect(),
+    )
 }
 
-fn kind_label(kind: CredentialKind) -> &'static str {
-    match kind {
-        CredentialKind::Generic => "generic",
-        CredentialKind::Pid => "pid",
-        CredentialKind::Eaa => "eaa",
-        CredentialKind::Qeaa => "qeaa",
-    }
-}
-
-fn assurance_label(assurance: AssuranceLevel) -> &'static str {
-    match assurance {
-        AssuranceLevel::Basic => "basic",
-        AssuranceLevel::Substantial => "substantial",
-        AssuranceLevel::High => "high",
-    }
-}
-
-fn status_purpose_label(purpose: StatusPurpose) -> Result<&'static str, CredentialError> {
-    Ok(match purpose {
-        StatusPurpose::Revocation => "revocation",
-        StatusPurpose::Suspension => "suspension",
-        _ => return Err(canonical_encoding_error()),
-    })
-}
-
-fn credential_algorithm_label(
-    algorithm: CredentialAlgorithm,
-) -> Result<&'static str, CredentialError> {
-    Ok(match algorithm {
-        CredentialAlgorithm::Unspecified => "unspecified",
-        CredentialAlgorithm::Ed25519 => "ed25519",
-        CredentialAlgorithm::X25519 => "x25519",
-        CredentialAlgorithm::P256 => "p-256",
-        CredentialAlgorithm::Secp256k1 => "secp256k1",
-        CredentialAlgorithm::Es256kRecovery => "es256k-recovery",
-        CredentialAlgorithm::MlDsa65 => "ml-dsa-65",
-        CredentialAlgorithm::MlDsa87 => "ml-dsa-87",
-        CredentialAlgorithm::MlKem768 => "ml-kem-768",
-        CredentialAlgorithm::MlKem1024 => "ml-kem-1024",
-        CredentialAlgorithm::MlDsa44 => "ml-dsa-44",
-        _ => return Err(canonical_encoding_error()),
-    })
-}
-
-fn qtsp_role_label(role: QtspRole) -> Result<&'static str, CredentialError> {
-    Ok(match role {
-        QtspRole::Unspecified => "unspecified",
-        QtspRole::QeaaProvider => "qeaa-provider",
-        _ => return Err(canonical_encoding_error()),
-    })
-}
-
-fn issuer_credential_kind_label(
-    kind: IssuerCredentialKind,
-) -> Result<&'static str, CredentialError> {
+fn kind_label(kind: pb::CredentialKind) -> Result<&'static str, CredentialError> {
     Ok(match kind {
-        IssuerCredentialKind::Unspecified => "unspecified",
-        IssuerCredentialKind::X509 => "x509",
-        _ => return Err(canonical_encoding_error()),
+        pb::CredentialKind::Generic => "generic",
+        pb::CredentialKind::Pid => "pid",
+        pb::CredentialKind::Eaa => "eaa",
+        pb::CredentialKind::Qeaa => "qeaa",
+        pb::CredentialKind::Unspecified => return Err(canonical_encoding_error()),
     })
 }
 
-fn key_protection_label(protection: KeyProtection) -> Result<&'static str, CredentialError> {
-    Ok(match protection {
-        KeyProtection::Unspecified => "unspecified",
-        KeyProtection::Hsm => "hsm",
-        KeyProtection::Qscd => "qscd",
-        _ => return Err(canonical_encoding_error()),
+fn assurance_label(assurance: pb::AssuranceLevel) -> Result<&'static str, CredentialError> {
+    Ok(match assurance {
+        pb::AssuranceLevel::Basic => "basic",
+        pb::AssuranceLevel::Substantial => "substantial",
+        pb::AssuranceLevel::High => "high",
+        pb::AssuranceLevel::Unspecified => return Err(canonical_encoding_error()),
     })
 }
 
-fn identity_proofing_level_label(
-    level: IdentityProofingLevel,
-) -> Result<&'static str, CredentialError> {
-    Ok(match level {
-        IdentityProofingLevel::Unspecified => "unspecified",
-        IdentityProofingLevel::Baseline => "baseline",
-        IdentityProofingLevel::Extended => "extended",
-        IdentityProofingLevel::High => "high",
-        _ => return Err(canonical_encoding_error()),
+fn status_purpose_label(purpose: pb::StatusPurpose) -> Result<&'static str, CredentialError> {
+    Ok(match purpose {
+        pb::StatusPurpose::Revocation => "revocation",
+        pb::StatusPurpose::Suspension => "suspension",
+        pb::StatusPurpose::Unspecified => return Err(canonical_encoding_error()),
     })
 }
 
-fn status_method_label(method: StatusMethod) -> Result<&'static str, CredentialError> {
-    Ok(match method {
-        StatusMethod::Unspecified => "unspecified",
-        StatusMethod::StatusList => "status-list",
-        _ => return Err(canonical_encoding_error()),
-    })
+fn credential_algorithm_label(algorithm: pb::Algorithm) -> &'static str {
+    match algorithm {
+        pb::Algorithm::Unspecified => "unspecified",
+        pb::Algorithm::Ed25519 => "ed25519",
+        pb::Algorithm::X25519 => "x25519",
+        pb::Algorithm::P256 => "p-256",
+        pb::Algorithm::Secp256k1 => "secp256k1",
+        pb::Algorithm::Es256kRecovery => "es256k-recovery",
+        pb::Algorithm::MlDsa65 => "ml-dsa-65",
+        pb::Algorithm::MlDsa87 => "ml-dsa-87",
+        pb::Algorithm::MlKem768 => "ml-kem-768",
+        pb::Algorithm::MlKem1024 => "ml-kem-1024",
+        pb::Algorithm::MlDsa44 => "ml-dsa-44",
+    }
+}
+
+fn qtsp_role_label(role: audit::QtspRole) -> &'static str {
+    match role {
+        audit::QtspRole::Unspecified => "unspecified",
+        audit::QtspRole::QeaaProvider => "qeaa-provider",
+    }
+}
+
+fn issuer_credential_kind_label(kind: audit::IssuerCredentialKind) -> &'static str {
+    match kind {
+        audit::IssuerCredentialKind::Unspecified => "unspecified",
+        audit::IssuerCredentialKind::X509 => "x509",
+    }
+}
+
+fn key_protection_label(protection: audit::KeyProtection) -> &'static str {
+    match protection {
+        audit::KeyProtection::Unspecified => "unspecified",
+        audit::KeyProtection::Hsm => "hsm",
+        audit::KeyProtection::Qscd => "qscd",
+    }
+}
+
+fn identity_proofing_level_label(level: audit::IdentityProofingLevel) -> &'static str {
+    match level {
+        audit::IdentityProofingLevel::Unspecified => "unspecified",
+        audit::IdentityProofingLevel::Baseline => "baseline",
+        audit::IdentityProofingLevel::Extended => "extended",
+        audit::IdentityProofingLevel::High => "high",
+    }
+}
+
+fn status_method_label(method: audit::StatusMethod) -> &'static str {
+    match method {
+        audit::StatusMethod::Unspecified => "unspecified",
+        audit::StatusMethod::StatusList => "status-list",
+    }
 }
 
 fn canonical_encoding_error() -> CredentialError {

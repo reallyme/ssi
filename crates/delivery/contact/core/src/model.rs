@@ -2,12 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 /// What is being carried over NFC/BLE contact channel.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Zeroize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Zeroize)]
 pub enum ContactPayloadKind {
     /// A protocol "engagement" payload (e.g., initial handover bytes).
     Engagement,
@@ -25,7 +23,7 @@ pub enum ContactPayloadKind {
 /// - This layer DOES NOT sign the payload.
 /// - It binds the payload to a session transcript via `session_transcript_sha256`.
 /// - Higher layers should still verify signatures (mdoc/OpenID4VP/JWT/etc).
-#[derive(Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct ContactMessage {
     /// Contact delivery format version.
     pub version: String,
@@ -43,7 +41,6 @@ pub struct ContactMessage {
     pub message_id: u32,
 
     /// Optional content type for the inner payload (e.g., "application/cbor").
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub content_type: Option<String>,
 
     /// Unix seconds.
@@ -57,7 +54,7 @@ pub struct ContactMessage {
 }
 
 /// A single transport frame (CBOR encoded) for BLE/NFC fragmentation.
-#[derive(Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct ContactFrame {
     /// Contact delivery frame format version.
     pub version: String,

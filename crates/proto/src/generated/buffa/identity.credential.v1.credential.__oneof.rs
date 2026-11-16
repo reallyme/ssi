@@ -278,51 +278,46 @@ pub mod party_reference {
     use super::*;
     #[derive(Clone, PartialEq)]
     pub enum Kind {
-        Did(::buffa::alloc::string::String),
+        Did(::buffa_types::sensitive::SecretString),
         X509Subject(
             ::buffa::alloc::boxed::Box<super::super::super::X509SubjectReference>,
         ),
         PublicKey(::buffa::alloc::boxed::Box<super::super::super::PublicKeyMaterial>),
-        FederationEntityId(::buffa::alloc::string::String),
-        OpaqueIdentifier(::buffa::alloc::string::String),
-        Uri(::buffa::alloc::string::String),
+        FederationEntityId(::buffa_types::sensitive::SecretString),
+        OpaqueIdentifier(::buffa_types::sensitive::SecretString),
+        Uri(::buffa_types::sensitive::SecretString),
         Absent(::buffa::alloc::boxed::Box<super::super::super::AbsentPartyReference>),
     }
     impl ::core::fmt::Debug for Kind {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Kind([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Kind {
+        fn zeroize(&mut self) {
             match self {
-                Self::Did(_) => {
-                    f.debug_tuple("Did")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::Did(value) => ::buffa::sensitive::Zeroize::zeroize(value),
+                Self::X509Subject(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
-                Self::X509Subject(_) => {
-                    f.debug_tuple("X509Subject")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::PublicKey(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
-                Self::PublicKey(_) => {
-                    f.debug_tuple("PublicKey")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::FederationEntityId(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
                 }
-                Self::FederationEntityId(_) => {
-                    f.debug_tuple("FederationEntityId")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::OpaqueIdentifier(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
                 }
-                Self::OpaqueIdentifier(_) => {
-                    f.debug_tuple("OpaqueIdentifier")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Uri(_) => {
-                    f.debug_tuple("Uri")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Absent(value) => f.debug_tuple("Absent").field(value).finish(),
+                Self::Uri(value) => ::buffa::sensitive::Zeroize::zeroize(value),
+                Self::Absent(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
             }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Kind {}
+    impl ::core::ops::Drop for Kind {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
         }
     }
     impl ::buffa::Oneof for Kind {}
@@ -368,7 +363,12 @@ pub mod party_reference {
             let mut map = s.serialize_map(Some(1))?;
             match self {
                 Self::Did(v) => {
-                    map.serialize_entry("did", v)?;
+                    map.serialize_entry(
+                        "did",
+                        &::buffa::json_helpers::StringPolicyJson::<
+                            ::buffa_types::sensitive::SecretString,
+                        >::new(::core::convert::AsRef::<str>::as_ref(v)),
+                    )?;
                 }
                 Self::X509Subject(v) => {
                     map.serialize_entry("x509Subject", &**v)?;
@@ -377,13 +377,28 @@ pub mod party_reference {
                     map.serialize_entry("publicKey", &**v)?;
                 }
                 Self::FederationEntityId(v) => {
-                    map.serialize_entry("federationEntityId", v)?;
+                    map.serialize_entry(
+                        "federationEntityId",
+                        &::buffa::json_helpers::StringPolicyJson::<
+                            ::buffa_types::sensitive::SecretString,
+                        >::new(::core::convert::AsRef::<str>::as_ref(v)),
+                    )?;
                 }
                 Self::OpaqueIdentifier(v) => {
-                    map.serialize_entry("opaqueIdentifier", v)?;
+                    map.serialize_entry(
+                        "opaqueIdentifier",
+                        &::buffa::json_helpers::StringPolicyJson::<
+                            ::buffa_types::sensitive::SecretString,
+                        >::new(::core::convert::AsRef::<str>::as_ref(v)),
+                    )?;
                 }
                 Self::Uri(v) => {
-                    map.serialize_entry("uri", v)?;
+                    map.serialize_entry(
+                        "uri",
+                        &::buffa::json_helpers::StringPolicyJson::<
+                            ::buffa_types::sensitive::SecretString,
+                        >::new(::core::convert::AsRef::<str>::as_ref(v)),
+                    )?;
                 }
                 Self::Absent(v) => {
                     map.serialize_entry("absent", &**v)?;
@@ -398,31 +413,36 @@ pub mod x509subject_reference {
     use super::*;
     #[derive(Clone, PartialEq)]
     pub enum Reference {
-        CertificateSha256(::buffa::alloc::vec::Vec<u8>),
+        CertificateSha256(crate::GuardedBytes),
         IssuerAndSerial(
             ::buffa::alloc::boxed::Box<super::super::super::X509IssuerAndSerial>,
         ),
-        ValidatedCertificateDer(::buffa::alloc::vec::Vec<u8>),
+        ValidatedCertificateDer(crate::GuardedBytes),
     }
     impl ::core::fmt::Debug for Reference {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Reference([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Reference {
+        fn zeroize(&mut self) {
             match self {
-                Self::CertificateSha256(_) => {
-                    f.debug_tuple("CertificateSha256")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::CertificateSha256(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
                 }
-                Self::IssuerAndSerial(_) => {
-                    f.debug_tuple("IssuerAndSerial")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::IssuerAndSerial(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
-                Self::ValidatedCertificateDer(_) => {
-                    f.debug_tuple("ValidatedCertificateDer")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::ValidatedCertificateDer(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
                 }
             }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Reference {}
+    impl ::core::ops::Drop for Reference {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
         }
     }
     impl ::buffa::Oneof for Reference {}
@@ -448,7 +468,9 @@ pub mod x509subject_reference {
                 Self::CertificateSha256(v) => {
                     map.serialize_entry(
                         "certificateSha256",
-                        &::buffa::json_helpers::ProtoJson(v),
+                        &::buffa::json_helpers::BytesPolicyJson::<
+                            crate::GuardedBytes,
+                        >::new(::core::convert::AsRef::<[u8]>::as_ref(v)),
                     )?;
                 }
                 Self::IssuerAndSerial(v) => {
@@ -457,7 +479,9 @@ pub mod x509subject_reference {
                 Self::ValidatedCertificateDer(v) => {
                     map.serialize_entry(
                         "validatedCertificateDer",
-                        &::buffa::json_helpers::ProtoJson(v),
+                        &::buffa::json_helpers::BytesPolicyJson::<
+                            crate::GuardedBytes,
+                        >::new(::core::convert::AsRef::<[u8]>::as_ref(v)),
                     )?;
                 }
             }
@@ -478,19 +502,26 @@ pub mod holder_binding {
     }
     impl ::core::fmt::Debug for Mode {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Mode([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Mode {
+        fn zeroize(&mut self) {
             match self {
-                Self::CryptographicKey(_) => {
-                    f.debug_tuple("CryptographicKey")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::CryptographicKey(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
-                Self::ClaimsBased(_) => {
-                    f.debug_tuple("ClaimsBased")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::ClaimsBased(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
-                Self::Bearer(value) => f.debug_tuple("Bearer").field(value).finish(),
+                Self::Bearer(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
             }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Mode {}
+    impl ::core::ops::Drop for Mode {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
         }
     }
     impl ::buffa::Oneof for Mode {}

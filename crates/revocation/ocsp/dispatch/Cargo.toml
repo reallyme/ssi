@@ -19,7 +19,8 @@ default = []
 # Native uses the OpenSSL backend.
 native = ["dep:identity-revocation-ocsp-openssl", "dep:openssl"]
 
-wasm = ["dep:js-sys", "dep:wasm-bindgen"]
+# The Wasm lane uses the pure Rust unsupported-provider boundary.
+wasm = []
 
 [dependencies]
 identity-revocation-ocsp-core = { version = "0.8.0", path = "../core" }
@@ -33,10 +34,6 @@ codec-base64url = { package = "reallyme-codec-base64url", version = "0.4.3" }
 # Native backend deps
 identity-revocation-ocsp-openssl = { version = "0.8.0", path = "../openssl", default-features = false, optional = true }
 openssl = { version = "0.10", optional = true }
-
-# WASM backend deps
-wasm-bindgen = { version = "0.2", optional = true }
-js-sys = { version = "0.3", optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = "0.3"

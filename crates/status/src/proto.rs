@@ -5,7 +5,7 @@
 //! Package-owned mappings between generated status protobufs and the native model.
 
 use buffa::{EnumValue, Enumeration, MessageField};
-use buffa_types::google::protobuf::Timestamp;
+use buffa_types::sensitive::Timestamp;
 use reallyme_ssi_proto::generated::proto::identity::credential::v1 as credential_pb;
 use reallyme_ssi_proto::generated::proto::identity::status::v1 as status_pb;
 
@@ -21,15 +21,16 @@ pub fn status_list_to_proto(
     list: &StatusList,
 ) -> Result<status_pb::StatusList, CredentialStatusError> {
     Ok(status_pb::StatusList {
-        issuer_did: list.issuer.clone(),
+        issuer_did: list.issuer.clone().into(),
         purpose: EnumValue::from(status_purpose_to_proto(list.purpose)),
         issued_at: MessageField::some(timestamp_to_proto(list.issued_at)?),
         next_update: MessageField::some(timestamp_to_proto(list.next_update)?),
-        encoded_list: list.encoded_list.clone(),
+        encoded_list: list.encoded_list.clone().into(),
         length: list.length,
-        list_id: list.list_id.map_or_else(Vec::new, |value| value.to_vec()),
+        list_id: list
+            .list_id
+            .map_or_else(Default::default, |value| value.to_vec().into()),
         signature: MessageField::some(status_signature_to_proto(&list.signature)),
-        ..status_pb::StatusList::default()
     })
 }
 
@@ -48,24 +49,20 @@ pub fn status_list_from_proto(
         .ok_or_else(invalid_signature_metadata)?;
 
     Ok(StatusList {
-        issuer: list.issuer_did.clone(),
         purpose: status_purpose_from_proto(list.purpose.to_i32())?,
         issued_at: timestamp_from_proto(issued_at)?,
         next_update: timestamp_from_proto(next_update)?,
-        encoded_list: list.encoded_list.clone(),
         length: list.length,
         list_id: optional_list_id_from_proto(list.list_id.as_slice())?,
         signature: status_signature_from_proto(signature)?,
+        issuer: list.issuer_did.as_ref().to_owned(),
+        encoded_list: list.encoded_list.to_vec(),
     })
 }
 
 fn timestamp_to_proto(seconds: u64) -> Result<Timestamp, CredentialStatusError> {
     let seconds = i64::try_from(seconds).map_err(|_| invalid_time_window())?;
-    Ok(Timestamp {
-        seconds,
-        nanos: 0,
-        ..Timestamp::default()
-    })
+    Ok(Timestamp { seconds, nanos: 0 })
 }
 
 fn timestamp_from_proto(timestamp: &Timestamp) -> Result<u64, CredentialStatusError> {
@@ -89,8 +86,7 @@ fn optional_list_id_from_proto(
 fn status_signature_to_proto(signature: &StatusListSignature) -> status_pb::StatusListSignature {
     status_pb::StatusListSignature {
         alg: EnumValue::from(status_algorithm_to_proto(signature.alg)),
-        sig_bytes: signature.sig_bytes.clone(),
-        ..status_pb::StatusListSignature::default()
+        sig_bytes: signature.sig_bytes.clone().into(),
     }
 }
 
@@ -99,7 +95,7 @@ fn status_signature_from_proto(
 ) -> Result<StatusListSignature, CredentialStatusError> {
     Ok(StatusListSignature {
         alg: status_algorithm_from_proto(signature.alg.to_i32())?,
-        sig_bytes: signature.sig_bytes.clone(),
+        sig_bytes: signature.sig_bytes.to_vec(),
     })
 }
 

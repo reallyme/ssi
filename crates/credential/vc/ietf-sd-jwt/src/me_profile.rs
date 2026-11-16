@@ -4,7 +4,10 @@
 
 use core::fmt;
 
-use serde::{Deserialize, Serialize};
+use reallyme_ssi_proto::generated::proto::identity::credential::v1::{
+    MeProfileClaims, MeProfileMerkleBinding as WireMerkleBinding,
+};
+use serde::Deserialize;
 use serde_json::{Map, Value};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -18,7 +21,7 @@ const MERKLE_ROOT_B64U_LEN: usize = 43;
 const MAX_COMMITMENT_ALGORITHM_BYTES: usize = 64;
 
 /// ReallyMe extension binding an SD-JWT credential to a Merkle commitment root.
-#[derive(Serialize, Deserialize, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 pub struct MeProfileMerkleBinding {
     /// base64url(32-byte Merkle root)
     pub merkle_root_b64u: String,
@@ -72,13 +75,16 @@ pub fn insert_me_profile_merkle_binding(
     }
     validate_merkle_binding(binding)?;
 
-    payload.insert(
-        ME_PROFILE_EXTENSION_CLAIM.to_string(),
-        serde_json::json!({
-            "merkle_root": binding.merkle_root_b64u,
-            "alg": binding.commitment_alg,
-        }),
-    );
+    let claims = MeProfileClaims::default().with_me_zk(WireMerkleBinding {
+        merkle_root: binding.merkle_root_b64u.clone().into(),
+        alg: binding.commitment_alg.clone().into(),
+    });
+    let Value::Object(claims) =
+        serde_json::to_value(&claims).map_err(|_| IetfSdJwtVcError::InvalidInput)?
+    else {
+        return Err(IetfSdJwtVcError::InvalidInput);
+    };
+    payload.extend(claims);
     Ok(())
 }
 
@@ -90,20 +96,13 @@ pub fn extract_me_profile_merkle_binding(
         return Ok(None);
     };
 
-    let obj = value.as_object().ok_or(IetfSdJwtVcError::InvalidInput)?;
-    let merkle_root = obj
-        .get("merkle_root")
-        .and_then(Value::as_str)
-        .ok_or(IetfSdJwtVcError::InvalidInput)?;
-    let algorithm = obj
-        .get("alg")
-        .and_then(Value::as_str)
-        .ok_or(IetfSdJwtVcError::InvalidInput)?;
-    validate_merkle_binding_values(merkle_root, algorithm)?;
-
+    if !value.is_object() {
+        return Err(IetfSdJwtVcError::InvalidInput);
+    }
+    let wire = WireMerkleBinding::deserialize(value).map_err(|_| IetfSdJwtVcError::InvalidInput)?;
     let binding = MeProfileMerkleBinding {
-        merkle_root_b64u: merkle_root.to_owned(),
-        commitment_alg: algorithm.to_owned(),
+        merkle_root_b64u: wire.merkle_root.as_ref().to_owned(),
+        commitment_alg: wire.alg.as_ref().to_owned(),
     };
     validate_merkle_binding(&binding)?;
     Ok(Some(binding))

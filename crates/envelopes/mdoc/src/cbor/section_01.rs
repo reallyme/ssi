@@ -69,7 +69,7 @@ pub(crate) struct ZeroizingCborValue {
 }
 
 impl ZeroizingCborValue {
-    fn new(value: Value) -> Self {
+    pub(crate) fn new(value: Value) -> Self {
         Self { value }
     }
 
@@ -139,7 +139,7 @@ pub fn decode_issuer_signed_item(
     validate_exact_text_keys(entries, &ISSUER_SIGNED_ITEM_KEYS, reason)?;
 
     let digest_id = match map_get(entries, "digestID") {
-        Some(Value::Integer(value)) => integer_to_u64(value)?,
+        Some(Value::Integer(value)) => digest_id_from_cbor(value)?,
         _ => {
             return Err(MdocEnvelopeError::InvalidInput(reason));
         }
@@ -168,6 +168,17 @@ pub fn decode_issuer_signed_item(
         element_identifier,
         element_value_cbor,
     })
+}
+
+#[cfg(feature = "mdoc-crypto")]
+fn digest_id_from_cbor(value: &ciborium::value::Integer) -> Result<u64, MdocEnvelopeError> {
+    let id = integer_to_u64(value)?;
+    if id > crate::model::MAX_ISO_DIGEST_ID {
+        return Err(MdocEnvelopeError::InvalidInput(
+            MdocInvalidInputReason::IntegerOutOfRange,
+        ));
+    }
+    Ok(id)
 }
 
 #[cfg(feature = "mdoc-crypto")]

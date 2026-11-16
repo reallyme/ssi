@@ -5,6 +5,21 @@
 pub mod eudi_pid_portrait {
     #[allow(unused_imports)]
     use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for Value<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::MdocJpeg(_) => {}
+                Self::SdJwtJpegDataUrl(_) => {}
+                Self::OptedOutEmpty(value) => ::buffa::sensitive::Zeroize::zeroize(value),
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Value<'a> {}
+    impl<'a> ::core::ops::Drop for Value<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
     #[derive(Clone)]
     pub enum Value<'a> {
         MdocJpeg(&'a [u8]),
@@ -13,28 +28,28 @@ pub mod eudi_pid_portrait {
     }
     impl<'a> ::core::fmt::Debug for Value<'a> {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-            match self {
-                Self::MdocJpeg(_) => {
-                    f.debug_tuple("MdocJpeg")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::SdJwtJpegDataUrl(_) => {
-                    f.debug_tuple("SdJwtJpegDataUrl")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::OptedOutEmpty(value) => {
-                    f.debug_tuple("OptedOutEmpty").field(value).finish()
-                }
-            }
+            f.write_str("Value([REDACTED])")
         }
     }
 }
 pub mod eudi_natural_person_pid_facts {
     #[allow(unused_imports)]
     use super::*;
-    #[derive(Clone, Debug)]
+    impl<'a> ::buffa::sensitive::Zeroize for FormatFacts<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::SdJwt(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Mdoc(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for FormatFacts<'a> {}
+    impl<'a> ::core::ops::Drop for FormatFacts<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
+    #[derive(Clone)]
     pub enum FormatFacts<'a> {
         SdJwt(
             ::buffa::alloc::boxed::Box<
@@ -46,5 +61,10 @@ pub mod eudi_natural_person_pid_facts {
                 super::super::super::super::__buffa::view::EudiPidMdocFactsView<'a>,
             >,
         ),
+    }
+    impl<'a> ::core::fmt::Debug for FormatFacts<'a> {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("FormatFacts([REDACTED])")
+        }
     }
 }

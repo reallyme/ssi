@@ -4,12 +4,10 @@
 
 use reallyme_disclosure_policy::VpPolicyError;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
-use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 /// Stable reasons for presentation command validation failures.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, Error, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 #[non_exhaustive]
 pub enum PresentationCommandReason {
     /// Required request, record, or context field is absent.

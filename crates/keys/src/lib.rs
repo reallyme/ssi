@@ -13,6 +13,11 @@ mod copy_keys;
 mod error;
 mod export_key_set;
 mod exported_key_set;
+// Buffa emits the protobuf size arithmetic mechanically. The key export
+// codec applies checked bounds at its own input and output boundaries.
+#[allow(clippy::arithmetic_side_effects)]
+#[path = "generated/mod.rs"]
+mod generated;
 mod import_key_set;
 mod insert_key;
 mod key_set;

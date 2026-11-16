@@ -2,10 +2,9 @@
 
 Message-only Buffa bindings for SSI-owned, standards-level protobuf packages.
 
-This crate owns all versioned SSI schemas under `proto` and their generated
-Rust modules. Generated Rust is committed so downstream consumers can use a
-reviewable, reproducible contract without running code generation during
-ordinary builds.
+This crate owns the versioned SSI schemas under `proto` and the public
+generated Rust modules. The keys crate owns the private KeySetExport bindings.
+Generated Rust is committed so builds can use reproducible bindings directly.
 
 The crate deliberately contains no product operation envelopes, domain
 validation, provider selection, dispatch, runtime adapter, Connect dependency,
@@ -36,22 +35,36 @@ schemas. Service and SDK generators consuming these schemas remain external.
 | Manual bundle, opening, signature, and key cleanup | `zeroize_in` covers the subject bundle and its complete child graph. `GuardedBytes` delegates bounded binary and ProtoJSON decoding to Crypto's `SecretBytes` and implements Buffa's repeated-element integration. Crypto's `SecretString` owns guarded strings. Both JSON policies are explicitly selected. | Fragmented and failed decoding, redacted Debug, cloned ownership, numeric cleanup, duplicate wire fields, oneof switches, and repeated growth in `credential_generated_tests` |
 | Ordinary generated views for the subject bundle and claim opening | `deny_view_json` and `borrowed_views_only_in` allow binary access from borrowed views. Materializing an owned value creates a separate cleanup owner. | Empty and populated view export rejection, eager validation, and wire/view-to-owned parity in `credential_generated_tests` |
 | Generated DID rewrite for the imported Crypto JWK | Buf `extern_path` and `exclude_package` avoid duplicate type generation and invalid conversion implementations. The packaging step preserves the existing public module re-export. | `check-protos-fresh.sh`, `check-proto-contract.sh`, and the DID contract and codec tests |
-| Explicit cleanup of credential, audit, EUDI PID, presentation, DID, and status data outside the guarded graph | Existing boundary owners and cleanup functions cover those families, including presentation map values and ordinary credential and status timestamps. Schema `debug_redact` annotations and codec/domain checks still apply. | `check_proto_zeroize_coverage.mjs`, the proto cleanup tests, and the bounded DID and presentation codec tests |
+| Explicit credential, audit, EUDI and status cleanup | Generated owners clear these message graphs from the start of binary and ProtoJSON decoding. Credential and status use the sensitive `google.protobuf.Timestamp` representation with the same wire format. The explicit cleanup functions delegate to the generated implementations. | `guarded_fields_wire_tests` and `check_proto_zeroize_coverage.mjs` |
+| DID document projection | The imported did:me contract retains explicit cleanup in its boundary owners. | DID contract and codec tests |
 
 For untrusted guarded wire data, set a message-size ceiling, recursion limit,
 and element-memory budget in `buffa::DecodeOptions`. Use
 `reject_unknown_fields()` and decode the complete owned message or eager view
-before domain validation. Guarded messages omit unknown-field storage. An
-in-place merge with `clear_on_merge_error()` clears the destination on failure.
+before domain validation. Guarded messages omit unknown-field storage, so
+re-encoding a decoded message emits only the fields in its schema. Forwarders
+that need the original bytes should retain them in a wiping transport owner.
+An in-place merge with `clear_on_merge_error()` clears the destination on failure.
 The signed-envelope decoder uses strict bounded decoding for the verification
 key tree.
 
-The guarded bundle graph has no maps or well-known types, so its generation
-does not select sensitive WKT bindings. SSI does not expose dynamic reflection
-snapshots or generate lazy views for the private messages. Applications own
+SSI does not expose dynamic reflection snapshots or generate lazy views for
+the private messages. Applications own
 the original wire bytes and serialized output, including backing bytes for
 borrowed views. Input parsing scratch, transport buffers, and SDK copies
 require cleanup at their respective boundaries.
+
+The keys crate uses a private guarded `KeySetExport` message with two
+string-to-string maps. The bounded keys API preserves ordered keys and always
+emits the two map objects, including when they are empty. The generated
+presentation graph takes ownership during decoding. Its proof-input map emits
+keys in ascending order in both wire encodings.
+`SignedCredentialTransport` owns the exact signing payload, encoded verification
+key, and signature in guarded bytes. Existing VC-JWT claims continue to carry
+the historical CBOR map. The legacy CBOR signing projection reads
+`CredentialEnvelope` fields and preserves the established labels and date
+representation. Presentation JSON uses generated field admission alongside a
+shape, duplicate, and resource checks and validates profile combinations.
 
 Regenerate and verify the canonical artifacts from the repository root with:
 

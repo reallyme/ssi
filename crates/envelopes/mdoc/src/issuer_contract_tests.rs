@@ -6,7 +6,7 @@
 
 use ciborium::value::Value;
 use reallyme_cose::{
-    cose_key_from_public_bytes, cose_key_to_vec, Algorithm, CoseSignatureAlgorithm,
+    cose_key_from_signature_public_bytes, cose_key_to_vec, Algorithm, CoseSignatureAlgorithm,
 };
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -53,9 +53,12 @@ impl Fixture {
                 valid_until: NOW + 100,
                 expected_update: None,
             },
-            cose_key_to_vec(&cose_key_from_public_bytes(Algorithm::P256, &public).unwrap())
-                .unwrap()
-                .to_vec(),
+            cose_key_to_vec(
+                &cose_key_from_signature_public_bytes(CoseSignatureAlgorithm::Es256, &public)
+                    .unwrap(),
+            )
+            .unwrap()
+            .to_vec(),
         );
         let (document, mso) = build_mso_mdoc(
             &config,
@@ -149,6 +152,241 @@ fn wrapped(item: &IssuerSignedItemBytes, tag: &[u8], length: &[u8]) -> Zeroizing
     output.extend_from_slice(length);
     output.extend_from_slice(&item.bstr);
     output
+}
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+fn authenticated_mso_and_disclosed_items_enforce_the_iso_digest_id_range() {
+    let mut fixture = Fixture::new();
+    let mut item = decode_issuer_signed_item(fixture.item()).unwrap();
+    for digest_id in [0, 0x7fff_ffff] {
+        item.digest_id = digest_id;
+        let item_bytes = crate::cbor::encode_issuer_signed_item(&item).unwrap();
+        let received = crate::cbor::encode_tagged_cbor_bytes(&item_bytes.bstr).unwrap();
+        fixture
+            .mso
+            .value_digests
+            .get_mut(NAMESPACE)
+            .unwrap()
+            .clear();
+        fixture.replace_item(&received, true);
+        fixture
+            .verify(MdocValidationProfile::Iso18013_5_2021)
+            .unwrap();
+    }
+
+    let invalid = MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::IntegerOutOfRange);
+    item.digest_id = 0x8000_0000;
+    let invalid_item = crate::cbor::encode_issuer_signed_item(&item).unwrap();
+    assert!(matches!(
+        decode_issuer_signed_item(&invalid_item),
+        Err(error) if error == invalid
+    ));
+    fixture
+        .document
+        .issuer_signed
+        .name_spaces
+        .as_mut()
+        .unwrap()
+        .get_mut(NAMESPACE)
+        .unwrap()[0] = invalid_item;
+    assert!(matches!(
+        fixture.verify(MdocValidationProfile::Iso18013_5_2021),
+        Err(MdocEnvelopeError::InvalidDigest)
+    ));
+
+    fixture.document.issuer_signed.name_spaces = None;
+    fixture
+        .mso
+        .value_digests
+        .get_mut(NAMESPACE)
+        .unwrap()
+        .insert(item.digest_id, vec![0; crate::SHA256_DIGEST_LEN]);
+    let inner = Zeroizing::new(crate::cbor::encode_mso_cbor(&fixture.mso).unwrap());
+    let mso_bytes = Zeroizing::new(crate::cbor::encode_tagged_cbor_bytes(&inner).unwrap());
+    assert!(matches!(
+        crate::cbor::decode_mso_cbor_with_profile(&mso_bytes, MdocValidationProfile::Iso18013_5_2021),
+        Err(error) if error == invalid
+    ));
+    fixture.resign();
+    // x5chain verification reads the MSO signing time before resolving trust.
+    assert!(matches!(
+        fixture.verify(MdocValidationProfile::Iso18013_5_2021),
+        Err(MdocEnvelopeError::InvalidSignature)
+    ));
+}
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+fn p256_device_auth_uses_es256_and_rejects_esp256_with_the_same_key() {
+    use crate::{
+        build_device_authentication_cbor, validate_device_auth, CoseDeviceAuthSigner,
+        DeviceAuthSigner, DeviceAuthenticationInput, DeviceAuthenticationValidationInput,
+    };
+    use reallyme_cose::{
+        cose_sign1_detached_with_signature_algorithm, cose_verify1_detached_with_exact_algorithm,
+        CosePolicy,
+    };
+
+    let fixture = Fixture::new();
+    let session_transcript = [0x83, 0xf6, 0xf6, 0xf6];
+    let name_spaces = [0xa0];
+    let encoded = Zeroizing::new(
+        build_device_authentication_cbor(&DeviceAuthenticationInput {
+            session_transcript_cbor: &session_transcript,
+            doc_type: &fixture.mso.doc_type,
+            device_name_spaces_cbor: &name_spaces,
+        })
+        .unwrap(),
+    );
+    let signature = CoseDeviceAuthSigner {
+        alg: Algorithm::P256,
+        private_key: &fixture.private,
+        kid: Some(b"device-key"),
+    }
+    .sign_device_auth(&encoded)
+    .unwrap();
+    let receipt = cose_verify1_detached_with_exact_algorithm(
+        &signature,
+        &encoded,
+        &[],
+        &CosePolicy::default(),
+        |algorithm, kid| {
+            assert_eq!(algorithm, CoseSignatureAlgorithm::Es256);
+            assert_eq!(kid, b"device-key");
+            Some(fixture.public.to_vec())
+        },
+    )
+    .unwrap();
+    assert_eq!(receipt.cose_algorithm, CoseSignatureAlgorithm::Es256);
+
+    let mut input = DeviceAuthenticationValidationInput {
+        device_auth: &signature,
+        device_key_cose_key_cbor: &fixture.mso.device_key_info.device_key_cose_key_cbor,
+        expected_session_transcript_cbor: &session_transcript,
+        doc_type: &fixture.mso.doc_type,
+        device_name_spaces_cbor: &name_spaces,
+    };
+    assert_eq!(validate_device_auth(&input).unwrap(), encoded.as_slice());
+
+    let modern_key = cose_key_to_vec(
+        &reallyme_cose::cose_key_from_public_bytes(Algorithm::P256, &fixture.public).unwrap(),
+    )
+    .unwrap();
+    input.device_key_cose_key_cbor = &modern_key;
+    assert_eq!(validate_device_auth(&input).unwrap(), encoded.as_slice());
+
+    let mut key: Value = ciborium::de::from_reader(modern_key.as_slice()).unwrap();
+    key.as_map_mut()
+        .unwrap()
+        .push((Value::Integer((-4).into()), Value::Bytes(vec![0; 32])));
+    let key_with_private_parameter = crate::cbor::cbor_value_to_bytes(&key).unwrap();
+    input.device_key_cose_key_cbor = &key_with_private_parameter;
+    assert_eq!(
+        validate_device_auth(&input),
+        Err(MdocEnvelopeError::InvalidInput(
+            MdocInvalidInputReason::InvalidDeviceAuthentication
+        ))
+    );
+
+    let esp256 = cose_sign1_detached_with_signature_algorithm(
+        CoseSignatureAlgorithm::Esp256,
+        &encoded,
+        &fixture.private,
+        None,
+    )
+    .unwrap();
+    input.device_key_cose_key_cbor = &modern_key;
+    input.device_auth = &esp256;
+    assert_eq!(
+        validate_device_auth(&input),
+        Err(MdocEnvelopeError::InvalidInput(
+            MdocInvalidInputReason::DeviceKeyAlgorithmMismatch
+        ))
+    );
+}
+
+#[cfg(all(feature = "native", not(target_arch = "wasm32")))]
+#[test]
+fn p384_and_p521_device_auth_use_exact_iso_registrations() {
+    use crate::{
+        build_device_authentication_cbor, device_public_key_from_cose_key_cbor,
+        validate_device_auth, CoseDeviceAuthSigner, DeviceAuthSigner, DeviceAuthenticationInput,
+        DeviceAuthenticationValidationInput,
+    };
+    use reallyme_cose::{cose_key_from_public_bytes, cose_sign1_detached};
+
+    let transcript = [0x83, 0xf6, 0xf6, 0xf6];
+    let name_spaces = [0xa0];
+    let doc_type = "example.mdoc";
+    let payload = build_device_authentication_cbor(&DeviceAuthenticationInput {
+        session_transcript_cbor: &transcript,
+        doc_type,
+        device_name_spaces_cbor: &name_spaces,
+    })
+    .unwrap();
+
+    for (algorithm, registration, protected) in [
+        (
+            Algorithm::P384,
+            CoseSignatureAlgorithm::Es384,
+            [0xa1, 0x01, 0x38, 0x22],
+        ),
+        (
+            Algorithm::P521,
+            CoseSignatureAlgorithm::Es512,
+            [0xa1, 0x01, 0x38, 0x23],
+        ),
+    ] {
+        let (public, private) = reallyme_crypto::dispatch::generate_keypair(algorithm).unwrap();
+        let key = cose_key_from_public_bytes(algorithm, &public).unwrap();
+        let modern_key = cose_key_to_vec(&key).unwrap();
+        let mut key: Value = ciborium::de::from_reader(modern_key.as_slice()).unwrap();
+        let (_, key_algorithm) = key
+            .as_map_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|(key, _)| {
+                key.as_integer()
+                    .is_some_and(|number| i128::from(number) == 3)
+            })
+            .unwrap();
+        *key_algorithm = Value::Integer(registration.identifier().into());
+        let key = crate::cbor::cbor_value_to_bytes(&key).unwrap();
+        assert!(!device_public_key_from_cose_key_cbor(&key)
+            .unwrap()
+            .is_empty());
+
+        let signature = CoseDeviceAuthSigner {
+            alg: algorithm,
+            private_key: &private,
+            kid: None,
+        }
+        .sign_device_auth(&payload)
+        .unwrap();
+        let sign1: Value = ciborium::de::from_reader(signature.as_slice()).unwrap();
+        assert_eq!(sign1.as_array().unwrap()[0].as_bytes().unwrap(), &protected);
+        let mut input = DeviceAuthenticationValidationInput {
+            device_auth: &signature,
+            device_key_cose_key_cbor: &key,
+            expected_session_transcript_cbor: &transcript,
+            doc_type,
+            device_name_spaces_cbor: &name_spaces,
+        };
+        assert_eq!(validate_device_auth(&input).unwrap(), payload);
+
+        input.device_key_cose_key_cbor = &modern_key;
+        assert_eq!(validate_device_auth(&input).unwrap(), payload);
+
+        let modern = cose_sign1_detached(algorithm, &payload, &private, None).unwrap();
+        input.device_auth = &modern;
+        assert_eq!(
+            validate_device_auth(&input),
+            Err(MdocEnvelopeError::InvalidInput(
+                MdocInvalidInputReason::DeviceKeyAlgorithmMismatch,
+            ))
+        );
+    }
 }
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]

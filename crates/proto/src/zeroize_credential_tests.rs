@@ -33,57 +33,44 @@ fn key(did_url: &str, marker: u8) -> pb::PublicKeyRef {
 }
 
 fn party(kind: pb::__buffa::oneof::party_reference::Kind) -> pb::PartyReference {
-    pb::PartyReference {
-        kind: Some(kind),
-        ..Default::default()
-    }
+    pb::PartyReference::default().with_kind(kind)
 }
 
 #[test]
 fn credential_cleanup_recursively_clears_identifying_and_signature_material() {
-    let mut envelope = pb::CredentialEnvelope {
-        profile_id: "sensitive-profile".to_owned(),
-        issuer_reference: MessageField::some(party(
-            pb::__buffa::oneof::party_reference::Kind::Did(
-                "did:example:sensitive-issuer".to_owned(),
-            ),
-        )),
-        issuer_country: "GB".to_owned(),
-        status: MessageField::some(pb::CredentialStatus {
-            status_list_url: "https://private.example/status".to_owned(),
-            status_list_id: vec![4; 32],
-            status_list_index: 7,
-            ..Default::default()
-        }),
-        subject: MessageField::some(pb::CredentialSubject {
+    let mut envelope = pb::CredentialEnvelope::default()
+        .with_profile_id("sensitive-profile")
+        .with_issuer_country("GB")
+        .with_issuer_reference(MessageField::some(party(
+            pb::__buffa::oneof::party_reference::Kind::Did("did:example:sensitive-issuer".into()),
+        )))
+        .with_status(MessageField::some(
+            pb::CredentialStatus::default()
+                .with_status_list_url("https://private.example/status")
+                .with_status_list_id(vec![4; 32])
+                .with_status_list_index(7),
+        ))
+        .with_subject(MessageField::some(pb::CredentialSubject {
             subject_reference: MessageField::some(party(
                 pb::__buffa::oneof::party_reference::Kind::OpaqueIdentifier(
-                    "sensitive-subject".to_owned(),
+                    "sensitive-subject".into(),
                 ),
             )),
-            holder_binding: MessageField::some(pb::HolderBinding {
-                mode: Some(pb::__buffa::oneof::holder_binding::Mode::CryptographicKey(
-                    Box::new(key("did:example:sensitive-subject#key-1", 5)),
-                )),
-                ..Default::default()
-            }),
-            ..Default::default()
-        }),
-        issuer_signature: MessageField::some(pb::Signature {
+            holder_binding: MessageField::some(pb::HolderBinding::default().with_mode(
+                pb::__buffa::oneof::holder_binding::Mode::CryptographicKey(Box::new(key(
+                    "did:example:sensitive-subject#key-1",
+                    5,
+                ))),
+            )),
+        }))
+        .with_issuer_signature(MessageField::some(pb::Signature {
             verification_key: MessageField::some(key("did:example:sensitive-issuer#key-1", 6)),
             raw_rs: vec![6; 64].into(),
-        }),
-        ..Default::default()
-    };
+        }));
 
     zeroize_credential_envelope(&mut envelope);
 
-    assert!(envelope.profile_id.is_empty());
-    assert!(envelope.issuer_reference.as_option().is_none());
-    assert!(envelope.issuer_country.is_empty());
-    assert!(envelope.status.as_option().is_none());
-    assert!(envelope.subject.as_option().is_none());
-    assert!(envelope.issuer_signature.as_option().is_none());
+    assert_eq!(envelope, pb::CredentialEnvelope::default());
 }
 
 #[test]

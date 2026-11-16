@@ -10,66 +10,13 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const protoRoot = join(root, "crates/proto/proto");
 const generator = readFileSync(join(root, "buf.gen.yaml"), "utf8");
-const guardedMessages = new Set(
-  [...generator.matchAll(/^\s*- zeroize_in=(\.[\w.]+)\s*$/gmu)]
-    .map((match) => match[1]),
-);
-const COVERAGE_SOURCE_BY_PROTO = new Map([
-  ["identity/audit/v1/audit.proto", ["crates/proto/src/zeroize_credential.rs"]],
-  ["identity/credential/v1/credential.proto", ["crates/proto/src/zeroize_credential.rs"]],
-  ["identity/credential/v1/subject_bundle.proto", ["crates/proto/src/zeroize_credential.rs"]],
-  ["identity/eudi/v1/catalogue.proto", ["crates/proto/src/zeroize_eudi_pid.rs"]],
-  ["identity/eudi/v1/pid.proto", ["crates/proto/src/zeroize_eudi_pid.rs"]],
-  [
-    "identity/presentation/v1/presentation.proto",
-    ["crates/proto-codec/src/presentation/own_presentation_proto.rs"],
-  ],
-  ["identity/status/v1/status_list.proto", ["crates/proto/src/zeroize_status.rs"]],
-]);
-
+const guardedMessages = [...generator.matchAll(/^\s*- zeroize_in=(\.[\w.]+)\s*$/gmu)]
+  .map((match) => match[1]);
 // These privacy-sensitive fields must remain redacted even if an annotation is
 // accidentally removed. Annotation-driven discovery alone cannot detect that
 // regression.
 const REQUIRED_REDACTED_FIELDS_BY_PROTO = new Map([
   ["identity/credential/v1/subject_bundle.proto", ["salt", "value"]],
-]);
-
-const ONEOF_VARIANT_FIELDS = new Set([
-  "cryptographic_key",
-  "claims_based",
-  "cose_key",
-  "certificate_sha256",
-  "common_root",
-  "did",
-  "did_verification_method",
-  "jwk_json",
-  "federation_entity_id",
-  "hardware_attestation",
-  "issuer_and_serial",
-  "key_attestation",
-  "mdoc",
-  "mdoc_jpeg",
-  "multikey",
-  "opaque_identifier",
-  "public_key",
-  "persona",
-  "prepared",
-  "range",
-  "raw",
-  "revealed_value",
-  "request_bound_proof_package",
-  "sd_jwt",
-  "sd_jwt_jpeg_data_url",
-  "sd_jwt_vc",
-  "set",
-  "subject_public_key_info_der",
-  "threshold",
-  "uri",
-  "validated_certificate_der",
-  "x509_certificate_der",
-  "x509_chain",
-  "x509_subject",
-  "zk",
 ]);
 
 function walk(directory) {
@@ -83,13 +30,6 @@ function walk(directory) {
     }
   }
   return paths;
-}
-
-function pascalCase(field) {
-  return field
-    .split("_")
-    .map((part) => `${part.slice(0, 1).toUpperCase()}${part.slice(1)}`)
-    .join("");
 }
 
 function annotatedFields(source) {
@@ -116,16 +56,7 @@ function annotatedFields(source) {
   return fields;
 }
 
-function fieldHasCleanup(field, cleanupSource) {
-  const fieldAccess = new RegExp(`\\.${field}(?![A-Za-z0-9_])`, "u");
-  if (fieldAccess.test(cleanupSource)) {
-    return true;
-  }
-  return (
-    ONEOF_VARIANT_FIELDS.has(field) &&
-    cleanupSource.includes(`::${pascalCase(field)}`)
-  );
-}
+let guardedFields = 0;
 
 for (const protoPath of walk(protoRoot)) {
   const protoSource = readFileSync(protoPath, "utf8");
@@ -140,36 +71,30 @@ for (const protoPath of walk(protoRoot)) {
   if (fields.length === 0) {
     continue;
   }
-  const cleanupPaths = COVERAGE_SOURCE_BY_PROTO.get(relativeProto);
-  if (cleanupPaths === undefined) {
-    throw new Error(`${relativeProto} has redacted fields but no cleanup owner`);
-  }
-  const cleanupSource = cleanupPaths
-    .map((path) => readFileSync(join(root, path), "utf8"))
-    .join("\n");
   const generatedFile = relativeProto.replaceAll("/", ".").replace(/\.proto$/u, "");
-  const generated = readFileSync(
-    join(root, "crates/proto/src/generated/buffa", `${generatedFile}.rs`),
-    "utf8",
-  );
-  const views = readFileSync(
-    join(root, "crates/proto/src/generated/buffa", `${generatedFile}.__view.rs`),
-    "utf8",
-  );
+  // Key export has a private generated API and deliberately omits views.
+  const privateKeyExport = relativeProto === "identity/keys/v1/export.proto";
+  const generatedRoot = privateKeyExport
+    ? "crates/keys/src/generated"
+    : "crates/proto/src/generated/buffa";
+  const generated = readFileSync(join(root, generatedRoot, `${generatedFile}.rs`), "utf8").replace(/\s+/gu, " ");
+  const views = privateKeyExport
+    ? ""
+    : readFileSync(join(root, generatedRoot, `${generatedFile}.__view.rs`), "utf8").replace(/\s+/gu, " ");
   for (const { field, message } of fields) {
-    if (guardedMessages.has(`.${protoPackage}.${message}`)) {
-      if (
-        !generated.includes(`impl ::buffa::sensitive::ZeroizeOnDrop for ${message} {`) ||
-        !views.includes(`ZeroizeOnDrop for ${message}View<'a> {`)
-      ) {
-        throw new Error(`${relativeProto}:${message} lacks generated owned or view cleanup`);
-      }
-      continue;
+    const type = `.${protoPackage}.${message}`;
+    if (!guardedMessages.some((prefix) => type === prefix || type.startsWith(`${prefix}.`))) {
+      throw new Error(`${type}.${field} lacks a generated cleanup policy`);
     }
-    if (!fieldHasCleanup(field, cleanupSource)) {
-      throw new Error(`${relativeProto}:${field} has no structural cleanup coverage`);
+    if (
+      !generated.includes(`impl ::buffa::sensitive::ZeroizeOnDrop for ${message} {`) ||
+      !generated.includes(`impl ::core::ops::Drop for ${message} {`) ||
+      (!privateKeyExport && !views.includes(`ZeroizeOnDrop for ${message}View<'a> {`))
+    ) {
+      throw new Error(`${relativeProto}:${message} lacks generated owned or view cleanup`);
     }
+    guardedFields += 1;
   }
 }
 
-console.log("every debug_redact protobuf field has a registered cleanup owner");
+console.log(`generated cleanup covers all ${guardedFields} debug_redact protobuf fields`);

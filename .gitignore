@@ -43,6 +43,8 @@ proptest-regressions/
 **/src/generated/**
 !crates/proto/src/generated/
 !crates/proto/src/generated/**
+!crates/keys/src/generated/
+!crates/keys/src/generated/**
 **/src/pb
 **/src/pb/**
 **/src/prost

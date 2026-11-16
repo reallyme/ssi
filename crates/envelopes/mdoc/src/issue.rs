@@ -35,6 +35,10 @@ pub struct MdocIssueConfig {
     pub validity: ValidityInfo,
 
     /// CBOR bytes encoding the holder device COSE_Key.
+    ///
+    /// For ISO P-256, P-384 and P-521 device authentication, use ES256, ES384
+    /// and ES512 respectively when declaring the optional algorithm. Issuance
+    /// preserves the supplied key encoding.
     pub device_key_cose_key_cbor: Vec<u8>,
 
     /// Include issuer namespaces in the returned document.

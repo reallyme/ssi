@@ -47,7 +47,6 @@ pub const MAX_MDOC_DEVICE_RESPONSE_BYTES: usize = 2_000_000;
 pub const MAX_PRESENTATION_PROTO_JSON_BYTES: usize = 3_145_728;
 
 const PRESENTATION_PROTO_RECURSION_LIMIT: u32 = 64;
-const PRESENTATION_PROTO_UNKNOWN_FIELD_LIMIT: usize = 0;
 const MAX_PRESENTATION_PROTO_JSON_COLLECTION_ITEMS: usize = 4_096;
 const MAX_PRESENTATION_PROTO_JSON_NODES: usize = 65_536;
 
@@ -128,7 +127,7 @@ pub fn decode_proto(bytes: &[u8]) -> Result<SensitivePresentationProto, VpProtoE
     let presentation = DecodeOptions::new()
         .with_recursion_limit(PRESENTATION_PROTO_RECURSION_LIMIT)
         .with_max_message_size(MAX_PRESENTATION_PROTO_MESSAGE_BYTES)
-        .with_unknown_field_limit(PRESENTATION_PROTO_UNKNOWN_FIELD_LIMIT)
+        .reject_unknown_fields()
         .decode_from_slice(bytes)
         .map_err(|_| VpProtoError::Decode)?;
     let sensitive = SensitivePresentationProto::new(presentation);

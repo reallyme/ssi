@@ -82,9 +82,11 @@ function filesBelow(directory, predicate) {
 const schemaPackages = [
   "identity/audit/v1",
   "identity/credential/v1",
+  "identity/contact/v1",
   "identity/did/me/v1",
   "identity/did/v1",
   "identity/eudi/v1",
+  "identity/keys/v1",
   "identity/presentation/v1",
   "identity/status/v1",
   "identity/trust/v1",
@@ -119,6 +121,9 @@ for (const packagePath of schemaPackages) {
   requirePath(`crates/proto/proto/${packagePath}`);
 }
 requirePath("crates/proto/src/generated.rs");
+requirePath("crates/keys/src/generated/identity.keys.v1.export.rs");
+rejectText("crates/proto/src/generated/buffa/mod.rs", "mod keys");
+rejectPattern("crates/keys/src/lib.rs", /pub(?:\([^)]*\))?\s+mod generated/u, "public key export bindings");
 for (const cratePath of forbiddenCompatibilityCrates) {
   rejectPath(cratePath);
 }
@@ -145,12 +150,13 @@ for (const proto of filesBelow(
   rejectPattern(proto, /^\s*(service|rpc)\s/m, "service declaration");
 }
 
-// One generated directory owns every SSI protobuf package. The external crypto
-// package is referenced through its source crate and must never be regenerated
-// into this repository.
+// The canonical generated directory owns the public SSI protobuf packages.
+// Key export bindings are private to the keys crate. Crypto is referenced
+// through the package published by its owning repository.
 const generatedPackagePrefixes = [
   "identity.audit.",
   "identity.credential.",
+  "identity.contact.",
   "identity.did.",
   "identity.eudi.",
   "identity.presentation.",

@@ -68,87 +68,47 @@ pub mod __buffa {
 #[doc(inline)]
 pub use self::__buffa::view::EudiCatalogueDocumentView;
 #[doc(inline)]
-pub use self::__buffa::view::EudiCatalogueDocumentOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::EudiCatalogueValidationView;
 #[doc(inline)]
 pub use self::__buffa::view::EudiCatalogueValidationOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::EudiCalendarDateView;
 #[doc(inline)]
-pub use self::__buffa::view::EudiCalendarDateOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::EudiPidProviderMetadataView;
-#[doc(inline)]
-pub use self::__buffa::view::EudiPidProviderMetadataOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::EudiPidValidityIntervalView;
 #[doc(inline)]
-pub use self::__buffa::view::EudiPidValidityIntervalOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::EudiPidSelectiveDisclosureFactsView;
-#[doc(inline)]
-pub use self::__buffa::view::EudiPidSelectiveDisclosureFactsOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::EudiPidAttributeEvidenceView;
 #[doc(inline)]
-pub use self::__buffa::view::EudiPidAttributeEvidenceOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::EudiPidRenewalServiceView;
-#[doc(inline)]
-pub use self::__buffa::view::EudiPidRenewalServiceOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::EudiPidCommonProfileFactsView;
 #[doc(inline)]
-pub use self::__buffa::view::EudiPidCommonProfileFactsOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::EudiPidCommonAttestationFactsView;
-#[doc(inline)]
-pub use self::__buffa::view::EudiPidCommonAttestationFactsOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::EudiPidSdJwtFactsView;
 #[doc(inline)]
-pub use self::__buffa::view::EudiPidSdJwtFactsOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::EudiPidMdocFactsView;
-#[doc(inline)]
-pub use self::__buffa::view::EudiPidMdocFactsOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::EudiPidBirthPlaceView;
 #[doc(inline)]
-pub use self::__buffa::view::EudiPidBirthPlaceOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::EudiPidPortraitView;
-#[doc(inline)]
-pub use self::__buffa::view::EudiPidPortraitOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::EudiNaturalPersonPidClaimsView;
 #[doc(inline)]
-pub use self::__buffa::view::EudiNaturalPersonPidClaimsOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::EudiNaturalPersonPidFactsView;
-#[doc(inline)]
-pub use self::__buffa::view::EudiNaturalPersonPidFactsOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::EudiLegalPersonPidFactsView;
 #[doc(inline)]
-pub use self::__buffa::view::EudiLegalPersonPidFactsOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::EudiPidIssuanceAuthorizationFactsView;
-#[doc(inline)]
-pub use self::__buffa::view::EudiPidIssuanceAuthorizationFactsOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::EudiPidAllocationKeyView;
 #[doc(inline)]
-pub use self::__buffa::view::EudiPidAllocationKeyOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::EudiPidAllocationFactsView;
 #[doc(inline)]
-pub use self::__buffa::view::EudiPidAllocationFactsOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::EudiPidRevocationFactsView;
-#[doc(inline)]
-pub use self::__buffa::view::EudiPidRevocationFactsOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::EudiPidValidationView;
 #[doc(inline)]

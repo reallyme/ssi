@@ -123,6 +123,29 @@ pub mod key_assurance {
 pub mod party_reference {
     #[allow(unused_imports)]
     use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for Kind<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::Did(_) => {}
+                Self::X509Subject(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::PublicKey(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::FederationEntityId(_) => {}
+                Self::OpaqueIdentifier(_) => {}
+                Self::Uri(_) => {}
+                Self::Absent(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Kind<'a> {}
+    impl<'a> ::core::ops::Drop for Kind<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
     #[derive(Clone)]
     pub enum Kind<'a> {
         Did(&'a str),
@@ -147,45 +170,30 @@ pub mod party_reference {
     }
     impl<'a> ::core::fmt::Debug for Kind<'a> {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-            match self {
-                Self::Did(_) => {
-                    f.debug_tuple("Did")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::X509Subject(_) => {
-                    f.debug_tuple("X509Subject")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::PublicKey(_) => {
-                    f.debug_tuple("PublicKey")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::FederationEntityId(_) => {
-                    f.debug_tuple("FederationEntityId")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::OpaqueIdentifier(_) => {
-                    f.debug_tuple("OpaqueIdentifier")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Uri(_) => {
-                    f.debug_tuple("Uri")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Absent(value) => f.debug_tuple("Absent").field(value).finish(),
-            }
+            f.write_str("Kind([REDACTED])")
         }
     }
 }
 pub mod x509subject_reference {
     #[allow(unused_imports)]
     use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for Reference<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::CertificateSha256(_) => {}
+                Self::IssuerAndSerial(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::ValidatedCertificateDer(_) => {}
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Reference<'a> {}
+    impl<'a> ::core::ops::Drop for Reference<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
     #[derive(Clone)]
     pub enum Reference<'a> {
         CertificateSha256(&'a [u8]),
@@ -198,29 +206,32 @@ pub mod x509subject_reference {
     }
     impl<'a> ::core::fmt::Debug for Reference<'a> {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-            match self {
-                Self::CertificateSha256(_) => {
-                    f.debug_tuple("CertificateSha256")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::IssuerAndSerial(_) => {
-                    f.debug_tuple("IssuerAndSerial")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::ValidatedCertificateDer(_) => {
-                    f.debug_tuple("ValidatedCertificateDer")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-            }
+            f.write_str("Reference([REDACTED])")
         }
     }
 }
 pub mod holder_binding {
     #[allow(unused_imports)]
     use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for Mode<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::CryptographicKey(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::ClaimsBased(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::Bearer(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Mode<'a> {}
+    impl<'a> ::core::ops::Drop for Mode<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
     #[derive(Clone)]
     pub enum Mode<'a> {
         CryptographicKey(
@@ -243,19 +254,7 @@ pub mod holder_binding {
     }
     impl<'a> ::core::fmt::Debug for Mode<'a> {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-            match self {
-                Self::CryptographicKey(_) => {
-                    f.debug_tuple("CryptographicKey")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::ClaimsBased(_) => {
-                    f.debug_tuple("ClaimsBased")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Bearer(value) => f.debug_tuple("Bearer").field(value).finish(),
-            }
+            f.write_str("Mode([REDACTED])")
         }
     }
 }

@@ -2,23 +2,30 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::{
-    validate_credential_unsigned_envelope, AssuranceLevel, CredentialCanonicalReason,
-    CredentialEnvelope, CredentialError, CredentialKind, CredentialStatus, CredentialSubject,
-    HolderBinding, PartyReference, PublicKeyIdentity, X509SubjectReference,
-};
+use buffa::{EnumValue, Enumeration, MessageField, ProtoBox};
 use reallyme_codec::cbor::{encode_dag_cbor, CborValue};
-use reallyme_credential_audit::{
-    AuditInfo, IdentityProofing, IdentityProofingLevel, IssuerCredential, IssuerCredentialKind,
-    KeyManagement, KeyProtection, QeaaCompliance, QeaaPolicies, QtspInfo, QtspRole,
-    RevocationPolicy, StatusMethod,
-};
-use reallyme_credential_claims::{
-    ClaimsCommitment, CommitmentLimits, CredentialAlgorithm, DomainTags, KeyAssurance,
-    KeyReference, PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization,
-};
-use reallyme_credential_status::StatusPurpose;
 use reallyme_crypto::{core::HashAlgorithm, dispatch::hash_digest};
+use reallyme_ssi_proto::generated::proto::identity::{audit::v1 as audit, credential::v1 as pb};
+use zeroize::Zeroizing;
+
+use crate::{
+    proto::unsigned_envelope_to_proto, CredentialCanonicalReason, CredentialEnvelope,
+    CredentialError,
+};
+
+fn field<T: Default, Storage: ProtoBox<T>>(
+    value: &MessageField<T, Storage>,
+) -> Result<&T, CredentialError> {
+    present(value.as_option())
+}
+
+fn present<T>(value: Option<T>) -> Result<T, CredentialError> {
+    value.ok_or_else(canonical_encoding_error)
+}
+
+fn known<E: Enumeration>(value: EnumValue<E>) -> Result<E, CredentialError> {
+    present(value.as_known())
+}
 
 /// Produce canonical CBOR bytes covered by the issuer signature.
 ///
@@ -28,8 +35,8 @@ use reallyme_crypto::{core::HashAlgorithm, dispatch::hash_digest};
 pub fn credential_signing_payload(
     envelope: &CredentialEnvelope,
 ) -> Result<Vec<u8>, CredentialError> {
-    validate_credential_unsigned_envelope(envelope)?;
-    encode_dag_cbor(&credential_envelope_to_cbor(envelope)?)
+    let proto = unsigned_envelope_to_proto(envelope)?;
+    encode_dag_cbor(&credential_envelope_to_cbor(&proto)?)
         .map_err(|_| CredentialError::Canonical(CredentialCanonicalReason::Encoding))
 }
 
@@ -37,7 +44,7 @@ pub fn credential_signing_payload(
 pub fn credential_envelope_hash(
     envelope: &CredentialEnvelope,
 ) -> Result<[u8; 32], CredentialError> {
-    let payload = credential_signing_payload(envelope)?;
+    let payload = Zeroizing::new(credential_signing_payload(envelope)?);
     let digest = hash_digest(HashAlgorithm::Sha2_256, payload.as_slice())
         .map_err(|_| CredentialError::Canonical(CredentialCanonicalReason::Hash))?;
     <[u8; 32]>::try_from(digest.as_slice())
@@ -45,49 +52,65 @@ pub fn credential_envelope_hash(
 }
 
 fn credential_envelope_to_cbor(
-    envelope: &CredentialEnvelope,
+    envelope: &pb::CredentialEnvelope,
 ) -> Result<CborValue, CredentialError> {
-    let valid_from = envelope.valid_from;
-    let valid_until = envelope.valid_until;
+    // Exhaustive destructuring forces a signing-profile decision when the
+    // authoritative message gains another field.
+    let pb::CredentialEnvelope {
+        kind,
+        profile_id,
+        assurance,
+        issuer_reference,
+        issuer_country,
+        valid_from,
+        valid_until,
+        status,
+        subject,
+        claims_commitment,
+        qeaa_compliance,
+        issuer_signature: _,
+    } = envelope;
+    let valid_from = field(valid_from)?.seconds;
+    let valid_until = field(valid_until)?.seconds;
 
     let mut entries = vec![
         (
             "kind".to_owned(),
-            CborValue::String(kind_label(envelope.kind).to_owned()),
+            CborValue::String(kind_label(known(*kind)?)?.to_owned()),
         ),
         (
             "profileId".to_owned(),
-            CborValue::String(envelope.profile_id.clone()),
+            CborValue::String(profile_id.as_ref().to_owned()),
         ),
         (
             "assurance".to_owned(),
-            CborValue::String(assurance_label(envelope.assurance).to_owned()),
+            CborValue::String(assurance_label(known(*assurance)?)?.to_owned()),
         ),
         (
             "issuerReference".to_owned(),
-            party_reference_to_cbor(&envelope.issuer_reference)?,
+            party_reference_to_cbor(field(issuer_reference)?)?,
         ),
         (
             "issuerCountry".to_owned(),
-            CborValue::String(envelope.issuer_country.clone()),
+            CborValue::String(issuer_country.as_ref().to_owned()),
         ),
         ("validFrom".to_owned(), CborValue::Int(valid_from)),
         ("validUntil".to_owned(), CborValue::Int(valid_until)),
         (
             "status".to_owned(),
-            credential_status_to_cbor(&envelope.status)?,
+            credential_status_to_cbor(field(status)?)?,
         ),
         (
             "subject".to_owned(),
-            credential_subject_to_cbor(&envelope.subject)?,
+            credential_subject_to_cbor(field(subject)?)?,
         ),
         (
             "claimsCommitment".to_owned(),
-            claims_commitment_to_cbor(&envelope.claims_commitment),
+            claims_commitment_to_cbor(field(claims_commitment)?)?,
         ),
     ];
 
-    if let Some(qeaa) = &envelope.qeaa_compliance {
+    if let Some(qeaa) = qeaa_compliance.as_option() {
         entries.push(("qeaaCompliance".to_owned(), qeaa_compliance_to_cbor(qeaa)?));
     }
 
@@ -95,25 +118,25 @@ fn credential_envelope_to_cbor(
 }
 
 fn credential_subject_to_cbor(
-    subject: &CredentialSubject,
+    subject: &pb::CredentialSubject,
 ) -> Result<CborValue, CredentialError> {
     Ok(CborValue::Map(vec![
         (
             "subjectReference".to_owned(),
-            party_reference_to_cbor(&subject.subject_reference)?,
+            party_reference_to_cbor(field(&subject.subject_reference)?)?,
         ),
         (
             "holderBinding".to_owned(),
-            holder_binding_to_cbor(&subject.holder_binding)?,
+            holder_binding_to_cbor(field(&subject.holder_binding)?)?,
         ),
     ]))
 }
 
-fn credential_status_to_cbor(status: &CredentialStatus) -> Result<CborValue, CredentialError> {
+fn credential_status_to_cbor(status: &pb::CredentialStatus) -> Result<CborValue, CredentialError> {
     Ok(CborValue::Map(vec![
         (
             "statusListUrl".to_owned(),
-            CborValue::String(status.status_list_url.clone()),
+            CborValue::String(status.status_list_url.as_ref().to_owned()),
         ),
         (
             "statusListId".to_owned(),
@@ -127,49 +150,60 @@ fn credential_status_to_cbor(status: &CredentialStatus) -> Result<CborValue, Cre
         ),
         (
             "purpose".to_owned(),
-            CborValue::String(status_purpose_label(status.purpose)?.to_owned()),
+            CborValue::String(status_purpose_label(known(status.purpose)?)?.to_owned()),
         ),
     ]))
 }
 
-fn claims_commitment_to_cbor(commitment: &ClaimsCommitment) -> CborValue {
-    CborValue::Map(vec![
+fn claims_commitment_to_cbor(
+    commitment: &pb::ClaimsCommitment,
+) -> Result<CborValue, CredentialError> {
+    Ok(CborValue::Map(vec![
         (
             "merkleRoot".to_owned(),
-            CborValue::Bytes(commitment.merkle_root.clone()),
+            CborValue::Bytes(commitment.merkle_root.to_vec()),
         ),
         (
             "claimsetId".to_owned(),
-            CborValue::String(commitment.claimset_id.clone()),
+            CborValue::String(commitment.claimset_id.as_ref().to_owned()),
         ),
         (
             "hashAlg".to_owned(),
-            CborValue::String(commitment.hash_alg.clone()),
+            CborValue::String(commitment.hash_alg.as_ref().to_owned()),
         ),
         (
             "valueEncoding".to_owned(),
-            CborValue::String(commitment.value_encoding.clone()),
+            CborValue::String(commitment.value_encoding.as_ref().to_owned()),
         ),
         (
             "domainTags".to_owned(),
-            domain_tags_to_cbor(&commitment.domain_tags),
+            domain_tags_to_cbor(field(&commitment.domain_tags)?),
         ),
         (
             "limits".to_owned(),
-            commitment_limits_to_cbor(commitment.limits),
+            commitment_limits_to_cbor(field(&commitment.limits)?),
+        ),
+    ]))
+}
+
+fn domain_tags_to_cbor(tags: &pb::DomainTags) -> CborValue {
+    CborValue::Map(vec![
+        (
+            "clm".to_owned(),
+            CborValue::String(tags.clm.as_ref().to_owned()),
+        ),
+        (
+            "leaf".to_owned(),
+            CborValue::String(tags.leaf.as_ref().to_owned()),
+        ),
+        (
+            "node".to_owned(),
+            CborValue::String(tags.node.as_ref().to_owned()),
         ),
     ])
 }
 
-fn domain_tags_to_cbor(tags: &DomainTags) -> CborValue {
-    CborValue::Map(vec![
-        ("clm".to_owned(), CborValue::String(tags.clm.clone())),
-        ("leaf".to_owned(), CborValue::String(tags.leaf.clone())),
-        ("node".to_owned(), CborValue::String(tags.node.clone())),
-    ])
-}
-
-fn commitment_limits_to_cbor(limits: CommitmentLimits) -> CborValue {
+fn commitment_limits_to_cbor(limits: &pb::CommitmentLimits) -> CborValue {
     CborValue::Map(vec![
         (
             "maxValueLen".to_owned(),
@@ -182,40 +216,46 @@ fn commitment_limits_to_cbor(limits: CommitmentLimits) -> CborValue {
     ])
 }
 
-fn public_key_ref_to_cbor(key: &PublicKeyRef) -> Result<CborValue, CredentialError> {
+fn public_key_ref_to_cbor(key: &pb::PublicKeyRef) -> Result<CborValue, CredentialError> {
     Ok(CborValue::Map(vec![
         (
             "alg".to_owned(),
-            CborValue::String(credential_algorithm_label(key.alg)?.to_owned()),
+            CborValue::String(
+                credential_algorithm_label(known(field(&key.public_key)?.alg)?).to_owned(),
+            ),
         ),
         (
             "reference".to_owned(),
-            key_reference_to_cbor(&key.reference)?,
+            key_reference_to_cbor(field(&key.reference)?)?,
         ),
         (
             "publicKey".to_owned(),
-            public_key_representation_to_cbor(&key.public_key)?,
+            public_key_representation_to_cbor(field(&key.public_key)?)?,
         ),
         (
             "assurance".to_owned(),
-            key_assurance_to_cbor(&key.assurance)?,
+            key_assurance_to_cbor(field(&key.assurance)?)?,
         ),
     ]))
 }
 
-fn party_reference_to_cbor(reference: &PartyReference) -> Result<CborValue, CredentialError> {
-    let (kind, value) = match reference {
-        PartyReference::Did(value) => ("did", CborValue::String(value.clone())),
-        PartyReference::X509Subject(value) => ("x509Subject", x509_subject_to_cbor(value)),
-        PartyReference::PublicKey(value) => ("publicKey", public_key_identity_to_cbor(value)?),
-        PartyReference::FederationEntityId(value) => {
-            ("federationEntityId", CborValue::String(value.clone()))
-        }
-        PartyReference::OpaqueIdentifier(value) => {
-            ("opaqueIdentifier", CborValue::String(value.clone()))
-        }
-        PartyReference::Uri(value) => ("uri", CborValue::String(value.clone())),
-        PartyReference::Absent => ("absent", CborValue::Bool(true)),
+fn party_reference_to_cbor(reference: &pb::PartyReference) -> Result<CborValue, CredentialError> {
+    use pb::__buffa::oneof::party_reference::Kind;
+
+    let (kind, value) = match present(reference.kind.as_ref())? {
+        Kind::Did(value) => ("did", CborValue::String(value.as_ref().to_owned())),
+        Kind::X509Subject(value) => ("x509Subject", x509_subject_to_cbor(value)?),
+        Kind::PublicKey(value) => ("publicKey", public_key_identity_to_cbor(value)?),
+        Kind::FederationEntityId(value) => (
+            "federationEntityId",
+            CborValue::String(value.as_ref().to_owned()),
+        ),
+        Kind::OpaqueIdentifier(value) => (
+            "opaqueIdentifier",
+            CborValue::String(value.as_ref().to_owned()),
+        ),
+        Kind::Uri(value) => ("uri", CborValue::String(value.as_ref().to_owned())),
+        Kind::Absent(_) => ("absent", CborValue::Bool(true)),
     };
     Ok(CborValue::Map(vec![
         ("kind".to_owned(), CborValue::String(kind.to_owned())),
@@ -224,117 +264,127 @@ fn party_reference_to_cbor(reference: &PartyReference) -> Result<CborValue, Cred
 }
 
 fn public_key_identity_to_cbor(
-    identity: &PublicKeyIdentity,
+    identity: &pb::PublicKeyMaterial,
 ) -> Result<CborValue, CredentialError> {
     Ok(CborValue::Map(vec![
         (
             "alg".to_owned(),
-            CborValue::String(credential_algorithm_label(identity.alg)?.to_owned()),
+            CborValue::String(credential_algorithm_label(known(identity.alg)?).to_owned()),
         ),
         (
             "representation".to_owned(),
-            public_key_representation_to_cbor(&identity.public_key)?,
+            public_key_representation_to_cbor(identity)?,
         ),
     ]))
 }
 
-fn x509_subject_to_cbor(reference: &X509SubjectReference) -> CborValue {
-    let (kind, value) = match reference {
-        X509SubjectReference::CertificateSha256(value) => {
+fn x509_subject_to_cbor(
+    reference: &pb::X509SubjectReference,
+) -> Result<CborValue, CredentialError> {
+    use pb::__buffa::oneof::x509subject_reference::Reference;
+
+    let (kind, value) = match present(reference.reference.as_ref())? {
+        Reference::CertificateSha256(value) => {
             ("certificateSha256", CborValue::Bytes(value.to_vec()))
         }
-        X509SubjectReference::IssuerAndSerial {
-            issuer_name_der,
-            serial_number,
-        } => (
+        Reference::IssuerAndSerial(identifier) => (
             "issuerAndSerial",
             CborValue::Map(vec![
                 (
                     "issuerNameDer".to_owned(),
-                    CborValue::Bytes(issuer_name_der.clone()),
+                    CborValue::Bytes(identifier.issuer_name_der.to_vec()),
                 ),
                 (
                     "serialNumber".to_owned(),
-                    CborValue::Bytes(serial_number.clone()),
+                    CborValue::Bytes(identifier.serial_number.to_vec()),
                 ),
             ]),
         ),
-        X509SubjectReference::ValidatedCertificateDer(value) => {
-            ("validatedCertificateDer", CborValue::Bytes(value.clone()))
+        Reference::ValidatedCertificateDer(value) => {
+            ("validatedCertificateDer", CborValue::Bytes(value.to_vec()))
         }
     };
-    CborValue::Map(vec![
+    Ok(CborValue::Map(vec![
         ("kind".to_owned(), CborValue::String(kind.to_owned())),
         ("value".to_owned(), value),
-    ])
+    ]))
 }
 
-fn holder_binding_to_cbor(binding: &HolderBinding) -> Result<CborValue, CredentialError> {
-    Ok(match binding {
-        HolderBinding::CryptographicKey(key) => CborValue::Map(vec![
+fn holder_binding_to_cbor(binding: &pb::HolderBinding) -> Result<CborValue, CredentialError> {
+    use pb::__buffa::oneof::holder_binding::Mode;
+
+    Ok(match present(binding.mode.as_ref())? {
+        Mode::CryptographicKey(key) => CborValue::Map(vec![
             (
                 "mode".to_owned(),
                 CborValue::String("cryptographicKey".to_owned()),
             ),
             ("key".to_owned(), public_key_ref_to_cbor(key)?),
         ]),
-        HolderBinding::ClaimsBased(claims) => CborValue::Map(vec![
+        Mode::ClaimsBased(claims) => CborValue::Map(vec![
             (
                 "mode".to_owned(),
                 CborValue::String("claimsBased".to_owned()),
             ),
-            ("claims".to_owned(), string_array_to_cbor(claims)),
+            ("claims".to_owned(), string_array_to_cbor(&claims.claim_ids)),
         ]),
-        HolderBinding::BearerWithoutBinding => CborValue::Map(vec![(
+        Mode::Bearer(_) => CborValue::Map(vec![(
             "mode".to_owned(),
             CborValue::String("bearer".to_owned()),
         )]),
     })
 }
 
-fn key_reference_to_cbor(reference: &KeyReference) -> Result<CborValue, CredentialError> {
-    Ok(match reference {
-        KeyReference::DidVerificationMethod(value) => CborValue::Map(vec![
+fn key_reference_to_cbor(reference: &pb::KeyReference) -> Result<CborValue, CredentialError> {
+    use pb::__buffa::oneof::key_reference::Kind;
+
+    Ok(match present(reference.kind.as_ref())? {
+        Kind::DidVerificationMethod(value) => CborValue::Map(vec![
             (
                 "kind".to_owned(),
                 CborValue::String("didVerificationMethod".to_owned()),
             ),
-            ("value".to_owned(), CborValue::String(value.clone())),
+            (
+                "value".to_owned(),
+                CborValue::String(value.as_str().to_owned()),
+            ),
         ]),
-        KeyReference::X509Certificate(value) => CborValue::Map(vec![
+        Kind::X509CertificateDer(value) => CborValue::Map(vec![
             (
                 "kind".to_owned(),
                 CborValue::String("x509Certificate".to_owned()),
             ),
-            ("value".to_owned(), CborValue::Bytes(value.clone())),
+            ("value".to_owned(), CborValue::Bytes(value.to_vec())),
         ]),
-        KeyReference::DirectPublicKey => CborValue::Map(vec![(
+        Kind::DirectPublicKey(_) => CborValue::Map(vec![(
             "kind".to_owned(),
             CborValue::String("directPublicKey".to_owned()),
         )]),
-        _ => return Err(canonical_encoding_error()),
     })
 }
 
 fn public_key_representation_to_cbor(
-    representation: &PublicKeyRepresentation,
+    representation: &pb::PublicKeyMaterial,
 ) -> Result<CborValue, CredentialError> {
-    let (kind, value) = match representation {
-        PublicKeyRepresentation::JwkJson(value) => ("jwk", CborValue::Bytes(value.clone())),
-        PublicKeyRepresentation::CoseKey(value) => ("coseKey", CborValue::Bytes(value.clone())),
-        PublicKeyRepresentation::Multikey(value) => ("multikey", CborValue::String(value.clone())),
-        PublicKeyRepresentation::SubjectPublicKeyInfoDer(value) => {
-            ("spkiDer", CborValue::Bytes(value.clone()))
+    use pb::__buffa::oneof::public_key_material::Representation;
+
+    let (kind, value) = match present(representation.representation.as_ref())? {
+        Representation::JwkJson(value) => ("jwk", CborValue::Bytes(value.to_vec())),
+        Representation::CoseKey(value) => ("coseKey", CborValue::Bytes(value.to_vec())),
+        Representation::Multikey(value) => {
+            ("multikey", CborValue::String(value.as_str().to_owned()))
         }
-        PublicKeyRepresentation::Raw {
-            serialization,
-            bytes,
-        } => {
-            let serialization = match serialization {
-                RawPublicKeySerialization::FixedWidth => "fixedWidth",
-                RawPublicKeySerialization::Sec1Compressed => "sec1Compressed",
-                RawPublicKeySerialization::Sec1Uncompressed => "sec1Uncompressed",
-                _ => return Err(canonical_encoding_error()),
+        Representation::SubjectPublicKeyInfoDer(value) => {
+            ("spkiDer", CborValue::Bytes(value.to_vec()))
+        }
+        Representation::Raw(raw) => {
+            let serialization = match known(raw.serialization)? {
+                pb::RawPublicKeySerialization::FixedWidth => "fixedWidth",
+                pb::RawPublicKeySerialization::Sec1Compressed => "sec1Compressed",
+                pb::RawPublicKeySerialization::Sec1Uncompressed => "sec1Uncompressed",
+                pb::RawPublicKeySerialization::Unspecified => {
+                    return Err(canonical_encoding_error())
+                }
             };
             (
                 "raw",
@@ -343,11 +393,10 @@ fn public_key_representation_to_cbor(
                         "serialization".to_owned(),
                         CborValue::String(serialization.to_owned()),
                     ),
-                    ("bytes".to_owned(), CborValue::Bytes(bytes.clone())),
+                    ("bytes".to_owned(), CborValue::Bytes(raw.bytes.to_vec())),
                 ]),
             )
         }
-        _ => return Err(canonical_encoding_error()),
     };
     Ok(CborValue::Map(vec![
         ("kind".to_owned(), CborValue::String(kind.to_owned())),
@@ -355,77 +404,87 @@ fn public_key_representation_to_cbor(
     ]))
 }
 
-fn key_assurance_to_cbor(assurance: &KeyAssurance) -> Result<CborValue, CredentialError> {
-    Ok(match assurance {
-        KeyAssurance::None => CborValue::Map(vec![(
+fn key_assurance_to_cbor(assurance: &pb::KeyAssurance) -> Result<CborValue, CredentialError> {
+    use pb::__buffa::oneof::key_assurance::Kind;
+
+    Ok(match present(assurance.kind.as_ref())? {
+        Kind::None(_) => CborValue::Map(vec![(
             "type".to_owned(),
             CborValue::String("none".to_owned()),
         )]),
-        KeyAssurance::KeyAttestation(value) => CborValue::Map(vec![
+        Kind::KeyAttestation(value) => CborValue::Map(vec![
             (
                 "type".to_owned(),
                 CborValue::String("keyAttestation".to_owned()),
             ),
-            ("evidence".to_owned(), CborValue::Bytes(value.clone())),
+            ("evidence".to_owned(), CborValue::Bytes(value.to_vec())),
         ]),
-        KeyAssurance::HardwareAttestation(value) => CborValue::Map(vec![
+        Kind::HardwareAttestation(value) => CborValue::Map(vec![
             (
                 "type".to_owned(),
                 CborValue::String("hardwareAttestation".to_owned()),
             ),
-            ("evidence".to_owned(), CborValue::Bytes(value.clone())),
+            ("evidence".to_owned(), CborValue::Bytes(value.to_vec())),
         ]),
-        KeyAssurance::X509Chain(values) => CborValue::Map(vec![
+        Kind::X509Chain(values) => CborValue::Map(vec![
             ("type".to_owned(), CborValue::String("x509Chain".to_owned())),
-            ("certificates".to_owned(), bytes_array_to_cbor(values)),
+            (
+                "certificates".to_owned(),
+                bytes_array_to_cbor(&values.certificates_der),
+            ),
         ]),
-        _ => return Err(canonical_encoding_error()),
     })
 }
 
-fn qeaa_compliance_to_cbor(qeaa: &QeaaCompliance) -> Result<CborValue, CredentialError> {
+fn qeaa_compliance_to_cbor(qeaa: &audit::QeaaCompliance) -> Result<CborValue, CredentialError> {
     Ok(CborValue::Map(vec![
-        ("qtsp".to_owned(), qtsp_info_to_cbor(&qeaa.qtsp)?),
-        ("policies".to_owned(), qeaa_policies_to_cbor(&qeaa.policies)),
+        ("qtsp".to_owned(), qtsp_info_to_cbor(field(&qeaa.qtsp)?)?),
+        (
+            "policies".to_owned(),
+            qeaa_policies_to_cbor(field(&qeaa.policies)?),
+        ),
         (
             "issuerCredential".to_owned(),
-            issuer_credential_to_cbor(&qeaa.issuer_credential)?,
+            issuer_credential_to_cbor(field(&qeaa.issuer_credential)?)?,
         ),
         (
             "keyManagement".to_owned(),
-            key_management_to_cbor(&qeaa.key_management)?,
+            key_management_to_cbor(field(&qeaa.key_management)?)?,
         ),
         (
             "identityProofing".to_owned(),
-            identity_proofing_to_cbor(&qeaa.identity_proofing)?,
+            identity_proofing_to_cbor(field(&qeaa.identity_proofing)?)?,
         ),
-        ("audit".to_owned(), audit_info_to_cbor(&qeaa.audit)?),
+        ("audit".to_owned(), audit_info_to_cbor(field(&qeaa.audit)?)?),
         (
             "revocation".to_owned(),
-            revocation_policy_to_cbor(&qeaa.revocation)?,
+            revocation_policy_to_cbor(field(&qeaa.revocation)?)?,
         ),
     ]))
 }
 
-fn qtsp_info_to_cbor(qtsp: &QtspInfo) -> Result<CborValue, CredentialError> {
+fn qtsp_info_to_cbor(qtsp: &audit::QtspInfo) -> Result<CborValue, CredentialError> {
     Ok(CborValue::Map(vec![
         (
             "tspName".to_owned(),
-            CborValue::String(qtsp.tsp_name.clone()),
+            CborValue::String(qtsp.tsp_name.as_ref().to_owned()),
         ),
-        ("tspId".to_owned(), CborValue::String(qtsp.tsp_id.clone())),
+        (
+            "tspId".to_owned(),
+            CborValue::String(qtsp.tsp_id.as_ref().to_owned()),
+        ),
         (
             "tspRole".to_owned(),
-            CborValue::String(qtsp_role_label(qtsp.tsp_role)?.to_owned()),
+            CborValue::String(qtsp_role_label(known(qtsp.tsp_role)?).to_owned()),
         ),
     ]))
 }
 
-fn qeaa_policies_to_cbor(policies: &QeaaPolicies) -> CborValue {
+fn qeaa_policies_to_cbor(policies: &audit::QeaaPolicies) -> CborValue {
     CborValue::Map(vec![
         (
             "policyId".to_owned(),
-            CborValue::String(policies.policy_id.clone()),
+            CborValue::String(policies.policy_id.as_ref().to_owned()),
         ),
         (
             "standards".to_owned(),

@@ -153,8 +153,7 @@ impl Drop for PresentationVerifyRequest {
 impl ZeroizeOnDrop for PresentationVerifyRequest {}
 
 /// Minimal credential result nested under a presentation result.
-#[derive(Eq, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Eq, PartialEq)]
 pub struct PresentationCredentialResult {
     /// Credential claimset identifier.
     pub claimset_id: String,
@@ -184,16 +183,14 @@ impl Drop for PresentationCredentialResult {
 impl ZeroizeOnDrop for PresentationCredentialResult {}
 
 /// Audit-safe presentation command issue.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct PresentationCommandIssue {
     /// Stable issue code.
     pub code: PresentationCheckCode,
 }
 
 /// Result for `presentations.verify`.
-#[derive(Eq, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Eq, PartialEq)]
 pub struct PresentationVerificationResult {
     /// Whether all mandatory checks passed.
     valid: bool,

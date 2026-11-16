@@ -480,13 +480,14 @@ fn attestation_client_authentication_accepts_x5c_header_and_omitted_iat() -> Res
             "b64": false,
         }),
     ] {
-        let rejected_attestation = client_attestation_with_header_and_claims(
-            header,
-            json!({
+        let rejected_attestation = compact_jwt_from_raw_json(
+            &header.to_string(),
+            &json!({
                 "sub": "wallet-client",
                 "exp": 1_700_001_000_i64,
                 "cnf": { "jwk": public_jwk.clone() },
-            }),
+            })
+            .to_string(),
         )?;
         let rejected = AttestationClientAuthentication::new(
             rejected_attestation.as_str().to_owned(),

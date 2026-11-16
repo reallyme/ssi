@@ -10,15 +10,13 @@ use reallyme_disclosure_policy::{
 use reallyme_vp_core::{
     ClaimDisclosure, DisclosureMode, MdocPresentation, Presentation, PresentationBinding,
 };
-use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::error::{PresentationCommandReason, VpApiError};
 use crate::{validate_vp, VpVerificationOutcome};
 
 /// Taxonomy presentation verification decision.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum PresentationDecision {
     /// Presentation satisfies all mandatory local checks.
@@ -33,8 +31,7 @@ pub enum PresentationDecision {
 
 /// Presentation check outcome.
 #[cfg_attr(kani, derive(kani::Arbitrary))]
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum PresentationCheckOutcome {
     /// Check passed.
@@ -48,8 +45,7 @@ pub enum PresentationCheckOutcome {
 }
 
 /// Presentation check severity.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum PresentationCheckSeverity {
     /// Informational check.
@@ -63,8 +59,7 @@ pub enum PresentationCheckSeverity {
 }
 
 /// Presentation verification check name from the taxonomy.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum PresentationCheckName {
     /// OAuth or response-mode state binding.
@@ -100,8 +95,7 @@ pub enum PresentationCheckName {
 }
 
 /// Stable non-PII presentation check code.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum PresentationCheckCode {
     /// Check completed successfully.
@@ -125,8 +119,7 @@ pub enum PresentationCheckCode {
 }
 
 /// One presentation check result.
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PresentationCheckResult {
     /// Stable check name.
     pub name: PresentationCheckName,
@@ -141,23 +134,17 @@ pub struct PresentationCheckResult {
 }
 
 /// Expected presentation binding values.
-#[derive(Default, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Default, Eq, PartialEq)]
 pub struct PresentationExpected {
     /// Optional response state.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub state: Option<String>,
     /// Optional 32-byte nonce/challenge.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub nonce: Option<[u8; 32]>,
     /// Optional 32-byte audience hash.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub audience_hash: Option<[u8; 32]>,
     /// Optional response URI.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub response_uri: Option<String>,
     /// Optional transaction-data digest.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub transaction_data_hash: Option<[u8; 32]>,
 }
 
@@ -186,8 +173,7 @@ impl Drop for PresentationExpected {
 impl ZeroizeOnDrop for PresentationExpected {}
 
 /// Verification time context.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct PresentationVerificationContext {
     /// Evaluation time as Unix seconds.
     pub evaluation_time_unix: u64,
@@ -223,8 +209,7 @@ impl PresentationVerificationContext {
 }
 
 /// Disclosure fact supplied by an envelope-specific verifier.
-#[derive(Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Eq, PartialEq)]
 pub struct PresentationDisclosureFact {
     /// Canonical claim path.
     pub claim_path: String,
@@ -235,8 +220,7 @@ pub struct PresentationDisclosureFact {
 }
 
 /// Status fact supplied by a credential-status verifier.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct PresentationStatusFact {
     /// Whether status was checked successfully.
     pub checked: bool,
@@ -245,7 +229,6 @@ pub struct PresentationStatusFact {
     /// Whether the credential was suspended.
     pub suspended: bool,
     /// Age of status material, if known.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub age_seconds: Option<u64>,
 }
 
@@ -259,16 +242,13 @@ impl Zeroize for PresentationStatusFact {
 }
 
 /// QEAA fact supplied by a credential/audit verifier.
-#[derive(Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Eq, PartialEq)]
 pub struct PresentationQeaaFact {
     /// Whether QEAA evidence was verified.
     pub verified: bool,
     /// Validated QEAA profile identifier.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub profile: Option<String>,
     /// Identity proofing rank.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub identity_proofing_rank: Option<u32>,
 }
 
@@ -299,8 +279,7 @@ impl ZeroizeOnDrop for PresentationQeaaFact {}
 /// These fields are not cryptographic capabilities. Protocol adapters must
 /// derive them from their own authenticated receipts and must retain the exact
 /// artifact, request, audience, nonce, and verifier-time binding themselves.
-#[derive(Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Eq, PartialEq)]
 pub struct PresentationVerificationFacts {
     /// Whether holder binding was verified by the protocol/envelope layer.
     pub binding_ok: bool,
@@ -310,41 +289,32 @@ pub struct PresentationVerificationFacts {
     /// from the verified holder-binding proof. A general `binding_ok` bit is
     /// insufficient because it does not identify which verifier challenge was
     /// authenticated.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub verified_nonce: Option<[u8; 32]>,
     /// Audience digest authenticated by the envelope-specific verifier.
     ///
     /// This is compared to the request expectation independently from the
     /// nonce so one successful binding check cannot stand in for both values.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub verified_audience_hash: Option<[u8; 32]>,
     /// Whether envelope proof or signature verification succeeded.
     pub proof_verified: bool,
     /// Whether key binding was verified when applicable.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub key_binding_ok: Option<bool>,
     /// Whether issuer trust evidence was verified.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub issuer_trust_ok: Option<bool>,
     /// Whether wallet trust evidence was verified.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub wallet_trust_ok: Option<bool>,
     /// Whether transaction data was verified when applicable.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub transaction_data_ok: Option<bool>,
     /// Whether age-over attestation was verified when applicable.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub age_over_attestation_ok: Option<bool>,
     /// Whether the response `state` matched the expected state.
     ///
     /// Required whenever [`PresentationExpected::state`] is set; the verifier
     /// never infers a state binding from the expected value alone.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub state_ok: Option<bool>,
     /// Whether the response was delivered to the expected response URI.
     ///
     /// Required whenever [`PresentationExpected::response_uri`] is set.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub response_uri_ok: Option<bool>,
     /// Issuer signature algorithm.
     pub issuer_algorithm: Algorithm,
@@ -355,10 +325,8 @@ pub struct PresentationVerificationFacts {
     /// Disclosure facts extracted by the envelope verifier.
     pub disclosures: Vec<PresentationDisclosureFact>,
     /// Optional status fact.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<PresentationStatusFact>,
     /// Optional QEAA fact.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub qeaa: Option<PresentationQeaaFact>,
 }
 
@@ -399,8 +367,7 @@ impl Drop for PresentationVerificationFacts {
 impl ZeroizeOnDrop for PresentationVerificationFacts {}
 
 /// Request for `presentations.request`.
-#[derive(Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Eq, PartialEq)]
 pub struct PresentationRequestCreateRequest {
     /// Verifier nonce/challenge.
     pub nonce: [u8; 32],
@@ -409,14 +376,12 @@ pub struct PresentationRequestCreateRequest {
     /// Audience identifier or verifier client id.
     pub audience: String,
     /// Response URI for direct-post or callback flows.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub response_uri: Option<String>,
     /// Requested claims.
     pub required_claims: Vec<PresentationDisclosureFact>,
     /// Expiration time as Unix seconds.
     pub expires_at_unix: u64,
     /// Human-readable purpose text.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub purpose: Option<String>,
 }
 
@@ -451,8 +416,7 @@ impl Drop for PresentationRequestCreateRequest {
 impl ZeroizeOnDrop for PresentationRequestCreateRequest {}
 
 /// Record returned by `presentations.request`.
-#[derive(Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Eq, PartialEq)]
 pub struct PresentationRequestRecord {
     /// Created request.
     pub request: PresentationRequestCreateRequest,

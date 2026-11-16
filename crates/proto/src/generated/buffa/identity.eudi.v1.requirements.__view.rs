@@ -8,7 +8,6 @@ pub struct EudiRequirementReferenceView<'a> {
     pub source: ::buffa::EnumValue<super::super::EudiRequirementSource>,
     /// Field 2: `identifier`
     pub identifier: &'a str,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for EudiRequirementReferenceView<'a> {
     type Owned = super::super::EudiRequirementReference;
@@ -32,7 +31,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiRequirementReferenceView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -57,9 +56,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiRequirementReferenceView<'a> {
                 view.identifier = ::buffa::types::borrow_str(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -89,8 +86,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiRequirementReferenceView<'a> {
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::EudiRequirementReference {
             source: self.source,
-            identifier: self.identifier.to_string(),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
+            identifier: ::buffa::ProtoString::copy_from_str(self.identifier),
             ..::core::default::Default::default()
         })
     }
@@ -110,7 +106,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiRequirementReferenceView<'a> {
         if !self.identifier.is_empty() {
             size += 1u64 + ::buffa::types::string_encoded_len(&self.identifier) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -130,7 +125,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiRequirementReferenceView<'a> {
         if !self.identifier.is_empty() {
             ::buffa::types::put_string_field(2u32, &self.identifier, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -155,7 +149,13 @@ impl<'__a> ::serde::Serialize for EudiRequirementReferenceView<'__a> {
             __map.serialize_entry("source", &self.source)?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.identifier) {
-            __map.serialize_entry("identifier", self.identifier)?;
+            __map
+                .serialize_entry(
+                    "identifier",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.identifier),
+                )?;
         }
         __map.end()
     }
@@ -319,7 +319,6 @@ pub struct EudiRequirementEvidenceView<'a> {
     pub justification: &'a str,
     /// Field 10: `ledger_enforcement`
     pub ledger_enforcement: &'a str,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for EudiRequirementEvidenceView<'a> {
     type Owned = super::super::EudiRequirementEvidence;
@@ -343,7 +342,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiRequirementEvidenceView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -424,9 +423,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiRequirementEvidenceView<'a> {
                 view.ledger_enforcement = ::buffa::types::borrow_str(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -455,17 +452,20 @@ impl<'a> ::buffa::MessageView<'a> for EudiRequirementEvidenceView<'a> {
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::EudiRequirementEvidence {
-            source_edition: self.source_edition.to_string(),
+            source_edition: ::buffa::ProtoString::copy_from_str(self.source_edition),
             disposition: self.disposition,
-            owner_repository: self.owner_repository.to_string(),
-            code_path: self.code_path.to_string(),
-            code_symbol: self.code_symbol.to_string(),
-            test_path: self.test_path.to_string(),
-            test_symbol: self.test_symbol.to_string(),
-            external_evidence: self.external_evidence.to_string(),
-            justification: self.justification.to_string(),
-            ledger_enforcement: self.ledger_enforcement.to_string(),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
+            owner_repository: ::buffa::ProtoString::copy_from_str(self.owner_repository),
+            code_path: ::buffa::ProtoString::copy_from_str(self.code_path),
+            code_symbol: ::buffa::ProtoString::copy_from_str(self.code_symbol),
+            test_path: ::buffa::ProtoString::copy_from_str(self.test_path),
+            test_symbol: ::buffa::ProtoString::copy_from_str(self.test_symbol),
+            external_evidence: ::buffa::ProtoString::copy_from_str(
+                self.external_evidence,
+            ),
+            justification: ::buffa::ProtoString::copy_from_str(self.justification),
+            ledger_enforcement: ::buffa::ProtoString::copy_from_str(
+                self.ledger_enforcement,
+            ),
             ..::core::default::Default::default()
         })
     }
@@ -519,7 +519,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiRequirementEvidenceView<'a> {
                     + ::buffa::types::string_encoded_len(&self.ledger_enforcement)
                         as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -563,7 +562,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiRequirementEvidenceView<'a> {
         if !self.ledger_enforcement.is_empty() {
             ::buffa::types::put_string_field(10u32, &self.ledger_enforcement, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -585,34 +583,88 @@ impl<'__a> ::serde::Serialize for EudiRequirementEvidenceView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if !::buffa::json_helpers::skip_if::is_empty_str(self.source_edition) {
-            __map.serialize_entry("sourceEdition", self.source_edition)?;
+            __map
+                .serialize_entry(
+                    "sourceEdition",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.source_edition),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_default_enum_value(&self.disposition) {
             __map.serialize_entry("disposition", &self.disposition)?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.owner_repository) {
-            __map.serialize_entry("ownerRepository", self.owner_repository)?;
+            __map
+                .serialize_entry(
+                    "ownerRepository",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.owner_repository),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.code_path) {
-            __map.serialize_entry("codePath", self.code_path)?;
+            __map
+                .serialize_entry(
+                    "codePath",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.code_path),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.code_symbol) {
-            __map.serialize_entry("codeSymbol", self.code_symbol)?;
+            __map
+                .serialize_entry(
+                    "codeSymbol",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.code_symbol),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.test_path) {
-            __map.serialize_entry("testPath", self.test_path)?;
+            __map
+                .serialize_entry(
+                    "testPath",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.test_path),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.test_symbol) {
-            __map.serialize_entry("testSymbol", self.test_symbol)?;
+            __map
+                .serialize_entry(
+                    "testSymbol",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.test_symbol),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.external_evidence) {
-            __map.serialize_entry("externalEvidence", self.external_evidence)?;
+            __map
+                .serialize_entry(
+                    "externalEvidence",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.external_evidence),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.justification) {
-            __map.serialize_entry("justification", self.justification)?;
+            __map
+                .serialize_entry(
+                    "justification",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.justification),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.ledger_enforcement) {
-            __map.serialize_entry("ledgerEnforcement", self.ledger_enforcement)?;
+            __map
+                .serialize_entry(
+                    "ledgerEnforcement",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.ledger_enforcement),
+                )?;
         }
         __map.end()
     }
@@ -817,7 +869,6 @@ pub struct EudiRequirementControlView<'a> {
     pub evidence: ::buffa::MessageFieldView<
         super::super::__buffa::view::EudiRequirementEvidenceView<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for EudiRequirementControlView<'a> {
     type Owned = super::super::EudiRequirementControl;
@@ -841,7 +892,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiRequirementControlView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -951,9 +1002,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiRequirementControlView<'a> {
                 }
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -996,8 +1045,10 @@ impl<'a> ::buffa::MessageView<'a> for EudiRequirementControlView<'a> {
             profile: self.profile,
             area: self.area,
             eu_profile_status: self.eu_profile_status,
-            applicability: self.applicability.to_string(),
-            eu_profile_status_text: self.eu_profile_status_text.to_string(),
+            applicability: ::buffa::ProtoString::copy_from_str(self.applicability),
+            eu_profile_status_text: ::buffa::ProtoString::copy_from_str(
+                self.eu_profile_status_text,
+            ),
             evidence: match self.evidence.as_option() {
                 Some(v) => {
                     ::buffa::MessageField::<
@@ -1007,7 +1058,6 @@ impl<'a> ::buffa::MessageView<'a> for EudiRequirementControlView<'a> {
                 }
                 None => ::buffa::MessageField::none(),
             },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
     }
@@ -1074,7 +1124,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiRequirementControlView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -1137,7 +1186,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiRequirementControlView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -1183,10 +1231,22 @@ impl<'__a> ::serde::Serialize for EudiRequirementControlView<'__a> {
             __map.serialize_entry("euProfileStatus", &self.eu_profile_status)?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.applicability) {
-            __map.serialize_entry("applicability", self.applicability)?;
+            __map
+                .serialize_entry(
+                    "applicability",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.applicability),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.eu_profile_status_text) {
-            __map.serialize_entry("euProfileStatusText", self.eu_profile_status_text)?;
+            __map
+                .serialize_entry(
+                    "euProfileStatusText",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.eu_profile_status_text),
+                )?;
         }
         {
             if let ::core::option::Option::Some(__v) = self.evidence.as_option() {
@@ -1407,7 +1467,8 @@ pub struct EudiRequirementRegistrySummaryView<'a> {
     pub eu_void: u32,
     /// Field 14: `eu_total`
     pub eu_total: u32,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
 }
 impl<'a> ::buffa::MessageView<'a> for EudiRequirementRegistrySummaryView<'a> {
     type Owned = super::super::EudiRequirementRegistrySummary;
@@ -1431,7 +1492,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiRequirementRegistrySummaryView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -1538,9 +1599,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiRequirementRegistrySummaryView<'a> {
                 view.eu_total = ::buffa::types::decode_uint32(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -1583,7 +1642,6 @@ impl<'a> ::buffa::MessageView<'a> for EudiRequirementRegistrySummaryView<'a> {
             eu_composed: self.eu_composed,
             eu_void: self.eu_void,
             eu_total: self.eu_total,
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
     }
@@ -1636,7 +1694,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiRequirementRegistrySummaryView<'a> {
         if self.eu_total != 0u32 {
             size += 1u64 + ::buffa::types::uint32_encoded_len(self.eu_total) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -1689,7 +1746,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiRequirementRegistrySummaryView<'a> {
         if self.eu_total != 0u32 {
             ::buffa::types::put_uint32_field(14u32, self.eu_total, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.

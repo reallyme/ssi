@@ -197,3 +197,40 @@ fn codec_rejects_models_that_exceed_owned_memory_policy() {
         Err(ContactDeliveryError::InvalidInput)
     ));
 }
+
+#[test]
+fn contact_frame_matches_v1_cbor_and_rejects_duplicate_members() {
+    let frame = ContactFrame {
+        version: "1.0".to_owned(),
+        session_id: vec![1; 16],
+        message_id: 7,
+        seq: 0,
+        total: 1,
+        chunk: vec![0xaa, 1],
+    };
+    let encoded = encode_contact_frame_cbor(&frame).expect("contact frame encodes");
+    let hex = encoded
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
+    assert_eq!(
+        hex,
+        concat!(
+            "a66776657273696f6e63312e306a73657373696f6e5f696490",
+            "01010101010101010101010101010101",
+            "6a6d6573736167655f696407637365710065746f74616c01656368756e6b8218aa01"
+        )
+    );
+    let decoded = decode_contact_frame_cbor(&encoded).expect("canonical frame decodes");
+    assert_eq!(decoded.chunk, frame.chunk);
+
+    let mut duplicate = encoded;
+    *duplicate
+        .first_mut()
+        .expect("encoded frame has a map header") = 0xa7;
+    duplicate.extend_from_slice(b"\x63seq\x00");
+    assert!(matches!(
+        decode_contact_frame_cbor(&duplicate),
+        Err(ContactDeliveryError::Serialization)
+    ));
+}

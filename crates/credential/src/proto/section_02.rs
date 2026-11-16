@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 /// Convert generated QEAA evidence into the validated native audit model.
+#[cfg(feature = "proto")]
 pub fn qeaa_compliance_from_proto(
     qeaa: &audit_pb::QeaaCompliance,
 ) -> Result<QeaaCompliance, CredentialError> {
@@ -39,13 +40,17 @@ pub fn qeaa_compliance_from_proto(
 
     Ok(QeaaCompliance {
         qtsp: QtspInfo {
-            tsp_name: qtsp.tsp_name.clone(),
-            tsp_id: qtsp.tsp_id.clone(),
             tsp_role: qtsp_role_from_proto(qtsp.tsp_role.to_i32())?,
+            tsp_name: qtsp.tsp_name.as_ref().to_owned(),
+            tsp_id: qtsp.tsp_id.as_ref().to_owned(),
         },
         policies: QeaaPolicies {
-            policy_id: policies.policy_id.clone(),
-            standards: policies.standards.clone(),
+            policy_id: policies.policy_id.as_ref().to_owned(),
+            standards: policies
+                .standards
+                .iter()
+                .map(|value| value.as_ref().to_owned())
+                .collect(),
         },
         issuer_credential: IssuerCredential {
             kind: issuer_credential_kind_from_proto(issuer_credential.kind.to_i32())?,
@@ -53,37 +58,49 @@ pub fn qeaa_compliance_from_proto(
                 issuer_credential.cert_fingerprint_sha256.as_slice(),
                 CredentialProtoField::FixedBytes,
             )?,
-            cert_chain_der: issuer_credential.cert_chain_der.clone(),
-            trusted_list_ref: issuer_credential.trusted_list_ref.clone(),
-            policy_oids: issuer_credential.policy_oids.clone(),
-            qcstatements_oids: issuer_credential.qcstatements_oids.clone(),
+            cert_chain_der: issuer_credential
+                .cert_chain_der
+                .iter()
+                .map(|value| value.to_vec())
+                .collect(),
+            trusted_list_ref: issuer_credential.trusted_list_ref.as_ref().to_owned(),
+            policy_oids: issuer_credential
+                .policy_oids
+                .iter()
+                .map(|value| value.as_ref().to_owned())
+                .collect(),
+            qcstatements_oids: issuer_credential
+                .qcstatements_oids
+                .iter()
+                .map(|value| value.as_ref().to_owned())
+                .collect(),
         },
         key_management: KeyManagement {
-            signing_key_id: key_management.signing_key_id.clone(),
             protection: key_protection_from_proto(key_management.protection.to_i32())?,
+            signing_key_id: key_management.signing_key_id.as_ref().to_owned(),
         },
         identity_proofing: IdentityProofing {
-            standard: identity_proofing.standard.clone(),
             loip: identity_proofing_level_from_proto(identity_proofing.loip.to_i32())?,
-            evidence_ref: identity_proofing.evidence_ref.clone(),
             evidence_hash: sha256_from_slice(
                 identity_proofing.evidence_hash.as_slice(),
                 CredentialProtoField::FixedBytes,
             )?,
+            standard: identity_proofing.standard.as_ref().to_owned(),
+            evidence_ref: identity_proofing.evidence_ref.as_ref().to_owned(),
         },
         audit: AuditInfo {
-            audit_standard: audit.audit_standard.clone(),
-            audit_report_ref: audit.audit_report_ref.clone(),
             audit_report_hash: sha256_from_slice(
                 audit.audit_report_hash.as_slice(),
                 CredentialProtoField::FixedBytes,
             )?,
+            audit_standard: audit.audit_standard.as_ref().to_owned(),
+            audit_report_ref: audit.audit_report_ref.as_ref().to_owned(),
             period_from_unix: audit.period_from_unix,
             period_to_unix: audit.period_to_unix,
         },
         revocation: RevocationPolicy {
             status_method: status_method_from_proto(revocation.status_method.to_i32())?,
-            signing_key_id: revocation.signing_key_id.clone(),
+            signing_key_id: revocation.signing_key_id.as_ref().to_owned(),
             max_status_age_seconds: revocation.max_status_age_seconds,
         },
     })
@@ -93,10 +110,10 @@ fn timestamp_to_proto(value: UnixSeconds) -> Timestamp {
     Timestamp {
         seconds: value,
         nanos: 0,
-        ..Timestamp::default()
     }
 }
 
+#[cfg(feature = "proto")]
 fn timestamp_from_proto(
     value: &Timestamp,
     field: CredentialProtoField,
@@ -109,6 +126,7 @@ fn timestamp_from_proto(
     Ok(value.seconds)
 }
 
+#[cfg(feature = "proto")]
 fn sha256_from_slice(
     value: &[u8],
     field: CredentialProtoField,
@@ -126,6 +144,7 @@ fn credential_kind_to_proto(kind: CredentialKind) -> credential_pb::CredentialKi
     }
 }
 
+#[cfg(feature = "proto")]
 fn credential_kind_from_proto(value: i32) -> Result<CredentialKind, CredentialError> {
     match credential_pb::CredentialKind::from_i32(value).ok_or(CredentialError::Proto(
         CredentialProtoReason::InvalidEnum(CredentialProtoField::Kind),
@@ -148,6 +167,7 @@ fn assurance_level_to_proto(assurance: AssuranceLevel) -> credential_pb::Assuran
     }
 }
 
+#[cfg(feature = "proto")]
 fn assurance_level_from_proto(value: i32) -> Result<AssuranceLevel, CredentialError> {
     match credential_pb::AssuranceLevel::from_i32(value).ok_or(CredentialError::Proto(
         CredentialProtoReason::InvalidEnum(CredentialProtoField::Assurance),
@@ -169,6 +189,7 @@ fn status_purpose_to_proto(purpose: StatusPurpose) -> credential_pb::StatusPurpo
     }
 }
 
+#[cfg(feature = "proto")]
 fn status_purpose_from_proto(value: i32) -> Result<StatusPurpose, CredentialError> {
     match credential_pb::StatusPurpose::from_i32(value).ok_or(CredentialError::Proto(
         CredentialProtoReason::InvalidEnum(CredentialProtoField::StatusPurpose),
@@ -193,6 +214,7 @@ fn identity_proofing_level_to_proto(
     }
 }
 
+#[cfg(feature = "proto")]
 fn identity_proofing_level_from_proto(
     value: i32,
 ) -> Result<IdentityProofingLevel, CredentialError> {
@@ -216,6 +238,7 @@ fn qtsp_role_to_proto(value: QtspRole) -> audit_pb::QtspRole {
     }
 }
 
+#[cfg(feature = "proto")]
 fn qtsp_role_from_proto(value: i32) -> Result<QtspRole, CredentialError> {
     match audit_pb::QtspRole::from_i32(value).ok_or(CredentialError::Proto(
         CredentialProtoReason::InvalidEnum(CredentialProtoField::QeaaEnum),
@@ -235,6 +258,7 @@ fn issuer_credential_kind_to_proto(value: IssuerCredentialKind) -> audit_pb::Iss
     }
 }
 
+#[cfg(feature = "proto")]
 fn issuer_credential_kind_from_proto(value: i32) -> Result<IssuerCredentialKind, CredentialError> {
     match audit_pb::IssuerCredentialKind::from_i32(value).ok_or(CredentialError::Proto(
         CredentialProtoReason::InvalidEnum(CredentialProtoField::QeaaEnum),
@@ -255,6 +279,7 @@ fn key_protection_to_proto(value: KeyProtection) -> audit_pb::KeyProtection {
     }
 }
 
+#[cfg(feature = "proto")]
 fn key_protection_from_proto(value: i32) -> Result<KeyProtection, CredentialError> {
     match audit_pb::KeyProtection::from_i32(value).ok_or(CredentialError::Proto(
         CredentialProtoReason::InvalidEnum(CredentialProtoField::QeaaEnum),
@@ -275,6 +300,7 @@ fn status_method_to_proto(value: StatusMethod) -> audit_pb::StatusMethod {
     }
 }
 
+#[cfg(feature = "proto")]
 fn status_method_from_proto(value: i32) -> Result<StatusMethod, CredentialError> {
     match audit_pb::StatusMethod::from_i32(value).ok_or(CredentialError::Proto(
         CredentialProtoReason::InvalidEnum(CredentialProtoField::QeaaEnum),

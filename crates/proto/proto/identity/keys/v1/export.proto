@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.keys.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.keys.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// KeySetExport contains one map per kind of exported key. The legacy JSON
+// encoding requires both objects even when one or both maps are empty.
+message KeySetExport {
+  // Base64 private keys indexed by verification method identifier.
+  map<string, string> private = 1 [debug_redact = true];
+  // Public Multikey strings indexed by verification method identifier.
+  map<string, string> public = 2 [debug_redact = true];
+}

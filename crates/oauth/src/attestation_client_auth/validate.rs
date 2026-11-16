@@ -7,8 +7,7 @@
 use reallyme_crypto::operations::constant_time::equal as constant_time_equal;
 use reallyme_crypto::sha2::digest as digest_sha2_256;
 use serde::Deserialize;
-use serde_json::Value;
-use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
+use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::{
     AttestationClientAuthentication, AttestationClientAuthenticationValidationContext,
@@ -17,7 +16,7 @@ use super::{
     MAX_ATTESTATION_FUTURE_IAT_SKEW_SECONDS, SHA_256_BYTES,
 };
 use crate::error::{OauthError, OauthResult, Reason};
-use crate::jwt::{decode_compact_jwt, CompactJwt};
+use crate::jwt::{decode_compact_jwt, verify_compact_jwt, CompactJwt};
 use crate::validation::{validate_asymmetric_jose_alg, validate_issuer_identifier, validate_token};
 
 /// Validates complete attestation-based client authentication headers.
@@ -47,37 +46,31 @@ pub fn validate_attestation_client_authentication(
         context.current_time,
         context.max_trust_evidence_age_seconds,
     )?;
-    let decoded_pop = decode_and_validate_attestation_pop(
+    let claims = verify_compact_jwt(
         &pop,
-        &context.expected_audience,
-        context.expected_challenge.as_deref(),
-        context.earliest_iat,
-        context.latest_iat,
+        false,
+        |header: AttestationPopHeader, claims: AttestationPopClaims, input, signature| {
+            validate_attestation_pop_claims(&header, &claims, context)?;
+            if !verified_attestation
+                .attested_client_key()
+                .permits_algorithm(&header.alg)
+            {
+                return Err(OauthError::new(Reason::AttestationKeyBindingFailed));
+            }
+            let header_value =
+                serde_json::to_value(&header).map_err(|_| OauthError::new(Reason::InvalidJson))?;
+            verifier
+                .verify_pop_signature(&verified_attestation, &header_value, input, signature)
+                .map_err(|_| OauthError::new(Reason::AttestationKeyBindingFailed))?;
+            Ok(claims)
+        },
     )?;
-    if !verified_attestation
-        .attested_client_key()
-        .permits_algorithm(&decoded_pop.algorithm)
-    {
-        return Err(OauthError::new(Reason::AttestationKeyBindingFailed));
-    }
     verifier
-        .verify_pop_signature(
-            &verified_attestation,
-            &decoded_pop.header_value,
-            decoded_pop.signing_input.as_bytes(),
-            &decoded_pop.signature,
-        )
-        .map_err(|_| OauthError::new(Reason::AttestationKeyBindingFailed))?;
-    verifier
-        .check_replay(
-            &verified_attestation,
-            &decoded_pop.claims.jti,
-            decoded_pop.claims.iat,
-        )
+        .check_replay(&verified_attestation, &claims.jti, claims.iat)
         .map_err(|_| OauthError::new(Reason::AttestationReplay))?;
-    let pop_jti_sha256 = sha256(decoded_pop.claims.jti.as_bytes());
+    let pop_jti_sha256 = sha256(claims.jti.as_bytes());
     Ok(VerifiedAttestationClientAuthentication::new(
-        decoded_pop.claims,
+        claims,
         verified_attestation,
         pop_jti_sha256,
     ))
@@ -137,34 +130,22 @@ fn sha256(value: &[u8]) -> [u8; SHA_256_BYTES] {
     *digest_sha2_256(value).as_bytes()
 }
 
-struct DecodedAttestationPop {
-    header_value: Value,
-    algorithm: String,
-    claims: AttestationPopClaims,
-    signing_input: Zeroizing<String>,
-    signature: Vec<u8>,
-}
-
-fn decode_and_validate_attestation_pop(
-    jwt: &CompactJwt,
-    expected_audience: &str,
-    expected_challenge: Option<&str>,
-    earliest_iat: i64,
-    latest_iat: i64,
-) -> OauthResult<DecodedAttestationPop> {
-    validate_issuer_identifier(expected_audience)?;
-    let (header, claims, signature): (AttestationPopHeader, AttestationPopClaims, Vec<u8>) =
-        decode_compact_jwt(jwt)?;
+fn validate_attestation_pop_claims(
+    header: &AttestationPopHeader,
+    claims: &AttestationPopClaims,
+    context: &AttestationClientAuthenticationValidationContext,
+) -> OauthResult<()> {
+    validate_issuer_identifier(&context.expected_audience)?;
     if header.typ != "oauth-client-attestation-pop+jwt" {
         return Err(OauthError::new(Reason::InvalidClientAttestation));
     }
     validate_asymmetric_jose_alg(&header.alg)
         .map_err(|_| OauthError::new(Reason::InvalidClientAttestation))?;
     claims.validate()?;
-    if claims.aud != expected_audience {
+    if claims.aud != context.expected_audience {
         return Err(OauthError::new(Reason::InvalidClientAttestation));
     }
-    if let Some(challenge) = expected_challenge {
+    if let Some(challenge) = context.expected_challenge.as_deref() {
         if claims
             .challenge
             .as_deref()
@@ -173,18 +154,8 @@ fn decode_and_validate_attestation_pop(
             return Err(OauthError::new(Reason::InvalidClientAttestation));
         }
     }
-    if claims.iat < earliest_iat || claims.iat > latest_iat {
+    if claims.iat < context.earliest_iat || claims.iat > context.latest_iat {
         return Err(OauthError::new(Reason::InvalidClientAttestation));
     }
-    let algorithm = header.alg.clone();
-    let header_value =
-        serde_json::to_value(&header).map_err(|_| OauthError::new(Reason::InvalidJson))?;
-    let (signing_input, _) = jwt.signing_parts()?;
-    Ok(DecodedAttestationPop {
-        header_value,
-        algorithm,
-        claims,
-        signing_input: Zeroizing::new(signing_input.to_owned()),
-        signature,
-    })
+    Ok(())
 }

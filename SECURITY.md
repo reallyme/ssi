@@ -7,10 +7,8 @@ vulnerability reports seriously and appreciate coordinated disclosure.
 
 **Do not open a public issue for a security vulnerability.**
 
-Report privately by email at **security@really.me**. For end-to-end encrypted
-disclosure, request
-  our current PGP key in a first, contentless message; we will reply with it
-  before you send details.
+Report privately by email at **security@really.me**. To disclose a report over
+encrypted email, ask for the current PGP key before sending any details.
 
 Please include, to the extent you can:
 
@@ -52,6 +50,8 @@ Out of scope:
 
 ## Supported Versions
 
-The current component-crate release line is `0.6.x`. Security fixes are
-developed against `main`. Source-based users should pin an exact commit and
-watch GitHub releases and security advisories.
+Security fixes are developed against `main`. Consult the
+[published releases](https://github.com/reallyme/ssi/releases) and
+[security advisories](https://github.com/reallyme/ssi/security/advisories) for
+component versions that contain a fix. Source-based users should pin an
+exact commit.

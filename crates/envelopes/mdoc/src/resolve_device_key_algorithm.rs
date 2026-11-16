@@ -63,7 +63,7 @@ pub(crate) fn resolve_device_key_algorithm(
     }
 }
 
-fn curve_algorithm(
+pub(super) fn curve_algorithm(
     device_key_cose_key_cbor: &[u8],
 ) -> Result<Option<Algorithm>, MdocEnvelopeError> {
     let value = cbor_bytes_to_value(device_key_cose_key_cbor).map_err(|_| invalid_device_key())?;

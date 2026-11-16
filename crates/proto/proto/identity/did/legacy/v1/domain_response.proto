@@ -1,0 +1,21 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.did.legacy.v1;
+
+import "google/protobuf/struct.proto";
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.did.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// DomainResponseLegacyJson preserves the public JSON representation, in which
+// DNS records are bare arrays and both collections are emitted as objects,
+// including when empty. Adapters validate both objects against DomainResponse.
+message DomainResponseLegacyJson {
+  google.protobuf.Value dns_txt = 1 [debug_redact = true, json_name = "dns_txt"];
+  google.protobuf.Value wellknown = 2 [debug_redact = true];
+}

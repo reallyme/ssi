@@ -51,51 +51,20 @@ fn verify_merkle_disclosures(
         if encoded_disclosure.len() > MAX_ENCODED_DISCLOSURE_BYTES {
             return Err(SdJwtVpError::InvalidDisclosure);
         }
-        let disclosure_bytes = base64url_to_bytes(encoded_disclosure)
+        let mut opening = crate::legacy_disclosure::decode_opening(
+            encoded_disclosure,
+            MAX_CLAIM_PATH_BYTES,
+            max_merkle_depth,
+        )?;
+        let index = usize::try_from(opening.index)
             .map_err(|_| SdJwtVpError::InvalidDisclosure)?;
-        let disclosure: serde_json::Value = serde_json::from_slice(&disclosure_bytes)
-            .map_err(|_| SdJwtVpError::InvalidDisclosure)?;
-        let fields = disclosure
-            .as_array()
-            .ok_or(SdJwtVpError::InvalidDisclosure)?;
-
-        // Legacy disclosures are [salt, claim path, value, index, Merkle path].
-        let [salt_field, claim_path_field, value_field, index_field, path_field] = fields.as_slice()
-        else {
-            return Err(SdJwtVpError::InvalidDisclosure);
-        };
-
-        let salt_b64u = salt_field
-            .as_str()
-            .ok_or(SdJwtVpError::InvalidDisclosure)?;
-        let claim_path = claim_path_field
-            .as_str()
-            .ok_or(SdJwtVpError::InvalidDisclosure)?;
-        if claim_path.len() > MAX_CLAIM_PATH_BYTES {
+        let path_len = opening.merkle_path.len();
+        if observed_merkle_depth.is_some_and(|depth| depth != path_len) {
             return Err(SdJwtVpError::InvalidDisclosure);
         }
-        let claim_path = claim_path.to_owned();
-        let value_b64u = value_field
-            .as_str()
-            .ok_or(SdJwtVpError::InvalidDisclosure)?;
-        let index = usize::try_from(
-            index_field
-                .as_u64()
-                .ok_or(SdJwtVpError::InvalidDisclosure)?,
-        )
-        .map_err(|_| SdJwtVpError::InvalidDisclosure)?;
-        let path = path_field
-            .as_array()
-            .ok_or(SdJwtVpError::InvalidDisclosure)?;
+        observed_merkle_depth = Some(path_len);
 
-        if path.len() > max_merkle_depth
-            || observed_merkle_depth.is_some_and(|depth| depth != path.len())
-        {
-            return Err(SdJwtVpError::InvalidDisclosure);
-        }
-        observed_merkle_depth = Some(path.len());
-
-        let path_depth = u32::try_from(path.len())
+        let path_depth = u32::try_from(path_len)
             .map_err(|_| SdJwtVpError::InvalidDisclosure)?;
         let index_bound = 1_usize
             .checked_shl(path_depth)
@@ -103,41 +72,29 @@ fn verify_merkle_disclosures(
         if index >= index_bound || !observed_indices.insert(index) {
             return Err(SdJwtVpError::InvalidDisclosure);
         }
-
-        let salt = base64url_to_bytes(salt_b64u)
-            .map_err(|_| SdJwtVpError::InvalidDisclosure)?;
-        let value = base64url_to_bytes(value_b64u)
-            .map_err(|_| SdJwtVpError::InvalidDisclosure)?;
-        if salt.len() != expected_salt_len || value.len() > max_value_len {
+        if opening.salt.len() != expected_salt_len || opening.value.len() > max_value_len {
             return Err(SdJwtVpError::InvalidDisclosure);
         }
 
-        let mut merkle_path = Vec::new();
+        let mut merkle_path = zeroize::Zeroizing::new(Vec::new());
         merkle_path
-            .try_reserve(path.len())
+            .try_reserve(path_len)
             .map_err(|_| SdJwtVpError::InvalidDisclosure)?;
-        for sibling in path {
-            let encoded_sibling = sibling
-                .as_str()
-                .ok_or(SdJwtVpError::InvalidDisclosure)?;
-            let sibling_bytes = base64url_to_bytes(encoded_sibling)
-                .map_err(|_| SdJwtVpError::InvalidDisclosure)?;
-            let sibling_hash: [u8; 32] = sibling_bytes
-                .as_slice()
-                .try_into()
+        for sibling in &opening.merkle_path {
+            let sibling_hash = <[u8; 32]>::try_from(sibling.as_ref())
                 .map_err(|_| SdJwtVpError::InvalidDisclosure)?;
             merkle_path.push(sibling_hash);
         }
 
-        let inner = claim_inner_digest(commitment.domain_tags.clm.as_bytes(), &value, &salt)?;
+        let inner = claim_inner_digest(commitment.domain_tags.clm.as_bytes(), &opening.value, &opening.salt)?;
         let leaf = leaf_digest(
             commitment.domain_tags.leaf.as_bytes(),
-            &claim_path,
+            opening.claim_path.as_ref(),
             &inner,
         )?;
         let mut computed_root = leaf;
         let mut current_index = index;
-        for sibling in &merkle_path {
+        for sibling in merkle_path.iter() {
             computed_root = if (current_index & 1) == 0 {
                 node_digest(
                     commitment.domain_tags.node.as_bytes(),
@@ -157,9 +114,10 @@ fn verify_merkle_disclosures(
         if computed_root.as_slice() != commitment.merkle_root.as_slice() {
             return Err(SdJwtVpError::InvalidDisclosure);
         }
+        let mut value = core::mem::take(&mut opening.value).into_zeroizing();
         output.push(VerifiedDisclosure {
-            claim_path,
-            value_jcs: value,
+            claim_path: opening.claim_path.as_ref().to_owned(),
+            value_jcs: core::mem::take(&mut *value),
         });
     }
 

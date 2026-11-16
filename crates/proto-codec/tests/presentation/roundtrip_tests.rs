@@ -239,7 +239,7 @@ fn prepared_persona_roundtrip_preserves_independent_authentication_parts(
         else {
             return Err(VpProtoError::MissingField);
         };
-        value.holder_public_key.pop();
+        value.holder_public_key = vec![7; 31].into();
     }
     assert_eq!(
         proto_to_presentation(&protobuf),
@@ -255,8 +255,8 @@ fn prepared_persona_roundtrip_preserves_independent_authentication_parts(
     let Some(zk_persona_presentation::Evidence::Prepared(value)) = persona.evidence.as_mut() else {
         return Err(VpProtoError::MissingField);
     };
-    value.holder_public_key.push(7);
-    value.current_state_package.clear();
+    value.holder_public_key = vec![7; 32].into();
+    value.current_state_package = Default::default();
     assert_eq!(
         proto_to_presentation(&protobuf),
         Err(VpProtoError::MissingField)
@@ -312,7 +312,7 @@ fn persona_mode_and_proof_package_fail_closed() -> Result<(), VpProtoError> {
     else {
         return Err(VpProtoError::MissingField);
     };
-    proof_package.clear();
+    *proof_package = Default::default();
     assert_eq!(
         proto_to_presentation(&proto),
         Err(VpProtoError::MissingField)
@@ -335,7 +335,7 @@ fn invalid_hash_length_is_rejected() -> Result<(), VpProtoError> {
         reallyme_ssi_proto::generated::proto::identity::presentation::v1::__buffa::oneof::presentation::Kind::SdJwtVc(model),
     ) = proto.kind.as_mut()
     {
-        model.envelope_hash = Some(vec![1, 2, 3]);
+        model.envelope_hash = Some(vec![1, 2, 3].into());
     } else {
         return Err(VpProtoError::MissingField);
     }
@@ -379,7 +379,7 @@ fn missing_suite_or_invalid_artifact_digest_fails_closed() -> Result<(), VpProto
     let Some(proof) = model.zk_proof.as_option_mut() else {
         return Err(VpProtoError::MissingField);
     };
-    proof.artifact_manifest_sha256 = vec![1_u8; 31];
+    proof.artifact_manifest_sha256 = vec![1_u8; 31].into();
     assert_eq!(
         proto_to_presentation(&proto),
         Err(VpProtoError::InvalidBytesLen)
@@ -416,13 +416,13 @@ fn oversized_generated_mdoc_is_rejected_at_model_conversion() {
         MdocPresentation as ProtoMdocPresentation, Presentation as ProtoPresentation,
     };
 
-    let proto = ProtoPresentation {
-        kind: Some(presentation::Kind::Mdoc(Box::new(ProtoMdocPresentation {
-            device_response: vec![0_u8; MAX_MDOC_DEVICE_RESPONSE_BYTES + 1],
-            ..ProtoMdocPresentation::default()
-        }))),
-        ..ProtoPresentation::default()
-    };
+    let proto = ProtoPresentation::default().with_kind(presentation::Kind::Mdoc(Box::new(
+        ProtoMdocPresentation {
+            device_response: vec![0_u8; MAX_MDOC_DEVICE_RESPONSE_BYTES + 1].into(),
+            envelope_hash: None,
+            doc_type: None,
+        },
+    )));
 
     assert_eq!(
         proto_to_presentation(&proto),
@@ -494,7 +494,7 @@ fn disclosure_mode_must_match_value_variant() -> Result<(), VpProtoError> {
         (PbMode::Reveal, Some(claim_disclosure::Value::Threshold(18))),
         (
             PbMode::Gte,
-            Some(claim_disclosure::Value::RevealedValue(vec![1])),
+            Some(claim_disclosure::Value::RevealedValue(vec![1].into())),
         ),
         (PbMode::Gte, None),
         (PbMode::Hidden, Some(claim_disclosure::Value::Threshold(18))),
@@ -507,7 +507,7 @@ fn disclosure_mode_must_match_value_variant() -> Result<(), VpProtoError> {
         let encoded = zk_proto_with(|model| {
             let disclosure = model
                 .disclosures
-                .first_mut()
+                .get_mut(0)
                 .ok_or(VpProtoError::MissingField)?;
             disclosure.mode = EnumValue::from(mode);
             disclosure.value = value;
@@ -550,7 +550,7 @@ fn unspecified_disclosure_mode_is_rejected() -> Result<(), VpProtoError> {
     let encoded = zk_proto_with(|model| {
         let disclosure = model
             .disclosures
-            .first_mut()
+            .get_mut(0)
             .ok_or(VpProtoError::MissingField)?;
         disclosure.mode = Default::default();
         Ok(())
@@ -591,7 +591,7 @@ fn inconsistent_disclosure_model_is_rejected_before_encoding() {
     let ZkPresentation::Credential(model) = model.as_mut() else {
         panic!("the test constructs a credential presentation");
     };
-    if let Some(disclosure) = model.disclosures.first_mut() {
+    if let Some(disclosure) = model.disclosures.get_mut(0) {
         disclosure.revealed_value = Some(vec![1]);
     }
 
@@ -666,5 +666,96 @@ fn mdoc_presentation_round_trips_through_owned_decode() -> Result<(), VpProtoErr
 
     let encoded = encode_presentation_proto(&presentation)?;
     assert_eq!(decode_presentation_proto(&encoded)?, presentation);
+    Ok(())
+}
+
+#[test]
+fn presentation_protojson_matches_existing_wire_bytes() -> Result<(), VpProtoError> {
+    for (presentation, expected) in [
+        (
+            sd_jwt_presentation(),
+            r#"{"sdJwtVc":{"sdJwt":"header.payload.signature","disclosures":["disclosure-1","disclosure-2"],"kbJwt":"kb.header.payload.signature","vct":"eu.pid.v1","envelopeHash":"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="}}"#,
+        ),
+        (
+            zk_presentation(),
+            r#"{"zk":{"freshness":{"challenge":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","audienceHash":"AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=","expiryUnix":"1700000000"},"credential":{"envelopeHash":"AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=","issuerDid":"did:me:test","status":{"statusListUrl":"https://issuer.example/status/1","statusListId":"BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ=","statusListIndex":"42","purpose":"STATUS_PURPOSE_REVOCATION"}},"disclosures":[{"claimPath":"/age","mode":"DISCLOSURE_MODE_GTE","threshold":"18"},{"claimPath":"/country","mode":"DISCLOSURE_MODE_MEMBER_OF_SET","set":{"values":["TVQ=","REU="]}},{"claimPath":"/income","mode":"DISCLOSURE_MODE_RANGE","range":{"min":"100","max":"200"}}],"zkProof":{"circuitId":"pid-age","circuitVersion":"1","vkId":"vk-1","proofBytes":"CQgH","publicInputs":{"age_over_18":"AQ=="},"proofSuite":"ZK_PROOF_SUITE_BARRETENBERG_ULTRAHONK_KECCAK_ZK_NO_IPA","artifactManifestSha256":"CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk="},"qeaa":{"required":true,"auditReportHash":"CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg=","maxStatusAgeSeconds":3600}}}"#,
+        ),
+    ] {
+        assert_eq!(&*presentation_to_proto_json(&presentation)?, expected);
+        assert_eq!(proto_json_to_presentation(expected)?, presentation);
+    }
+    Ok(())
+}
+
+#[test]
+fn presentation_protojson_rejects_unknown_nested_fields_and_mixed_profiles() {
+    for invalid in [
+        r#"{"zk":{"freshness":{"unrecognized":true}}}"#,
+        r#"{"mdoc":{"deviceResponse":"Cg==","unrecognized":true}}"#,
+        r#"{"zk":{"persona":{},"disclosures":[]}}"#,
+        r#"{"zk":{"common_root":{},"qeaa":null}}"#,
+        r#"{"zk":{"zkProof":{"publicInputs":{"sample":"AQ==","sample":"Ag=="}}}}"#,
+    ] {
+        assert!(matches!(
+            json_to_proto(invalid),
+            Err(VpProtoError::JsonDeserialize)
+        ));
+    }
+}
+
+#[test]
+fn presentation_protojson_enforces_legacy_object_and_array_shapes() {
+    for invalid in [
+        r#"{"mdoc":["AQ==",null,"doc"]}"#,
+        r#"{"sdJwtVc":["header.payload.signature",["disclosure"],null,null,null]}"#,
+        r#"{"zk":{"freshness":null}}"#,
+        r#"{"zk":{"credential":{"status":null}}}"#,
+        r#"{"zk":{"disclosures":null}}"#,
+        r#"{"zk":{"disclosures":[{"range":null}]}}"#,
+        r#"{"zk":{"disclosures":[{"set":null}]}}"#,
+        r#"{"zk":{"zkProof":{"publicInputs":null}}}"#,
+        r#"{"zk":{"persona":{"prepared":null}}}"#,
+        r#"{"zk":{"common_root":{"freshness":[]}}}"#,
+    ] {
+        assert!(matches!(
+            json_to_proto(invalid),
+            Err(VpProtoError::JsonDeserialize)
+        ));
+    }
+    assert!(matches!(
+        proto_json_to_presentation(r#"{"mdoc":["AQ=="]}"#),
+        Err(VpProtoError::JsonDeserialize)
+    ));
+}
+
+#[test]
+fn zk_public_inputs_have_stable_json_and_binary_order() -> Result<(), VpProtoError> {
+    let mut input = zk_presentation();
+    let Presentation::Zk(zk) = &mut input else {
+        return Err(VpProtoError::MissingField);
+    };
+    let ZkPresentation::Credential(credential) = zk.as_mut() else {
+        return Err(VpProtoError::MissingField);
+    };
+    credential
+        .zk_proof
+        .public_inputs
+        .insert("z-last".to_owned(), vec![3]);
+    credential
+        .zk_proof
+        .public_inputs
+        .insert("A-first".to_owned(), vec![2]);
+
+    let json = presentation_to_proto_json(&input)?;
+    assert!(
+        json.contains(r#""publicInputs":{"A-first":"Ag==","age_over_18":"AQ==","z-last":"Aw=="}"#)
+    );
+    let binary = encode_presentation_proto(&input)?;
+    for _ in 0..16 {
+        assert_eq!(*presentation_to_proto_json(&input)?, *json);
+        assert_eq!(*encode_presentation_proto(&input)?, *binary);
+    }
+    assert_eq!(proto_json_to_presentation(&json)?, input);
+    assert_eq!(decode_presentation_proto(&binary)?, input);
     Ok(())
 }

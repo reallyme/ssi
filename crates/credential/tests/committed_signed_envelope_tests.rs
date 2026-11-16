@@ -129,6 +129,18 @@ fn signed_envelope_roundtrip_and_verifies() {
     let (canon, sig) = decode_signed_envelope_cbor(&se).unwrap();
 
     verify(CryptoAlgorithm::Ed25519, &pubk, &canon, &sig.raw_rs).unwrap();
+
+    // The original encoder emits the three fields in DAG-CBOR key order.
+    let expected = encode_signed_fields(vec![
+        field("sig", issued.envelope.issuer_signature.raw_rs.clone()),
+        field("vc_canon", canon),
+        field(
+            "verification_key",
+            public_key_ref_to_proto(&issued.envelope.issuer_signature.verification_key)
+                .encode_to_vec(),
+        ),
+    ]);
+    assert_eq!(se, expected);
 }
 
 #[test]
@@ -266,4 +278,26 @@ fn signed_envelope_encoder_rejects_non_signing_algorithm() {
 
     issued.envelope.issuer_signature.verification_key.alg = CredentialAlgorithm::X25519;
     assert!(encode_signed_envelope_cbor(&issued.envelope).is_err());
+}
+
+#[test]
+fn signed_envelope_decoder_keeps_fragmented_byte_strings() {
+    let mut encoded = vec![
+        0xbf, // Indefinite map.
+        0x7f, 0x62, b'v', b'c', 0x66, b'_', b'c', b'a', b'n', b'o', b'n', 0xff, 0x5f, 0x41, 0x01,
+        0x41, 0x02, 0xff,
+    ];
+    // Encode the other entries with the same values as a definite envelope,
+    // leaving the fragmented key and payload in their exact received form.
+    for entry in [
+        field("verification_key", verification_key_bytes()),
+        field("sig", vec![3]),
+    ] {
+        ciborium::ser::into_writer(&entry.0, &mut encoded).unwrap();
+        ciborium::ser::into_writer(&entry.1, &mut encoded).unwrap();
+    }
+    encoded.push(0xff);
+    let (payload, signature) = decode_signed_envelope_cbor(&encoded).unwrap();
+    assert_eq!(payload, [1, 2]);
+    assert_eq!(signature.raw_rs, [3]);
 }

@@ -358,7 +358,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/jose
-          ref: 9aeae6356b65512a2c53832c46719de36e1d7e86
+          ref: f7812b6f44d5ca2f84621bfb1213f092dcc8555f
           path: reallyme/jose
           persist-credentials: false
 

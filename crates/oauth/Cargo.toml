@@ -25,8 +25,8 @@ include = [
 
 [features]
 default = ["native"]
-native = ["reallyme-trust-core/native"]
-wasm = ["reallyme-trust-core/wasm"]
+native = ["reallyme-trust-core/native", "reallyme-jose/native"]
+wasm = ["reallyme-trust-core/wasm", "reallyme-jose/wasm"]
 
 [dependencies]
 buffa = { workspace = true }
@@ -34,6 +34,7 @@ reallyme-trust-core = { path = "../trust/core", version = "0.8.0", default-featu
 percent-encoding = { workspace = true }
 reallyme-codec = { workspace = true, features = ["base64url"] }
 reallyme-crypto = { workspace = true, features = ["constant-time", "sha2"] }
+reallyme-jose = { workspace = true }
 reallyme-ssi-proto = { workspace = true }
 secrecy = { workspace = true }
 serde = { workspace = true, features = ["derive"] }

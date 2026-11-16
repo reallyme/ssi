@@ -4,7 +4,7 @@
 
 **Identity primitives for digital credentials, presentations, trust, and selective disclosure**
 
-[![CI](https://github.com/reallyme/ssi/actions/workflows/ci.yml/badge.svg)](https://github.com/reallyme/ssi/actions/workflows/rust-ci.yml)
+[![CI](https://github.com/reallyme/ssi/actions/workflows/ci.yml/badge.svg)](https://github.com/reallyme/ssi/actions/workflows/ci.yml)
 [![Fuzz](https://github.com/reallyme/ssi/actions/workflows/fuzz.yml/badge.svg)](https://github.com/reallyme/ssi/actions/workflows/fuzz.yml)
 [![MSRV](https://img.shields.io/badge/MSRV-1.100-475569)](Cargo.toml)
 [![Security Policy](https://img.shields.io/badge/security-policy-0f766e)](SECURITY.md)
@@ -195,8 +195,17 @@ shipped as independent SSI runtimes.
 
 ## Development
 
-SSI is developed alongside the JOSE, COSE, and shared protobuf repositories.
-Use the checkout layout required by CI:
+The Rust workspace uses committed protobuf bindings and resolves its external
+dependencies from crates.io. Install a C compiler and make the OpenSSL-backed
+XMLSec 1.3.0 or later available to `pkg-config` as `xmlsec1-openssl`. From an SSI
+checkout, run:
+
+```sh
+cargo check --locked --workspace --no-default-features --features native
+```
+
+To regenerate protobuf bindings or run the full conformance gate, use the
+checkout layout required by CI:
 
 ```text
 <workspace>/reallyme/ssi

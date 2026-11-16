@@ -30,10 +30,6 @@ pub mod __buffa {
 #[doc(inline)]
 pub use self::__buffa::view::StatusListView;
 #[doc(inline)]
-pub use self::__buffa::view::StatusListOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::StatusListSignatureView;
-#[doc(inline)]
-pub use self::__buffa::view::StatusListSignatureOwnedView;
 #[doc(inline)]
 pub use self::__buffa::register_types;

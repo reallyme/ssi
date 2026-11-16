@@ -15,17 +15,14 @@ use reallyme_ssi_proto::generated::proto::identity::presentation::v1::{
 
 #[test]
 fn presentation_proto_round_trips_with_buffa() {
-    let presentation = Presentation {
-        kind: Some(Kind::SdJwtVc(Box::new(SdJwtVcPresentation {
-            sd_jwt: "header.payload.signature".to_owned(),
-            disclosures: vec!["disclosure".to_owned()],
-            kb_jwt: Some("kb.header.payload.signature".to_owned()),
-            vct: Some("eu.pid.v1".to_owned()),
-            envelope_hash: Some(vec![1u8; 32]),
-            ..SdJwtVcPresentation::default()
-        }))),
-        ..Presentation::default()
-    };
+    let presentation =
+        Presentation::default().with_kind(Kind::SdJwtVc(Box::new(SdJwtVcPresentation {
+            sd_jwt: "header.payload.signature".into(),
+            disclosures: ["disclosure".into()].into_iter().collect(),
+            kb_jwt: Some("kb.header.payload.signature".into()),
+            vct: Some("eu.pid.v1".into()),
+            envelope_hash: Some(vec![1u8; 32].into()),
+        })));
 
     let encoded = presentation.encode_to_vec();
     let decoded_result = Presentation::decode(&mut encoded.as_slice());
@@ -35,15 +32,22 @@ fn presentation_proto_round_trips_with_buffa() {
         Err(_) => return,
     };
 
-    let decoded_kind = decoded.kind;
+    let decoded_kind = decoded.kind.as_ref();
     assert!(matches!(decoded_kind, Some(Kind::SdJwtVc(_))));
     let Some(Kind::SdJwtVc(decoded_sd_jwt)) = decoded_kind else {
         return;
     };
 
-    assert_eq!(decoded_sd_jwt.sd_jwt, "header.payload.signature");
-    assert_eq!(decoded_sd_jwt.disclosures, vec!["disclosure".to_owned()]);
-    assert_eq!(decoded_sd_jwt.envelope_hash, Some(vec![1u8; 32]));
+    assert_eq!(decoded_sd_jwt.sd_jwt.as_ref(), "header.payload.signature");
+    assert_eq!(decoded_sd_jwt.disclosures.len(), 1);
+    assert_eq!(
+        decoded_sd_jwt.disclosures.iter().next().map(AsRef::as_ref),
+        Some("disclosure")
+    );
+    assert_eq!(
+        decoded_sd_jwt.envelope_hash.as_deref(),
+        Some([1u8; 32].as_slice())
+    );
 }
 
 #[test]

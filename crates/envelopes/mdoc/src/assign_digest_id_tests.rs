@@ -27,7 +27,7 @@ fn uses_random_ids_and_bounds_collisions() {
     let mut used = BTreeSet::new();
     assert_eq!(
         assign_digest_id(&mut used, &mut Fixed { fail: false }),
-        Ok(0x4242_4242_4242_4242)
+        Ok(0x4242_4242)
     );
     assert_eq!(
         assign_digest_id(&mut used, &mut Fixed { fail: false }),
@@ -37,4 +37,34 @@ fn uses_random_ids_and_bounds_collisions() {
         assign_digest_id(&mut used, &mut Fixed { fail: true }),
         Err(MdocEnvelopeError::RandomnessUnavailable)
     );
+}
+
+#[test]
+fn retries_a_collision_after_masking_and_can_assign_both_iso_endpoints() {
+    struct Scripted(std::array::IntoIter<u64, 3>);
+
+    impl SecureRandom for Scripted {
+        fn fill_secure(
+            &mut self,
+            output: &mut [u8],
+            _kind: RngOutputKind,
+        ) -> Result<(), CryptoError> {
+            let draw = self
+                .0
+                .next()
+                .ok_or(CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)?;
+            if let Ok(slot) = <&mut [u8; super::DIGEST_ID_BYTES]>::try_from(output) {
+                *slot = draw.to_be_bytes();
+                Ok(())
+            } else {
+                Err(CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
+            }
+        }
+    }
+
+    let mut used = BTreeSet::new();
+    let mut random = Scripted([0, 0x8000_0000, u64::MAX].into_iter());
+    assert_eq!(assign_digest_id(&mut used, &mut random), Ok(0));
+    assert_eq!(assign_digest_id(&mut used, &mut random), Ok(0x7fff_ffff));
+    assert_eq!(used, BTreeSet::from([0, 0x7fff_ffff]));
 }

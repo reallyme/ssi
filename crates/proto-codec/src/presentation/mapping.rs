@@ -24,10 +24,7 @@ use zk::{zk_from_proto, zk_to_proto};
 
 /// Convert the Rust VP model to the generated protobuf model.
 ///
-/// The returned generated value owns copies of presentation material and does
-/// not zeroize on drop. Callers retaining it must clear it with
-/// [`super::zeroize_presentation_proto`]; the bounded encode helpers own and
-/// clear their temporary generated values automatically.
+/// Generated fields retain wiping ownership through encoding and on drop.
 pub fn presentation_to_proto(
     presentation_model: &vp::Presentation,
 ) -> Result<pb::Presentation, VpProtoError> {
@@ -37,19 +34,16 @@ pub fn presentation_to_proto(
             kind: Some(presentation::Kind::Zk(Box::new(zk_to_proto(
                 presentation_model,
             )?))),
-            ..pb::Presentation::default()
         }),
         vp::Presentation::SdJwtVc(presentation_model) => Ok(pb::Presentation {
             kind: Some(presentation::Kind::SdJwtVc(Box::new(sd_jwt_to_proto(
                 presentation_model,
             )))),
-            ..pb::Presentation::default()
         }),
         vp::Presentation::Mdoc(presentation_model) => Ok(pb::Presentation {
             kind: Some(presentation::Kind::Mdoc(Box::new(mdoc_to_proto(
                 presentation_model,
             )))),
-            ..pb::Presentation::default()
         }),
         _ => Err(VpProtoError::InvalidEnumValue),
     }
@@ -94,7 +88,7 @@ pub(crate) fn take_proto_into_presentation(
     {
         presentation::Kind::Zk(model) => Ok(vp::Presentation::Zk(Box::new(zk_from_proto(model)?))),
         presentation::Kind::SdJwtVc(model) => Ok(vp::Presentation::SdJwtVc(Box::new(
-            sd_jwt_take_from_proto(model)?,
+            sd_jwt_from_proto(model)?,
         ))),
         presentation::Kind::Mdoc(model) => Ok(vp::Presentation::Mdoc(Box::new(
             mdoc_take_from_proto(model)?,
@@ -148,10 +142,9 @@ pub(crate) fn validate_presentation_semantics(
 
 fn mdoc_to_proto(model: &vp::MdocPresentation) -> pb::MdocPresentation {
     pb::MdocPresentation {
-        device_response: model.device_response.clone(),
-        envelope_hash: model.envelope_hash.map(Vec::from),
-        doc_type: model.doc_type.clone(),
-        ..pb::MdocPresentation::default()
+        device_response: model.device_response.clone().into(),
+        envelope_hash: model.envelope_hash.map(|hash| Vec::from(hash).into()),
+        doc_type: model.doc_type.clone().map(Into::into),
     }
 }
 
@@ -159,10 +152,11 @@ fn mdoc_from_proto(model: &pb::MdocPresentation) -> Result<vp::MdocPresentation,
     if model.device_response.len() > MAX_MDOC_DEVICE_RESPONSE_BYTES {
         return Err(VpProtoError::MdocDeviceResponseTooLarge);
     }
+    let envelope_hash = optional_slice_to_32(model.envelope_hash.as_deref())?;
     Ok(vp::MdocPresentation {
-        device_response: model.device_response.clone(),
-        envelope_hash: optional_slice_to_32(model.envelope_hash.as_deref())?,
-        doc_type: model.doc_type.clone(),
+        device_response: model.device_response.to_vec(),
+        envelope_hash,
+        doc_type: model.doc_type.as_deref().map(str::to_owned),
     })
 }
 
@@ -173,55 +167,50 @@ fn mdoc_take_from_proto(
         return Err(VpProtoError::MdocDeviceResponseTooLarge);
     }
     let envelope_hash = optional_slice_to_32(model.envelope_hash.as_deref())?;
+    let mut response = core::mem::take(&mut model.device_response).into_zeroizing();
     Ok(vp::MdocPresentation {
-        device_response: core::mem::take(&mut model.device_response),
+        device_response: core::mem::take(&mut *response),
         envelope_hash,
-        doc_type: core::mem::take(&mut model.doc_type),
+        doc_type: model.doc_type.as_deref().map(str::to_owned),
     })
 }
 
 fn sd_jwt_to_proto(model: &vp::SdJwtVcPresentation) -> pb::SdJwtVcPresentation {
     pb::SdJwtVcPresentation {
-        sd_jwt: model.sd_jwt.clone(),
-        disclosures: model.disclosures.clone(),
-        kb_jwt: model.kb_jwt.clone(),
-        vct: model.vct.clone(),
-        envelope_hash: model.envelope_hash.map(Vec::from),
-        ..pb::SdJwtVcPresentation::default()
+        sd_jwt: model.sd_jwt.clone().into(),
+        disclosures: model
+            .disclosures
+            .iter()
+            .map(|value| value.clone().into())
+            .collect(),
+        kb_jwt: model.kb_jwt.clone().map(Into::into),
+        vct: model.vct.clone().map(Into::into),
+        envelope_hash: model.envelope_hash.map(|hash| Vec::from(hash).into()),
     }
 }
 
 fn sd_jwt_from_proto(
     model: &pb::SdJwtVcPresentation,
 ) -> Result<vp::SdJwtVcPresentation, VpProtoError> {
-    Ok(vp::SdJwtVcPresentation {
-        sd_jwt: model.sd_jwt.clone(),
-        disclosures: model.disclosures.clone(),
-        kb_jwt: model.kb_jwt.clone(),
-        vct: model.vct.clone(),
-        envelope_hash: optional_slice_to_32(model.envelope_hash.as_deref())?,
-    })
-}
-
-fn sd_jwt_take_from_proto(
-    model: &mut pb::SdJwtVcPresentation,
-) -> Result<vp::SdJwtVcPresentation, VpProtoError> {
     let envelope_hash = optional_slice_to_32(model.envelope_hash.as_deref())?;
     Ok(vp::SdJwtVcPresentation {
-        sd_jwt: core::mem::take(&mut model.sd_jwt),
-        disclosures: core::mem::take(&mut model.disclosures),
-        kb_jwt: model.kb_jwt.take(),
-        vct: model.vct.take(),
+        sd_jwt: model.sd_jwt.as_ref().to_owned(),
+        disclosures: model
+            .disclosures
+            .iter()
+            .map(|value| value.as_ref().to_owned())
+            .collect(),
+        kb_jwt: model.kb_jwt.as_deref().map(str::to_owned),
+        vct: model.vct.as_deref().map(str::to_owned),
         envelope_hash,
     })
 }
 
 fn freshness_to_proto(model: &vp::PresentationFreshness) -> pb::PresentationFreshness {
     pb::PresentationFreshness {
-        challenge: Vec::from(model.challenge),
-        audience_hash: Vec::from(model.audience_hash),
+        challenge: Vec::from(model.challenge).into(),
+        audience_hash: Vec::from(model.audience_hash).into(),
         expiry_unix: model.expiry_unix,
-        ..pb::PresentationFreshness::default()
     }
 }
 
@@ -239,22 +228,20 @@ fn credential_to_proto(
     model: &vp::CredentialReference,
 ) -> Result<pb::CredentialReference, VpProtoError> {
     Ok(pb::CredentialReference {
-        envelope_hash: Vec::from(model.envelope_hash),
-        issuer_did: model.issuer_did.clone(),
+        envelope_hash: Vec::from(model.envelope_hash).into(),
+        issuer_did: model.issuer_did.clone().into(),
         status: MessageField::some(status_to_proto(&model.status)?),
-        ..pb::CredentialReference::default()
     })
 }
 
 fn credential_from_proto(
     model: &pb::CredentialReference,
 ) -> Result<vp::CredentialReference, VpProtoError> {
-    let status = model.status.as_option().ok_or(VpProtoError::MissingField)?;
-
+    let status = status_from_proto(model.status.as_option().ok_or(VpProtoError::MissingField)?)?;
     Ok(vp::CredentialReference {
         envelope_hash: slice_to_32(&model.envelope_hash)?,
-        issuer_did: model.issuer_did.clone(),
-        status: status_from_proto(status)?,
+        issuer_did: model.issuer_did.as_ref().to_owned(),
+        status,
     })
 }
 
@@ -262,31 +249,31 @@ fn status_to_proto(
     model: &vp::CredentialStatusRef,
 ) -> Result<pb::CredentialStatusRef, VpProtoError> {
     Ok(pb::CredentialStatusRef {
-        status_list_url: model.status_list_url.clone(),
-        status_list_id: Vec::from(model.status_list_id),
+        status_list_url: model.status_list_url.clone().into(),
+        status_list_id: Vec::from(model.status_list_id).into(),
         status_list_index: model.status_list_index,
         purpose: EnumValue::from(status_purpose_to_proto(model.purpose)?),
-        ..pb::CredentialStatusRef::default()
     })
 }
 
 fn status_from_proto(
     model: &pb::CredentialStatusRef,
 ) -> Result<vp::CredentialStatusRef, VpProtoError> {
+    let status_list_id = slice_to_32(&model.status_list_id)?;
+    let purpose = status_purpose_from_proto(model.purpose.to_i32())?;
     Ok(vp::CredentialStatusRef {
-        status_list_url: model.status_list_url.clone(),
-        status_list_id: slice_to_32(&model.status_list_id)?,
+        status_list_url: model.status_list_url.as_ref().to_owned(),
+        status_list_id,
         status_list_index: model.status_list_index,
-        purpose: status_purpose_from_proto(model.purpose.to_i32())?,
+        purpose,
     })
 }
 
 fn disclosure_to_proto(model: &vp::ClaimDisclosure) -> Result<pb::ClaimDisclosure, VpProtoError> {
     Ok(pb::ClaimDisclosure {
-        claim_path: model.claim_path.clone(),
+        claim_path: model.claim_path.clone().into(),
         mode: EnumValue::from(disclosure_mode_to_proto(model.mode)?),
         value: disclosure_value_to_proto(model),
-        ..pb::ClaimDisclosure::default()
     })
 }
 
@@ -295,7 +282,7 @@ fn disclosure_from_proto(model: &pb::ClaimDisclosure) -> Result<vp::ClaimDisclos
     validate_disclosure_value(mode, model.value.as_ref())?;
 
     let mut disclosure = vp::ClaimDisclosure {
-        claim_path: model.claim_path.clone(),
+        claim_path: model.claim_path.as_ref().to_owned(),
         mode,
         revealed_value: None,
         threshold: None,
@@ -305,7 +292,7 @@ fn disclosure_from_proto(model: &pb::ClaimDisclosure) -> Result<vp::ClaimDisclos
 
     match model.value.as_ref() {
         Some(claim_disclosure::Value::RevealedValue(value)) => {
-            disclosure.revealed_value = Some(value.clone());
+            disclosure.revealed_value = Some(value.to_vec());
         }
         Some(claim_disclosure::Value::Threshold(value)) => {
             disclosure.threshold = Some(*value);
@@ -318,7 +305,7 @@ fn disclosure_from_proto(model: &pb::ClaimDisclosure) -> Result<vp::ClaimDisclos
         }
         Some(claim_disclosure::Value::Set(value)) => {
             disclosure.set = Some(vp::ValueSet {
-                values: value.values.clone(),
+                values: value.values.iter().map(|item| item.to_vec()).collect(),
             });
         }
         None => {}
@@ -329,7 +316,7 @@ fn disclosure_from_proto(model: &pb::ClaimDisclosure) -> Result<vp::ClaimDisclos
 
 fn disclosure_value_to_proto(model: &vp::ClaimDisclosure) -> Option<claim_disclosure::Value> {
     if let Some(value) = &model.revealed_value {
-        return Some(claim_disclosure::Value::RevealedValue(value.clone()));
+        return Some(claim_disclosure::Value::RevealedValue(value.clone().into()));
     }
 
     if let Some(value) = model.threshold {
@@ -340,28 +327,30 @@ fn disclosure_value_to_proto(model: &vp::ClaimDisclosure) -> Option<claim_disclo
         return Some(claim_disclosure::Value::Range(Box::new(pb::Range {
             min: value.min,
             max: value.max,
-            ..pb::Range::default()
         })));
     }
 
     model.set.as_ref().map(|value| {
         claim_disclosure::Value::Set(Box::new(pb::ValueSet {
-            values: value.values.clone(),
-            ..pb::ValueSet::default()
+            values: value
+                .values
+                .iter()
+                .map(|item| item.clone().into())
+                .collect(),
         }))
     })
 }
 
 fn zk_proof_to_proto(model: &vp::ZkProof) -> Result<pb::ZkProof, VpProtoError> {
     Ok(pb::ZkProof {
-        circuit_id: model.circuit_id.clone(),
-        circuit_version: model.circuit_version.clone(),
-        vk_id: model.vk_id.clone(),
-        proof_bytes: model.proof_bytes.clone(),
+        circuit_id: model.circuit_id.clone().into(),
+        circuit_version: model.circuit_version.clone().into(),
+        vk_id: model.vk_id.clone().into(),
+        proof_bytes: model.proof_bytes.clone().into(),
         public_inputs: model
             .public_inputs
             .iter()
-            .map(|(name, value)| (name.clone(), value.clone()))
+            .map(|(name, value)| (name.clone().into(), value.clone().into()))
             .collect(),
         proof_suite: EnumValue::from(match model.proof_suite {
             vp::ZkProofSuite::BarretenbergUltraHonkKeccakZkNoIpa => {
@@ -369,8 +358,7 @@ fn zk_proof_to_proto(model: &vp::ZkProof) -> Result<pb::ZkProof, VpProtoError> {
             }
             _ => return Err(VpProtoError::InvalidEnumValue),
         }),
-        artifact_manifest_sha256: model.artifact_manifest_sha256.to_vec(),
-        ..pb::ZkProof::default()
+        artifact_manifest_sha256: model.artifact_manifest_sha256.to_vec().into(),
     })
 }
 
@@ -383,27 +371,27 @@ fn zk_proof_from_proto(model: &pb::ZkProof) -> Result<vp::ZkProof, VpProtoError>
             return Err(VpProtoError::InvalidEnumValue);
         }
     };
+    let artifact_manifest_sha256 = slice_to_32(&model.artifact_manifest_sha256)?;
     Ok(vp::ZkProof {
-        circuit_id: model.circuit_id.clone(),
-        circuit_version: model.circuit_version.clone(),
-        vk_id: model.vk_id.clone(),
-        proof_bytes: model.proof_bytes.clone(),
+        circuit_id: model.circuit_id.as_ref().to_owned(),
+        circuit_version: model.circuit_version.as_ref().to_owned(),
+        vk_id: model.vk_id.as_ref().to_owned(),
+        proof_bytes: model.proof_bytes.to_vec(),
         public_inputs: model
             .public_inputs
             .iter()
-            .map(|(name, value)| (name.clone(), value.clone()))
+            .map(|(name, value)| (name.as_ref().to_owned(), value.to_vec()))
             .collect::<BTreeMap<_, _>>(),
         proof_suite,
-        artifact_manifest_sha256: slice_to_32(&model.artifact_manifest_sha256)?,
+        artifact_manifest_sha256,
     })
 }
 
 fn qeaa_to_proto(model: &vp::QeaaVerifierHints) -> pb::QeaaVerifierHints {
     pb::QeaaVerifierHints {
         required: model.required,
-        audit_report_hash: model.audit_report_hash.map(Vec::from),
+        audit_report_hash: model.audit_report_hash.map(|hash| Vec::from(hash).into()),
         max_status_age_seconds: model.max_status_age_seconds,
-        ..pb::QeaaVerifierHints::default()
     }
 }
 

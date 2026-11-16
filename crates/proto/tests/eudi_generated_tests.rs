@@ -16,8 +16,7 @@ use reallyme_ssi_proto::generated::proto::identity::eudi::v1::{
 fn eudi_catalogue_messages_round_trip_with_buffa() {
     let document = EudiCatalogueDocument {
         kind: EnumValue::from(EudiCatalogueKind::Attribute),
-        json: br#"{"identifier":"https://example.eu/attribute/1"}"#.to_vec(),
-        ..EudiCatalogueDocument::default()
+        json: br#"{"identifier":"https://example.eu/attribute/1"}"#.to_vec().into(),
     };
     let validation = EudiCatalogueValidation {
         kind: EnumValue::from(EudiCatalogueKind::Attribute),
@@ -73,8 +72,7 @@ fn eudi_catalogue_document_debug_redacts_json() {
     const SENSITIVE_JSON: &[u8] = br#"{"subject":"sensitive-value"}"#;
     let document = EudiCatalogueDocument {
         kind: EnumValue::from(EudiCatalogueKind::Attribute),
-        json: SENSITIVE_JSON.to_vec(),
-        ..EudiCatalogueDocument::default()
+        json: SENSITIVE_JSON.to_vec().into(),
     };
 
     let debug_output = format!("{document:?}");

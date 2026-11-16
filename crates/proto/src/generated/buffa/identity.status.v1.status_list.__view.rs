@@ -13,11 +13,11 @@ pub struct StatusListView<'a> {
     >,
     /// Field 3: `issued_at`
     pub issued_at: ::buffa::MessageFieldView<
-        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
+        ::buffa_types::sensitive::__buffa::view::TimestampView<'a>,
     >,
     /// Field 4: `next_update`
     pub next_update: ::buffa::MessageFieldView<
-        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
+        ::buffa_types::sensitive::__buffa::view::TimestampView<'a>,
     >,
     /// Field 5: `encoded_list`
     pub encoded_list: &'a [u8],
@@ -31,13 +31,12 @@ pub struct StatusListView<'a> {
     pub signature: ::buffa::MessageFieldView<
         super::super::__buffa::view::StatusListSignatureView<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for StatusListView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("StatusListView")
             .field("issuer_did", &::core::format_args!("[REDACTED]"))
-            .field("purpose", &self.purpose)
+            .field("purpose", &::core::format_args!("[REDACTED]"))
             .field("issued_at", &::core::format_args!("[REDACTED]"))
             .field("next_update", &::core::format_args!("[REDACTED]"))
             .field("encoded_list", &::core::format_args!("[REDACTED]"))
@@ -45,6 +44,33 @@ impl<'a> ::core::fmt::Debug for StatusListView<'a> {
             .field("list_id", &::core::format_args!("[REDACTED]"))
             .field("signature", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for StatusListView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            ::buffa_types::sensitive::__buffa::view::TimestampView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            ::buffa_types::sensitive::__buffa::view::TimestampView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::StatusListSignatureView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.purpose);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issued_at);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.next_update);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.length);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.signature);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for StatusListView<'a> {}
+impl<'a> ::core::ops::Drop for StatusListView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for StatusListView<'a> {
@@ -69,7 +95,7 @@ impl<'a> ::buffa::MessageView<'a> for StatusListView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -106,7 +132,7 @@ impl<'a> ::buffa::MessageView<'a> for StatusListView<'a> {
                     }
                     None => {
                         view.issued_at = ::buffa::MessageFieldView::set(
-                            <::buffa_types::google::protobuf::__buffa::view::TimestampView as ::buffa::MessageView>::decode_view_ctx(
+                            <::buffa_types::sensitive::__buffa::view::TimestampView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -127,7 +153,7 @@ impl<'a> ::buffa::MessageView<'a> for StatusListView<'a> {
                     }
                     None => {
                         view.next_update = ::buffa::MessageFieldView::set(
-                            <::buffa_types::google::protobuf::__buffa::view::TimestampView as ::buffa::MessageView>::decode_view_ctx(
+                            <::buffa_types::sensitive::__buffa::view::TimestampView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -178,9 +204,7 @@ impl<'a> ::buffa::MessageView<'a> for StatusListView<'a> {
                 }
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -202,42 +226,40 @@ impl<'a> ::buffa::MessageView<'a> for StatusListView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::StatusList {
-            issuer_did: self.issuer_did.to_string(),
-            purpose: self.purpose,
-            issued_at: match self.issued_at.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        ::buffa_types::google::protobuf::Timestamp,
-                        ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            next_update: match self.next_update.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        ::buffa_types::google::protobuf::Timestamp,
-                        ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            encoded_list: (self.encoded_list).to_vec(),
-            length: self.length,
-            list_id: (self.list_id).to_vec(),
-            signature: match self.signature.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::StatusListSignature,
-                        ::buffa::Inline<super::super::StatusListSignature>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::StatusList as ::core::default::Default>::default();
+        __owned.issuer_did = ::buffa::ProtoString::copy_from_str(self.issuer_did);
+        __owned.purpose = self.purpose;
+        __owned.issued_at = match self.issued_at.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    ::buffa_types::sensitive::Timestamp,
+                    ::buffa::Inline<::buffa_types::sensitive::Timestamp>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.next_update = match self.next_update.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    ::buffa_types::sensitive::Timestamp,
+                    ::buffa::Inline<::buffa_types::sensitive::Timestamp>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.encoded_list = ::core::convert::Into::into((self.encoded_list).to_vec());
+        __owned.length = self.length;
+        __owned.list_id = ::core::convert::Into::into((self.list_id).to_vec());
+        __owned.signature = match self.signature.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::StatusListSignature,
+                    ::buffa::Inline<super::super::StatusListSignature>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for StatusListView<'a> {
@@ -288,7 +310,6 @@ impl<'a> ::buffa::ViewEncode<'a> for StatusListView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -341,7 +362,6 @@ impl<'a> ::buffa::ViewEncode<'a> for StatusListView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -363,7 +383,13 @@ impl<'__a> ::serde::Serialize for StatusListView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if !::buffa::json_helpers::skip_if::is_empty_str(self.issuer_did) {
-            __map.serialize_entry("issuerDid", self.issuer_did)?;
+            __map
+                .serialize_entry(
+                    "issuerDid",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.issuer_did),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_default_enum_value(&self.purpose) {
             __map.serialize_entry("purpose", &self.purpose)?;
@@ -382,7 +408,9 @@ impl<'__a> ::serde::Serialize for StatusListView<'__a> {
             __map
                 .serialize_entry(
                     "encodedList",
-                    &::buffa::json_helpers::BytesJson(self.encoded_list),
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::GuardedBytes,
+                    >::new(self.encoded_list),
                 )?;
         }
         if !::buffa::json_helpers::skip_if::is_zero_u64(&self.length) {
@@ -396,7 +424,9 @@ impl<'__a> ::serde::Serialize for StatusListView<'__a> {
             __map
                 .serialize_entry(
                     "listId",
-                    &::buffa::json_helpers::BytesJson(self.list_id),
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::GuardedBytes,
+                    >::new(self.list_id),
                 )?;
         }
         {
@@ -416,173 +446,6 @@ impl<'a> ::buffa::MessageName for StatusListView<'a> {
 ::buffa::impl_default_view_instance!(StatusListView);
 ::buffa::impl_view_reborrow!(StatusListView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(StatusListView);
-/** Self-contained, `'static` owned view of a `StatusList` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`StatusListView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`StatusListView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct StatusListOwnedView(::buffa::OwnedView<StatusListView<'static>>);
-impl StatusListOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            StatusListOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            StatusListOwnedView(::buffa::OwnedView::decode_with_options(bytes, opts)?),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::StatusList,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            StatusListOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`StatusListView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &StatusListView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::StatusList {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `issuer_did`
-    #[must_use]
-    pub fn issuer_did(&self) -> &'_ str {
-        self.0.reborrow().issuer_did
-    }
-    /// Field 2: `purpose`
-    #[must_use]
-    pub fn purpose(
-        &self,
-    ) -> ::buffa::EnumValue<super::super::super::super::credential::v1::StatusPurpose> {
-        self.0.reborrow().purpose
-    }
-    /// Field 3: `issued_at`
-    #[must_use]
-    pub fn issued_at(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'_>,
-    > {
-        &self.0.reborrow().issued_at
-    }
-    /// Field 4: `next_update`
-    #[must_use]
-    pub fn next_update(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'_>,
-    > {
-        &self.0.reborrow().next_update
-    }
-    /// Field 5: `encoded_list`
-    #[must_use]
-    pub fn encoded_list(&self) -> &'_ [u8] {
-        self.0.reborrow().encoded_list
-    }
-    /// Field 6: `length`
-    #[must_use]
-    pub fn length(&self) -> u64 {
-        self.0.reborrow().length
-    }
-    /// OPTIONAL: sha256(canonical list bytes or issuer-defined id)
-    ///
-    /// Field 7: `list_id`
-    #[must_use]
-    pub fn list_id(&self) -> &'_ [u8] {
-        self.0.reborrow().list_id
-    }
-    /// Field 8: `signature`
-    #[must_use]
-    pub fn signature(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::StatusListSignatureView<'_>,
-    > {
-        &self.0.reborrow().signature
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<StatusListView<'static>>>
-for StatusListOwnedView {
-    fn from(inner: ::buffa::OwnedView<StatusListView<'static>>) -> Self {
-        StatusListOwnedView(inner)
-    }
-}
-impl ::core::convert::From<StatusListOwnedView>
-for ::buffa::OwnedView<StatusListView<'static>> {
-    fn from(wrapper: StatusListOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<StatusListView<'static>>>
-for StatusListOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<StatusListView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::StatusList {
-    type View<'a> = StatusListView<'a>;
-    type ViewHandle = StatusListOwnedView;
-}
-impl ::serde::Serialize for StatusListOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 /// StatusListSignature carries the algorithm and signature bytes. The verifier
 /// resolves the authoritative verification key from the list issuer and policy.
 #[derive(Clone, Default)]
@@ -591,14 +454,24 @@ pub struct StatusListSignatureView<'a> {
     pub alg: ::buffa::EnumValue<super::super::super::super::credential::v1::Algorithm>,
     /// Field 2: `sig_bytes`
     pub sig_bytes: &'a [u8],
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for StatusListSignatureView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("StatusListSignatureView")
-            .field("alg", &self.alg)
+            .field("alg", &::core::format_args!("[REDACTED]"))
             .field("sig_bytes", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for StatusListSignatureView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.alg);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for StatusListSignatureView<'a> {}
+impl<'a> ::core::ops::Drop for StatusListSignatureView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for StatusListSignatureView<'a> {
@@ -623,7 +496,7 @@ impl<'a> ::buffa::MessageView<'a> for StatusListSignatureView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -648,9 +521,7 @@ impl<'a> ::buffa::MessageView<'a> for StatusListSignatureView<'a> {
                 view.sig_bytes = ::buffa::types::borrow_bytes(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -678,12 +549,10 @@ impl<'a> ::buffa::MessageView<'a> for StatusListSignatureView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::StatusListSignature {
-            alg: self.alg,
-            sig_bytes: (self.sig_bytes).to_vec(),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::StatusListSignature as ::core::default::Default>::default();
+        __owned.alg = self.alg;
+        __owned.sig_bytes = ::core::convert::Into::into((self.sig_bytes).to_vec());
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for StatusListSignatureView<'a> {
@@ -701,7 +570,6 @@ impl<'a> ::buffa::ViewEncode<'a> for StatusListSignatureView<'a> {
         if !self.sig_bytes.is_empty() {
             size += 1u64 + ::buffa::types::bytes_encoded_len(&self.sig_bytes) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -721,7 +589,6 @@ impl<'a> ::buffa::ViewEncode<'a> for StatusListSignatureView<'a> {
         if !self.sig_bytes.is_empty() {
             ::buffa::types::put_shared_bytes_field(2u32, &self.sig_bytes, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -749,7 +616,9 @@ impl<'__a> ::serde::Serialize for StatusListSignatureView<'__a> {
             __map
                 .serialize_entry(
                     "sigBytes",
-                    &::buffa::json_helpers::BytesJson(self.sig_bytes),
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::GuardedBytes,
+                    >::new(self.sig_bytes),
                 )?;
         }
         __map.end()
@@ -764,130 +633,3 @@ impl<'a> ::buffa::MessageName for StatusListSignatureView<'a> {
 ::buffa::impl_default_view_instance!(StatusListSignatureView);
 ::buffa::impl_view_reborrow!(StatusListSignatureView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(StatusListSignatureView);
-/** Self-contained, `'static` owned view of a `StatusListSignature` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`StatusListSignatureView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`StatusListSignatureView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct StatusListSignatureOwnedView(
-    ::buffa::OwnedView<StatusListSignatureView<'static>>,
-);
-impl StatusListSignatureOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            StatusListSignatureOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            StatusListSignatureOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::StatusListSignature,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            StatusListSignatureOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`StatusListSignatureView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &StatusListSignatureView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::StatusListSignature {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `alg`
-    #[must_use]
-    pub fn alg(
-        &self,
-    ) -> ::buffa::EnumValue<super::super::super::super::credential::v1::Algorithm> {
-        self.0.reborrow().alg
-    }
-    /// Field 2: `sig_bytes`
-    #[must_use]
-    pub fn sig_bytes(&self) -> &'_ [u8] {
-        self.0.reborrow().sig_bytes
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<StatusListSignatureView<'static>>>
-for StatusListSignatureOwnedView {
-    fn from(inner: ::buffa::OwnedView<StatusListSignatureView<'static>>) -> Self {
-        StatusListSignatureOwnedView(inner)
-    }
-}
-impl ::core::convert::From<StatusListSignatureOwnedView>
-for ::buffa::OwnedView<StatusListSignatureView<'static>> {
-    fn from(wrapper: StatusListSignatureOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<StatusListSignatureView<'static>>>
-for StatusListSignatureOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<StatusListSignatureView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::StatusListSignature {
-    type View<'a> = StatusListSignatureView<'a>;
-    type ViewHandle = StatusListSignatureOwnedView;
-}
-impl ::serde::Serialize for StatusListSignatureOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}

@@ -7,27 +7,30 @@ pub mod eudi_pid_portrait {
     use super::*;
     #[derive(Clone, PartialEq)]
     pub enum Value {
-        MdocJpeg(::buffa::alloc::vec::Vec<u8>),
-        SdJwtJpegDataUrl(::buffa::alloc::string::String),
+        MdocJpeg(crate::GuardedBytes),
+        SdJwtJpegDataUrl(::buffa_types::sensitive::SecretString),
         OptedOutEmpty(bool),
     }
     impl ::core::fmt::Debug for Value {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Value([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Value {
+        fn zeroize(&mut self) {
             match self {
-                Self::MdocJpeg(_) => {
-                    f.debug_tuple("MdocJpeg")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::MdocJpeg(value) => ::buffa::sensitive::Zeroize::zeroize(value),
+                Self::SdJwtJpegDataUrl(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
                 }
-                Self::SdJwtJpegDataUrl(_) => {
-                    f.debug_tuple("SdJwtJpegDataUrl")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::OptedOutEmpty(value) => {
-                    f.debug_tuple("OptedOutEmpty").field(value).finish()
-                }
+                Self::OptedOutEmpty(value) => ::buffa::sensitive::Zeroize::zeroize(value),
             }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Value {}
+    impl ::core::ops::Drop for Value {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
         }
     }
     impl ::buffa::Oneof for Value {}
@@ -42,11 +45,18 @@ pub mod eudi_pid_portrait {
                 Self::MdocJpeg(v) => {
                     map.serialize_entry(
                         "mdocJpeg",
-                        &::buffa::json_helpers::ProtoJson(v),
+                        &::buffa::json_helpers::BytesPolicyJson::<
+                            crate::GuardedBytes,
+                        >::new(::core::convert::AsRef::<[u8]>::as_ref(v)),
                     )?;
                 }
                 Self::SdJwtJpegDataUrl(v) => {
-                    map.serialize_entry("sdJwtJpegDataUrl", v)?;
+                    map.serialize_entry(
+                        "sdJwtJpegDataUrl",
+                        &::buffa::json_helpers::StringPolicyJson::<
+                            ::buffa_types::sensitive::SecretString,
+                        >::new(::core::convert::AsRef::<str>::as_ref(v)),
+                    )?;
                 }
                 Self::OptedOutEmpty(v) => {
                     map.serialize_entry("optedOutEmpty", v)?;
@@ -59,10 +69,29 @@ pub mod eudi_pid_portrait {
 pub mod eudi_natural_person_pid_facts {
     #[allow(unused_imports)]
     use super::*;
-    #[derive(Clone, PartialEq, Debug)]
+    #[derive(Clone, PartialEq)]
     pub enum FormatFacts {
         SdJwt(::buffa::alloc::boxed::Box<super::super::super::EudiPidSdJwtFacts>),
         Mdoc(::buffa::alloc::boxed::Box<super::super::super::EudiPidMdocFacts>),
+    }
+    impl ::core::fmt::Debug for FormatFacts {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("FormatFacts([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for FormatFacts {
+        fn zeroize(&mut self) {
+            match self {
+                Self::SdJwt(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Mdoc(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+            }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for FormatFacts {}
+    impl ::core::ops::Drop for FormatFacts {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
     }
     impl ::buffa::Oneof for FormatFacts {}
     impl ::core::convert::From<super::super::super::EudiPidSdJwtFacts> for FormatFacts {

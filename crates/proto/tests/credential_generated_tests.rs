@@ -106,22 +106,19 @@ fn credential_claim_bundle_proto_round_trips_with_buffa() {
         .collect(),
     };
     let commitment = ClaimsCommitment {
-        merkle_root: vec![7; 32],
-        claimset_id: "eu.pid.v1".to_owned(),
-        hash_alg: "sha-256".to_owned(),
-        value_encoding: "JCS-UTF8".to_owned(),
+        merkle_root: vec![7; 32].into(),
+        claimset_id: "eu.pid.v1".into(),
+        hash_alg: "sha-256".into(),
+        value_encoding: "JCS-UTF8".into(),
         domain_tags: MessageField::some(DomainTags {
-            clm: "CLM1".to_owned(),
-            leaf: "LEAF1".to_owned(),
-            node: "NODE1".to_owned(),
-            ..DomainTags::default()
+            clm: "CLM1".into(),
+            leaf: "LEAF1".into(),
+            node: "NODE1".into(),
         }),
         limits: MessageField::some(CommitmentLimits {
             max_value_len: 1024,
             salt_len: 16,
-            ..CommitmentLimits::default()
         }),
-        ..ClaimsCommitment::default()
     };
 
     let encoded_bundle = bundle.encode_to_vec();
@@ -342,4 +339,26 @@ fn guarded_repeated_bytes_survive_growth_and_keep_the_protojson_contract() {
 
     opening.clear();
     assert_eq!(opening, ClaimOpening::default());
+}
+
+#[test]
+#[allow(clippy::expect_used)]
+fn signed_transport_has_guarded_owners_and_rejects_view_json() {
+    use reallyme_ssi_proto::generated::proto::identity::credential::v1::{
+        SignedCredentialTransport, SignedCredentialTransportView,
+    };
+
+    fn assert_guard<T: ZeroizeOnDrop>() {}
+    assert_guard::<SignedCredentialTransport>();
+    assert_guard::<SignedCredentialTransportView<'_>>();
+
+    let options = DecodeOptions::new()
+        .with_max_message_size(64)
+        .reject_unknown_fields();
+    let transport: SignedCredentialTransportView<'_> =
+        options.decode_view(&[]).expect("empty view decodes");
+    assert!(serde_json::to_string(&transport).is_err());
+    assert!(options
+        .decode_from_slice::<SignedCredentialTransport>(&[0x20, 1])
+        .is_err());
 }

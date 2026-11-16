@@ -11,16 +11,16 @@ use super::{
 fn natural_person_cleanup_clears_biometric_and_identity_material() {
     let mut facts = pb::EudiNaturalPersonPidFacts::default();
     let claims = facts.claims.get_or_insert_default();
-    claims.family_name = "Sensitive Family".to_owned();
-    claims.given_name = "Sensitive Given".to_owned();
-    claims.email = Some("sensitive@example.invalid".to_owned());
+    claims.family_name = "Sensitive Family".into();
+    claims.given_name = "Sensitive Given".into();
+    claims.email = Some("sensitive@example.invalid".into());
     claims.portrait.get_or_insert_default().value = Some(
-        pb::__buffa::oneof::eudi_pid_portrait::Value::MdocJpeg(vec![1, 2, 3, 4]),
+        pb::__buffa::oneof::eudi_pid_portrait::Value::MdocJpeg(vec![1, 2, 3, 4].into()),
     );
     facts
         .provider_metadata
         .get_or_insert_default()
-        .document_number = Some("SECRET-DOC".to_owned());
+        .document_number = Some("SECRET-DOC".into());
 
     zeroize_eudi_natural_person_pid(&mut facts);
 
@@ -31,11 +31,9 @@ fn natural_person_cleanup_clears_biometric_and_identity_material() {
 
 #[test]
 fn legal_allocation_revocation_and_catalogue_cleanup_clear_payloads() {
-    let mut legal = pb::EudiLegalPersonPidFacts {
-        current_legal_name: "Sensitive Entity".to_owned(),
-        vat_registration_number: Some("VAT-SECRET".to_owned()),
-        ..Default::default()
-    };
+    let mut legal = pb::EudiLegalPersonPidFacts::default()
+        .with_current_legal_name("Sensitive Entity")
+        .with_vat_registration_number("VAT-SECRET");
     zeroize_eudi_legal_person_pid(&mut legal);
     assert!(legal.current_legal_name.is_empty());
     assert!(legal.vat_registration_number.is_none());
@@ -44,23 +42,19 @@ fn legal_allocation_revocation_and_catalogue_cleanup_clear_payloads() {
     allocation
         .candidate
         .get_or_insert_default()
-        .subject_reference = vec![7; 32];
+        .subject_reference = vec![7; 32].into();
     zeroize_eudi_pid_allocation(&mut allocation);
     assert!(!allocation.candidate.is_set());
 
-    let mut revocation = pb::EudiPidRevocationFacts {
-        issuer_identifier: "issuer-secret".to_owned(),
-        revoking_actor_identifier: "actor-secret".to_owned(),
-        ..Default::default()
-    };
+    let mut revocation = pb::EudiPidRevocationFacts::default()
+        .with_issuer_identifier("issuer-secret")
+        .with_revoking_actor_identifier("actor-secret");
     zeroize_eudi_pid_revocation(&mut revocation);
     assert!(revocation.issuer_identifier.is_empty());
     assert!(revocation.revoking_actor_identifier.is_empty());
 
-    let mut catalogue = pb::EudiCatalogueDocument {
-        json: br#"{"sensitive":true}"#.to_vec(),
-        ..Default::default()
-    };
+    let mut catalogue =
+        pb::EudiCatalogueDocument::default().with_json(br#"{"sensitive":true}"#.to_vec());
     zeroize_eudi_catalogue_document(&mut catalogue);
     assert!(catalogue.json.is_empty());
 }

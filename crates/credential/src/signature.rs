@@ -9,6 +9,7 @@ use crate::{
 };
 use reallyme_credential_claims::{CredentialAlgorithm, PublicKeyRef, Signature};
 use reallyme_crypto::{core::Algorithm, dispatch};
+use zeroize::Zeroizing;
 
 /// Issuer signer for a credential's canonical signing payload.
 pub trait CredentialIssuerSigner {
@@ -37,7 +38,7 @@ pub fn sign_credential_envelope(
     signer: &dyn CredentialIssuerSigner,
 ) -> Result<(), CredentialError> {
     validate_credential_unsigned_envelope(envelope)?;
-    let payload = credential_signing_payload(envelope)?;
+    let payload = Zeroizing::new(credential_signing_payload(envelope)?);
     let raw_rs = signer.sign_credential_payload(payload.as_slice())?;
     envelope.issuer_signature = Signature {
         verification_key: signer.verification_key().clone(),
@@ -52,7 +53,7 @@ pub fn verify_credential_issuer_signature(
     verifier: &dyn CredentialIssuerVerifier,
 ) -> Result<(), CredentialError> {
     validate_credential_envelope(envelope)?;
-    let payload = credential_signing_payload(envelope)?;
+    let payload = Zeroizing::new(credential_signing_payload(envelope)?);
     verifier.verify_credential_payload(
         &envelope.issuer_reference,
         &envelope.issuer_signature.verification_key,

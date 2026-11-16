@@ -11,14 +11,24 @@ pub struct EudiCatalogueDocumentView<'a> {
     pub kind: ::buffa::EnumValue<super::super::EudiCatalogueKind>,
     /// Field 2: `json`
     pub json: &'a [u8],
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for EudiCatalogueDocumentView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("EudiCatalogueDocumentView")
-            .field("kind", &self.kind)
+            .field("kind", &::core::format_args!("[REDACTED]"))
             .field("json", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiCatalogueDocumentView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiCatalogueDocumentView<'a> {}
+impl<'a> ::core::ops::Drop for EudiCatalogueDocumentView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiCatalogueDocumentView<'a> {
@@ -43,7 +53,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiCatalogueDocumentView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -68,9 +78,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiCatalogueDocumentView<'a> {
                 view.json = ::buffa::types::borrow_bytes(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -98,12 +106,10 @@ impl<'a> ::buffa::MessageView<'a> for EudiCatalogueDocumentView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiCatalogueDocument {
-            kind: self.kind,
-            json: (self.json).to_vec(),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiCatalogueDocument as ::core::default::Default>::default();
+        __owned.kind = self.kind;
+        __owned.json = ::core::convert::Into::into((self.json).to_vec());
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiCatalogueDocumentView<'a> {
@@ -121,7 +127,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiCatalogueDocumentView<'a> {
         if !self.json.is_empty() {
             size += 1u64 + ::buffa::types::bytes_encoded_len(&self.json) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -141,7 +146,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiCatalogueDocumentView<'a> {
         if !self.json.is_empty() {
             ::buffa::types::put_shared_bytes_field(2u32, &self.json, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -166,7 +170,13 @@ impl<'__a> ::serde::Serialize for EudiCatalogueDocumentView<'__a> {
             __map.serialize_entry("kind", &self.kind)?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_bytes(self.json) {
-            __map.serialize_entry("json", &::buffa::json_helpers::BytesJson(self.json))?;
+            __map
+                .serialize_entry(
+                    "json",
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::GuardedBytes,
+                    >::new(self.json),
+                )?;
         }
         __map.end()
     }
@@ -180,131 +190,6 @@ impl<'a> ::buffa::MessageName for EudiCatalogueDocumentView<'a> {
 ::buffa::impl_default_view_instance!(EudiCatalogueDocumentView);
 ::buffa::impl_view_reborrow!(EudiCatalogueDocumentView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiCatalogueDocumentView);
-/** Self-contained, `'static` owned view of a `EudiCatalogueDocument` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiCatalogueDocumentView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiCatalogueDocumentView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiCatalogueDocumentOwnedView(
-    ::buffa::OwnedView<EudiCatalogueDocumentView<'static>>,
-);
-impl EudiCatalogueDocumentOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiCatalogueDocumentOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiCatalogueDocumentOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiCatalogueDocument,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiCatalogueDocumentOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiCatalogueDocumentView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiCatalogueDocumentView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiCatalogueDocument {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `kind`
-    #[must_use]
-    pub fn kind(&self) -> ::buffa::EnumValue<super::super::EudiCatalogueKind> {
-        self.0.reborrow().kind
-    }
-    /// Field 2: `json`
-    #[must_use]
-    pub fn json(&self) -> &'_ [u8] {
-        self.0.reborrow().json
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiCatalogueDocumentView<'static>>>
-for EudiCatalogueDocumentOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiCatalogueDocumentView<'static>>) -> Self {
-        EudiCatalogueDocumentOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiCatalogueDocumentOwnedView>
-for ::buffa::OwnedView<EudiCatalogueDocumentView<'static>> {
-    fn from(wrapper: EudiCatalogueDocumentOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiCatalogueDocumentView<'static>>>
-for EudiCatalogueDocumentOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiCatalogueDocumentView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiCatalogueDocument {
-    type View<'a> = EudiCatalogueDocumentView<'a>;
-    type ViewHandle = EudiCatalogueDocumentOwnedView;
-}
-impl ::serde::Serialize for EudiCatalogueDocumentOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 /// EudiCatalogueValidation is the non-identifying result of validating one
 /// catalogue document. Counts are bounded by the SSI parser's resource limits.
 #[derive(Clone, Debug, Default)]

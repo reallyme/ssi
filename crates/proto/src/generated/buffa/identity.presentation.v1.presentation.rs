@@ -646,6 +646,7 @@ impl ::buffa::Enumeration for ZkProofSuite {
 /// verification result for externally observable boundaries.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct VpVerificationReport {
     /// Field 1: `outcome`
     #[serde(
@@ -853,13 +854,12 @@ pub const __VP_VERIFICATION_REPORT_JSON_ANY: ::buffa::type_registry::JsonAnyEntr
 pub struct Presentation {
     #[serde(flatten)]
     pub kind: ::core::option::Option<__buffa::oneof::presentation::Kind>,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for Presentation {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("Presentation").field("kind", &self.kind).finish()
+        f.debug_struct("Presentation")
+            .field("kind", &::core::format_args!("[REDACTED]"))
+            .finish()
     }
 }
 impl Presentation {
@@ -868,6 +868,34 @@ impl Presentation {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/identity.presentation.v1.Presentation";
+}
+impl Presentation {
+    /// Sets this oneof, wiping an earlier value before replacement.
+    #[must_use]
+    pub fn with_kind(mut self, value: __buffa::oneof::presentation::Kind) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+        self.kind = Some(value);
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<ZkPresentation>();
+    __requires_wipe_owner::<SdJwtVcPresentation>();
+    __requires_wipe_owner::<MdocPresentation>();
+};
+impl ::buffa::sensitive::Zeroize for Presentation {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for Presentation {}
+impl ::core::ops::Drop for Presentation {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 ::buffa::impl_default_instance!(Presentation);
 impl ::buffa::MessageName for Presentation {
@@ -917,7 +945,6 @@ impl ::buffa::Message for Presentation {
                 }
             }
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -955,7 +982,6 @@ impl ::buffa::Message for Presentation {
                 }
             }
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -1029,24 +1055,14 @@ impl ::buffa::Message for Presentation {
                 }
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
         self.kind = ::core::option::Option::None;
-        self.__buffa_unknown_fields.clear();
-    }
-}
-impl ::buffa::ExtensionSet for Presentation {
-    const PROTO_FQN: &'static str = "identity.presentation.v1.Presentation";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
     }
 }
 impl<'de> ::serde::Deserialize<'de> for Presentation {
@@ -1067,10 +1083,9 @@ impl<'de> ::serde::Deserialize<'de> for Presentation {
                 self,
                 mut map: __A,
             ) -> ::core::result::Result<Presentation, __A::Error> {
-                let mut __oneof_kind: ::core::option::Option<
-                    __buffa::oneof::presentation::Kind,
-                > = None;
+                let mut __r = <Presentation as ::core::default::Default>::default();
                 while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
                     match key.as_str() {
                         "zk" => {
                             let v: ::core::option::Option<ZkPresentation> = map
@@ -1085,14 +1100,14 @@ impl<'de> ::serde::Deserialize<'de> for Presentation {
                                 let __variant = __buffa::oneof::presentation::Kind::Zk(
                                     ::buffa::alloc::boxed::Box::new(v),
                                 );
-                                if __oneof_kind.is_some() {
+                                if __r.kind.is_some() {
                                     return Err(
                                         ::serde::de::Error::custom(
                                             "multiple oneof fields set for 'kind'",
                                         ),
                                     );
                                 }
-                                __oneof_kind = Some(__variant);
+                                __r.kind = Some(__variant);
                             }
                         }
                         "sdJwtVc" | "sd_jwt_vc" => {
@@ -1108,14 +1123,14 @@ impl<'de> ::serde::Deserialize<'de> for Presentation {
                                 let __variant = __buffa::oneof::presentation::Kind::SdJwtVc(
                                     ::buffa::alloc::boxed::Box::new(v),
                                 );
-                                if __oneof_kind.is_some() {
+                                if __r.kind.is_some() {
                                     return Err(
                                         ::serde::de::Error::custom(
                                             "multiple oneof fields set for 'kind'",
                                         ),
                                     );
                                 }
-                                __oneof_kind = Some(__variant);
+                                __r.kind = Some(__variant);
                             }
                         }
                         "mdoc" => {
@@ -1131,23 +1146,25 @@ impl<'de> ::serde::Deserialize<'de> for Presentation {
                                 let __variant = __buffa::oneof::presentation::Kind::Mdoc(
                                     ::buffa::alloc::boxed::Box::new(v),
                                 );
-                                if __oneof_kind.is_some() {
+                                if __r.kind.is_some() {
                                     return Err(
                                         ::serde::de::Error::custom(
                                             "multiple oneof fields set for 'kind'",
                                         ),
                                     );
                                 }
-                                __oneof_kind = Some(__variant);
+                                __r.kind = Some(__variant);
                             }
                         }
-                        _ => {
-                            map.next_value::<::serde::de::IgnoredAny>()?;
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
                         }
                     }
                 }
-                let mut __r = <Presentation as ::core::default::Default>::default();
-                __r.kind = __oneof_kind;
                 Ok(__r)
             }
         }
@@ -1184,37 +1201,35 @@ pub mod presentation {
 }
 /// MdocPresentation carries an ISO 18013-5 DeviceResponse.
 #[derive(Clone, PartialEq, Default)]
-#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[derive(::serde::Serialize)]
 pub struct MdocPresentation {
     /// Field 1: `device_response`
     #[serde(
         rename = "deviceResponse",
         alias = "device_response",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub device_response: ::buffa::alloc::vec::Vec<u8>,
+    pub device_response: crate::GuardedBytes,
     /// Field 2: `envelope_hash`
     #[serde(
         rename = "envelopeHash",
         alias = "envelope_hash",
-        with = "::buffa::json_helpers::opt_bytes",
+        with = "::buffa::json_helpers::opt_bytes_policy",
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     #[serde(default)]
-    pub envelope_hash: ::core::option::Option<::buffa::alloc::vec::Vec<u8>>,
+    pub envelope_hash: ::core::option::Option<crate::GuardedBytes>,
     /// Field 3: `doc_type`
     #[serde(
         rename = "docType",
         alias = "doc_type",
+        with = "::buffa::json_helpers::opt_string_policy",
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     #[serde(default)]
-    pub doc_type: ::core::option::Option<::buffa::alloc::string::String>,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+    pub doc_type: ::core::option::Option<::buffa_types::sensitive::SecretString>,
 }
 impl ::core::fmt::Debug for MdocPresentation {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -1235,11 +1250,23 @@ impl MdocPresentation {
 impl MdocPresentation {
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
+    ///Sets [`Self::device_response`] to `value`, consuming and returning `self`.
+    pub fn with_device_response(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.device_response);
+        self.device_response = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
     ///Sets [`Self::envelope_hash`] to `Some(value)`, consuming and returning `self`.
     pub fn with_envelope_hash(
         mut self,
-        value: impl ::core::convert::Into<::buffa::alloc::vec::Vec<u8>>,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
     ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.envelope_hash);
         self.envelope_hash = Some(value.into());
         self
     }
@@ -1248,10 +1275,32 @@ impl MdocPresentation {
     ///Sets [`Self::doc_type`] to `Some(value)`, consuming and returning `self`.
     pub fn with_doc_type(
         mut self,
-        value: impl ::core::convert::Into<::buffa::alloc::string::String>,
+        value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
     ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.doc_type);
         self.doc_type = Some(value.into());
         self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedBytes>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+};
+impl ::buffa::sensitive::Zeroize for MdocPresentation {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.device_response);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.envelope_hash);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.doc_type);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for MdocPresentation {}
+impl ::core::ops::Drop for MdocPresentation {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 ::buffa::impl_default_instance!(MdocPresentation);
@@ -1285,7 +1334,6 @@ impl ::buffa::Message for MdocPresentation {
         if let Some(ref v) = self.doc_type {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -1304,7 +1352,6 @@ impl ::buffa::Message for MdocPresentation {
         if let Some(ref v) = self.doc_type {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -1322,51 +1369,167 @@ impl ::buffa::Message for MdocPresentation {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.device_response, buf)?;
+                self.device_response = ::buffa::types::decode_bytes_to(buf)?;
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(
-                    self.envelope_hash.get_or_insert_with(::buffa::alloc::vec::Vec::new),
-                    buf,
-                )?;
+                self.envelope_hash = ::core::option::Option::Some(
+                    ::buffa::types::decode_bytes_to(buf)?,
+                );
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(
-                    self
-                        .doc_type
-                        .get_or_insert_with(::buffa::alloc::string::String::new),
-                    buf,
-                )?;
+                self.doc_type = ::core::option::Option::Some(
+                    ::buffa::types::decode_string_to(buf)?,
+                );
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
-        self.device_response.clear();
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.device_response = ::core::default::Default::default();
         self.envelope_hash = ::core::option::Option::None;
         self.doc_type = ::core::option::Option::None;
-        self.__buffa_unknown_fields.clear();
     }
 }
-impl ::buffa::ExtensionSet for MdocPresentation {
-    const PROTO_FQN: &'static str = "identity.presentation.v1.MdocPresentation";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+impl<'de> ::serde::Deserialize<'de> for MdocPresentation {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = MdocPresentation;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct MdocPresentation")
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<MdocPresentation, __A::Error> {
+                let mut __r = <MdocPresentation as ::core::default::Default>::default();
+                let mut __f_device_response = false;
+                let mut __f_envelope_hash = false;
+                let mut __f_doc_type = false;
+                while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    match key.as_str() {
+                        "deviceResponse" | "device_response" => {
+                            if __f_device_response {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "device_response",
+                                    ),
+                                );
+                            }
+                            __f_device_response = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.device_response,
+                            );
+                            __r.device_response = value;
+                        }
+                        "envelopeHash" | "envelope_hash" => {
+                            if __f_envelope_hash {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "envelope_hash",
+                                    ),
+                                );
+                            }
+                            __f_envelope_hash = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::core::option::Option<crate::GuardedBytes>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::core::option::Option<crate::GuardedBytes>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::opt_bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.envelope_hash);
+                            __r.envelope_hash = value;
+                        }
+                        "docType" | "doc_type" => {
+                            if __f_doc_type {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "doc_type",
+                                    ),
+                                );
+                            }
+                            __f_doc_type = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::core::option::Option<
+                                        ::buffa_types::sensitive::SecretString,
+                                    >;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::core::option::Option<
+                                            ::buffa_types::sensitive::SecretString,
+                                        >,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::opt_string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.doc_type);
+                            __r.doc_type = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                Ok(__r)
+            }
+        }
+        d.deserialize_map(_V)
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for MdocPresentation {
@@ -1392,49 +1555,51 @@ pub const __MDOC_PRESENTATION_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = :
 /// SdJwtVcPresentation carries an SD-JWT VC issuance or presentation string and
 /// optional holder key-binding material.
 #[derive(Clone, PartialEq, Default)]
-#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[derive(::serde::Serialize)]
 pub struct SdJwtVcPresentation {
     /// Field 1: `sd_jwt`
     #[serde(
         rename = "sdJwt",
         alias = "sd_jwt",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub sd_jwt: ::buffa::alloc::string::String,
+    pub sd_jwt: ::buffa_types::sensitive::SecretString,
     /// Field 2: `disclosures`
     #[serde(
         rename = "disclosures",
-        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
-        deserialize_with = "::buffa::json_helpers::null_as_default"
+        with = "::buffa::json_helpers::proto_list",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec"
     )]
     #[serde(default)]
-    pub disclosures: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
+    pub disclosures: ::buffa::sensitive::List<::buffa_types::sensitive::SecretString>,
     /// Field 3: `kb_jwt`
     #[serde(
         rename = "kbJwt",
         alias = "kb_jwt",
+        with = "::buffa::json_helpers::opt_string_policy",
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     #[serde(default)]
-    pub kb_jwt: ::core::option::Option<::buffa::alloc::string::String>,
+    pub kb_jwt: ::core::option::Option<::buffa_types::sensitive::SecretString>,
     /// Field 4: `vct`
-    #[serde(rename = "vct", skip_serializing_if = "::core::option::Option::is_none")]
+    #[serde(
+        rename = "vct",
+        with = "::buffa::json_helpers::opt_string_policy",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
     #[serde(default)]
-    pub vct: ::core::option::Option<::buffa::alloc::string::String>,
+    pub vct: ::core::option::Option<::buffa_types::sensitive::SecretString>,
     /// Field 5: `envelope_hash`
     #[serde(
         rename = "envelopeHash",
         alias = "envelope_hash",
-        with = "::buffa::json_helpers::opt_bytes",
+        with = "::buffa::json_helpers::opt_bytes_policy",
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     #[serde(default)]
-    pub envelope_hash: ::core::option::Option<::buffa::alloc::vec::Vec<u8>>,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+    pub envelope_hash: ::core::option::Option<crate::GuardedBytes>,
 }
 impl ::core::fmt::Debug for SdJwtVcPresentation {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -1457,11 +1622,36 @@ impl SdJwtVcPresentation {
 impl SdJwtVcPresentation {
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
+    ///Sets [`Self::sd_jwt`] to `value`, consuming and returning `self`.
+    pub fn with_sd_jwt(
+        mut self,
+        value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.sd_jwt);
+        self.sd_jwt = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::disclosures`] to `value`, consuming and returning `self`.
+    pub fn with_disclosures(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::sensitive::List<::buffa_types::sensitive::SecretString>,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.disclosures);
+        self.disclosures = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
     ///Sets [`Self::kb_jwt`] to `Some(value)`, consuming and returning `self`.
     pub fn with_kb_jwt(
         mut self,
-        value: impl ::core::convert::Into<::buffa::alloc::string::String>,
+        value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
     ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kb_jwt);
         self.kb_jwt = Some(value.into());
         self
     }
@@ -1470,8 +1660,9 @@ impl SdJwtVcPresentation {
     ///Sets [`Self::vct`] to `Some(value)`, consuming and returning `self`.
     pub fn with_vct(
         mut self,
-        value: impl ::core::convert::Into<::buffa::alloc::string::String>,
+        value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
     ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.vct);
         self.vct = Some(value.into());
         self
     }
@@ -1480,10 +1671,39 @@ impl SdJwtVcPresentation {
     ///Sets [`Self::envelope_hash`] to `Some(value)`, consuming and returning `self`.
     pub fn with_envelope_hash(
         mut self,
-        value: impl ::core::convert::Into<::buffa::alloc::vec::Vec<u8>>,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
     ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.envelope_hash);
         self.envelope_hash = Some(value.into());
         self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<
+        ::buffa::sensitive::List<::buffa_types::sensitive::SecretString>,
+    >();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+};
+impl ::buffa::sensitive::Zeroize for SdJwtVcPresentation {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.sd_jwt);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.disclosures);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kb_jwt);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.vct);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.envelope_hash);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for SdJwtVcPresentation {}
+impl ::core::ops::Drop for SdJwtVcPresentation {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 ::buffa::impl_default_instance!(SdJwtVcPresentation);
@@ -1509,7 +1729,7 @@ impl ::buffa::Message for SdJwtVcPresentation {
         if !self.sd_jwt.is_empty() {
             size += 1u64 + ::buffa::types::string_encoded_len(&self.sd_jwt) as u64;
         }
-        for v in &self.disclosures {
+        for v in self.disclosures.iter() {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let Some(ref v) = self.kb_jwt {
@@ -1521,7 +1741,6 @@ impl ::buffa::Message for SdJwtVcPresentation {
         if let Some(ref v) = self.envelope_hash {
             size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -1534,7 +1753,7 @@ impl ::buffa::Message for SdJwtVcPresentation {
         if !self.sd_jwt.is_empty() {
             ::buffa::types::put_string_field(1u32, &self.sd_jwt, buf);
         }
-        for v in &self.disclosures {
+        for v in self.disclosures.iter() {
             ::buffa::types::put_string_field(2u32, v, buf);
         }
         if let Some(ref v) = self.kb_jwt {
@@ -1546,7 +1765,6 @@ impl ::buffa::Message for SdJwtVcPresentation {
         if let Some(ref v) = self.envelope_hash {
             ::buffa::types::put_shared_bytes_field(5u32, v, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -1564,14 +1782,16 @@ impl ::buffa::Message for SdJwtVcPresentation {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.sd_jwt, buf)?;
+                self.sd_jwt = ::buffa::types::decode_string_to(buf)?;
             }
             2u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                let __elem = ::buffa::types::decode_string(buf)?;
+                let __elem = ::buffa::types::decode_string_to(buf)?;
                 ctx.register_element_memory(
                     ::buffa::__private::element_footprint(&__elem),
                 )?;
@@ -1582,54 +1802,233 @@ impl ::buffa::Message for SdJwtVcPresentation {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(
-                    self.kb_jwt.get_or_insert_with(::buffa::alloc::string::String::new),
-                    buf,
-                )?;
+                self.kb_jwt = ::core::option::Option::Some(
+                    ::buffa::types::decode_string_to(buf)?,
+                );
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(
-                    self.vct.get_or_insert_with(::buffa::alloc::string::String::new),
-                    buf,
-                )?;
+                self.vct = ::core::option::Option::Some(
+                    ::buffa::types::decode_string_to(buf)?,
+                );
             }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(
-                    self.envelope_hash.get_or_insert_with(::buffa::alloc::vec::Vec::new),
-                    buf,
-                )?;
+                self.envelope_hash = ::core::option::Option::Some(
+                    ::buffa::types::decode_bytes_to(buf)?,
+                );
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
-        self.sd_jwt.clear();
-        self.disclosures.clear();
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.sd_jwt = ::core::default::Default::default();
+        ::buffa::ProtoList::clear(&mut self.disclosures);
         self.kb_jwt = ::core::option::Option::None;
         self.vct = ::core::option::Option::None;
         self.envelope_hash = ::core::option::Option::None;
-        self.__buffa_unknown_fields.clear();
     }
 }
-impl ::buffa::ExtensionSet for SdJwtVcPresentation {
-    const PROTO_FQN: &'static str = "identity.presentation.v1.SdJwtVcPresentation";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+impl<'de> ::serde::Deserialize<'de> for SdJwtVcPresentation {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = SdJwtVcPresentation;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct SdJwtVcPresentation")
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<SdJwtVcPresentation, __A::Error> {
+                let mut __r = <SdJwtVcPresentation as ::core::default::Default>::default();
+                let mut __f_sd_jwt = false;
+                let mut __f_disclosures = false;
+                let mut __f_kb_jwt = false;
+                let mut __f_vct = false;
+                let mut __f_envelope_hash = false;
+                while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    match key.as_str() {
+                        "sdJwt" | "sd_jwt" => {
+                            if __f_sd_jwt {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "sd_jwt",
+                                    ),
+                                );
+                            }
+                            __f_sd_jwt = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa_types::sensitive::SecretString;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa_types::sensitive::SecretString,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.sd_jwt);
+                            __r.sd_jwt = value;
+                        }
+                        "disclosures" => {
+                            if __f_disclosures {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "disclosures",
+                                    ),
+                                );
+                            }
+                            __f_disclosures = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::sensitive::List<
+                                        ::buffa_types::sensitive::SecretString,
+                                    >;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::sensitive::List<
+                                            ::buffa_types::sensitive::SecretString,
+                                        >,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::proto_list::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.disclosures);
+                            __r.disclosures = value;
+                        }
+                        "kbJwt" | "kb_jwt" => {
+                            if __f_kb_jwt {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "kb_jwt",
+                                    ),
+                                );
+                            }
+                            __f_kb_jwt = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::core::option::Option<
+                                        ::buffa_types::sensitive::SecretString,
+                                    >;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::core::option::Option<
+                                            ::buffa_types::sensitive::SecretString,
+                                        >,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::opt_string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.kb_jwt);
+                            __r.kb_jwt = value;
+                        }
+                        "vct" => {
+                            if __f_vct {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("vct"),
+                                );
+                            }
+                            __f_vct = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::core::option::Option<
+                                        ::buffa_types::sensitive::SecretString,
+                                    >;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::core::option::Option<
+                                            ::buffa_types::sensitive::SecretString,
+                                        >,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::opt_string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.vct);
+                            __r.vct = value;
+                        }
+                        "envelopeHash" | "envelope_hash" => {
+                            if __f_envelope_hash {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "envelope_hash",
+                                    ),
+                                );
+                            }
+                            __f_envelope_hash = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::core::option::Option<crate::GuardedBytes>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::core::option::Option<crate::GuardedBytes>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::opt_bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.envelope_hash);
+                            __r.envelope_hash = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                Ok(__r)
+            }
+        }
+        d.deserialize_map(_V)
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for SdJwtVcPresentation {
@@ -1686,7 +2085,7 @@ pub struct ZkPresentation {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     #[serde(default)]
-    pub disclosures: ::buffa::alloc::vec::Vec<ClaimDisclosure>,
+    pub disclosures: ::buffa::sensitive::List<ClaimDisclosure>,
     /// Field 4: `zk_proof`
     #[serde(
         rename = "zkProof",
@@ -1709,9 +2108,6 @@ pub struct ZkPresentation {
     pub additional_profile: ::core::option::Option<
         __buffa::oneof::zk_presentation::AdditionalProfile,
     >,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for ZkPresentation {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -1721,7 +2117,7 @@ impl ::core::fmt::Debug for ZkPresentation {
             .field("disclosures", &::core::format_args!("[REDACTED]"))
             .field("zk_proof", &::core::format_args!("[REDACTED]"))
             .field("qeaa", &::core::format_args!("[REDACTED]"))
-            .field("additional_profile", &self.additional_profile)
+            .field("additional_profile", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -1731,6 +2127,116 @@ impl ZkPresentation {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/identity.presentation.v1.ZkPresentation";
+}
+impl ZkPresentation {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::freshness`] to `value`, consuming and returning `self`.
+    pub fn with_freshness(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                PresentationFreshness,
+                ::buffa::Inline<PresentationFreshness>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.freshness);
+        self.freshness = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::credential`] to `value`, consuming and returning `self`.
+    pub fn with_credential(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                CredentialReference,
+                ::buffa::Inline<CredentialReference>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.credential);
+        self.credential = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::disclosures`] to `value`, consuming and returning `self`.
+    pub fn with_disclosures(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::sensitive::List<ClaimDisclosure>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.disclosures);
+        self.disclosures = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::zk_proof`] to `value`, consuming and returning `self`.
+    pub fn with_zk_proof(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<ZkProof, ::buffa::Inline<ZkProof>>,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.zk_proof);
+        self.zk_proof = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::qeaa`] to `value`, consuming and returning `self`.
+    pub fn with_qeaa(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<QeaaVerifierHints, ::buffa::Inline<QeaaVerifierHints>>,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.qeaa);
+        self.qeaa = value.into();
+        self
+    }
+    /// Sets this oneof, wiping an earlier value before replacement.
+    #[must_use]
+    pub fn with_additional_profile(
+        mut self,
+        value: __buffa::oneof::zk_presentation::AdditionalProfile,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.additional_profile);
+        self.additional_profile = Some(value);
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<PresentationFreshness>();
+    __requires_wipe_owner::<CredentialReference>();
+    __requires_wipe_owner::<ClaimDisclosure>();
+    __requires_wipe_owner::<::buffa::sensitive::List<ClaimDisclosure>>();
+    __requires_wipe_owner::<ZkProof>();
+    __requires_wipe_owner::<QeaaVerifierHints>();
+    __requires_wipe_owner::<ZkPersonaPresentation>();
+    __requires_wipe_owner::<ZkCommonRootPresentation>();
+};
+impl ::buffa::sensitive::Zeroize for ZkPresentation {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.freshness);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.credential);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.disclosures);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.zk_proof);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.qeaa);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.additional_profile);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for ZkPresentation {}
+impl ::core::ops::Drop for ZkPresentation {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 ::buffa::impl_default_instance!(ZkPresentation);
 impl ::buffa::MessageName for ZkPresentation {
@@ -1768,7 +2274,7 @@ impl ::buffa::Message for ZkPresentation {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        for v in &self.disclosures {
+        for v in self.disclosures.iter() {
             let __slot = __cache.reserve();
             let inner_size = v.compute_size(__cache);
             __cache.set(__slot, inner_size);
@@ -1812,7 +2318,6 @@ impl ::buffa::Message for ZkPresentation {
                 }
             }
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -1838,7 +2343,7 @@ impl ::buffa::Message for ZkPresentation {
             );
             __v.write_to(__cache, buf);
         }
-        for v in &self.disclosures {
+        for v in self.disclosures.iter() {
             ::buffa::types::put_len_delimited_header(
                 3u32,
                 u64::from(__cache.consume_next()),
@@ -1882,7 +2387,6 @@ impl ::buffa::Message for ZkPresentation {
                 }
             }
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -1918,6 +2422,8 @@ impl ::buffa::Message for ZkPresentation {
                 )?;
             }
             3u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
@@ -1996,29 +2502,19 @@ impl ::buffa::Message for ZkPresentation {
                 }
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
         self.freshness = ::buffa::MessageField::none();
         self.credential = ::buffa::MessageField::none();
-        self.disclosures.clear();
+        ::buffa::ProtoList::clear(&mut self.disclosures);
         self.zk_proof = ::buffa::MessageField::none();
         self.qeaa = ::buffa::MessageField::none();
         self.additional_profile = ::core::option::Option::None;
-        self.__buffa_unknown_fields.clear();
-    }
-}
-impl ::buffa::ExtensionSet for ZkPresentation {
-    const PROTO_FQN: &'static str = "identity.presentation.v1.ZkPresentation";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
     }
 }
 impl<'de> ::serde::Deserialize<'de> for ZkPresentation {
@@ -2039,93 +2535,70 @@ impl<'de> ::serde::Deserialize<'de> for ZkPresentation {
                 self,
                 mut map: __A,
             ) -> ::core::result::Result<ZkPresentation, __A::Error> {
-                let mut __f_freshness: ::core::option::Option<
-                    ::buffa::MessageField<
-                        PresentationFreshness,
-                        ::buffa::Inline<PresentationFreshness>,
-                    >,
-                > = None;
-                let mut __f_credential: ::core::option::Option<
-                    ::buffa::MessageField<
-                        CredentialReference,
-                        ::buffa::Inline<CredentialReference>,
-                    >,
-                > = None;
-                let mut __f_disclosures: ::core::option::Option<
-                    ::buffa::alloc::vec::Vec<ClaimDisclosure>,
-                > = None;
-                let mut __f_zk_proof: ::core::option::Option<
-                    ::buffa::MessageField<ZkProof, ::buffa::Inline<ZkProof>>,
-                > = None;
-                let mut __f_qeaa: ::core::option::Option<
-                    ::buffa::MessageField<
-                        QeaaVerifierHints,
-                        ::buffa::Inline<QeaaVerifierHints>,
-                    >,
-                > = None;
-                let mut __oneof_additional_profile: ::core::option::Option<
-                    __buffa::oneof::zk_presentation::AdditionalProfile,
-                > = None;
+                let mut __r = <ZkPresentation as ::core::default::Default>::default();
                 while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
                     match key.as_str() {
                         "freshness" => {
-                            __f_freshness = Some(
-                                map
-                                    .next_value::<
-                                        ::buffa::MessageField<
-                                            PresentationFreshness,
-                                            ::buffa::Inline<PresentationFreshness>,
-                                        >,
-                                    >()?,
-                            );
+                            let value = map
+                                .next_value::<
+                                    ::buffa::MessageField<
+                                        PresentationFreshness,
+                                        ::buffa::Inline<PresentationFreshness>,
+                                    >,
+                                >()?;
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.freshness);
+                            __r.freshness = value;
                         }
                         "credential" => {
-                            __f_credential = Some(
-                                map
-                                    .next_value::<
-                                        ::buffa::MessageField<
-                                            CredentialReference,
-                                            ::buffa::Inline<CredentialReference>,
-                                        >,
-                                    >()?,
-                            );
+                            let value = map
+                                .next_value::<
+                                    ::buffa::MessageField<
+                                        CredentialReference,
+                                        ::buffa::Inline<CredentialReference>,
+                                    >,
+                                >()?;
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.credential);
+                            __r.credential = value;
                         }
                         "disclosures" => {
-                            __f_disclosures = Some({
+                            let value = {
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
-                                    type Value = ::buffa::alloc::vec::Vec<ClaimDisclosure>;
+                                    type Value = ::buffa::sensitive::List<ClaimDisclosure>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
                                         d: __D,
                                     ) -> ::core::result::Result<
-                                        ::buffa::alloc::vec::Vec<ClaimDisclosure>,
+                                        ::buffa::sensitive::List<ClaimDisclosure>,
                                         __D::Error,
                                     > {
                                         ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
                                 map.next_value_seed(_S)?
-                            });
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.disclosures);
+                            __r.disclosures = value;
                         }
                         "zkProof" | "zk_proof" => {
-                            __f_zk_proof = Some(
-                                map
-                                    .next_value::<
-                                        ::buffa::MessageField<ZkProof, ::buffa::Inline<ZkProof>>,
-                                    >()?,
-                            );
+                            let value = map
+                                .next_value::<
+                                    ::buffa::MessageField<ZkProof, ::buffa::Inline<ZkProof>>,
+                                >()?;
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.zk_proof);
+                            __r.zk_proof = value;
                         }
                         "qeaa" => {
-                            __f_qeaa = Some(
-                                map
-                                    .next_value::<
-                                        ::buffa::MessageField<
-                                            QeaaVerifierHints,
-                                            ::buffa::Inline<QeaaVerifierHints>,
-                                        >,
-                                    >()?,
-                            );
+                            let value = map
+                                .next_value::<
+                                    ::buffa::MessageField<
+                                        QeaaVerifierHints,
+                                        ::buffa::Inline<QeaaVerifierHints>,
+                                    >,
+                                >()?;
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.qeaa);
+                            __r.qeaa = value;
                         }
                         "persona" => {
                             let v: ::core::option::Option<ZkPersonaPresentation> = map
@@ -2140,14 +2613,14 @@ impl<'de> ::serde::Deserialize<'de> for ZkPresentation {
                                 let __variant = __buffa::oneof::zk_presentation::AdditionalProfile::Persona(
                                     ::buffa::alloc::boxed::Box::new(v),
                                 );
-                                if __oneof_additional_profile.is_some() {
+                                if __r.additional_profile.is_some() {
                                     return Err(
                                         ::serde::de::Error::custom(
                                             "multiple oneof fields set for 'additional_profile'",
                                         ),
                                     );
                                 }
-                                __oneof_additional_profile = Some(__variant);
+                                __r.additional_profile = Some(__variant);
                             }
                         }
                         "commonRoot" | "common_root" => {
@@ -2163,38 +2636,25 @@ impl<'de> ::serde::Deserialize<'de> for ZkPresentation {
                                 let __variant = __buffa::oneof::zk_presentation::AdditionalProfile::CommonRoot(
                                     ::buffa::alloc::boxed::Box::new(v),
                                 );
-                                if __oneof_additional_profile.is_some() {
+                                if __r.additional_profile.is_some() {
                                     return Err(
                                         ::serde::de::Error::custom(
                                             "multiple oneof fields set for 'additional_profile'",
                                         ),
                                     );
                                 }
-                                __oneof_additional_profile = Some(__variant);
+                                __r.additional_profile = Some(__variant);
                             }
                         }
-                        _ => {
-                            map.next_value::<::serde::de::IgnoredAny>()?;
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
                         }
                     }
                 }
-                let mut __r = <ZkPresentation as ::core::default::Default>::default();
-                if let ::core::option::Option::Some(v) = __f_freshness {
-                    __r.freshness = v;
-                }
-                if let ::core::option::Option::Some(v) = __f_credential {
-                    __r.credential = v;
-                }
-                if let ::core::option::Option::Some(v) = __f_disclosures {
-                    __r.disclosures = v;
-                }
-                if let ::core::option::Option::Some(v) = __f_zk_proof {
-                    __r.zk_proof = v;
-                }
-                if let ::core::option::Option::Some(v) = __f_qeaa {
-                    __r.qeaa = v;
-                }
-                __r.additional_profile = __oneof_additional_profile;
                 Ok(__r)
             }
         }
@@ -2246,7 +2706,7 @@ pub struct ZkPersonaPresentation {
     /// Field 2: `mode`
     #[serde(
         rename = "mode",
-        with = "::buffa::json_helpers::proto_enum",
+        with = "::buffa::json_helpers::guarded_enum::open",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
     )]
     #[serde(default)]
@@ -2258,22 +2718,19 @@ pub struct ZkPersonaPresentation {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     #[serde(default)]
-    pub disclosures: ::buffa::alloc::vec::Vec<ClaimDisclosure>,
+    pub disclosures: ::buffa::sensitive::List<ClaimDisclosure>,
     #[serde(flatten)]
     pub evidence: ::core::option::Option<
         __buffa::oneof::zk_persona_presentation::Evidence,
     >,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for ZkPersonaPresentation {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("ZkPersonaPresentation")
             .field("freshness", &::core::format_args!("[REDACTED]"))
-            .field("mode", &self.mode)
+            .field("mode", &::core::format_args!("[REDACTED]"))
             .field("disclosures", &::core::format_args!("[REDACTED]"))
-            .field("evidence", &self.evidence)
+            .field("evidence", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -2283,6 +2740,80 @@ impl ZkPersonaPresentation {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/identity.presentation.v1.ZkPersonaPresentation";
+}
+impl ZkPersonaPresentation {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::freshness`] to `value`, consuming and returning `self`.
+    pub fn with_freshness(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                PresentationFreshness,
+                ::buffa::Inline<PresentationFreshness>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.freshness);
+        self.freshness = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::mode`] to `value`, consuming and returning `self`.
+    pub fn with_mode(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::EnumValue<ZkPersonaMode>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.mode);
+        self.mode = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::disclosures`] to `value`, consuming and returning `self`.
+    pub fn with_disclosures(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::sensitive::List<ClaimDisclosure>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.disclosures);
+        self.disclosures = value.into();
+        self
+    }
+    /// Sets this oneof, wiping an earlier value before replacement.
+    #[must_use]
+    pub fn with_evidence(
+        mut self,
+        value: __buffa::oneof::zk_persona_presentation::Evidence,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.evidence);
+        self.evidence = Some(value);
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<PresentationFreshness>();
+    __requires_wipe_owner::<ClaimDisclosure>();
+    __requires_wipe_owner::<::buffa::sensitive::List<ClaimDisclosure>>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+    __requires_wipe_owner::<ZkPreparedPersonaEvidence>();
+};
+impl ::buffa::sensitive::Zeroize for ZkPersonaPresentation {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.freshness);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.mode);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.disclosures);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.evidence);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for ZkPersonaPresentation {}
+impl ::core::ops::Drop for ZkPersonaPresentation {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 ::buffa::impl_default_instance!(ZkPersonaPresentation);
 impl ::buffa::MessageName for ZkPersonaPresentation {
@@ -2318,7 +2849,7 @@ impl ::buffa::Message for ZkPersonaPresentation {
                 size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
             }
         }
-        for v in &self.disclosures {
+        for v in self.disclosures.iter() {
             let __slot = __cache.reserve();
             let inner_size = v.compute_size(__cache);
             __cache.set(__slot, inner_size);
@@ -2343,7 +2874,6 @@ impl ::buffa::Message for ZkPersonaPresentation {
                 }
             }
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -2367,7 +2897,7 @@ impl ::buffa::Message for ZkPersonaPresentation {
                 ::buffa::types::put_int32_field(2u32, val, buf);
             }
         }
-        for v in &self.disclosures {
+        for v in self.disclosures.iter() {
             ::buffa::types::put_len_delimited_header(
                 3u32,
                 u64::from(__cache.consume_next()),
@@ -2392,7 +2922,6 @@ impl ::buffa::Message for ZkPersonaPresentation {
                 }
             }
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -2424,6 +2953,8 @@ impl ::buffa::Message for ZkPersonaPresentation {
                 self.mode = ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?);
             }
             3u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
@@ -2442,7 +2973,7 @@ impl ::buffa::Message for ZkPersonaPresentation {
                 )?;
                 self.evidence = ::core::option::Option::Some(
                     __buffa::oneof::zk_persona_presentation::Evidence::RequestBoundProofPackage(
-                        ::buffa::types::decode_bytes(buf)?,
+                        ::buffa::types::decode_bytes_to(buf)?,
                     ),
                 );
             }
@@ -2469,27 +3000,17 @@ impl ::buffa::Message for ZkPersonaPresentation {
                 }
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
         self.freshness = ::buffa::MessageField::none();
         self.mode = ::buffa::EnumValue::from(0);
-        self.disclosures.clear();
+        ::buffa::ProtoList::clear(&mut self.disclosures);
         self.evidence = ::core::option::Option::None;
-        self.__buffa_unknown_fields.clear();
-    }
-}
-impl ::buffa::ExtensionSet for ZkPersonaPresentation {
-    const PROTO_FQN: &'static str = "identity.presentation.v1.ZkPersonaPresentation";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
     }
 }
 impl<'de> ::serde::Deserialize<'de> for ZkPersonaPresentation {
@@ -2510,36 +3031,23 @@ impl<'de> ::serde::Deserialize<'de> for ZkPersonaPresentation {
                 self,
                 mut map: __A,
             ) -> ::core::result::Result<ZkPersonaPresentation, __A::Error> {
-                let mut __f_freshness: ::core::option::Option<
-                    ::buffa::MessageField<
-                        PresentationFreshness,
-                        ::buffa::Inline<PresentationFreshness>,
-                    >,
-                > = None;
-                let mut __f_mode: ::core::option::Option<
-                    ::buffa::EnumValue<ZkPersonaMode>,
-                > = None;
-                let mut __f_disclosures: ::core::option::Option<
-                    ::buffa::alloc::vec::Vec<ClaimDisclosure>,
-                > = None;
-                let mut __oneof_evidence: ::core::option::Option<
-                    __buffa::oneof::zk_persona_presentation::Evidence,
-                > = None;
+                let mut __r = <ZkPersonaPresentation as ::core::default::Default>::default();
                 while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
                     match key.as_str() {
                         "freshness" => {
-                            __f_freshness = Some(
-                                map
-                                    .next_value::<
-                                        ::buffa::MessageField<
-                                            PresentationFreshness,
-                                            ::buffa::Inline<PresentationFreshness>,
-                                        >,
-                                    >()?,
-                            );
+                            let value = map
+                                .next_value::<
+                                    ::buffa::MessageField<
+                                        PresentationFreshness,
+                                        ::buffa::Inline<PresentationFreshness>,
+                                    >,
+                                >()?;
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.freshness);
+                            __r.freshness = value;
                         }
                         "mode" => {
-                            __f_mode = Some({
+                            let value = {
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::EnumValue<ZkPersonaMode>;
@@ -2550,62 +3058,55 @@ impl<'de> ::serde::Deserialize<'de> for ZkPersonaPresentation {
                                         ::buffa::EnumValue<ZkPersonaMode>,
                                         __D::Error,
                                     > {
-                                        ::buffa::json_helpers::proto_enum::deserialize(d)
+                                        ::buffa::json_helpers::guarded_enum::open::deserialize(d)
                                     }
                                 }
                                 map.next_value_seed(_S)?
-                            });
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.mode);
+                            __r.mode = value;
                         }
                         "disclosures" => {
-                            __f_disclosures = Some({
+                            let value = {
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
-                                    type Value = ::buffa::alloc::vec::Vec<ClaimDisclosure>;
+                                    type Value = ::buffa::sensitive::List<ClaimDisclosure>;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
                                         d: __D,
                                     ) -> ::core::result::Result<
-                                        ::buffa::alloc::vec::Vec<ClaimDisclosure>,
+                                        ::buffa::sensitive::List<ClaimDisclosure>,
                                         __D::Error,
                                     > {
                                         ::buffa::json_helpers::null_as_default(d)
                                     }
                                 }
                                 map.next_value_seed(_S)?
-                            });
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.disclosures);
+                            __r.disclosures = value;
                         }
                         "requestBoundProofPackage" | "request_bound_proof_package" => {
-                            struct _DeserSeed;
-                            impl<'de> ::serde::de::DeserializeSeed<'de> for _DeserSeed {
-                                type Value = ::buffa::alloc::vec::Vec<u8>;
-                                fn deserialize<__D: ::serde::Deserializer<'de>>(
-                                    self,
-                                    d: __D,
-                                ) -> ::core::result::Result<
-                                    ::buffa::alloc::vec::Vec<u8>,
-                                    __D::Error,
-                                > {
-                                    ::buffa::json_helpers::bytes::deserialize(d)
-                                }
-                            }
-                            let v: ::core::option::Option<
-                                ::buffa::alloc::vec::Vec<u8>,
-                            > = map
+                            let v: ::core::option::Option<crate::GuardedBytes> = map
                                 .next_value_seed(
-                                    ::buffa::json_helpers::NullableDeserializeSeed(_DeserSeed),
+                                    ::buffa::json_helpers::NullableDeserializeSeed(
+                                        ::buffa::json_helpers::BytesPolicySeed::<
+                                            crate::GuardedBytes,
+                                        >::new(),
+                                    ),
                                 )?;
                             if let Some(v) = v {
                                 let __variant = __buffa::oneof::zk_persona_presentation::Evidence::RequestBoundProofPackage(
                                     v,
                                 );
-                                if __oneof_evidence.is_some() {
+                                if __r.evidence.is_some() {
                                     return Err(
                                         ::serde::de::Error::custom(
                                             "multiple oneof fields set for 'evidence'",
                                         ),
                                     );
                                 }
-                                __oneof_evidence = Some(__variant);
+                                __r.evidence = Some(__variant);
                             }
                         }
                         "prepared" => {
@@ -2621,32 +3122,25 @@ impl<'de> ::serde::Deserialize<'de> for ZkPersonaPresentation {
                                 let __variant = __buffa::oneof::zk_persona_presentation::Evidence::Prepared(
                                     ::buffa::alloc::boxed::Box::new(v),
                                 );
-                                if __oneof_evidence.is_some() {
+                                if __r.evidence.is_some() {
                                     return Err(
                                         ::serde::de::Error::custom(
                                             "multiple oneof fields set for 'evidence'",
                                         ),
                                     );
                                 }
-                                __oneof_evidence = Some(__variant);
+                                __r.evidence = Some(__variant);
                             }
                         }
-                        _ => {
-                            map.next_value::<::serde::de::IgnoredAny>()?;
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
                         }
                     }
                 }
-                let mut __r = <ZkPersonaPresentation as ::core::default::Default>::default();
-                if let ::core::option::Option::Some(v) = __f_freshness {
-                    __r.freshness = v;
-                }
-                if let ::core::option::Option::Some(v) = __f_mode {
-                    __r.mode = v;
-                }
-                if let ::core::option::Option::Some(v) = __f_disclosures {
-                    __r.disclosures = v;
-                }
-                __r.evidence = __oneof_evidence;
                 Ok(__r)
             }
         }
@@ -2690,65 +3184,62 @@ pub mod zk_persona_presentation {
 /// joining both exact packages to the verified request. All four checks remain
 /// the responsibility of the injected ZK verifier; this is only a transport type.
 #[derive(Clone, PartialEq, Default)]
-#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[derive(::serde::Serialize)]
 pub struct ZkPreparedPersonaEvidence {
     /// Field 1: `prepared_evidence_package`
     #[serde(
         rename = "preparedEvidencePackage",
         alias = "prepared_evidence_package",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub prepared_evidence_package: ::buffa::alloc::vec::Vec<u8>,
+    pub prepared_evidence_package: crate::GuardedBytes,
     /// Field 2: `current_state_package`
     #[serde(
         rename = "currentStatePackage",
         alias = "current_state_package",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub current_state_package: ::buffa::alloc::vec::Vec<u8>,
+    pub current_state_package: crate::GuardedBytes,
     /// Field 3: `verifier_request`
     #[serde(
         rename = "verifierRequest",
         alias = "verifier_request",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub verifier_request: ::buffa::alloc::vec::Vec<u8>,
+    pub verifier_request: crate::GuardedBytes,
     /// Field 4: `holder_authentication`
     #[serde(
         rename = "holderAuthentication",
         alias = "holder_authentication",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub holder_authentication: ::buffa::alloc::vec::Vec<u8>,
+    pub holder_authentication: crate::GuardedBytes,
     /// Field 5: `holder_public_key`
     #[serde(
         rename = "holderPublicKey",
         alias = "holder_public_key",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub holder_public_key: ::buffa::alloc::vec::Vec<u8>,
+    pub holder_public_key: crate::GuardedBytes,
     /// Field 6: `holder_signature`
     #[serde(
         rename = "holderSignature",
         alias = "holder_signature",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub holder_signature: ::buffa::alloc::vec::Vec<u8>,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+    pub holder_signature: crate::GuardedBytes,
 }
 impl ::core::fmt::Debug for ZkPreparedPersonaEvidence {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -2768,6 +3259,101 @@ impl ZkPreparedPersonaEvidence {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/identity.presentation.v1.ZkPreparedPersonaEvidence";
+}
+impl ZkPreparedPersonaEvidence {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::prepared_evidence_package`] to `value`, consuming and returning `self`.
+    pub fn with_prepared_evidence_package(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.prepared_evidence_package);
+        self.prepared_evidence_package = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::current_state_package`] to `value`, consuming and returning `self`.
+    pub fn with_current_state_package(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.current_state_package);
+        self.current_state_package = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::verifier_request`] to `value`, consuming and returning `self`.
+    pub fn with_verifier_request(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.verifier_request);
+        self.verifier_request = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::holder_authentication`] to `value`, consuming and returning `self`.
+    pub fn with_holder_authentication(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.holder_authentication);
+        self.holder_authentication = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::holder_public_key`] to `value`, consuming and returning `self`.
+    pub fn with_holder_public_key(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.holder_public_key);
+        self.holder_public_key = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::holder_signature`] to `value`, consuming and returning `self`.
+    pub fn with_holder_signature(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.holder_signature);
+        self.holder_signature = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedBytes>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+};
+impl ::buffa::sensitive::Zeroize for ZkPreparedPersonaEvidence {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.prepared_evidence_package);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.current_state_package);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.verifier_request);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.holder_authentication);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.holder_public_key);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.holder_signature);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for ZkPreparedPersonaEvidence {}
+impl ::core::ops::Drop for ZkPreparedPersonaEvidence {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 ::buffa::impl_default_instance!(ZkPreparedPersonaEvidence);
 impl ::buffa::MessageName for ZkPreparedPersonaEvidence {
@@ -2822,7 +3408,6 @@ impl ::buffa::Message for ZkPreparedPersonaEvidence {
                 += 1u64
                     + ::buffa::types::bytes_encoded_len(&self.holder_signature) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -2862,7 +3447,6 @@ impl ::buffa::Message for ZkPreparedPersonaEvidence {
         if !self.holder_signature.is_empty() {
             ::buffa::types::put_shared_bytes_field(6u32, &self.holder_signature, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -2880,67 +3464,280 @@ impl ::buffa::Message for ZkPreparedPersonaEvidence {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.prepared_evidence_package, buf)?;
+                self.prepared_evidence_package = ::buffa::types::decode_bytes_to(buf)?;
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.current_state_package, buf)?;
+                self.current_state_package = ::buffa::types::decode_bytes_to(buf)?;
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.verifier_request, buf)?;
+                self.verifier_request = ::buffa::types::decode_bytes_to(buf)?;
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.holder_authentication, buf)?;
+                self.holder_authentication = ::buffa::types::decode_bytes_to(buf)?;
             }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.holder_public_key, buf)?;
+                self.holder_public_key = ::buffa::types::decode_bytes_to(buf)?;
             }
             6u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.holder_signature, buf)?;
+                self.holder_signature = ::buffa::types::decode_bytes_to(buf)?;
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
-        self.prepared_evidence_package.clear();
-        self.current_state_package.clear();
-        self.verifier_request.clear();
-        self.holder_authentication.clear();
-        self.holder_public_key.clear();
-        self.holder_signature.clear();
-        self.__buffa_unknown_fields.clear();
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.prepared_evidence_package = ::core::default::Default::default();
+        self.current_state_package = ::core::default::Default::default();
+        self.verifier_request = ::core::default::Default::default();
+        self.holder_authentication = ::core::default::Default::default();
+        self.holder_public_key = ::core::default::Default::default();
+        self.holder_signature = ::core::default::Default::default();
     }
 }
-impl ::buffa::ExtensionSet for ZkPreparedPersonaEvidence {
-    const PROTO_FQN: &'static str = "identity.presentation.v1.ZkPreparedPersonaEvidence";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+impl<'de> ::serde::Deserialize<'de> for ZkPreparedPersonaEvidence {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = ZkPreparedPersonaEvidence;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct ZkPreparedPersonaEvidence")
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<ZkPreparedPersonaEvidence, __A::Error> {
+                let mut __r = <ZkPreparedPersonaEvidence as ::core::default::Default>::default();
+                let mut __f_prepared_evidence_package = false;
+                let mut __f_current_state_package = false;
+                let mut __f_verifier_request = false;
+                let mut __f_holder_authentication = false;
+                let mut __f_holder_public_key = false;
+                let mut __f_holder_signature = false;
+                while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    match key.as_str() {
+                        "preparedEvidencePackage" | "prepared_evidence_package" => {
+                            if __f_prepared_evidence_package {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "prepared_evidence_package",
+                                    ),
+                                );
+                            }
+                            __f_prepared_evidence_package = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.prepared_evidence_package,
+                            );
+                            __r.prepared_evidence_package = value;
+                        }
+                        "currentStatePackage" | "current_state_package" => {
+                            if __f_current_state_package {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "current_state_package",
+                                    ),
+                                );
+                            }
+                            __f_current_state_package = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.current_state_package,
+                            );
+                            __r.current_state_package = value;
+                        }
+                        "verifierRequest" | "verifier_request" => {
+                            if __f_verifier_request {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "verifier_request",
+                                    ),
+                                );
+                            }
+                            __f_verifier_request = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.verifier_request,
+                            );
+                            __r.verifier_request = value;
+                        }
+                        "holderAuthentication" | "holder_authentication" => {
+                            if __f_holder_authentication {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "holder_authentication",
+                                    ),
+                                );
+                            }
+                            __f_holder_authentication = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.holder_authentication,
+                            );
+                            __r.holder_authentication = value;
+                        }
+                        "holderPublicKey" | "holder_public_key" => {
+                            if __f_holder_public_key {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "holder_public_key",
+                                    ),
+                                );
+                            }
+                            __f_holder_public_key = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.holder_public_key,
+                            );
+                            __r.holder_public_key = value;
+                        }
+                        "holderSignature" | "holder_signature" => {
+                            if __f_holder_signature {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "holder_signature",
+                                    ),
+                                );
+                            }
+                            __f_holder_signature = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.holder_signature,
+                            );
+                            __r.holder_signature = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                Ok(__r)
+            }
+        }
+        d.deserialize_map(_V)
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for ZkPreparedPersonaEvidence {
@@ -2967,7 +3764,7 @@ pub const __ZK_PREPARED_PERSONA_EVIDENCE_JSON_ANY: ::buffa::type_registry::JsonA
 /// Status pointers and original subject identifiers are private witness inputs;
 /// only their proof commitments and public inputs appear in the package.
 #[derive(Clone, PartialEq, Default)]
-#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[derive(::serde::Serialize)]
 pub struct ZkCommonRootPresentation {
     /// Field 1: `freshness`
     #[serde(
@@ -2982,7 +3779,7 @@ pub struct ZkCommonRootPresentation {
     /// Field 2: `mode`
     #[serde(
         rename = "mode",
-        with = "::buffa::json_helpers::proto_enum",
+        with = "::buffa::json_helpers::guarded_enum::open",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
     )]
     #[serde(default)]
@@ -2994,25 +3791,22 @@ pub struct ZkCommonRootPresentation {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     #[serde(default)]
-    pub disclosures: ::buffa::alloc::vec::Vec<ClaimDisclosure>,
+    pub disclosures: ::buffa::sensitive::List<ClaimDisclosure>,
     /// Field 4: `proof_package`
     #[serde(
         rename = "proofPackage",
         alias = "proof_package",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub proof_package: ::buffa::alloc::vec::Vec<u8>,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+    pub proof_package: crate::GuardedBytes,
 }
 impl ::core::fmt::Debug for ZkCommonRootPresentation {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("ZkCommonRootPresentation")
             .field("freshness", &::core::format_args!("[REDACTED]"))
-            .field("mode", &self.mode)
+            .field("mode", &::core::format_args!("[REDACTED]"))
             .field("disclosures", &::core::format_args!("[REDACTED]"))
             .field("proof_package", &::core::format_args!("[REDACTED]"))
             .finish()
@@ -3024,6 +3818,80 @@ impl ZkCommonRootPresentation {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/identity.presentation.v1.ZkCommonRootPresentation";
+}
+impl ZkCommonRootPresentation {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::freshness`] to `value`, consuming and returning `self`.
+    pub fn with_freshness(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                PresentationFreshness,
+                ::buffa::Inline<PresentationFreshness>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.freshness);
+        self.freshness = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::mode`] to `value`, consuming and returning `self`.
+    pub fn with_mode(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::EnumValue<ZkPersonaMode>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.mode);
+        self.mode = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::disclosures`] to `value`, consuming and returning `self`.
+    pub fn with_disclosures(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::sensitive::List<ClaimDisclosure>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.disclosures);
+        self.disclosures = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::proof_package`] to `value`, consuming and returning `self`.
+    pub fn with_proof_package(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.proof_package);
+        self.proof_package = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<PresentationFreshness>();
+    __requires_wipe_owner::<ClaimDisclosure>();
+    __requires_wipe_owner::<::buffa::sensitive::List<ClaimDisclosure>>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+};
+impl ::buffa::sensitive::Zeroize for ZkCommonRootPresentation {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.freshness);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.mode);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.disclosures);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.proof_package);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for ZkCommonRootPresentation {}
+impl ::core::ops::Drop for ZkCommonRootPresentation {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 ::buffa::impl_default_instance!(ZkCommonRootPresentation);
 impl ::buffa::MessageName for ZkCommonRootPresentation {
@@ -3059,7 +3927,7 @@ impl ::buffa::Message for ZkCommonRootPresentation {
                 size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
             }
         }
-        for v in &self.disclosures {
+        for v in self.disclosures.iter() {
             let __slot = __cache.reserve();
             let inner_size = v.compute_size(__cache);
             __cache.set(__slot, inner_size);
@@ -3070,7 +3938,6 @@ impl ::buffa::Message for ZkCommonRootPresentation {
         if !self.proof_package.is_empty() {
             size += 1u64 + ::buffa::types::bytes_encoded_len(&self.proof_package) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -3094,7 +3961,7 @@ impl ::buffa::Message for ZkCommonRootPresentation {
                 ::buffa::types::put_int32_field(2u32, val, buf);
             }
         }
-        for v in &self.disclosures {
+        for v in self.disclosures.iter() {
             ::buffa::types::put_len_delimited_header(
                 3u32,
                 u64::from(__cache.consume_next()),
@@ -3105,7 +3972,6 @@ impl ::buffa::Message for ZkCommonRootPresentation {
         if !self.proof_package.is_empty() {
             ::buffa::types::put_shared_bytes_field(4u32, &self.proof_package, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -3137,6 +4003,8 @@ impl ::buffa::Message for ZkCommonRootPresentation {
                 self.mode = ::buffa::EnumValue::from(::buffa::types::decode_int32(buf)?);
             }
             3u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
@@ -3153,30 +4021,162 @@ impl ::buffa::Message for ZkCommonRootPresentation {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.proof_package, buf)?;
+                self.proof_package = ::buffa::types::decode_bytes_to(buf)?;
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
         self.freshness = ::buffa::MessageField::none();
         self.mode = ::buffa::EnumValue::from(0);
-        self.disclosures.clear();
-        self.proof_package.clear();
-        self.__buffa_unknown_fields.clear();
+        ::buffa::ProtoList::clear(&mut self.disclosures);
+        self.proof_package = ::core::default::Default::default();
     }
 }
-impl ::buffa::ExtensionSet for ZkCommonRootPresentation {
-    const PROTO_FQN: &'static str = "identity.presentation.v1.ZkCommonRootPresentation";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+impl<'de> ::serde::Deserialize<'de> for ZkCommonRootPresentation {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = ZkCommonRootPresentation;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct ZkCommonRootPresentation")
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<ZkCommonRootPresentation, __A::Error> {
+                let mut __r = <ZkCommonRootPresentation as ::core::default::Default>::default();
+                let mut __f_freshness = false;
+                let mut __f_mode = false;
+                let mut __f_disclosures = false;
+                let mut __f_proof_package = false;
+                while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    match key.as_str() {
+                        "freshness" => {
+                            if __f_freshness {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "freshness",
+                                    ),
+                                );
+                            }
+                            __f_freshness = true;
+                            let value = map
+                                .next_value::<
+                                    ::buffa::MessageField<
+                                        PresentationFreshness,
+                                        ::buffa::Inline<PresentationFreshness>,
+                                    >,
+                                >()?;
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.freshness);
+                            __r.freshness = value;
+                        }
+                        "mode" => {
+                            if __f_mode {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("mode"),
+                                );
+                            }
+                            __f_mode = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::EnumValue<ZkPersonaMode>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::EnumValue<ZkPersonaMode>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::guarded_enum::open::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.mode);
+                            __r.mode = value;
+                        }
+                        "disclosures" => {
+                            if __f_disclosures {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "disclosures",
+                                    ),
+                                );
+                            }
+                            __f_disclosures = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::sensitive::List<ClaimDisclosure>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::sensitive::List<ClaimDisclosure>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::null_as_default(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.disclosures);
+                            __r.disclosures = value;
+                        }
+                        "proofPackage" | "proof_package" => {
+                            if __f_proof_package {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "proof_package",
+                                    ),
+                                );
+                            }
+                            __f_proof_package = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.proof_package);
+                            __r.proof_package = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                Ok(__r)
+            }
+        }
+        d.deserialize_map(_V)
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for ZkCommonRootPresentation {
@@ -3202,25 +4202,25 @@ pub const __ZK_COMMON_ROOT_PRESENTATION_JSON_ANY: ::buffa::type_registry::JsonAn
 /// PresentationFreshness binds a presentation to verifier challenge, audience,
 /// and expiry.
 #[derive(Clone, PartialEq, Default)]
-#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[derive(::serde::Serialize)]
 pub struct PresentationFreshness {
     /// Field 1: `challenge`
     #[serde(
         rename = "challenge",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub challenge: ::buffa::alloc::vec::Vec<u8>,
+    pub challenge: crate::GuardedBytes,
     /// Field 2: `audience_hash`
     #[serde(
         rename = "audienceHash",
         alias = "audience_hash",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub audience_hash: ::buffa::alloc::vec::Vec<u8>,
+    pub audience_hash: crate::GuardedBytes,
     /// Field 3: `expiry_unix`
     #[serde(
         rename = "expiryUnix",
@@ -3230,9 +4230,6 @@ pub struct PresentationFreshness {
     )]
     #[serde(default)]
     pub expiry_unix: u64,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for PresentationFreshness {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -3249,6 +4246,58 @@ impl PresentationFreshness {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/identity.presentation.v1.PresentationFreshness";
+}
+impl PresentationFreshness {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::challenge`] to `value`, consuming and returning `self`.
+    pub fn with_challenge(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.challenge);
+        self.challenge = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::audience_hash`] to `value`, consuming and returning `self`.
+    pub fn with_audience_hash(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.audience_hash);
+        self.audience_hash = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::expiry_unix`] to `value`, consuming and returning `self`.
+    pub fn with_expiry_unix(mut self, value: u64) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.expiry_unix);
+        self.expiry_unix = value;
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedBytes>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+};
+impl ::buffa::sensitive::Zeroize for PresentationFreshness {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.challenge);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.audience_hash);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.expiry_unix);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for PresentationFreshness {}
+impl ::core::ops::Drop for PresentationFreshness {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 ::buffa::impl_default_instance!(PresentationFreshness);
 impl ::buffa::MessageName for PresentationFreshness {
@@ -3279,7 +4328,6 @@ impl ::buffa::Message for PresentationFreshness {
         if self.expiry_unix != 0u64 {
             size += 1u64 + ::buffa::types::uint64_encoded_len(self.expiry_unix) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -3298,7 +4346,6 @@ impl ::buffa::Message for PresentationFreshness {
         if self.expiry_unix != 0u64 {
             ::buffa::types::put_uint64_field(3u32, self.expiry_unix, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -3316,14 +4363,14 @@ impl ::buffa::Message for PresentationFreshness {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.challenge, buf)?;
+                self.challenge = ::buffa::types::decode_bytes_to(buf)?;
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.audience_hash, buf)?;
+                self.audience_hash = ::buffa::types::decode_bytes_to(buf)?;
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -3333,26 +4380,137 @@ impl ::buffa::Message for PresentationFreshness {
                 self.expiry_unix = ::buffa::types::decode_uint64(buf)?;
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
-        self.challenge.clear();
-        self.audience_hash.clear();
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.challenge = ::core::default::Default::default();
+        self.audience_hash = ::core::default::Default::default();
         self.expiry_unix = 0u64;
-        self.__buffa_unknown_fields.clear();
     }
 }
-impl ::buffa::ExtensionSet for PresentationFreshness {
-    const PROTO_FQN: &'static str = "identity.presentation.v1.PresentationFreshness";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+impl<'de> ::serde::Deserialize<'de> for PresentationFreshness {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = PresentationFreshness;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct PresentationFreshness")
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<PresentationFreshness, __A::Error> {
+                let mut __r = <PresentationFreshness as ::core::default::Default>::default();
+                let mut __f_challenge = false;
+                let mut __f_audience_hash = false;
+                let mut __f_expiry_unix = false;
+                while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    match key.as_str() {
+                        "challenge" => {
+                            if __f_challenge {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "challenge",
+                                    ),
+                                );
+                            }
+                            __f_challenge = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.challenge);
+                            __r.challenge = value;
+                        }
+                        "audienceHash" | "audience_hash" => {
+                            if __f_audience_hash {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "audience_hash",
+                                    ),
+                                );
+                            }
+                            __f_audience_hash = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.audience_hash);
+                            __r.audience_hash = value;
+                        }
+                        "expiryUnix" | "expiry_unix" => {
+                            if __f_expiry_unix {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "expiry_unix",
+                                    ),
+                                );
+                            }
+                            __f_expiry_unix = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = u64;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<u64, __D::Error> {
+                                        ::buffa::json_helpers::uint64::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.expiry_unix);
+                            __r.expiry_unix = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                Ok(__r)
+            }
+        }
+        d.deserialize_map(_V)
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for PresentationFreshness {
@@ -3377,26 +4535,26 @@ pub const __PRESENTATION_FRESHNESS_JSON_ANY: ::buffa::type_registry::JsonAnyEntr
 };
 /// CredentialReference identifies the credential being presented.
 #[derive(Clone, PartialEq, Default)]
-#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[derive(::serde::Serialize)]
 pub struct CredentialReference {
     /// Field 1: `envelope_hash`
     #[serde(
         rename = "envelopeHash",
         alias = "envelope_hash",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub envelope_hash: ::buffa::alloc::vec::Vec<u8>,
+    pub envelope_hash: crate::GuardedBytes,
     /// Field 2: `issuer_did`
     #[serde(
         rename = "issuerDid",
         alias = "issuer_did",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub issuer_did: ::buffa::alloc::string::String,
+    pub issuer_did: ::buffa_types::sensitive::SecretString,
     /// Field 3: `status`
     #[serde(
         rename = "status",
@@ -3407,9 +4565,6 @@ pub struct CredentialReference {
         CredentialStatusRef,
         ::buffa::Inline<CredentialStatusRef>,
     >,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for CredentialReference {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -3426,6 +4581,67 @@ impl CredentialReference {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/identity.presentation.v1.CredentialReference";
+}
+impl CredentialReference {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::envelope_hash`] to `value`, consuming and returning `self`.
+    pub fn with_envelope_hash(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.envelope_hash);
+        self.envelope_hash = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::issuer_did`] to `value`, consuming and returning `self`.
+    pub fn with_issuer_did(
+        mut self,
+        value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuer_did);
+        self.issuer_did = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::status`] to `value`, consuming and returning `self`.
+    pub fn with_status(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                CredentialStatusRef,
+                ::buffa::Inline<CredentialStatusRef>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
+        self.status = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedBytes>();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<CredentialStatusRef>();
+};
+impl ::buffa::sensitive::Zeroize for CredentialReference {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.envelope_hash);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuer_did);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for CredentialReference {}
+impl ::core::ops::Drop for CredentialReference {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 ::buffa::impl_default_instance!(CredentialReference);
 impl ::buffa::MessageName for CredentialReference {
@@ -3461,7 +4677,6 @@ impl ::buffa::Message for CredentialReference {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -3485,7 +4700,6 @@ impl ::buffa::Message for CredentialReference {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -3503,14 +4717,14 @@ impl ::buffa::Message for CredentialReference {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.envelope_hash, buf)?;
+                self.envelope_hash = ::buffa::types::decode_bytes_to(buf)?;
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.issuer_did, buf)?;
+                self.issuer_did = ::buffa::types::decode_string_to(buf)?;
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -3524,26 +4738,131 @@ impl ::buffa::Message for CredentialReference {
                 )?;
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
-        self.envelope_hash.clear();
-        self.issuer_did.clear();
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.envelope_hash = ::core::default::Default::default();
+        self.issuer_did = ::core::default::Default::default();
         self.status = ::buffa::MessageField::none();
-        self.__buffa_unknown_fields.clear();
     }
 }
-impl ::buffa::ExtensionSet for CredentialReference {
-    const PROTO_FQN: &'static str = "identity.presentation.v1.CredentialReference";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+impl<'de> ::serde::Deserialize<'de> for CredentialReference {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = CredentialReference;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct CredentialReference")
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<CredentialReference, __A::Error> {
+                let mut __r = <CredentialReference as ::core::default::Default>::default();
+                let mut __f_envelope_hash = false;
+                let mut __f_issuer_did = false;
+                let mut __f_status = false;
+                while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    match key.as_str() {
+                        "envelopeHash" | "envelope_hash" => {
+                            if __f_envelope_hash {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "envelope_hash",
+                                    ),
+                                );
+                            }
+                            __f_envelope_hash = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.envelope_hash);
+                            __r.envelope_hash = value;
+                        }
+                        "issuerDid" | "issuer_did" => {
+                            if __f_issuer_did {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "issuer_did",
+                                    ),
+                                );
+                            }
+                            __f_issuer_did = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa_types::sensitive::SecretString;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa_types::sensitive::SecretString,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.issuer_did);
+                            __r.issuer_did = value;
+                        }
+                        "status" => {
+                            if __f_status {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "status",
+                                    ),
+                                );
+                            }
+                            __f_status = true;
+                            let value = map
+                                .next_value::<
+                                    ::buffa::MessageField<
+                                        CredentialStatusRef,
+                                        ::buffa::Inline<CredentialStatusRef>,
+                                    >,
+                                >()?;
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.status);
+                            __r.status = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                Ok(__r)
+            }
+        }
+        d.deserialize_map(_V)
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for CredentialReference {
@@ -3569,26 +4888,26 @@ pub const __CREDENTIAL_REFERENCE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry 
 /// CredentialStatusRef captures the credential status pointer proved or carried
 /// by a presentation.
 #[derive(Clone, PartialEq, Default)]
-#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[derive(::serde::Serialize)]
 pub struct CredentialStatusRef {
     /// Field 1: `status_list_url`
     #[serde(
         rename = "statusListUrl",
         alias = "status_list_url",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub status_list_url: ::buffa::alloc::string::String,
+    pub status_list_url: ::buffa_types::sensitive::SecretString,
     /// Field 2: `status_list_id`
     #[serde(
         rename = "statusListId",
         alias = "status_list_id",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub status_list_id: ::buffa::alloc::vec::Vec<u8>,
+    pub status_list_id: crate::GuardedBytes,
     /// Field 3: `status_list_index`
     #[serde(
         rename = "statusListIndex",
@@ -3601,14 +4920,11 @@ pub struct CredentialStatusRef {
     /// Field 4: `purpose`
     #[serde(
         rename = "purpose",
-        with = "::buffa::json_helpers::proto_enum",
+        with = "::buffa::json_helpers::guarded_enum::open",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
     )]
     #[serde(default)]
     pub purpose: ::buffa::EnumValue<super::super::credential::v1::StatusPurpose>,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for CredentialStatusRef {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -3626,6 +4942,72 @@ impl CredentialStatusRef {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/identity.presentation.v1.CredentialStatusRef";
+}
+impl CredentialStatusRef {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::status_list_url`] to `value`, consuming and returning `self`.
+    pub fn with_status_list_url(
+        mut self,
+        value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_list_url);
+        self.status_list_url = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::status_list_id`] to `value`, consuming and returning `self`.
+    pub fn with_status_list_id(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_list_id);
+        self.status_list_id = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::status_list_index`] to `value`, consuming and returning `self`.
+    pub fn with_status_list_index(mut self, value: u64) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_list_index);
+        self.status_list_index = value;
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::purpose`] to `value`, consuming and returning `self`.
+    pub fn with_purpose(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::EnumValue<super::super::credential::v1::StatusPurpose>,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.purpose);
+        self.purpose = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+};
+impl ::buffa::sensitive::Zeroize for CredentialStatusRef {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_list_url);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_list_id);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_list_index);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.purpose);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for CredentialStatusRef {}
+impl ::core::ops::Drop for CredentialStatusRef {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 ::buffa::impl_default_instance!(CredentialStatusRef);
 impl ::buffa::MessageName for CredentialStatusRef {
@@ -3667,7 +5049,6 @@ impl ::buffa::Message for CredentialStatusRef {
                 size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
             }
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -3692,7 +5073,6 @@ impl ::buffa::Message for CredentialStatusRef {
                 ::buffa::types::put_int32_field(4u32, val, buf);
             }
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -3710,14 +5090,14 @@ impl ::buffa::Message for CredentialStatusRef {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.status_list_url, buf)?;
+                self.status_list_url = ::buffa::types::decode_string_to(buf)?;
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.status_list_id, buf)?;
+                self.status_list_id = ::buffa::types::decode_bytes_to(buf)?;
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -3736,27 +5116,177 @@ impl ::buffa::Message for CredentialStatusRef {
                 );
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
-        self.status_list_url.clear();
-        self.status_list_id.clear();
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.status_list_url = ::core::default::Default::default();
+        self.status_list_id = ::core::default::Default::default();
         self.status_list_index = 0u64;
         self.purpose = ::buffa::EnumValue::from(0);
-        self.__buffa_unknown_fields.clear();
     }
 }
-impl ::buffa::ExtensionSet for CredentialStatusRef {
-    const PROTO_FQN: &'static str = "identity.presentation.v1.CredentialStatusRef";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+impl<'de> ::serde::Deserialize<'de> for CredentialStatusRef {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = CredentialStatusRef;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct CredentialStatusRef")
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<CredentialStatusRef, __A::Error> {
+                let mut __r = <CredentialStatusRef as ::core::default::Default>::default();
+                let mut __f_status_list_url = false;
+                let mut __f_status_list_id = false;
+                let mut __f_status_list_index = false;
+                let mut __f_purpose = false;
+                while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    match key.as_str() {
+                        "statusListUrl" | "status_list_url" => {
+                            if __f_status_list_url {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "status_list_url",
+                                    ),
+                                );
+                            }
+                            __f_status_list_url = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa_types::sensitive::SecretString;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa_types::sensitive::SecretString,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.status_list_url,
+                            );
+                            __r.status_list_url = value;
+                        }
+                        "statusListId" | "status_list_id" => {
+                            if __f_status_list_id {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "status_list_id",
+                                    ),
+                                );
+                            }
+                            __f_status_list_id = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.status_list_id,
+                            );
+                            __r.status_list_id = value;
+                        }
+                        "statusListIndex" | "status_list_index" => {
+                            if __f_status_list_index {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "status_list_index",
+                                    ),
+                                );
+                            }
+                            __f_status_list_index = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = u64;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<u64, __D::Error> {
+                                        ::buffa::json_helpers::uint64::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.status_list_index,
+                            );
+                            __r.status_list_index = value;
+                        }
+                        "purpose" => {
+                            if __f_purpose {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "purpose",
+                                    ),
+                                );
+                            }
+                            __f_purpose = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::EnumValue<
+                                        super::super::credential::v1::StatusPurpose,
+                                    >;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::EnumValue<
+                                            super::super::credential::v1::StatusPurpose,
+                                        >,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::guarded_enum::open::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.purpose);
+                            __r.purpose = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                Ok(__r)
+            }
+        }
+        d.deserialize_map(_V)
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for CredentialStatusRef {
@@ -3787,31 +5317,28 @@ pub struct ClaimDisclosure {
     #[serde(
         rename = "claimPath",
         alias = "claim_path",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub claim_path: ::buffa::alloc::string::String,
+    pub claim_path: ::buffa_types::sensitive::SecretString,
     /// Field 2: `mode`
     #[serde(
         rename = "mode",
-        with = "::buffa::json_helpers::proto_enum",
+        with = "::buffa::json_helpers::guarded_enum::open",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
     )]
     #[serde(default)]
     pub mode: ::buffa::EnumValue<DisclosureMode>,
     #[serde(flatten)]
     pub value: ::core::option::Option<__buffa::oneof::claim_disclosure::Value>,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for ClaimDisclosure {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("ClaimDisclosure")
             .field("claim_path", &::core::format_args!("[REDACTED]"))
             .field("mode", &::core::format_args!("[REDACTED]"))
-            .field("value", &self.value)
+            .field("value", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -3821,6 +5348,59 @@ impl ClaimDisclosure {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/identity.presentation.v1.ClaimDisclosure";
+}
+impl ClaimDisclosure {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::claim_path`] to `value`, consuming and returning `self`.
+    pub fn with_claim_path(
+        mut self,
+        value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.claim_path);
+        self.claim_path = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::mode`] to `value`, consuming and returning `self`.
+    pub fn with_mode(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::EnumValue<DisclosureMode>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.mode);
+        self.mode = value.into();
+        self
+    }
+    /// Sets this oneof, wiping an earlier value before replacement.
+    #[must_use]
+    pub fn with_value(mut self, value: __buffa::oneof::claim_disclosure::Value) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.value);
+        self.value = Some(value);
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+    __requires_wipe_owner::<Range>();
+    __requires_wipe_owner::<ValueSet>();
+};
+impl ::buffa::sensitive::Zeroize for ClaimDisclosure {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.claim_path);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.mode);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.value);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for ClaimDisclosure {}
+impl ::core::ops::Drop for ClaimDisclosure {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 ::buffa::impl_default_instance!(ClaimDisclosure);
 impl ::buffa::MessageName for ClaimDisclosure {
@@ -3877,7 +5457,6 @@ impl ::buffa::Message for ClaimDisclosure {
                 }
             }
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -3922,7 +5501,6 @@ impl ::buffa::Message for ClaimDisclosure {
                 }
             }
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -3940,7 +5518,7 @@ impl ::buffa::Message for ClaimDisclosure {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.claim_path, buf)?;
+                self.claim_path = ::buffa::types::decode_string_to(buf)?;
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -3956,7 +5534,7 @@ impl ::buffa::Message for ClaimDisclosure {
                 )?;
                 self.value = ::core::option::Option::Some(
                     __buffa::oneof::claim_disclosure::Value::RevealedValue(
-                        ::buffa::types::decode_bytes(buf)?,
+                        ::buffa::types::decode_bytes_to(buf)?,
                     ),
                 );
             }
@@ -4012,26 +5590,16 @@ impl ::buffa::Message for ClaimDisclosure {
                 }
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
-        self.claim_path.clear();
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.claim_path = ::core::default::Default::default();
         self.mode = ::buffa::EnumValue::from(0);
         self.value = ::core::option::Option::None;
-        self.__buffa_unknown_fields.clear();
-    }
-}
-impl ::buffa::ExtensionSet for ClaimDisclosure {
-    const PROTO_FQN: &'static str = "identity.presentation.v1.ClaimDisclosure";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
     }
 }
 impl<'de> ::serde::Deserialize<'de> for ClaimDisclosure {
@@ -4052,37 +5620,32 @@ impl<'de> ::serde::Deserialize<'de> for ClaimDisclosure {
                 self,
                 mut map: __A,
             ) -> ::core::result::Result<ClaimDisclosure, __A::Error> {
-                let mut __f_claim_path: ::core::option::Option<
-                    ::buffa::alloc::string::String,
-                > = None;
-                let mut __f_mode: ::core::option::Option<
-                    ::buffa::EnumValue<DisclosureMode>,
-                > = None;
-                let mut __oneof_value: ::core::option::Option<
-                    __buffa::oneof::claim_disclosure::Value,
-                > = None;
+                let mut __r = <ClaimDisclosure as ::core::default::Default>::default();
                 while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
                     match key.as_str() {
                         "claimPath" | "claim_path" => {
-                            __f_claim_path = Some({
+                            let value = {
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
-                                    type Value = ::buffa::alloc::string::String;
+                                    type Value = ::buffa_types::sensitive::SecretString;
                                     fn deserialize<__D: ::serde::Deserializer<'de>>(
                                         self,
                                         d: __D,
                                     ) -> ::core::result::Result<
-                                        ::buffa::alloc::string::String,
+                                        ::buffa_types::sensitive::SecretString,
                                         __D::Error,
                                     > {
-                                        ::buffa::json_helpers::proto_string::deserialize(d)
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
                                     }
                                 }
                                 map.next_value_seed(_S)?
-                            });
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.claim_path);
+                            __r.claim_path = value;
                         }
                         "mode" => {
-                            __f_mode = Some({
+                            let value = {
                                 struct _S;
                                 impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
                                     type Value = ::buffa::EnumValue<DisclosureMode>;
@@ -4093,44 +5656,35 @@ impl<'de> ::serde::Deserialize<'de> for ClaimDisclosure {
                                         ::buffa::EnumValue<DisclosureMode>,
                                         __D::Error,
                                     > {
-                                        ::buffa::json_helpers::proto_enum::deserialize(d)
+                                        ::buffa::json_helpers::guarded_enum::open::deserialize(d)
                                     }
                                 }
                                 map.next_value_seed(_S)?
-                            });
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.mode);
+                            __r.mode = value;
                         }
                         "revealedValue" | "revealed_value" => {
-                            struct _DeserSeed;
-                            impl<'de> ::serde::de::DeserializeSeed<'de> for _DeserSeed {
-                                type Value = ::buffa::alloc::vec::Vec<u8>;
-                                fn deserialize<__D: ::serde::Deserializer<'de>>(
-                                    self,
-                                    d: __D,
-                                ) -> ::core::result::Result<
-                                    ::buffa::alloc::vec::Vec<u8>,
-                                    __D::Error,
-                                > {
-                                    ::buffa::json_helpers::bytes::deserialize(d)
-                                }
-                            }
-                            let v: ::core::option::Option<
-                                ::buffa::alloc::vec::Vec<u8>,
-                            > = map
+                            let v: ::core::option::Option<crate::GuardedBytes> = map
                                 .next_value_seed(
-                                    ::buffa::json_helpers::NullableDeserializeSeed(_DeserSeed),
+                                    ::buffa::json_helpers::NullableDeserializeSeed(
+                                        ::buffa::json_helpers::BytesPolicySeed::<
+                                            crate::GuardedBytes,
+                                        >::new(),
+                                    ),
                                 )?;
                             if let Some(v) = v {
                                 let __variant = __buffa::oneof::claim_disclosure::Value::RevealedValue(
                                     v,
                                 );
-                                if __oneof_value.is_some() {
+                                if __r.value.is_some() {
                                     return Err(
                                         ::serde::de::Error::custom(
                                             "multiple oneof fields set for 'value'",
                                         ),
                                     );
                                 }
-                                __oneof_value = Some(__variant);
+                                __r.value = Some(__variant);
                             }
                         }
                         "threshold" => {
@@ -4152,14 +5706,14 @@ impl<'de> ::serde::Deserialize<'de> for ClaimDisclosure {
                                 let __variant = __buffa::oneof::claim_disclosure::Value::Threshold(
                                     v,
                                 );
-                                if __oneof_value.is_some() {
+                                if __r.value.is_some() {
                                     return Err(
                                         ::serde::de::Error::custom(
                                             "multiple oneof fields set for 'value'",
                                         ),
                                     );
                                 }
-                                __oneof_value = Some(__variant);
+                                __r.value = Some(__variant);
                             }
                         }
                         "range" => {
@@ -4175,14 +5729,14 @@ impl<'de> ::serde::Deserialize<'de> for ClaimDisclosure {
                                 let __variant = __buffa::oneof::claim_disclosure::Value::Range(
                                     ::buffa::alloc::boxed::Box::new(v),
                                 );
-                                if __oneof_value.is_some() {
+                                if __r.value.is_some() {
                                     return Err(
                                         ::serde::de::Error::custom(
                                             "multiple oneof fields set for 'value'",
                                         ),
                                     );
                                 }
-                                __oneof_value = Some(__variant);
+                                __r.value = Some(__variant);
                             }
                         }
                         "set" => {
@@ -4198,29 +5752,25 @@ impl<'de> ::serde::Deserialize<'de> for ClaimDisclosure {
                                 let __variant = __buffa::oneof::claim_disclosure::Value::Set(
                                     ::buffa::alloc::boxed::Box::new(v),
                                 );
-                                if __oneof_value.is_some() {
+                                if __r.value.is_some() {
                                     return Err(
                                         ::serde::de::Error::custom(
                                             "multiple oneof fields set for 'value'",
                                         ),
                                     );
                                 }
-                                __oneof_value = Some(__variant);
+                                __r.value = Some(__variant);
                             }
                         }
-                        _ => {
-                            map.next_value::<::serde::de::IgnoredAny>()?;
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
                         }
                     }
                 }
-                let mut __r = <ClaimDisclosure as ::core::default::Default>::default();
-                if let ::core::option::Option::Some(v) = __f_claim_path {
-                    __r.claim_path = v;
-                }
-                if let ::core::option::Option::Some(v) = __f_mode {
-                    __r.mode = v;
-                }
-                __r.value = __oneof_value;
                 Ok(__r)
             }
         }
@@ -4257,7 +5807,7 @@ pub mod claim_disclosure {
 }
 /// Range is an inclusive numeric range.
 #[derive(Clone, PartialEq, Default)]
-#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[derive(::serde::Serialize)]
 pub struct Range {
     /// Field 1: `min`
     #[serde(
@@ -4275,9 +5825,6 @@ pub struct Range {
     )]
     #[serde(default)]
     pub max: u64,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for Range {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -4293,6 +5840,36 @@ impl Range {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/identity.presentation.v1.Range";
+}
+impl Range {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::min`] to `value`, consuming and returning `self`.
+    pub fn with_min(mut self, value: u64) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.min);
+        self.min = value;
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::max`] to `value`, consuming and returning `self`.
+    pub fn with_max(mut self, value: u64) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.max);
+        self.max = value;
+        self
+    }
+}
+impl ::buffa::sensitive::Zeroize for Range {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.min);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.max);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for Range {}
+impl ::core::ops::Drop for Range {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 ::buffa::impl_default_instance!(Range);
 impl ::buffa::MessageName for Range {
@@ -4320,7 +5897,6 @@ impl ::buffa::Message for Range {
         if self.max != 0u64 {
             size += 1u64 + ::buffa::types::uint64_encoded_len(self.max) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -4336,7 +5912,6 @@ impl ::buffa::Message for Range {
         if self.max != 0u64 {
             ::buffa::types::put_uint64_field(2u32, self.max, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -4364,25 +5939,100 @@ impl ::buffa::Message for Range {
                 self.max = ::buffa::types::decode_uint64(buf)?;
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
         self.min = 0u64;
         self.max = 0u64;
-        self.__buffa_unknown_fields.clear();
     }
 }
-impl ::buffa::ExtensionSet for Range {
-    const PROTO_FQN: &'static str = "identity.presentation.v1.Range";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+impl<'de> ::serde::Deserialize<'de> for Range {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = Range;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct Range")
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<Range, __A::Error> {
+                let mut __r = <Range as ::core::default::Default>::default();
+                let mut __f_min = false;
+                let mut __f_max = false;
+                while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    match key.as_str() {
+                        "min" => {
+                            if __f_min {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("min"),
+                                );
+                            }
+                            __f_min = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = u64;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<u64, __D::Error> {
+                                        ::buffa::json_helpers::uint64::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.min);
+                            __r.min = value;
+                        }
+                        "max" => {
+                            if __f_max {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("max"),
+                                );
+                            }
+                            __f_max = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = u64;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<u64, __D::Error> {
+                                        ::buffa::json_helpers::uint64::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.max);
+                            __r.max = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                Ok(__r)
+            }
+        }
+        d.deserialize_map(_V)
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for Range {
@@ -4407,19 +6057,16 @@ pub const __RANGE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type
 };
 /// ValueSet is a set of accepted byte-string values.
 #[derive(Clone, PartialEq, Default)]
-#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[derive(::serde::Serialize)]
 pub struct ValueSet {
     /// Field 1: `values`
     #[serde(
         rename = "values",
-        with = "::buffa::json_helpers::proto_seq",
+        with = "::buffa::json_helpers::proto_list",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec"
     )]
     #[serde(default)]
-    pub values: ::buffa::alloc::vec::Vec<::buffa::alloc::vec::Vec<u8>>,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+    pub values: ::buffa::sensitive::List<crate::GuardedBytes>,
 }
 impl ::core::fmt::Debug for ValueSet {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -4434,6 +6081,37 @@ impl ValueSet {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/identity.presentation.v1.ValueSet";
+}
+impl ValueSet {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::values`] to `value`, consuming and returning `self`.
+    pub fn with_values(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::sensitive::List<crate::GuardedBytes>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.values);
+        self.values = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedBytes>();
+    __requires_wipe_owner::<::buffa::sensitive::List<crate::GuardedBytes>>();
+};
+impl ::buffa::sensitive::Zeroize for ValueSet {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.values);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for ValueSet {}
+impl ::core::ops::Drop for ValueSet {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 ::buffa::impl_default_instance!(ValueSet);
 impl ::buffa::MessageName for ValueSet {
@@ -4455,10 +6133,9 @@ impl ::buffa::Message for ValueSet {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        for v in &self.values {
+        for v in self.values.iter() {
             size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -4468,10 +6145,9 @@ impl ::buffa::Message for ValueSet {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        for v in &self.values {
+        for v in self.values.iter() {
             ::buffa::types::put_shared_bytes_field(1u32, v, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -4485,35 +6161,93 @@ impl ::buffa::Message for ValueSet {
         use ::buffa::Enumeration as _;
         match tag.field_number() {
             1u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                let __elem = ::buffa::types::decode_bytes(buf)?;
+                let __elem = ::buffa::types::decode_bytes_to(buf)?;
                 ctx.register_element_memory(
                     ::buffa::__private::element_footprint(&__elem),
                 )?;
                 self.values.push(__elem);
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
-        self.values.clear();
-        self.__buffa_unknown_fields.clear();
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        ::buffa::ProtoList::clear(&mut self.values);
     }
 }
-impl ::buffa::ExtensionSet for ValueSet {
-    const PROTO_FQN: &'static str = "identity.presentation.v1.ValueSet";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+impl<'de> ::serde::Deserialize<'de> for ValueSet {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = ValueSet;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct ValueSet")
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<ValueSet, __A::Error> {
+                let mut __r = <ValueSet as ::core::default::Default>::default();
+                let mut __f_values = false;
+                while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    match key.as_str() {
+                        "values" => {
+                            if __f_values {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "values",
+                                    ),
+                                );
+                            }
+                            __f_values = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::sensitive::List<crate::GuardedBytes>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::sensitive::List<crate::GuardedBytes>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::proto_list::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.values);
+                            __r.values = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                Ok(__r)
+            }
+        }
+        d.deserialize_map(_V)
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for ValueSet {
@@ -4539,61 +6273,61 @@ pub const __VALUE_SET_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::
 /// ZkProof carries opaque proof bytes plus circuit and verification-key
 /// metadata.
 #[derive(Clone, PartialEq, Default)]
-#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[derive(::serde::Serialize)]
 pub struct ZkProof {
     /// Field 1: `circuit_id`
     #[serde(
         rename = "circuitId",
         alias = "circuit_id",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub circuit_id: ::buffa::alloc::string::String,
+    pub circuit_id: ::buffa_types::sensitive::SecretString,
     /// Field 2: `circuit_version`
     #[serde(
         rename = "circuitVersion",
         alias = "circuit_version",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub circuit_version: ::buffa::alloc::string::String,
+    pub circuit_version: ::buffa_types::sensitive::SecretString,
     /// Field 3: `vk_id`
     #[serde(
         rename = "vkId",
         alias = "vk_id",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub vk_id: ::buffa::alloc::string::String,
+    pub vk_id: ::buffa_types::sensitive::SecretString,
     /// Field 4: `proof_bytes`
     #[serde(
         rename = "proofBytes",
         alias = "proof_bytes",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub proof_bytes: ::buffa::alloc::vec::Vec<u8>,
+    pub proof_bytes: crate::GuardedBytes,
     /// Field 5: `public_inputs`
     #[serde(
         rename = "publicInputs",
         alias = "public_inputs",
-        with = "::buffa::json_helpers::proto_map",
-        skip_serializing_if = "::buffa::__private::HashMap::is_empty"
+        with = "::buffa::json_helpers::policy_str_key_map",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_map"
     )]
     #[serde(default)]
-    pub public_inputs: ::buffa::__private::HashMap<
-        ::buffa::alloc::string::String,
-        ::buffa::alloc::vec::Vec<u8>,
+    pub public_inputs: ::buffa::sensitive::Map<
+        ::buffa_types::sensitive::SecretString,
+        crate::GuardedBytes,
     >,
     /// Field 6: `proof_suite`
     #[serde(
         rename = "proofSuite",
         alias = "proof_suite",
-        with = "::buffa::json_helpers::proto_enum",
+        with = "::buffa::json_helpers::guarded_enum::open",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
     )]
     #[serde(default)]
@@ -4602,14 +6336,11 @@ pub struct ZkProof {
     #[serde(
         rename = "artifactManifestSha256",
         alias = "artifact_manifest_sha256",
-        with = "::buffa::json_helpers::bytes",
+        with = "::buffa::json_helpers::bytes_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
     )]
     #[serde(default)]
-    pub artifact_manifest_sha256: ::buffa::alloc::vec::Vec<u8>,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+    pub artifact_manifest_sha256: crate::GuardedBytes,
 }
 impl ::core::fmt::Debug for ZkProof {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -4619,7 +6350,7 @@ impl ::core::fmt::Debug for ZkProof {
             .field("vk_id", &::core::format_args!("[REDACTED]"))
             .field("proof_bytes", &::core::format_args!("[REDACTED]"))
             .field("public_inputs", &::core::format_args!("[REDACTED]"))
-            .field("proof_suite", &self.proof_suite)
+            .field("proof_suite", &::core::format_args!("[REDACTED]"))
             .field("artifact_manifest_sha256", &::core::format_args!("[REDACTED]"))
             .finish()
     }
@@ -4630,6 +6361,125 @@ impl ZkProof {
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
     pub const TYPE_URL: &'static str = "type.googleapis.com/identity.presentation.v1.ZkProof";
+}
+impl ZkProof {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::circuit_id`] to `value`, consuming and returning `self`.
+    pub fn with_circuit_id(
+        mut self,
+        value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.circuit_id);
+        self.circuit_id = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::circuit_version`] to `value`, consuming and returning `self`.
+    pub fn with_circuit_version(
+        mut self,
+        value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.circuit_version);
+        self.circuit_version = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::vk_id`] to `value`, consuming and returning `self`.
+    pub fn with_vk_id(
+        mut self,
+        value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.vk_id);
+        self.vk_id = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::proof_bytes`] to `value`, consuming and returning `self`.
+    pub fn with_proof_bytes(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.proof_bytes);
+        self.proof_bytes = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::public_inputs`] to `value`, consuming and returning `self`.
+    pub fn with_public_inputs(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::sensitive::Map<
+                ::buffa_types::sensitive::SecretString,
+                crate::GuardedBytes,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.public_inputs);
+        self.public_inputs = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::proof_suite`] to `value`, consuming and returning `self`.
+    pub fn with_proof_suite(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::EnumValue<ZkProofSuite>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.proof_suite);
+        self.proof_suite = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::artifact_manifest_sha256`] to `value`, consuming and returning `self`.
+    pub fn with_artifact_manifest_sha256(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.artifact_manifest_sha256);
+        self.artifact_manifest_sha256 = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+    __requires_wipe_owner::<
+        ::buffa::sensitive::Map<
+            ::buffa_types::sensitive::SecretString,
+            crate::GuardedBytes,
+        >,
+    >();
+    __requires_wipe_owner::<crate::GuardedBytes>();
+};
+impl ::buffa::sensitive::Zeroize for ZkProof {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.circuit_id);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.circuit_version);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.vk_id);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.proof_bytes);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.public_inputs);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.proof_suite);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.artifact_manifest_sha256);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for ZkProof {}
+impl ::core::ops::Drop for ZkProof {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 ::buffa::impl_default_instance!(ZkProof);
 impl ::buffa::MessageName for ZkProof {
@@ -4667,8 +6517,10 @@ impl ::buffa::Message for ZkProof {
         }
         size
             += ::buffa::map_codec::field_len::<
-                ::buffa::map_codec::Str,
-                ::buffa::map_codec::BytesVec,
+                ::buffa::map_codec::ProtoStringMap<
+                    ::buffa_types::sensitive::SecretString,
+                >,
+                ::buffa::map_codec::ProtoBytesMap<crate::GuardedBytes>,
                 _,
             >(&self.public_inputs, 1u64);
         {
@@ -4683,7 +6535,6 @@ impl ::buffa::Message for ZkProof {
                     + ::buffa::types::bytes_encoded_len(&self.artifact_manifest_sha256)
                         as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -4706,8 +6557,8 @@ impl ::buffa::Message for ZkProof {
             ::buffa::types::put_shared_bytes_field(4u32, &self.proof_bytes, buf);
         }
         ::buffa::map_codec::write_field::<
-            ::buffa::map_codec::Str,
-            ::buffa::map_codec::BytesVec,
+            ::buffa::map_codec::ProtoStringMap<::buffa_types::sensitive::SecretString>,
+            ::buffa::map_codec::ProtoBytesMap<crate::GuardedBytes>,
             _,
         >(&self.public_inputs, 5u32, buf);
         {
@@ -4723,7 +6574,6 @@ impl ::buffa::Message for ZkProof {
                 buf,
             );
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -4741,28 +6591,28 @@ impl ::buffa::Message for ZkProof {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.circuit_id, buf)?;
+                self.circuit_id = ::buffa::types::decode_string_to(buf)?;
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.circuit_version, buf)?;
+                self.circuit_version = ::buffa::types::decode_string_to(buf)?;
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.vk_id, buf)?;
+                self.vk_id = ::buffa::types::decode_string_to(buf)?;
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.proof_bytes, buf)?;
+                self.proof_bytes = ::buffa::types::decode_bytes_to(buf)?;
             }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -4770,8 +6620,10 @@ impl ::buffa::Message for ZkProof {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::map_codec::merge_entry::<
-                    ::buffa::map_codec::Str,
-                    ::buffa::map_codec::BytesVec,
+                    ::buffa::map_codec::ProtoStringMap<
+                        ::buffa_types::sensitive::SecretString,
+                    >,
+                    ::buffa::map_codec::ProtoBytesMap<crate::GuardedBytes>,
                     _,
                 >(&mut self.public_inputs, buf, ctx)?;
             }
@@ -4789,33 +6641,271 @@ impl ::buffa::Message for ZkProof {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(&mut self.artifact_manifest_sha256, buf)?;
+                self.artifact_manifest_sha256 = ::buffa::types::decode_bytes_to(buf)?;
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
-        self.circuit_id.clear();
-        self.circuit_version.clear();
-        self.vk_id.clear();
-        self.proof_bytes.clear();
-        self.public_inputs.clear();
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.circuit_id = ::core::default::Default::default();
+        self.circuit_version = ::core::default::Default::default();
+        self.vk_id = ::core::default::Default::default();
+        self.proof_bytes = ::core::default::Default::default();
+        ::buffa::map_codec::MapStorage::storage_clear(&mut self.public_inputs);
         self.proof_suite = ::buffa::EnumValue::from(0);
-        self.artifact_manifest_sha256.clear();
-        self.__buffa_unknown_fields.clear();
+        self.artifact_manifest_sha256 = ::core::default::Default::default();
     }
 }
-impl ::buffa::ExtensionSet for ZkProof {
-    const PROTO_FQN: &'static str = "identity.presentation.v1.ZkProof";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+impl<'de> ::serde::Deserialize<'de> for ZkProof {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = ZkProof;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct ZkProof")
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<ZkProof, __A::Error> {
+                let mut __r = <ZkProof as ::core::default::Default>::default();
+                let mut __f_circuit_id = false;
+                let mut __f_circuit_version = false;
+                let mut __f_vk_id = false;
+                let mut __f_proof_bytes = false;
+                let mut __f_public_inputs = false;
+                let mut __f_proof_suite = false;
+                let mut __f_artifact_manifest_sha256 = false;
+                while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    match key.as_str() {
+                        "circuitId" | "circuit_id" => {
+                            if __f_circuit_id {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "circuit_id",
+                                    ),
+                                );
+                            }
+                            __f_circuit_id = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa_types::sensitive::SecretString;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa_types::sensitive::SecretString,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.circuit_id);
+                            __r.circuit_id = value;
+                        }
+                        "circuitVersion" | "circuit_version" => {
+                            if __f_circuit_version {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "circuit_version",
+                                    ),
+                                );
+                            }
+                            __f_circuit_version = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa_types::sensitive::SecretString;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa_types::sensitive::SecretString,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.circuit_version,
+                            );
+                            __r.circuit_version = value;
+                        }
+                        "vkId" | "vk_id" => {
+                            if __f_vk_id {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("vk_id"),
+                                );
+                            }
+                            __f_vk_id = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa_types::sensitive::SecretString;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa_types::sensitive::SecretString,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.vk_id);
+                            __r.vk_id = value;
+                        }
+                        "proofBytes" | "proof_bytes" => {
+                            if __f_proof_bytes {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "proof_bytes",
+                                    ),
+                                );
+                            }
+                            __f_proof_bytes = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.proof_bytes);
+                            __r.proof_bytes = value;
+                        }
+                        "publicInputs" | "public_inputs" => {
+                            if __f_public_inputs {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "public_inputs",
+                                    ),
+                                );
+                            }
+                            __f_public_inputs = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::sensitive::Map<
+                                        ::buffa_types::sensitive::SecretString,
+                                        crate::GuardedBytes,
+                                    >;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::sensitive::Map<
+                                            ::buffa_types::sensitive::SecretString,
+                                            crate::GuardedBytes,
+                                        >,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::policy_str_key_map::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.public_inputs);
+                            __r.public_inputs = value;
+                        }
+                        "proofSuite" | "proof_suite" => {
+                            if __f_proof_suite {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "proof_suite",
+                                    ),
+                                );
+                            }
+                            __f_proof_suite = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::EnumValue<ZkProofSuite>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::EnumValue<ZkProofSuite>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::guarded_enum::open::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.proof_suite);
+                            __r.proof_suite = value;
+                        }
+                        "artifactManifestSha256" | "artifact_manifest_sha256" => {
+                            if __f_artifact_manifest_sha256 {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "artifact_manifest_sha256",
+                                    ),
+                                );
+                            }
+                            __f_artifact_manifest_sha256 = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.artifact_manifest_sha256,
+                            );
+                            __r.artifact_manifest_sha256 = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                Ok(__r)
+            }
+        }
+        d.deserialize_map(_V)
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for ZkProof {
@@ -4841,7 +6931,7 @@ pub const __ZK_PROOF_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::t
 /// QeaaVerifierHints carries QEAA verifier policy hints extracted from a proof
 /// or adjacent trust evidence.
 #[derive(Clone, PartialEq, Default)]
-#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[derive(::serde::Serialize)]
 pub struct QeaaVerifierHints {
     /// Field 1: `required`
     #[serde(
@@ -4855,11 +6945,11 @@ pub struct QeaaVerifierHints {
     #[serde(
         rename = "auditReportHash",
         alias = "audit_report_hash",
-        with = "::buffa::json_helpers::opt_bytes",
+        with = "::buffa::json_helpers::opt_bytes_policy",
         skip_serializing_if = "::core::option::Option::is_none"
     )]
     #[serde(default)]
-    pub audit_report_hash: ::core::option::Option<::buffa::alloc::vec::Vec<u8>>,
+    pub audit_report_hash: ::core::option::Option<crate::GuardedBytes>,
     /// Field 3: `max_status_age_seconds`
     #[serde(
         rename = "maxStatusAgeSeconds",
@@ -4869,9 +6959,6 @@ pub struct QeaaVerifierHints {
     )]
     #[serde(default)]
     pub max_status_age_seconds: u32,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for QeaaVerifierHints {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -4892,13 +6979,49 @@ impl QeaaVerifierHints {
 impl QeaaVerifierHints {
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
+    ///Sets [`Self::required`] to `value`, consuming and returning `self`.
+    pub fn with_required(mut self, value: bool) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.required);
+        self.required = value;
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
     ///Sets [`Self::audit_report_hash`] to `Some(value)`, consuming and returning `self`.
     pub fn with_audit_report_hash(
         mut self,
-        value: impl ::core::convert::Into<::buffa::alloc::vec::Vec<u8>>,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
     ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.audit_report_hash);
         self.audit_report_hash = Some(value.into());
         self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::max_status_age_seconds`] to `value`, consuming and returning `self`.
+    pub fn with_max_status_age_seconds(mut self, value: u32) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.max_status_age_seconds);
+        self.max_status_age_seconds = value;
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedBytes>();
+};
+impl ::buffa::sensitive::Zeroize for QeaaVerifierHints {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.required);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.audit_report_hash);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.max_status_age_seconds);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for QeaaVerifierHints {}
+impl ::core::ops::Drop for QeaaVerifierHints {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 ::buffa::impl_default_instance!(QeaaVerifierHints);
@@ -4933,7 +7056,6 @@ impl ::buffa::Message for QeaaVerifierHints {
                     + ::buffa::types::uint32_encoded_len(self.max_status_age_seconds)
                         as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -4952,7 +7074,6 @@ impl ::buffa::Message for QeaaVerifierHints {
         if self.max_status_age_seconds != 0u32 {
             ::buffa::types::put_uint32_field(3u32, self.max_status_age_seconds, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -4977,12 +7098,9 @@ impl ::buffa::Message for QeaaVerifierHints {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_bytes(
-                    self
-                        .audit_report_hash
-                        .get_or_insert_with(::buffa::alloc::vec::Vec::new),
-                    buf,
-                )?;
+                self.audit_report_hash = ::core::option::Option::Some(
+                    ::buffa::types::decode_bytes_to(buf)?,
+                );
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -4992,26 +7110,138 @@ impl ::buffa::Message for QeaaVerifierHints {
                 self.max_status_age_seconds = ::buffa::types::decode_uint32(buf)?;
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
         self.required = false;
         self.audit_report_hash = ::core::option::Option::None;
         self.max_status_age_seconds = 0u32;
-        self.__buffa_unknown_fields.clear();
     }
 }
-impl ::buffa::ExtensionSet for QeaaVerifierHints {
-    const PROTO_FQN: &'static str = "identity.presentation.v1.QeaaVerifierHints";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+impl<'de> ::serde::Deserialize<'de> for QeaaVerifierHints {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = QeaaVerifierHints;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct QeaaVerifierHints")
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<QeaaVerifierHints, __A::Error> {
+                let mut __r = <QeaaVerifierHints as ::core::default::Default>::default();
+                let mut __f_required = false;
+                let mut __f_audit_report_hash = false;
+                let mut __f_max_status_age_seconds = false;
+                while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    match key.as_str() {
+                        "required" => {
+                            if __f_required {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "required",
+                                    ),
+                                );
+                            }
+                            __f_required = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = bool;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<bool, __D::Error> {
+                                        ::buffa::json_helpers::proto_bool::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.required);
+                            __r.required = value;
+                        }
+                        "auditReportHash" | "audit_report_hash" => {
+                            if __f_audit_report_hash {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "audit_report_hash",
+                                    ),
+                                );
+                            }
+                            __f_audit_report_hash = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::core::option::Option<crate::GuardedBytes>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::core::option::Option<crate::GuardedBytes>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::opt_bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.audit_report_hash,
+                            );
+                            __r.audit_report_hash = value;
+                        }
+                        "maxStatusAgeSeconds" | "max_status_age_seconds" => {
+                            if __f_max_status_age_seconds {
+                                return Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "max_status_age_seconds",
+                                    ),
+                                );
+                            }
+                            __f_max_status_age_seconds = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = u32;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<u32, __D::Error> {
+                                        ::buffa::json_helpers::uint32::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.max_status_age_seconds,
+                            );
+                            __r.max_status_age_seconds = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                Ok(__r)
+            }
+        }
+        d.deserialize_map(_V)
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for QeaaVerifierHints {

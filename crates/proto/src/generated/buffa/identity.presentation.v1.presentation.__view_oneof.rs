@@ -5,6 +5,23 @@
 pub mod presentation {
     #[allow(unused_imports)]
     use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for Kind<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::Zk(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::SdJwtVc(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::Mdoc(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Kind<'a> {}
+    impl<'a> ::core::ops::Drop for Kind<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
     #[derive(Clone)]
     pub enum Kind<'a> {
         Zk(
@@ -25,29 +42,31 @@ pub mod presentation {
     }
     impl<'a> ::core::fmt::Debug for Kind<'a> {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-            match self {
-                Self::Zk(_) => {
-                    f.debug_tuple("Zk")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::SdJwtVc(_) => {
-                    f.debug_tuple("SdJwtVc")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Mdoc(_) => {
-                    f.debug_tuple("Mdoc")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-            }
+            f.write_str("Kind([REDACTED])")
         }
     }
 }
 pub mod zk_presentation {
     #[allow(unused_imports)]
     use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for AdditionalProfile<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::Persona(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::CommonRoot(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for AdditionalProfile<'a> {}
+    impl<'a> ::core::ops::Drop for AdditionalProfile<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
     #[derive(Clone)]
     pub enum AdditionalProfile<'a> {
         Persona(
@@ -65,24 +84,29 @@ pub mod zk_presentation {
     }
     impl<'a> ::core::fmt::Debug for AdditionalProfile<'a> {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-            match self {
-                Self::Persona(_) => {
-                    f.debug_tuple("Persona")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::CommonRoot(_) => {
-                    f.debug_tuple("CommonRoot")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-            }
+            f.write_str("AdditionalProfile([REDACTED])")
         }
     }
 }
 pub mod zk_persona_presentation {
     #[allow(unused_imports)]
     use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for Evidence<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::RequestBoundProofPackage(_) => {}
+                Self::Prepared(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Evidence<'a> {}
+    impl<'a> ::core::ops::Drop for Evidence<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
     #[derive(Clone)]
     pub enum Evidence<'a> {
         RequestBoundProofPackage(&'a [u8]),
@@ -96,24 +120,29 @@ pub mod zk_persona_presentation {
     }
     impl<'a> ::core::fmt::Debug for Evidence<'a> {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-            match self {
-                Self::RequestBoundProofPackage(_) => {
-                    f.debug_tuple("RequestBoundProofPackage")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Prepared(_) => {
-                    f.debug_tuple("Prepared")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-            }
+            f.write_str("Evidence([REDACTED])")
         }
     }
 }
 pub mod claim_disclosure {
     #[allow(unused_imports)]
     use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for Value<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::RevealedValue(_) => {}
+                Self::Threshold(value) => ::buffa::sensitive::Zeroize::zeroize(value),
+                Self::Range(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Set(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Value<'a> {}
+    impl<'a> ::core::ops::Drop for Value<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
     #[derive(Clone)]
     pub enum Value<'a> {
         RevealedValue(&'a [u8]),
@@ -131,28 +160,7 @@ pub mod claim_disclosure {
     }
     impl<'a> ::core::fmt::Debug for Value<'a> {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-            match self {
-                Self::RevealedValue(_) => {
-                    f.debug_tuple("RevealedValue")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Threshold(_) => {
-                    f.debug_tuple("Threshold")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Range(_) => {
-                    f.debug_tuple("Range")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Set(_) => {
-                    f.debug_tuple("Set")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-            }
+            f.write_str("Value([REDACTED])")
         }
     }
 }

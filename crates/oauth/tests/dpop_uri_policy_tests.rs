@@ -6,6 +6,7 @@
 
 use std::cell::Cell;
 
+use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
 use reallyme_openid_oauth::jwt::sign_compact_jwt;
 use reallyme_openid_oauth::{
     jwk_thumbprint, DpopClaims, DpopHeader, DpopProof, DpopProofRequest, DpopValidationContext,
@@ -126,6 +127,38 @@ fn validation_context(
 
 fn error_reason<T>(result: Result<T, OauthError>) -> Option<Reason> {
     result.err().map(|error| error.reason())
+}
+
+#[test]
+fn dpop_verifies_received_header_bytes_before_replay() -> Result<(), OauthError> {
+    let target = "https://as.example/token";
+    let original = proof_request(target, "protected-header-bytes", None).sign(&EchoSigner)?;
+    let (header, rest) = original
+        .as_str()
+        .split_once('.')
+        .ok_or(OauthError::new(Reason::InvalidJson))?;
+    let (payload, signature) = rest
+        .split_once('.')
+        .ok_or(OauthError::new(Reason::InvalidJson))?;
+    let mut protected_json = b" ".to_vec();
+    protected_json
+        .extend(base64url_to_bytes(header).map_err(|_| OauthError::new(Reason::InvalidJson))?);
+    let received_input = format!("{}.{payload}", bytes_to_base64url(&protected_json));
+    let context = validation_context(target, None, None);
+    let verifier = PolicyVerifier::accepting();
+
+    let tampered = DpopProof::new(format!("{received_input}.{signature}"))?;
+    assert_eq!(
+        error_reason(tampered.validate(&context, &verifier)),
+        Some(Reason::VerificationFailed)
+    );
+    assert!(!verifier.replay_checked.get());
+
+    let signature = bytes_to_base64url(received_input.as_bytes());
+    let signed = DpopProof::new(format!("{received_input}.{signature}"))?;
+    signed.validate(&context, &verifier)?;
+    assert!(verifier.replay_checked.get());
+    Ok(())
 }
 
 #[test]

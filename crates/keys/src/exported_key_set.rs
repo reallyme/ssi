@@ -5,12 +5,15 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use serde::de::Error as _;
-use serde::de::{self, DeserializeSeed, MapAccess, Visitor};
+use crate::generated::identity::keys::v1::KeySetExport;
+use serde::de::{self, Visitor};
 use serde::{Deserialize, Deserializer};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
+mod admit;
 mod serialize;
+
+use admit::decode_key_set;
 
 const MAX_EXPORTED_KEY_ENTRIES: usize = 4_096;
 const MAX_EXPORTED_PRIVATE_KEY_BYTES: usize = 21_848;
@@ -120,262 +123,25 @@ impl ExportedKeySet {
     }
 }
 
-struct BoundedIdentifier(String);
-
-impl<'de> Deserialize<'de> for BoundedIdentifier {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        struct IdentifierVisitor;
-
-        impl Visitor<'_> for IdentifierVisitor {
-            type Value = BoundedIdentifier;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-                formatter.write_str("bounded verification method identifier")
-            }
-
-            fn visit_borrowed_str<E>(self, value: &str) -> Result<Self::Value, E>
-            where
-                E: de::Error,
-            {
-                if value.len() > MAX_VERIFICATION_METHOD_ID_BYTES {
-                    return Err(E::custom("verification method identifier exceeds limit"));
-                }
-                Ok(BoundedIdentifier(value.to_owned()))
-            }
-
-            fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
-            where
-                E: de::Error,
-            {
-                self.visit_borrowed_str(value)
-            }
-
-            fn visit_string<E>(self, value: String) -> Result<Self::Value, E>
-            where
-                E: de::Error,
-            {
-                if value.len() > MAX_VERIFICATION_METHOD_ID_BYTES {
-                    return Err(E::custom("verification method identifier exceeds limit"));
-                }
-                Ok(BoundedIdentifier(value))
-            }
-        }
-
-        deserializer.deserialize_string(IdentifierVisitor)
-    }
-}
-
-struct BoundedPublicKey(String);
-
-impl<'de> Deserialize<'de> for BoundedPublicKey {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        struct PublicKeyVisitor;
-
-        impl Visitor<'_> for PublicKeyVisitor {
-            type Value = BoundedPublicKey;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-                formatter.write_str("bounded public Multikey")
-            }
-
-            fn visit_borrowed_str<E>(self, value: &str) -> Result<Self::Value, E>
-            where
-                E: de::Error,
-            {
-                if value.len() > MAX_EXPORTED_PUBLIC_KEY_BYTES {
-                    return Err(E::custom("public key encoding exceeds limit"));
-                }
-                Ok(BoundedPublicKey(value.to_owned()))
-            }
-
-            fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
-            where
-                E: de::Error,
-            {
-                self.visit_borrowed_str(value)
-            }
-
-            fn visit_string<E>(self, value: String) -> Result<Self::Value, E>
-            where
-                E: de::Error,
-            {
-                if value.len() > MAX_EXPORTED_PUBLIC_KEY_BYTES {
-                    return Err(E::custom("public key encoding exceeds limit"));
-                }
-                Ok(BoundedPublicKey(value))
-            }
-        }
-
-        deserializer.deserialize_string(PublicKeyVisitor)
-    }
-}
-
-struct PrivateMapSeed;
-
-impl<'de> DeserializeSeed<'de> for PrivateMapSeed {
-    type Value = BTreeMap<String, ExportedPrivateKey>;
-
-    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        struct PrivateMapVisitor;
-
-        impl<'de> Visitor<'de> for PrivateMapVisitor {
-            type Value = BTreeMap<String, ExportedPrivateKey>;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-                formatter.write_str("bounded private key map without duplicate identifiers")
-            }
-
-            fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-            where
-                A: MapAccess<'de>,
-            {
-                let mut result = BTreeMap::new();
-                while let Some(BoundedIdentifier(id)) = map.next_key()? {
-                    if result.len() >= MAX_EXPORTED_KEY_ENTRIES {
-                        return Err(A::Error::custom("private key entry count exceeds limit"));
-                    }
-                    let value = map.next_value::<ExportedPrivateKey>()?;
-                    if result.insert(id, value).is_some() {
-                        return Err(A::Error::custom("duplicate private key identifier"));
-                    }
-                }
-                Ok(result)
-            }
-        }
-
-        deserializer.deserialize_map(PrivateMapVisitor)
-    }
-}
-
-struct PublicMapSeed;
-
-impl<'de> DeserializeSeed<'de> for PublicMapSeed {
-    type Value = BTreeMap<String, String>;
-
-    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        struct PublicMapVisitor;
-
-        impl<'de> Visitor<'de> for PublicMapVisitor {
-            type Value = BTreeMap<String, String>;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-                formatter.write_str("bounded public key map without duplicate identifiers")
-            }
-
-            fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-            where
-                A: MapAccess<'de>,
-            {
-                let mut result = BTreeMap::new();
-                while let Some(BoundedIdentifier(id)) = map.next_key()? {
-                    if result.len() >= MAX_EXPORTED_KEY_ENTRIES {
-                        return Err(A::Error::custom("public key entry count exceeds limit"));
-                    }
-                    let BoundedPublicKey(value) = map.next_value()?;
-                    if result.insert(id, value).is_some() {
-                        return Err(A::Error::custom("duplicate public key identifier"));
-                    }
-                }
-                Ok(result)
-            }
-        }
-
-        deserializer.deserialize_map(PublicMapVisitor)
-    }
-}
-
 impl<'de> Deserialize<'de> for ExportedKeySet {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        enum Field {
-            Private,
-            Public,
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let proto = decode_key_set(deserializer)?;
+        let mut output = Self {
+            private: BTreeMap::new(),
+            public: BTreeMap::new(),
+        };
+        for (id, value) in &proto.private {
+            output.private.insert(
+                id.as_ref().to_owned(),
+                ExportedPrivateKey::new(value.as_ref().to_owned()),
+            );
         }
-
-        impl<'de> Deserialize<'de> for Field {
-            fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-            where
-                D: Deserializer<'de>,
-            {
-                struct FieldVisitor;
-
-                impl Visitor<'_> for FieldVisitor {
-                    type Value = Field;
-
-                    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-                        formatter.write_str("private or public")
-                    }
-
-                    fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
-                    where
-                        E: de::Error,
-                    {
-                        match value {
-                            "private" => Ok(Field::Private),
-                            "public" => Ok(Field::Public),
-                            _ => Err(E::unknown_field(value, &["private", "public"])),
-                        }
-                    }
-                }
-
-                deserializer.deserialize_identifier(FieldVisitor)
-            }
+        for (id, value) in &proto.public {
+            output
+                .public
+                .insert(id.as_ref().to_owned(), value.as_ref().to_owned());
         }
-
-        struct KeySetVisitor;
-
-        impl<'de> Visitor<'de> for KeySetVisitor {
-            type Value = ExportedKeySet;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-                formatter.write_str("exported key set")
-            }
-
-            fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-            where
-                A: MapAccess<'de>,
-            {
-                let mut private = None;
-                let mut public = None;
-                while let Some(field) = map.next_key()? {
-                    match field {
-                        Field::Private => {
-                            if private.is_some() {
-                                return Err(A::Error::duplicate_field("private"));
-                            }
-                            private = Some(map.next_value_seed(PrivateMapSeed)?);
-                        }
-                        Field::Public => {
-                            if public.is_some() {
-                                return Err(A::Error::duplicate_field("public"));
-                            }
-                            public = Some(map.next_value_seed(PublicMapSeed)?);
-                        }
-                    }
-                }
-
-                Ok(ExportedKeySet {
-                    private: private.ok_or_else(|| A::Error::missing_field("private"))?,
-                    public: public.ok_or_else(|| A::Error::missing_field("public"))?,
-                })
-            }
-        }
-
-        deserializer.deserialize_struct("ExportedKeySet", &["private", "public"], KeySetVisitor)
+        Ok(output)
     }
 }
 

@@ -106,13 +106,13 @@ pub fn claims_commitment_to_proto(
 ) -> Result<pb::ClaimsCommitment, ClaimsError> {
     validate_claims_commitment(commitment)?;
     Ok(pb::ClaimsCommitment {
-        merkle_root: commitment.merkle_root.clone(),
-        claimset_id: commitment.claimset_id.clone(),
-        hash_alg: commitment.hash_alg.clone(),
-        value_encoding: commitment.value_encoding.clone(),
+        merkle_root: commitment.merkle_root.clone().into(),
+        claimset_id: commitment.claimset_id.clone().into(),
+        hash_alg: commitment.hash_alg.clone().into(),
+        value_encoding: commitment.value_encoding.clone().into(),
         domain_tags: MessageField::some(domain_tags_to_proto(&commitment.domain_tags)),
         limits: MessageField::some(commitment_limits_to_proto(commitment.limits)),
-        ..pb::ClaimsCommitment::default()
+
     })
 }
 
@@ -133,10 +133,10 @@ pub fn claims_commitment_from_proto(
             ClaimsInvalidReason::InvalidCommitmentMaterial,
         ))?;
     let out = ClaimsCommitment {
-        merkle_root: commitment.merkle_root.clone(),
-        claimset_id: commitment.claimset_id.clone(),
-        hash_alg: commitment.hash_alg.clone(),
-        value_encoding: commitment.value_encoding.clone(),
+        merkle_root: commitment.merkle_root.to_vec(),
+        claimset_id: commitment.claimset_id.as_ref().to_owned(),
+        hash_alg: commitment.hash_alg.as_ref().to_owned(),
+        value_encoding: commitment.value_encoding.as_ref().to_owned(),
         domain_tags: domain_tags_from_proto(domain_tags),
         limits: commitment_limits_from_proto(limits),
     };
@@ -413,18 +413,18 @@ fn claim_opening_from_proto(opening: &pb::ClaimOpening) -> ClaimOpening {
 
 fn domain_tags_to_proto(tags: &DomainTags) -> pb::DomainTags {
     pb::DomainTags {
-        clm: tags.clm.clone(),
-        leaf: tags.leaf.clone(),
-        node: tags.node.clone(),
-        ..pb::DomainTags::default()
+        clm: tags.clm.clone().into(),
+        leaf: tags.leaf.clone().into(),
+        node: tags.node.clone().into(),
+
     }
 }
 
 fn domain_tags_from_proto(tags: &pb::DomainTags) -> DomainTags {
     DomainTags {
-        clm: tags.clm.clone(),
-        leaf: tags.leaf.clone(),
-        node: tags.node.clone(),
+        clm: tags.clm.as_ref().to_owned(),
+        leaf: tags.leaf.as_ref().to_owned(),
+        node: tags.node.as_ref().to_owned(),
     }
 }
 
@@ -432,6 +432,6 @@ fn commitment_limits_to_proto(limits: CommitmentLimits) -> pb::CommitmentLimits 
     pb::CommitmentLimits {
         max_value_len: limits.max_value_len,
         salt_len: limits.salt_len,
-        ..pb::CommitmentLimits::default()
+
     }
 }

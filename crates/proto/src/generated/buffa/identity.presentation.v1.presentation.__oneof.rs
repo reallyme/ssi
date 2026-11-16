@@ -13,23 +13,24 @@ pub mod presentation {
     }
     impl ::core::fmt::Debug for Kind {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Kind([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Kind {
+        fn zeroize(&mut self) {
             match self {
-                Self::Zk(_) => {
-                    f.debug_tuple("Zk")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::Zk(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::SdJwtVc(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
-                Self::SdJwtVc(_) => {
-                    f.debug_tuple("SdJwtVc")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Mdoc(_) => {
-                    f.debug_tuple("Mdoc")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
+                Self::Mdoc(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
             }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Kind {}
+    impl ::core::ops::Drop for Kind {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
         }
     }
     impl ::buffa::Oneof for Kind {}
@@ -100,18 +101,25 @@ pub mod zk_presentation {
     }
     impl ::core::fmt::Debug for AdditionalProfile {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("AdditionalProfile([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for AdditionalProfile {
+        fn zeroize(&mut self) {
             match self {
-                Self::Persona(_) => {
-                    f.debug_tuple("Persona")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::Persona(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
-                Self::CommonRoot(_) => {
-                    f.debug_tuple("CommonRoot")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::CommonRoot(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
             }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for AdditionalProfile {}
+    impl ::core::ops::Drop for AdditionalProfile {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
         }
     }
     impl ::buffa::Oneof for AdditionalProfile {}
@@ -163,25 +171,32 @@ pub mod zk_persona_presentation {
     use super::*;
     #[derive(Clone, PartialEq)]
     pub enum Evidence {
-        RequestBoundProofPackage(::buffa::alloc::vec::Vec<u8>),
+        RequestBoundProofPackage(crate::GuardedBytes),
         Prepared(
             ::buffa::alloc::boxed::Box<super::super::super::ZkPreparedPersonaEvidence>,
         ),
     }
     impl ::core::fmt::Debug for Evidence {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Evidence([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Evidence {
+        fn zeroize(&mut self) {
             match self {
-                Self::RequestBoundProofPackage(_) => {
-                    f.debug_tuple("RequestBoundProofPackage")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::RequestBoundProofPackage(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
                 }
-                Self::Prepared(_) => {
-                    f.debug_tuple("Prepared")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
+                Self::Prepared(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
             }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Evidence {}
+    impl ::core::ops::Drop for Evidence {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
         }
     }
     impl ::buffa::Oneof for Evidence {}
@@ -208,7 +223,9 @@ pub mod zk_persona_presentation {
                 Self::RequestBoundProofPackage(v) => {
                     map.serialize_entry(
                         "requestBoundProofPackage",
-                        &::buffa::json_helpers::ProtoJson(v),
+                        &::buffa::json_helpers::BytesPolicyJson::<
+                            crate::GuardedBytes,
+                        >::new(::core::convert::AsRef::<[u8]>::as_ref(v)),
                     )?;
                 }
                 Self::Prepared(v) => {
@@ -224,35 +241,30 @@ pub mod claim_disclosure {
     use super::*;
     #[derive(Clone, PartialEq)]
     pub enum Value {
-        RevealedValue(::buffa::alloc::vec::Vec<u8>),
+        RevealedValue(crate::GuardedBytes),
         Threshold(u64),
         Range(::buffa::alloc::boxed::Box<super::super::super::Range>),
         Set(::buffa::alloc::boxed::Box<super::super::super::ValueSet>),
     }
     impl ::core::fmt::Debug for Value {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Value([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Value {
+        fn zeroize(&mut self) {
             match self {
-                Self::RevealedValue(_) => {
-                    f.debug_tuple("RevealedValue")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Threshold(_) => {
-                    f.debug_tuple("Threshold")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Range(_) => {
-                    f.debug_tuple("Range")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
-                Self::Set(_) => {
-                    f.debug_tuple("Set")
-                        .field(&::core::format_args!("[REDACTED]"))
-                        .finish()
-                }
+                Self::RevealedValue(value) => ::buffa::sensitive::Zeroize::zeroize(value),
+                Self::Threshold(value) => ::buffa::sensitive::Zeroize::zeroize(value),
+                Self::Range(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::Set(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
             }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Value {}
+    impl ::core::ops::Drop for Value {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
         }
     }
     impl ::buffa::Oneof for Value {}
@@ -289,7 +301,9 @@ pub mod claim_disclosure {
                 Self::RevealedValue(v) => {
                     map.serialize_entry(
                         "revealedValue",
-                        &::buffa::json_helpers::ProtoJson(v),
+                        &::buffa::json_helpers::BytesPolicyJson::<
+                            crate::GuardedBytes,
+                        >::new(::core::convert::AsRef::<[u8]>::as_ref(v)),
                     )?;
                 }
                 Self::Threshold(v) => {

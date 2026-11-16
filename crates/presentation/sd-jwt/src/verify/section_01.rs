@@ -202,13 +202,7 @@ fn verify_sd_jwt_vp_inner(
         let expected_disclosure_set_hash = crate::build::canonical_disclosure_set_hash(
             &vp.disclosures,
         )?;
-        let disclosed_set_hash = kb_payload
-            .get("disclosure_set_hash")
-            .and_then(|value| value.as_str())
-            .ok_or(SdJwtVpError::DisclosureSetMismatch)
-            .and_then(|value| {
-                base64url_to_bytes(value).map_err(|_| SdJwtVpError::DisclosureSetMismatch)
-            })?;
+        let disclosed_set_hash = crate::legacy_binding::decode_disclosure_set_hash(&kb_payload)?;
         if disclosed_set_hash.len() != SD_HASH_BYTES
             || !constant_time_equal(
                 disclosed_set_hash.as_slice(),

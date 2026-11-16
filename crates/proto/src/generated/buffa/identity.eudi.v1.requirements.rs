@@ -1578,14 +1578,11 @@ pub struct EudiRequirementReference {
     /// Field 2: `identifier`
     #[serde(
         rename = "identifier",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub identifier: ::buffa::alloc::string::String,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+    pub identifier: ::buffa_types::sensitive::SecretString,
 }
 impl ::core::fmt::Debug for EudiRequirementReference {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -1631,7 +1628,6 @@ impl ::buffa::Message for EudiRequirementReference {
         if !self.identifier.is_empty() {
             size += 1u64 + ::buffa::types::string_encoded_len(&self.identifier) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -1650,7 +1646,6 @@ impl ::buffa::Message for EudiRequirementReference {
         if !self.identifier.is_empty() {
             ::buffa::types::put_string_field(2u32, &self.identifier, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -1677,28 +1672,17 @@ impl ::buffa::Message for EudiRequirementReference {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.identifier, buf)?;
+                self.identifier = ::buffa::types::decode_string_to(buf)?;
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
         self.source = ::buffa::EnumValue::from(0);
-        self.identifier.clear();
-        self.__buffa_unknown_fields.clear();
-    }
-}
-impl ::buffa::ExtensionSet for EudiRequirementReference {
-    const PROTO_FQN: &'static str = "identity.eudi.v1.EudiRequirementReference";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+        self.identifier = ::core::default::Default::default();
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for EudiRequirementReference {
@@ -1731,11 +1715,11 @@ pub struct EudiRequirementEvidence {
     #[serde(
         rename = "sourceEdition",
         alias = "source_edition",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub source_edition: ::buffa::alloc::string::String,
+    pub source_edition: ::buffa_types::sensitive::SecretString,
     /// Field 2: `disposition`
     #[serde(
         rename = "disposition",
@@ -1748,76 +1732,73 @@ pub struct EudiRequirementEvidence {
     #[serde(
         rename = "ownerRepository",
         alias = "owner_repository",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub owner_repository: ::buffa::alloc::string::String,
+    pub owner_repository: ::buffa_types::sensitive::SecretString,
     /// Field 4: `code_path`
     #[serde(
         rename = "codePath",
         alias = "code_path",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub code_path: ::buffa::alloc::string::String,
+    pub code_path: ::buffa_types::sensitive::SecretString,
     /// Field 5: `code_symbol`
     #[serde(
         rename = "codeSymbol",
         alias = "code_symbol",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub code_symbol: ::buffa::alloc::string::String,
+    pub code_symbol: ::buffa_types::sensitive::SecretString,
     /// Field 6: `test_path`
     #[serde(
         rename = "testPath",
         alias = "test_path",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub test_path: ::buffa::alloc::string::String,
+    pub test_path: ::buffa_types::sensitive::SecretString,
     /// Field 7: `test_symbol`
     #[serde(
         rename = "testSymbol",
         alias = "test_symbol",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub test_symbol: ::buffa::alloc::string::String,
+    pub test_symbol: ::buffa_types::sensitive::SecretString,
     /// Field 8: `external_evidence`
     #[serde(
         rename = "externalEvidence",
         alias = "external_evidence",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub external_evidence: ::buffa::alloc::string::String,
+    pub external_evidence: ::buffa_types::sensitive::SecretString,
     /// Field 9: `justification`
     #[serde(
         rename = "justification",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub justification: ::buffa::alloc::string::String,
+    pub justification: ::buffa_types::sensitive::SecretString,
     /// Field 10: `ledger_enforcement`
     #[serde(
         rename = "ledgerEnforcement",
         alias = "ledger_enforcement",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub ledger_enforcement: ::buffa::alloc::string::String,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
+    pub ledger_enforcement: ::buffa_types::sensitive::SecretString,
 }
 impl ::core::fmt::Debug for EudiRequirementEvidence {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -1905,7 +1886,6 @@ impl ::buffa::Message for EudiRequirementEvidence {
                     + ::buffa::types::string_encoded_len(&self.ledger_enforcement)
                         as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -1948,7 +1928,6 @@ impl ::buffa::Message for EudiRequirementEvidence {
         if !self.ledger_enforcement.is_empty() {
             ::buffa::types::put_string_field(10u32, &self.ledger_enforcement, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -1966,7 +1945,7 @@ impl ::buffa::Message for EudiRequirementEvidence {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.source_edition, buf)?;
+                self.source_edition = ::buffa::types::decode_string_to(buf)?;
             }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -1982,85 +1961,74 @@ impl ::buffa::Message for EudiRequirementEvidence {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.owner_repository, buf)?;
+                self.owner_repository = ::buffa::types::decode_string_to(buf)?;
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.code_path, buf)?;
+                self.code_path = ::buffa::types::decode_string_to(buf)?;
             }
             5u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.code_symbol, buf)?;
+                self.code_symbol = ::buffa::types::decode_string_to(buf)?;
             }
             6u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.test_path, buf)?;
+                self.test_path = ::buffa::types::decode_string_to(buf)?;
             }
             7u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.test_symbol, buf)?;
+                self.test_symbol = ::buffa::types::decode_string_to(buf)?;
             }
             8u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.external_evidence, buf)?;
+                self.external_evidence = ::buffa::types::decode_string_to(buf)?;
             }
             9u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.justification, buf)?;
+                self.justification = ::buffa::types::decode_string_to(buf)?;
             }
             10u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.ledger_enforcement, buf)?;
+                self.ledger_enforcement = ::buffa::types::decode_string_to(buf)?;
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
-        self.source_edition.clear();
+        self.source_edition = ::core::default::Default::default();
         self.disposition = ::buffa::EnumValue::from(0);
-        self.owner_repository.clear();
-        self.code_path.clear();
-        self.code_symbol.clear();
-        self.test_path.clear();
-        self.test_symbol.clear();
-        self.external_evidence.clear();
-        self.justification.clear();
-        self.ledger_enforcement.clear();
-        self.__buffa_unknown_fields.clear();
-    }
-}
-impl ::buffa::ExtensionSet for EudiRequirementEvidence {
-    const PROTO_FQN: &'static str = "identity.eudi.v1.EudiRequirementEvidence";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
+        self.owner_repository = ::core::default::Default::default();
+        self.code_path = ::core::default::Default::default();
+        self.code_symbol = ::core::default::Default::default();
+        self.test_path = ::core::default::Default::default();
+        self.test_symbol = ::core::default::Default::default();
+        self.external_evidence = ::core::default::Default::default();
+        self.justification = ::core::default::Default::default();
+        self.ledger_enforcement = ::core::default::Default::default();
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for EudiRequirementEvidence {
@@ -2141,20 +2109,20 @@ pub struct EudiRequirementControl {
     /// Field 7: `applicability`
     #[serde(
         rename = "applicability",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub applicability: ::buffa::alloc::string::String,
+    pub applicability: ::buffa_types::sensitive::SecretString,
     /// Field 8: `eu_profile_status_text`
     #[serde(
         rename = "euProfileStatusText",
         alias = "eu_profile_status_text",
-        with = "::buffa::json_helpers::proto_string",
+        with = "::buffa::json_helpers::string_policy",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
     #[serde(default)]
-    pub eu_profile_status_text: ::buffa::alloc::string::String,
+    pub eu_profile_status_text: ::buffa_types::sensitive::SecretString,
     /// Field 9: `evidence`
     #[serde(
         rename = "evidence",
@@ -2165,9 +2133,6 @@ pub struct EudiRequirementControl {
         EudiRequirementEvidence,
         ::buffa::Inline<EudiRequirementEvidence>,
     >,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for EudiRequirementControl {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -2267,7 +2232,6 @@ impl ::buffa::Message for EudiRequirementControl {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -2329,7 +2293,6 @@ impl ::buffa::Message for EudiRequirementControl {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -2401,14 +2364,14 @@ impl ::buffa::Message for EudiRequirementControl {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.applicability, buf)?;
+                self.applicability = ::buffa::types::decode_string_to(buf)?;
             }
             8u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.eu_profile_status_text, buf)?;
+                self.eu_profile_status_text = ::buffa::types::decode_string_to(buf)?;
             }
             9u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -2422,8 +2385,7 @@ impl ::buffa::Message for EudiRequirementControl {
                 )?;
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
@@ -2435,19 +2397,9 @@ impl ::buffa::Message for EudiRequirementControl {
         self.profile = ::buffa::EnumValue::from(0);
         self.area = ::buffa::EnumValue::from(0);
         self.eu_profile_status = ::buffa::EnumValue::from(0);
-        self.applicability.clear();
-        self.eu_profile_status_text.clear();
+        self.applicability = ::core::default::Default::default();
+        self.eu_profile_status_text = ::core::default::Default::default();
         self.evidence = ::buffa::MessageField::none();
-        self.__buffa_unknown_fields.clear();
-    }
-}
-impl ::buffa::ExtensionSet for EudiRequirementControl {
-    const PROTO_FQN: &'static str = "identity.eudi.v1.EudiRequirementControl";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for EudiRequirementControl {
@@ -2599,9 +2551,6 @@ pub struct EudiRequirementRegistrySummary {
     )]
     #[serde(default)]
     pub eu_total: u32,
-    #[serde(skip)]
-    #[doc(hidden)]
-    pub __buffa_unknown_fields: ::buffa::UnknownFields,
 }
 impl ::core::fmt::Debug for EudiRequirementRegistrySummary {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -2692,7 +2641,6 @@ impl ::buffa::Message for EudiRequirementRegistrySummary {
         if self.eu_total != 0u32 {
             size += 1u64 + ::buffa::types::uint32_encoded_len(self.eu_total) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -2744,7 +2692,6 @@ impl ::buffa::Message for EudiRequirementRegistrySummary {
         if self.eu_total != 0u32 {
             ::buffa::types::put_uint32_field(14u32, self.eu_total, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
     fn merge_field(
         &mut self,
@@ -2856,8 +2803,7 @@ impl ::buffa::Message for EudiRequirementRegistrySummary {
                 self.eu_total = ::buffa::types::decode_uint32(buf)?;
             }
             _ => {
-                self.__buffa_unknown_fields
-                    .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
         }
         ::core::result::Result::Ok(())
@@ -2877,16 +2823,6 @@ impl ::buffa::Message for EudiRequirementRegistrySummary {
         self.eu_composed = 0u32;
         self.eu_void = 0u32;
         self.eu_total = 0u32;
-        self.__buffa_unknown_fields.clear();
-    }
-}
-impl ::buffa::ExtensionSet for EudiRequirementRegistrySummary {
-    const PROTO_FQN: &'static str = "identity.eudi.v1.EudiRequirementRegistrySummary";
-    fn unknown_fields(&self) -> &::buffa::UnknownFields {
-        &self.__buffa_unknown_fields
-    }
-    fn unknown_fields_mut(&mut self) -> &mut ::buffa::UnknownFields {
-        &mut self.__buffa_unknown_fields
     }
 }
 impl ::buffa::json_helpers::ProtoElemJson for EudiRequirementRegistrySummary {

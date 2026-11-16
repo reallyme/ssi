@@ -395,9 +395,9 @@ dependencies = [
 
 [[package]]
 name = "brotli"
-version = "9.1.1"
+version = "9.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "627b7cfb0578f0eafce087a90fcd40add1231900b69e4d4de2d456260a4f5d81"
+checksum = "9071f285ed78f04f37d675abaaef5de7689e2f30a216c8dc6795465d81910a13"
 dependencies = [
  "alloc-no-stdlib",
  "alloc-stdlib",
@@ -406,9 +406,9 @@ dependencies = [
 
 [[package]]
 name = "brotli-decompressor"
-version = "6.3.0"
+version = "6.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "97d9071e5b45944c5a9c06baf13a7a65ffa2c88c204015967852c90869692c05"
+checksum = "cc031cd87c6529082b0b65c604e86af0ed7744841b17ccfe60b1e31fa606179e"
 dependencies = [
  "alloc-no-stdlib",
  "alloc-stdlib",
@@ -425,9 +425,9 @@ dependencies = [
 
 [[package]]
 name = "bumpalo"
-version = "3.20.3"
+version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649"
+checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
 name = "bytes"
@@ -443,9 +443,9 @@ checksum = "37b2a672a2cb129a2e41c10b1224bb368f9f37a2b16b612598138befd7b37eb5"
 
 [[package]]
 name = "cc"
-version = "1.11.1"
+version = "1.11.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ff2a8126fff0f8c839080d619675a585e61720bb12d2baceae45769fd66f155"
+checksum = "33ef9e3e8154a45c7a95cff4c1299702106ad94062d7bb85fdc5d3a5afd91d45"
 dependencies = [
  "find-msvc-tools",
  "shlex",
@@ -539,9 +539,9 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
 name = "const-oid"
-version = "0.10.2"
+version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a6ef517f0926dd24a1582492c791b6a4818a4d94e789a334894aa15b0d12f55c"
+checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 
 [[package]]
 name = "const-str"
@@ -591,9 +591,9 @@ dependencies = [
 
 [[package]]
 name = "crc32fast"
-version = "1.5.4"
+version = "1.5.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5f97d3416d5337d15c4b0d78c8c91df922ca143f57ec20e2d1c188333047ef04"
+checksum = "2b929dd2a135771f40afabd1073f85eed59c800b7c61901e5c254270497dad64"
 dependencies = [
  "cfg-if",
 ]
@@ -711,7 +711,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c54e03a951783e8b327515db3f2a2fd0e3bed362a96b066f341ce66ed49b4ead"
 dependencies = [
  "data-encoding",
- "syn 3.0.9",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -776,7 +776,7 @@ checksum = "c6232dd377dcc64799954cbd3a9bb882e9cdc1308ccd87b1c098f1fb2eaf82a8"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -879,7 +879,7 @@ checksum = "a65863d15a4ce2888bd2f0f543cc963d3879c3a022c8ee43f6141d479a3ac815"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -1292,6 +1292,7 @@ name = "identity-presentation-delivery-contact-core"
 version = "0.8.0"
 dependencies = [
  "ciborium",
+ "reallyme-buffa-types",
  "reallyme-crypto",
  "reallyme-ssi-proto",
  "serde",
@@ -1407,6 +1408,7 @@ dependencies = [
 name = "identity-presentation-vp-sd-jwt"
 version = "0.8.0"
 dependencies = [
+ "reallyme-buffa",
  "reallyme-codec-base64url",
  "reallyme-credential",
  "reallyme-credential-claims",
@@ -1414,6 +1416,7 @@ dependencies = [
  "reallyme-crypto-core",
  "reallyme-crypto-dispatch",
  "reallyme-crypto-jwk",
+ "reallyme-crypto-proto",
  "reallyme-jose",
  "reallyme-ssi-proto",
  "reallyme-vp-core",
@@ -1473,7 +1476,6 @@ version = "0.8.0"
 dependencies = [
  "identity-revocation-ocsp-core",
  "identity-revocation-ocsp-openssl",
- "js-sys",
  "openssl",
  "reallyme-codec-base64url",
  "reallyme-crypto",
@@ -1481,7 +1483,6 @@ dependencies = [
  "reallyme-trust-x509",
  "serde_json",
  "time",
- "wasm-bindgen",
  "wasm-bindgen-test",
 ]
 
@@ -1667,15 +1668,15 @@ dependencies = [
 
 [[package]]
 name = "itoa"
-version = "1.0.18"
+version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
+checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "jiff"
-version = "0.2.41"
+version = "0.2.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fcefdcefac59ac8f8401852e3427d55610481fc41e6625c39bac62d2d771623a"
+checksum = "175dc66334db3b9ab9985bf8b61cfed50dc16d20964bb47f9e479adcae984a7f"
 dependencies = [
  "jiff-core",
  "jiff-static",
@@ -1687,18 +1688,18 @@ dependencies = [
 
 [[package]]
 name = "jiff-core"
-version = "0.1.4"
+version = "0.1.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "77a24020db0ee88d1c681d677681bd31f9f4ea189a455425223d52ce4f1508aa"
+checksum = "e599b80292e597019b8b3e392de3f4bea2959ddfb8c7dff60e035e9e311a2c1b"
 dependencies = [
  "log",
 ]
 
 [[package]]
 name = "jiff-static"
-version = "0.2.41"
+version = "0.2.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "203edf9b0ce4083ec8fbf4adc823eac89768ea994b4953fc0dab1b90083234dd"
+checksum = "c7b1af7547d47354bc438d797e3854601bde8f8d185780c5ba4ab27afa54f1ba"
 dependencies = [
  "jiff-core",
  "proc-macro2",
@@ -2355,6 +2356,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "reallyme-buffa-descriptor"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a32726a182b5a0c5a64942e7025719b15dfa912d63979f7f99e51909df96e10"
+dependencies = [
+ "reallyme-buffa",
+ "rustversion",
+ "thiserror",
+]
+
+[[package]]
 name = "reallyme-buffa-types"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2363,9 +2375,13 @@ dependencies = [
  "bytes",
  "jiff",
  "reallyme-buffa",
+ "reallyme-buffa-descriptor",
+ "secrecy",
  "serde",
  "serde_json",
+ "subtle",
  "thiserror",
+ "zeroize",
 ]
 
 [[package]]
@@ -2549,7 +2565,6 @@ dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-types",
  "reallyme-codec",
- "reallyme-codec-cbor",
  "reallyme-cose",
  "reallyme-credential-audit",
  "reallyme-credential-claims",
@@ -3219,6 +3234,7 @@ dependencies = [
 name = "reallyme-did-core"
 version = "0.8.0"
 dependencies = [
+ "reallyme-buffa-types",
  "reallyme-codec",
  "reallyme-crypto",
  "reallyme-data-integrity",
@@ -3387,9 +3403,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-jose"
-version = "0.5.0"
+version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "11334f299163278b01df9ed75462542ec48e9f1172a0c25aac2542d240189b17"
+checksum = "af56194fdb335f2056ffb01d5d0d32b5901fb2073abe16b6aa38df2c1f952cc0"
 dependencies = [
  "flate2",
  "reallyme-buffa",
@@ -3404,9 +3420,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-jose-proto"
-version = "0.5.0"
+version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "29ba277c7e06c88bdf8f64df4d31e71629836d7ca0b4c85fce98e81601ebda0d"
+checksum = "41fbeb25ed7f9718c8ffb38efe4cf84f2ac04c13249ac3cd1e673d4946bf97f2"
 dependencies = [
  "base64",
  "reallyme-buffa",
@@ -3420,6 +3436,8 @@ dependencies = [
 name = "reallyme-keys"
 version = "0.8.0"
 dependencies = [
+ "reallyme-buffa",
+ "reallyme-buffa-types",
  "reallyme-codec",
  "reallyme-crypto",
  "reallyme-ssi-proto",
@@ -3459,6 +3477,7 @@ dependencies = [
  "reallyme-buffa",
  "reallyme-codec",
  "reallyme-crypto",
+ "reallyme-jose",
  "reallyme-revocation",
  "reallyme-ssi-proto",
  "reallyme-trust-core",
@@ -3616,6 +3635,7 @@ dependencies = [
  "reallyme-vp-core",
  "serde",
  "serde_json",
+ "stats_alloc",
  "thiserror",
  "zeroize",
 ]
@@ -3698,7 +3718,6 @@ dependencies = [
  "reallyme-ssi-proto",
  "reallyme-vp-core",
  "reallyme-vp-policy",
- "serde",
  "thiserror",
  "zeroize",
 ]
@@ -3844,7 +3863,7 @@ checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -4075,9 +4094,9 @@ dependencies = [
 
 [[package]]
 name = "syn"
-version = "3.0.9"
+version = "3.0.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d78c8dee4c7bf0e14673097256fed6142ce9d3b85a408189d07482442145823b"
+checksum = "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4103,7 +4122,7 @@ checksum = "901704edd0dfe137f1987838ee4f259e4e063c31371bdb423f7ae38ec6f77f02"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -4135,7 +4154,7 @@ checksum = "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -4348,7 +4367,7 @@ dependencies = [
  "bumpalo",
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
  "wasm-bindgen-shared",
 ]
 
@@ -4390,7 +4409,7 @@ checksum = "238071aa4c5b268e57d21018621a2e2403c29dd11c55dbdf790ed47fdb9241c0"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -4498,7 +4517,7 @@ checksum = "ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
  "synstructure 0.14.0",
 ]
 
@@ -4539,7 +4558,7 @@ checksum = "f75b4683f6c7f45248d4d64056a24298c6281e0993356d7d1b4a1a962ef10d4a"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
  "synstructure 0.14.0",
 ]
 
@@ -4593,7 +4612,7 @@ checksum = "c3743ddbf47738d929cd1ae2e199d40d0162979dfe31aef8ae646d2bf00bf97a"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.9",
+ "syn 3.0.10",
 ]
 
 [[package]]

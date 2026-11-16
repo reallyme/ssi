@@ -2958,12 +2958,41 @@ impl ::serde::Serialize for PublicKeyRefOwnedView {
 }
 /// PartyReference identifies an issuer or credential subject. Absence is an
 /// explicit semantic state rather than an empty string.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct PartyReferenceView<'a> {
     pub kind: ::core::option::Option<
         super::super::__buffa::view::oneof::party_reference::Kind<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::core::fmt::Debug for PartyReferenceView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("PartyReferenceView")
+            .field("kind", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for PartyReferenceView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::X509SubjectReferenceView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::PublicKeyMaterialView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::AbsentPartyReferenceView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for PartyReferenceView<'a> {}
+impl<'a> ::core::ops::Drop for PartyReferenceView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
     type Owned = super::super::PartyReference;
@@ -2987,7 +3016,7 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -3133,9 +3162,7 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
                 }
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -3157,74 +3184,72 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::PartyReference {
-            kind: match self.kind.as_ref() {
-                ::core::option::Option::Some(v) => {
-                    ::core::option::Option::Some(
-                        match v {
-                            super::super::__buffa::view::oneof::party_reference::Kind::Did(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::party_reference::Kind::Did(
-                                    v.to_string(),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::party_reference::Kind::X509Subject(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::party_reference::Kind::X509Subject(
-                                    ::buffa::alloc::boxed::Box::new(
-                                        v.to_owned_from_source(__buffa_src)?,
-                                    ),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::party_reference::Kind::PublicKey(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::party_reference::Kind::PublicKey(
-                                    ::buffa::alloc::boxed::Box::new(
-                                        v.to_owned_from_source(__buffa_src)?,
-                                    ),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::party_reference::Kind::FederationEntityId(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::party_reference::Kind::FederationEntityId(
-                                    v.to_string(),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::party_reference::Kind::OpaqueIdentifier(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::party_reference::Kind::OpaqueIdentifier(
-                                    v.to_string(),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::party_reference::Kind::Uri(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::party_reference::Kind::Uri(
-                                    v.to_string(),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::party_reference::Kind::Absent(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::party_reference::Kind::Absent(
-                                    ::buffa::alloc::boxed::Box::new(
-                                        v.to_owned_from_source(__buffa_src)?,
-                                    ),
-                                )
-                            }
-                        },
-                    )
-                }
-                ::core::option::Option::None => ::core::option::Option::None,
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::PartyReference as ::core::default::Default>::default();
+        __owned.kind = match self.kind.as_ref() {
+            ::core::option::Option::Some(v) => {
+                ::core::option::Option::Some(
+                    match v {
+                        super::super::__buffa::view::oneof::party_reference::Kind::Did(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::party_reference::Kind::Did(
+                                ::buffa::ProtoString::copy_from_str(v),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::party_reference::Kind::X509Subject(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::party_reference::Kind::X509Subject(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::party_reference::Kind::PublicKey(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::party_reference::Kind::PublicKey(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::party_reference::Kind::FederationEntityId(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::party_reference::Kind::FederationEntityId(
+                                ::buffa::ProtoString::copy_from_str(v),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::party_reference::Kind::OpaqueIdentifier(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::party_reference::Kind::OpaqueIdentifier(
+                                ::buffa::ProtoString::copy_from_str(v),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::party_reference::Kind::Uri(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::party_reference::Kind::Uri(
+                                ::buffa::ProtoString::copy_from_str(v),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::party_reference::Kind::Absent(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::party_reference::Kind::Absent(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                    },
+                )
+            }
+            ::core::option::Option::None => ::core::option::Option::None,
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for PartyReferenceView<'a> {
@@ -3281,7 +3306,6 @@ impl<'a> ::buffa::ViewEncode<'a> for PartyReferenceView<'a> {
                 }
             }
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -3340,7 +3364,6 @@ impl<'a> ::buffa::ViewEncode<'a> for PartyReferenceView<'a> {
                 }
             }
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -3364,7 +3387,13 @@ impl<'__a> ::serde::Serialize for PartyReferenceView<'__a> {
         if let ::core::option::Option::Some(ref __ov) = self.kind {
             match __ov {
                 super::super::__buffa::view::oneof::party_reference::Kind::Did(v) => {
-                    __map.serialize_entry("did", v)?;
+                    __map
+                        .serialize_entry(
+                            "did",
+                            &::buffa::json_helpers::StringPolicyJson::<
+                                ::buffa_types::sensitive::SecretString,
+                            >::new(v),
+                        )?;
                 }
                 super::super::__buffa::view::oneof::party_reference::Kind::X509Subject(
                     v,
@@ -3379,15 +3408,33 @@ impl<'__a> ::serde::Serialize for PartyReferenceView<'__a> {
                 super::super::__buffa::view::oneof::party_reference::Kind::FederationEntityId(
                     v,
                 ) => {
-                    __map.serialize_entry("federationEntityId", v)?;
+                    __map
+                        .serialize_entry(
+                            "federationEntityId",
+                            &::buffa::json_helpers::StringPolicyJson::<
+                                ::buffa_types::sensitive::SecretString,
+                            >::new(v),
+                        )?;
                 }
                 super::super::__buffa::view::oneof::party_reference::Kind::OpaqueIdentifier(
                     v,
                 ) => {
-                    __map.serialize_entry("opaqueIdentifier", v)?;
+                    __map
+                        .serialize_entry(
+                            "opaqueIdentifier",
+                            &::buffa::json_helpers::StringPolicyJson::<
+                                ::buffa_types::sensitive::SecretString,
+                            >::new(v),
+                        )?;
                 }
                 super::super::__buffa::view::oneof::party_reference::Kind::Uri(v) => {
-                    __map.serialize_entry("uri", v)?;
+                    __map
+                        .serialize_entry(
+                            "uri",
+                            &::buffa::json_helpers::StringPolicyJson::<
+                                ::buffa_types::sensitive::SecretString,
+                            >::new(v),
+                        )?;
                 }
                 super::super::__buffa::view::oneof::party_reference::Kind::Absent(v) => {
                     __map.serialize_entry("absent", v)?;
@@ -3406,131 +3453,24 @@ impl<'a> ::buffa::MessageName for PartyReferenceView<'a> {
 ::buffa::impl_default_view_instance!(PartyReferenceView);
 ::buffa::impl_view_reborrow!(PartyReferenceView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(PartyReferenceView);
-/** Self-contained, `'static` owned view of a `PartyReference` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`PartyReferenceView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`PartyReferenceView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct PartyReferenceOwnedView(::buffa::OwnedView<PartyReferenceView<'static>>);
-impl PartyReferenceOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            PartyReferenceOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            PartyReferenceOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::PartyReference,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            PartyReferenceOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`PartyReferenceView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &PartyReferenceView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::PartyReference {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Oneof `kind`.
-    #[must_use]
-    pub fn kind(
-        &self,
-    ) -> ::core::option::Option<
-        &super::super::__buffa::view::oneof::party_reference::Kind<'_>,
-    > {
-        self.0.reborrow().kind.as_ref()
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<PartyReferenceView<'static>>>
-for PartyReferenceOwnedView {
-    fn from(inner: ::buffa::OwnedView<PartyReferenceView<'static>>) -> Self {
-        PartyReferenceOwnedView(inner)
-    }
-}
-impl ::core::convert::From<PartyReferenceOwnedView>
-for ::buffa::OwnedView<PartyReferenceView<'static>> {
-    fn from(wrapper: PartyReferenceOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<PartyReferenceView<'static>>>
-for PartyReferenceOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<PartyReferenceView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::PartyReference {
-    type View<'a> = PartyReferenceView<'a>;
-    type ViewHandle = PartyReferenceOwnedView;
-}
-impl ::serde::Serialize for PartyReferenceOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct AbsentPartyReferenceView<'a> {
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for AbsentPartyReferenceView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("AbsentPartyReferenceView").finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for AbsentPartyReferenceView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for AbsentPartyReferenceView<'a> {}
+impl<'a> ::core::ops::Drop for AbsentPartyReferenceView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for AbsentPartyReferenceView<'a> {
     type Owned = super::super::AbsentPartyReference;
@@ -3554,7 +3494,7 @@ impl<'a> ::buffa::MessageView<'a> for AbsentPartyReferenceView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -3563,9 +3503,7 @@ impl<'a> ::buffa::MessageView<'a> for AbsentPartyReferenceView<'a> {
         let mut cur = cur;
         match tag.field_number() {
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -3593,10 +3531,8 @@ impl<'a> ::buffa::MessageView<'a> for AbsentPartyReferenceView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::AbsentPartyReference {
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let __owned = <super::super::AbsentPartyReference as ::core::default::Default>::default();
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for AbsentPartyReferenceView<'a> {
@@ -3604,19 +3540,17 @@ impl<'a> ::buffa::ViewEncode<'a> for AbsentPartyReferenceView<'a> {
     fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        let mut size = 0u64;
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        let size = 0u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
     fn write_to(
         &self,
         _cache: &mut ::buffa::SizeCache,
-        buf: &mut impl ::buffa::EncodeSink,
+        _buf: &mut impl ::buffa::EncodeSink,
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -3649,127 +3583,35 @@ impl<'a> ::buffa::MessageName for AbsentPartyReferenceView<'a> {
 ::buffa::impl_default_view_instance!(AbsentPartyReferenceView);
 ::buffa::impl_view_reborrow!(AbsentPartyReferenceView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(AbsentPartyReferenceView);
-/** Self-contained, `'static` owned view of a `AbsentPartyReference` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`AbsentPartyReferenceView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`AbsentPartyReferenceView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct AbsentPartyReferenceOwnedView(
-    ::buffa::OwnedView<AbsentPartyReferenceView<'static>>,
-);
-impl AbsentPartyReferenceOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            AbsentPartyReferenceOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            AbsentPartyReferenceOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::AbsentPartyReference,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            AbsentPartyReferenceOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`AbsentPartyReferenceView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &AbsentPartyReferenceView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::AbsentPartyReference {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<AbsentPartyReferenceView<'static>>>
-for AbsentPartyReferenceOwnedView {
-    fn from(inner: ::buffa::OwnedView<AbsentPartyReferenceView<'static>>) -> Self {
-        AbsentPartyReferenceOwnedView(inner)
-    }
-}
-impl ::core::convert::From<AbsentPartyReferenceOwnedView>
-for ::buffa::OwnedView<AbsentPartyReferenceView<'static>> {
-    fn from(wrapper: AbsentPartyReferenceOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<AbsentPartyReferenceView<'static>>>
-for AbsentPartyReferenceOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<AbsentPartyReferenceView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::AbsentPartyReference {
-    type View<'a> = AbsentPartyReferenceView<'a>;
-    type ViewHandle = AbsentPartyReferenceOwnedView;
-}
-impl ::serde::Serialize for AbsentPartyReferenceOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct X509SubjectReferenceView<'a> {
     pub reference: ::core::option::Option<
         super::super::__buffa::view::oneof::x509subject_reference::Reference<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::core::fmt::Debug for X509SubjectReferenceView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("X509SubjectReferenceView")
+            .field("reference", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for X509SubjectReferenceView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::X509IssuerAndSerialView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.reference);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for X509SubjectReferenceView<'a> {}
+impl<'a> ::core::ops::Drop for X509SubjectReferenceView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for X509SubjectReferenceView<'a> {
     type Owned = super::super::X509SubjectReference;
@@ -3793,7 +3635,7 @@ impl<'a> ::buffa::MessageView<'a> for X509SubjectReferenceView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -3855,9 +3697,7 @@ impl<'a> ::buffa::MessageView<'a> for X509SubjectReferenceView<'a> {
                 );
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -3885,42 +3725,40 @@ impl<'a> ::buffa::MessageView<'a> for X509SubjectReferenceView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::X509SubjectReference {
-            reference: match self.reference.as_ref() {
-                ::core::option::Option::Some(v) => {
-                    ::core::option::Option::Some(
-                        match v {
-                            super::super::__buffa::view::oneof::x509subject_reference::Reference::CertificateSha256(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::x509subject_reference::Reference::CertificateSha256(
-                                    (v).to_vec(),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::x509subject_reference::Reference::IssuerAndSerial(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::x509subject_reference::Reference::IssuerAndSerial(
-                                    ::buffa::alloc::boxed::Box::new(
-                                        v.to_owned_from_source(__buffa_src)?,
-                                    ),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::x509subject_reference::Reference::ValidatedCertificateDer(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::x509subject_reference::Reference::ValidatedCertificateDer(
-                                    (v).to_vec(),
-                                )
-                            }
-                        },
-                    )
-                }
-                ::core::option::Option::None => ::core::option::Option::None,
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::X509SubjectReference as ::core::default::Default>::default();
+        __owned.reference = match self.reference.as_ref() {
+            ::core::option::Option::Some(v) => {
+                ::core::option::Option::Some(
+                    match v {
+                        super::super::__buffa::view::oneof::x509subject_reference::Reference::CertificateSha256(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::x509subject_reference::Reference::CertificateSha256(
+                                ::core::convert::Into::into((v).to_vec()),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::x509subject_reference::Reference::IssuerAndSerial(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::x509subject_reference::Reference::IssuerAndSerial(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::x509subject_reference::Reference::ValidatedCertificateDer(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::x509subject_reference::Reference::ValidatedCertificateDer(
+                                ::core::convert::Into::into((v).to_vec()),
+                            )
+                        }
+                    },
+                )
+            }
+            ::core::option::Option::None => ::core::option::Option::None,
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for X509SubjectReferenceView<'a> {
@@ -3953,7 +3791,6 @@ impl<'a> ::buffa::ViewEncode<'a> for X509SubjectReferenceView<'a> {
                 }
             }
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -3988,7 +3825,6 @@ impl<'a> ::buffa::ViewEncode<'a> for X509SubjectReferenceView<'a> {
                 }
             }
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -4017,7 +3853,9 @@ impl<'__a> ::serde::Serialize for X509SubjectReferenceView<'__a> {
                     __map
                         .serialize_entry(
                             "certificateSha256",
-                            &::buffa::json_helpers::BytesJson(v),
+                            &::buffa::json_helpers::BytesPolicyJson::<
+                                crate::GuardedBytes,
+                            >::new(v),
                         )?;
                 }
                 super::super::__buffa::view::oneof::x509subject_reference::Reference::IssuerAndSerial(
@@ -4031,7 +3869,9 @@ impl<'__a> ::serde::Serialize for X509SubjectReferenceView<'__a> {
                     __map
                         .serialize_entry(
                             "validatedCertificateDer",
-                            &::buffa::json_helpers::BytesJson(v),
+                            &::buffa::json_helpers::BytesPolicyJson::<
+                                crate::GuardedBytes,
+                            >::new(v),
                         )?;
                 }
             }
@@ -4048,137 +3888,12 @@ impl<'a> ::buffa::MessageName for X509SubjectReferenceView<'a> {
 ::buffa::impl_default_view_instance!(X509SubjectReferenceView);
 ::buffa::impl_view_reborrow!(X509SubjectReferenceView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(X509SubjectReferenceView);
-/** Self-contained, `'static` owned view of a `X509SubjectReference` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`X509SubjectReferenceView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`X509SubjectReferenceView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct X509SubjectReferenceOwnedView(
-    ::buffa::OwnedView<X509SubjectReferenceView<'static>>,
-);
-impl X509SubjectReferenceOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            X509SubjectReferenceOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            X509SubjectReferenceOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::X509SubjectReference,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            X509SubjectReferenceOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`X509SubjectReferenceView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &X509SubjectReferenceView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::X509SubjectReference {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Oneof `reference`.
-    #[must_use]
-    pub fn reference(
-        &self,
-    ) -> ::core::option::Option<
-        &super::super::__buffa::view::oneof::x509subject_reference::Reference<'_>,
-    > {
-        self.0.reborrow().reference.as_ref()
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<X509SubjectReferenceView<'static>>>
-for X509SubjectReferenceOwnedView {
-    fn from(inner: ::buffa::OwnedView<X509SubjectReferenceView<'static>>) -> Self {
-        X509SubjectReferenceOwnedView(inner)
-    }
-}
-impl ::core::convert::From<X509SubjectReferenceOwnedView>
-for ::buffa::OwnedView<X509SubjectReferenceView<'static>> {
-    fn from(wrapper: X509SubjectReferenceOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<X509SubjectReferenceView<'static>>>
-for X509SubjectReferenceOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<X509SubjectReferenceView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::X509SubjectReference {
-    type View<'a> = X509SubjectReferenceView<'a>;
-    type ViewHandle = X509SubjectReferenceOwnedView;
-}
-impl ::serde::Serialize for X509SubjectReferenceOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 #[derive(Clone, Default)]
 pub struct X509IssuerAndSerialView<'a> {
     /// Field 1: `issuer_name_der`
     pub issuer_name_der: &'a [u8],
     /// Field 2: `serial_number`
     pub serial_number: &'a [u8],
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for X509IssuerAndSerialView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -4186,6 +3901,15 @@ impl<'a> ::core::fmt::Debug for X509IssuerAndSerialView<'a> {
             .field("issuer_name_der", &::core::format_args!("[REDACTED]"))
             .field("serial_number", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for X509IssuerAndSerialView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for X509IssuerAndSerialView<'a> {}
+impl<'a> ::core::ops::Drop for X509IssuerAndSerialView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for X509IssuerAndSerialView<'a> {
@@ -4210,7 +3934,7 @@ impl<'a> ::buffa::MessageView<'a> for X509IssuerAndSerialView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -4233,9 +3957,7 @@ impl<'a> ::buffa::MessageView<'a> for X509IssuerAndSerialView<'a> {
                 view.serial_number = ::buffa::types::borrow_bytes(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -4263,12 +3985,14 @@ impl<'a> ::buffa::MessageView<'a> for X509IssuerAndSerialView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::X509IssuerAndSerial {
-            issuer_name_der: (self.issuer_name_der).to_vec(),
-            serial_number: (self.serial_number).to_vec(),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::X509IssuerAndSerial as ::core::default::Default>::default();
+        __owned.issuer_name_der = ::core::convert::Into::into(
+            (self.issuer_name_der).to_vec(),
+        );
+        __owned.serial_number = ::core::convert::Into::into(
+            (self.serial_number).to_vec(),
+        );
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for X509IssuerAndSerialView<'a> {
@@ -4285,7 +4009,6 @@ impl<'a> ::buffa::ViewEncode<'a> for X509IssuerAndSerialView<'a> {
         if !self.serial_number.is_empty() {
             size += 1u64 + ::buffa::types::bytes_encoded_len(&self.serial_number) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -4302,7 +4025,6 @@ impl<'a> ::buffa::ViewEncode<'a> for X509IssuerAndSerialView<'a> {
         if !self.serial_number.is_empty() {
             ::buffa::types::put_shared_bytes_field(2u32, &self.serial_number, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -4327,14 +4049,18 @@ impl<'__a> ::serde::Serialize for X509IssuerAndSerialView<'__a> {
             __map
                 .serialize_entry(
                     "issuerNameDer",
-                    &::buffa::json_helpers::BytesJson(self.issuer_name_der),
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::GuardedBytes,
+                    >::new(self.issuer_name_der),
                 )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_bytes(self.serial_number) {
             __map
                 .serialize_entry(
                     "serialNumber",
-                    &::buffa::json_helpers::BytesJson(self.serial_number),
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::GuardedBytes,
+                    >::new(self.serial_number),
                 )?;
         }
         __map.end()
@@ -4349,138 +4075,44 @@ impl<'a> ::buffa::MessageName for X509IssuerAndSerialView<'a> {
 ::buffa::impl_default_view_instance!(X509IssuerAndSerialView);
 ::buffa::impl_view_reborrow!(X509IssuerAndSerialView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(X509IssuerAndSerialView);
-/** Self-contained, `'static` owned view of a `X509IssuerAndSerial` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`X509IssuerAndSerialView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`X509IssuerAndSerialView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct X509IssuerAndSerialOwnedView(
-    ::buffa::OwnedView<X509IssuerAndSerialView<'static>>,
-);
-impl X509IssuerAndSerialOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            X509IssuerAndSerialOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            X509IssuerAndSerialOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::X509IssuerAndSerial,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            X509IssuerAndSerialOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`X509IssuerAndSerialView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &X509IssuerAndSerialView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::X509IssuerAndSerial {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `issuer_name_der`
-    #[must_use]
-    pub fn issuer_name_der(&self) -> &'_ [u8] {
-        self.0.reborrow().issuer_name_der
-    }
-    /// Field 2: `serial_number`
-    #[must_use]
-    pub fn serial_number(&self) -> &'_ [u8] {
-        self.0.reborrow().serial_number
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<X509IssuerAndSerialView<'static>>>
-for X509IssuerAndSerialOwnedView {
-    fn from(inner: ::buffa::OwnedView<X509IssuerAndSerialView<'static>>) -> Self {
-        X509IssuerAndSerialOwnedView(inner)
-    }
-}
-impl ::core::convert::From<X509IssuerAndSerialOwnedView>
-for ::buffa::OwnedView<X509IssuerAndSerialView<'static>> {
-    fn from(wrapper: X509IssuerAndSerialOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<X509IssuerAndSerialView<'static>>>
-for X509IssuerAndSerialOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<X509IssuerAndSerialView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::X509IssuerAndSerial {
-    type View<'a> = X509IssuerAndSerialView<'a>;
-    type ViewHandle = X509IssuerAndSerialOwnedView;
-}
-impl ::serde::Serialize for X509IssuerAndSerialOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 /// HolderBinding states exactly how the authorised holder is constrained.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct HolderBindingView<'a> {
     pub mode: ::core::option::Option<
         super::super::__buffa::view::oneof::holder_binding::Mode<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for HolderBindingView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("HolderBindingView")
+            .field("mode", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for HolderBindingView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::PublicKeyRefView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::ClaimsBasedHolderBindingView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::BearerWithoutBindingView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.mode);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for HolderBindingView<'a> {}
+impl<'a> ::core::ops::Drop for HolderBindingView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for HolderBindingView<'a> {
     type Owned = super::super::HolderBinding;
@@ -4504,7 +4136,7 @@ impl<'a> ::buffa::MessageView<'a> for HolderBindingView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -4606,9 +4238,7 @@ impl<'a> ::buffa::MessageView<'a> for HolderBindingView<'a> {
                 }
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -4630,46 +4260,44 @@ impl<'a> ::buffa::MessageView<'a> for HolderBindingView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::HolderBinding {
-            mode: match self.mode.as_ref() {
-                ::core::option::Option::Some(v) => {
-                    ::core::option::Option::Some(
-                        match v {
-                            super::super::__buffa::view::oneof::holder_binding::Mode::CryptographicKey(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::holder_binding::Mode::CryptographicKey(
-                                    ::buffa::alloc::boxed::Box::new(
-                                        v.to_owned_from_source(__buffa_src)?,
-                                    ),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::holder_binding::Mode::ClaimsBased(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::holder_binding::Mode::ClaimsBased(
-                                    ::buffa::alloc::boxed::Box::new(
-                                        v.to_owned_from_source(__buffa_src)?,
-                                    ),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::holder_binding::Mode::Bearer(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::holder_binding::Mode::Bearer(
-                                    ::buffa::alloc::boxed::Box::new(
-                                        v.to_owned_from_source(__buffa_src)?,
-                                    ),
-                                )
-                            }
-                        },
-                    )
-                }
-                ::core::option::Option::None => ::core::option::Option::None,
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::HolderBinding as ::core::default::Default>::default();
+        __owned.mode = match self.mode.as_ref() {
+            ::core::option::Option::Some(v) => {
+                ::core::option::Option::Some(
+                    match v {
+                        super::super::__buffa::view::oneof::holder_binding::Mode::CryptographicKey(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::holder_binding::Mode::CryptographicKey(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::holder_binding::Mode::ClaimsBased(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::holder_binding::Mode::ClaimsBased(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::holder_binding::Mode::Bearer(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::holder_binding::Mode::Bearer(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                    },
+                )
+            }
+            ::core::option::Option::None => ::core::option::Option::None,
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for HolderBindingView<'a> {
@@ -4710,7 +4338,6 @@ impl<'a> ::buffa::ViewEncode<'a> for HolderBindingView<'a> {
                 }
             }
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -4753,7 +4380,6 @@ impl<'a> ::buffa::ViewEncode<'a> for HolderBindingView<'a> {
                 }
             }
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -4803,137 +4429,27 @@ impl<'a> ::buffa::MessageName for HolderBindingView<'a> {
 ::buffa::impl_default_view_instance!(HolderBindingView);
 ::buffa::impl_view_reborrow!(HolderBindingView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(HolderBindingView);
-/** Self-contained, `'static` owned view of a `HolderBinding` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`HolderBindingView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`HolderBindingView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct HolderBindingOwnedView(::buffa::OwnedView<HolderBindingView<'static>>);
-impl HolderBindingOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            HolderBindingOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            HolderBindingOwnedView(::buffa::OwnedView::decode_with_options(bytes, opts)?),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::HolderBinding,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            HolderBindingOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`HolderBindingView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &HolderBindingView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::HolderBinding {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Oneof `mode`.
-    #[must_use]
-    pub fn mode(
-        &self,
-    ) -> ::core::option::Option<
-        &super::super::__buffa::view::oneof::holder_binding::Mode<'_>,
-    > {
-        self.0.reborrow().mode.as_ref()
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<HolderBindingView<'static>>>
-for HolderBindingOwnedView {
-    fn from(inner: ::buffa::OwnedView<HolderBindingView<'static>>) -> Self {
-        HolderBindingOwnedView(inner)
-    }
-}
-impl ::core::convert::From<HolderBindingOwnedView>
-for ::buffa::OwnedView<HolderBindingView<'static>> {
-    fn from(wrapper: HolderBindingOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<HolderBindingView<'static>>>
-for HolderBindingOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<HolderBindingView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::HolderBinding {
-    type View<'a> = HolderBindingView<'a>;
-    type ViewHandle = HolderBindingOwnedView;
-}
-impl ::serde::Serialize for HolderBindingOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 #[derive(Clone, Default)]
 pub struct ClaimsBasedHolderBindingView<'a> {
     /// Field 1: `claim_ids`
-    pub claim_ids: ::buffa::RepeatedView<'a, &'a str>,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    pub claim_ids: ::buffa::sensitive::RepeatedView<'a, &'a str>,
 }
 impl<'a> ::core::fmt::Debug for ClaimsBasedHolderBindingView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("ClaimsBasedHolderBindingView")
             .field("claim_ids", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for ClaimsBasedHolderBindingView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.claim_ids);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for ClaimsBasedHolderBindingView<'a> {}
+impl<'a> ::core::ops::Drop for ClaimsBasedHolderBindingView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for ClaimsBasedHolderBindingView<'a> {
@@ -4958,7 +4474,7 @@ impl<'a> ::buffa::MessageView<'a> for ClaimsBasedHolderBindingView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -4978,9 +4494,7 @@ impl<'a> ::buffa::MessageView<'a> for ClaimsBasedHolderBindingView<'a> {
                 view.claim_ids.push(__elem);
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -5008,11 +4522,13 @@ impl<'a> ::buffa::MessageView<'a> for ClaimsBasedHolderBindingView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::ClaimsBasedHolderBinding {
-            claim_ids: self.claim_ids.iter().map(|s| s.to_string()).collect(),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::ClaimsBasedHolderBinding as ::core::default::Default>::default();
+        __owned.claim_ids = self
+            .claim_ids
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for ClaimsBasedHolderBindingView<'a> {
@@ -5024,7 +4540,6 @@ impl<'a> ::buffa::ViewEncode<'a> for ClaimsBasedHolderBindingView<'a> {
         for v in &self.claim_ids {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -5038,7 +4553,6 @@ impl<'a> ::buffa::ViewEncode<'a> for ClaimsBasedHolderBindingView<'a> {
         for v in &self.claim_ids {
             ::buffa::types::put_string_field(1u32, v, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -5060,7 +4574,13 @@ impl<'__a> ::serde::Serialize for ClaimsBasedHolderBindingView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if !self.claim_ids.is_empty() {
-            __map.serialize_entry("claimIds", &*self.claim_ids)?;
+            __map
+                .serialize_entry(
+                    "claimIds",
+                    &::buffa::json_helpers::StringPolicySeqJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(&self.claim_ids),
+                )?;
         }
         __map.end()
     }
@@ -5074,129 +4594,24 @@ impl<'a> ::buffa::MessageName for ClaimsBasedHolderBindingView<'a> {
 ::buffa::impl_default_view_instance!(ClaimsBasedHolderBindingView);
 ::buffa::impl_view_reborrow!(ClaimsBasedHolderBindingView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(ClaimsBasedHolderBindingView);
-/** Self-contained, `'static` owned view of a `ClaimsBasedHolderBinding` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`ClaimsBasedHolderBindingView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`ClaimsBasedHolderBindingView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct ClaimsBasedHolderBindingOwnedView(
-    ::buffa::OwnedView<ClaimsBasedHolderBindingView<'static>>,
-);
-impl ClaimsBasedHolderBindingOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            ClaimsBasedHolderBindingOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            ClaimsBasedHolderBindingOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::ClaimsBasedHolderBinding,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            ClaimsBasedHolderBindingOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`ClaimsBasedHolderBindingView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &ClaimsBasedHolderBindingView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::ClaimsBasedHolderBinding {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `claim_ids`
-    #[must_use]
-    pub fn claim_ids(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
-        &self.0.reborrow().claim_ids
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<ClaimsBasedHolderBindingView<'static>>>
-for ClaimsBasedHolderBindingOwnedView {
-    fn from(inner: ::buffa::OwnedView<ClaimsBasedHolderBindingView<'static>>) -> Self {
-        ClaimsBasedHolderBindingOwnedView(inner)
-    }
-}
-impl ::core::convert::From<ClaimsBasedHolderBindingOwnedView>
-for ::buffa::OwnedView<ClaimsBasedHolderBindingView<'static>> {
-    fn from(wrapper: ClaimsBasedHolderBindingOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<ClaimsBasedHolderBindingView<'static>>>
-for ClaimsBasedHolderBindingOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<ClaimsBasedHolderBindingView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::ClaimsBasedHolderBinding {
-    type View<'a> = ClaimsBasedHolderBindingView<'a>;
-    type ViewHandle = ClaimsBasedHolderBindingOwnedView;
-}
-impl ::serde::Serialize for ClaimsBasedHolderBindingOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct BearerWithoutBindingView<'a> {
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for BearerWithoutBindingView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("BearerWithoutBindingView").finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for BearerWithoutBindingView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for BearerWithoutBindingView<'a> {}
+impl<'a> ::core::ops::Drop for BearerWithoutBindingView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for BearerWithoutBindingView<'a> {
     type Owned = super::super::BearerWithoutBinding;
@@ -5220,7 +4635,7 @@ impl<'a> ::buffa::MessageView<'a> for BearerWithoutBindingView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -5229,9 +4644,7 @@ impl<'a> ::buffa::MessageView<'a> for BearerWithoutBindingView<'a> {
         let mut cur = cur;
         match tag.field_number() {
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -5259,10 +4672,8 @@ impl<'a> ::buffa::MessageView<'a> for BearerWithoutBindingView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::BearerWithoutBinding {
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let __owned = <super::super::BearerWithoutBinding as ::core::default::Default>::default();
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for BearerWithoutBindingView<'a> {
@@ -5270,19 +4681,17 @@ impl<'a> ::buffa::ViewEncode<'a> for BearerWithoutBindingView<'a> {
     fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        let mut size = 0u64;
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        let size = 0u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
     fn write_to(
         &self,
         _cache: &mut ::buffa::SizeCache,
-        buf: &mut impl ::buffa::EncodeSink,
+        _buf: &mut impl ::buffa::EncodeSink,
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -5315,121 +4724,6 @@ impl<'a> ::buffa::MessageName for BearerWithoutBindingView<'a> {
 ::buffa::impl_default_view_instance!(BearerWithoutBindingView);
 ::buffa::impl_view_reborrow!(BearerWithoutBindingView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(BearerWithoutBindingView);
-/** Self-contained, `'static` owned view of a `BearerWithoutBinding` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`BearerWithoutBindingView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`BearerWithoutBindingView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct BearerWithoutBindingOwnedView(
-    ::buffa::OwnedView<BearerWithoutBindingView<'static>>,
-);
-impl BearerWithoutBindingOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            BearerWithoutBindingOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            BearerWithoutBindingOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::BearerWithoutBinding,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            BearerWithoutBindingOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`BearerWithoutBindingView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &BearerWithoutBindingView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::BearerWithoutBinding {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<BearerWithoutBindingView<'static>>>
-for BearerWithoutBindingOwnedView {
-    fn from(inner: ::buffa::OwnedView<BearerWithoutBindingView<'static>>) -> Self {
-        BearerWithoutBindingOwnedView(inner)
-    }
-}
-impl ::core::convert::From<BearerWithoutBindingOwnedView>
-for ::buffa::OwnedView<BearerWithoutBindingView<'static>> {
-    fn from(wrapper: BearerWithoutBindingOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<BearerWithoutBindingView<'static>>>
-for BearerWithoutBindingOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<BearerWithoutBindingView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::BearerWithoutBinding {
-    type View<'a> = BearerWithoutBindingView<'a>;
-    type ViewHandle = BearerWithoutBindingOwnedView;
-}
-impl ::serde::Serialize for BearerWithoutBindingOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 /// Signature carries an issuer signature and the verification method needed to
 /// validate it.
 #[derive(Clone, Default)]
@@ -5795,11 +5089,11 @@ pub struct CredentialEnvelopeView<'a> {
     pub issuer_country: &'a str,
     /// Field 6: `valid_from`
     pub valid_from: ::buffa::MessageFieldView<
-        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
+        ::buffa_types::sensitive::__buffa::view::TimestampView<'a>,
     >,
     /// Field 7: `valid_until`
     pub valid_until: ::buffa::MessageFieldView<
-        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'a>,
+        ::buffa_types::sensitive::__buffa::view::TimestampView<'a>,
     >,
     /// Field 8: `status`
     pub status: ::buffa::MessageFieldView<
@@ -5823,14 +5117,13 @@ pub struct CredentialEnvelopeView<'a> {
     pub issuer_signature: ::buffa::MessageFieldView<
         super::super::__buffa::view::SignatureView<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for CredentialEnvelopeView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("CredentialEnvelopeView")
-            .field("kind", &self.kind)
+            .field("kind", &::core::format_args!("[REDACTED]"))
             .field("profile_id", &::core::format_args!("[REDACTED]"))
-            .field("assurance", &self.assurance)
+            .field("assurance", &::core::format_args!("[REDACTED]"))
             .field("issuer_reference", &::core::format_args!("[REDACTED]"))
             .field("issuer_country", &::core::format_args!("[REDACTED]"))
             .field("valid_from", &::core::format_args!("[REDACTED]"))
@@ -5841,6 +5134,51 @@ impl<'a> ::core::fmt::Debug for CredentialEnvelopeView<'a> {
             .field("qeaa_compliance", &::core::format_args!("[REDACTED]"))
             .field("issuer_signature", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for CredentialEnvelopeView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::PartyReferenceView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            ::buffa_types::sensitive::__buffa::view::TimestampView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            ::buffa_types::sensitive::__buffa::view::TimestampView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::CredentialStatusView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::CredentialSubjectView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::ClaimsCommitmentView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::super::super::audit::v1::__buffa::view::QeaaComplianceView<'a>,
+        >();
+        __requires_view_wipe_owner::<super::super::__buffa::view::SignatureView<'a>>();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.assurance);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuer_reference);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.valid_from);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.valid_until);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.subject);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.claims_commitment);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.qeaa_compliance);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuer_signature);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for CredentialEnvelopeView<'a> {}
+impl<'a> ::core::ops::Drop for CredentialEnvelopeView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for CredentialEnvelopeView<'a> {
@@ -5865,7 +5203,7 @@ impl<'a> ::buffa::MessageView<'a> for CredentialEnvelopeView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -5939,7 +5277,7 @@ impl<'a> ::buffa::MessageView<'a> for CredentialEnvelopeView<'a> {
                     }
                     None => {
                         view.valid_from = ::buffa::MessageFieldView::set(
-                            <::buffa_types::google::protobuf::__buffa::view::TimestampView as ::buffa::MessageView>::decode_view_ctx(
+                            <::buffa_types::sensitive::__buffa::view::TimestampView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -5960,7 +5298,7 @@ impl<'a> ::buffa::MessageView<'a> for CredentialEnvelopeView<'a> {
                     }
                     None => {
                         view.valid_until = ::buffa::MessageFieldView::set(
-                            <::buffa_types::google::protobuf::__buffa::view::TimestampView as ::buffa::MessageView>::decode_view_ctx(
+                            <::buffa_types::sensitive::__buffa::view::TimestampView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -6074,9 +5412,7 @@ impl<'a> ::buffa::MessageView<'a> for CredentialEnvelopeView<'a> {
                 }
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -6098,88 +5434,88 @@ impl<'a> ::buffa::MessageView<'a> for CredentialEnvelopeView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::CredentialEnvelope {
-            kind: self.kind,
-            profile_id: self.profile_id.to_string(),
-            assurance: self.assurance,
-            issuer_reference: match self.issuer_reference.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::PartyReference,
-                        ::buffa::Inline<super::super::PartyReference>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            issuer_country: self.issuer_country.to_string(),
-            valid_from: match self.valid_from.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        ::buffa_types::google::protobuf::Timestamp,
-                        ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            valid_until: match self.valid_until.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        ::buffa_types::google::protobuf::Timestamp,
-                        ::buffa::Inline<::buffa_types::google::protobuf::Timestamp>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            status: match self.status.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::CredentialStatus,
-                        ::buffa::Inline<super::super::CredentialStatus>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            subject: match self.subject.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::CredentialSubject,
-                        ::buffa::Inline<super::super::CredentialSubject>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            claims_commitment: match self.claims_commitment.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::ClaimsCommitment,
-                        ::buffa::Inline<super::super::ClaimsCommitment>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            qeaa_compliance: match self.qeaa_compliance.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
+        let mut __owned = <super::super::CredentialEnvelope as ::core::default::Default>::default();
+        __owned.kind = self.kind;
+        __owned.profile_id = ::buffa::ProtoString::copy_from_str(self.profile_id);
+        __owned.assurance = self.assurance;
+        __owned.issuer_reference = match self.issuer_reference.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::PartyReference,
+                    ::buffa::Inline<super::super::PartyReference>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.issuer_country = ::buffa::ProtoString::copy_from_str(
+            self.issuer_country,
+        );
+        __owned.valid_from = match self.valid_from.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    ::buffa_types::sensitive::Timestamp,
+                    ::buffa::Inline<::buffa_types::sensitive::Timestamp>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.valid_until = match self.valid_until.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    ::buffa_types::sensitive::Timestamp,
+                    ::buffa::Inline<::buffa_types::sensitive::Timestamp>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.status = match self.status.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::CredentialStatus,
+                    ::buffa::Inline<super::super::CredentialStatus>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.subject = match self.subject.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::CredentialSubject,
+                    ::buffa::Inline<super::super::CredentialSubject>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.claims_commitment = match self.claims_commitment.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::ClaimsCommitment,
+                    ::buffa::Inline<super::super::ClaimsCommitment>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.qeaa_compliance = match self.qeaa_compliance.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::super::super::audit::v1::QeaaCompliance,
+                    ::buffa::Inline<
                         super::super::super::super::audit::v1::QeaaCompliance,
-                        ::buffa::Inline<
-                            super::super::super::super::audit::v1::QeaaCompliance,
-                        >,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            issuer_signature: match self.issuer_signature.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::Signature,
-                        ::buffa::Inline<super::super::Signature>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+                    >,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.issuer_signature = match self.issuer_signature.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::Signature,
+                    ::buffa::Inline<super::super::Signature>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for CredentialEnvelopeView<'a> {
@@ -6272,7 +5608,6 @@ impl<'a> ::buffa::ViewEncode<'a> for CredentialEnvelopeView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -6365,7 +5700,6 @@ impl<'a> ::buffa::ViewEncode<'a> for CredentialEnvelopeView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -6390,7 +5724,13 @@ impl<'__a> ::serde::Serialize for CredentialEnvelopeView<'__a> {
             __map.serialize_entry("kind", &self.kind)?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.profile_id) {
-            __map.serialize_entry("profileId", self.profile_id)?;
+            __map
+                .serialize_entry(
+                    "profileId",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.profile_id),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_default_enum_value(&self.assurance) {
             __map.serialize_entry("assurance", &self.assurance)?;
@@ -6402,7 +5742,13 @@ impl<'__a> ::serde::Serialize for CredentialEnvelopeView<'__a> {
             }
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.issuer_country) {
-            __map.serialize_entry("issuerCountry", self.issuer_country)?;
+            __map
+                .serialize_entry(
+                    "issuerCountry",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.issuer_country),
+                )?;
         }
         {
             if let ::core::option::Option::Some(__v) = self.valid_from.as_option() {
@@ -6453,213 +5799,6 @@ impl<'a> ::buffa::MessageName for CredentialEnvelopeView<'a> {
 ::buffa::impl_default_view_instance!(CredentialEnvelopeView);
 ::buffa::impl_view_reborrow!(CredentialEnvelopeView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(CredentialEnvelopeView);
-/** Self-contained, `'static` owned view of a `CredentialEnvelope` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`CredentialEnvelopeView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`CredentialEnvelopeView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct CredentialEnvelopeOwnedView(
-    ::buffa::OwnedView<CredentialEnvelopeView<'static>>,
-);
-impl CredentialEnvelopeOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            CredentialEnvelopeOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            CredentialEnvelopeOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::CredentialEnvelope,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            CredentialEnvelopeOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`CredentialEnvelopeView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &CredentialEnvelopeView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::CredentialEnvelope {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `kind`
-    #[must_use]
-    pub fn kind(&self) -> ::buffa::EnumValue<super::super::CredentialKind> {
-        self.0.reborrow().kind
-    }
-    /// Field 2: `profile_id`
-    #[must_use]
-    pub fn profile_id(&self) -> &'_ str {
-        self.0.reborrow().profile_id
-    }
-    /// Field 3: `assurance`
-    #[must_use]
-    pub fn assurance(&self) -> ::buffa::EnumValue<super::super::AssuranceLevel> {
-        self.0.reborrow().assurance
-    }
-    /// Field 4: `issuer_reference`
-    #[must_use]
-    pub fn issuer_reference(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::PartyReferenceView<'_>,
-    > {
-        &self.0.reborrow().issuer_reference
-    }
-    /// Field 5: `issuer_country`
-    #[must_use]
-    pub fn issuer_country(&self) -> &'_ str {
-        self.0.reborrow().issuer_country
-    }
-    /// Field 6: `valid_from`
-    #[must_use]
-    pub fn valid_from(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'_>,
-    > {
-        &self.0.reborrow().valid_from
-    }
-    /// Field 7: `valid_until`
-    #[must_use]
-    pub fn valid_until(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        ::buffa_types::google::protobuf::__buffa::view::TimestampView<'_>,
-    > {
-        &self.0.reborrow().valid_until
-    }
-    /// Field 8: `status`
-    #[must_use]
-    pub fn status(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::CredentialStatusView<'_>,
-    > {
-        &self.0.reborrow().status
-    }
-    /// Field 9: `subject`
-    #[must_use]
-    pub fn subject(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::CredentialSubjectView<'_>,
-    > {
-        &self.0.reborrow().subject
-    }
-    /// Field 10: `claims_commitment`
-    #[must_use]
-    pub fn claims_commitment(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::ClaimsCommitmentView<'_>,
-    > {
-        &self.0.reborrow().claims_commitment
-    }
-    /// QEAA only (optional unless kind == QEAA)
-    ///
-    /// Field 11: `qeaa_compliance`
-    #[must_use]
-    pub fn qeaa_compliance(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::super::super::audit::v1::__buffa::view::QeaaComplianceView<'_>,
-    > {
-        &self.0.reborrow().qeaa_compliance
-    }
-    /// Field 12: `issuer_signature`
-    #[must_use]
-    pub fn issuer_signature(
-        &self,
-    ) -> &::buffa::MessageFieldView<super::super::__buffa::view::SignatureView<'_>> {
-        &self.0.reborrow().issuer_signature
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<CredentialEnvelopeView<'static>>>
-for CredentialEnvelopeOwnedView {
-    fn from(inner: ::buffa::OwnedView<CredentialEnvelopeView<'static>>) -> Self {
-        CredentialEnvelopeOwnedView(inner)
-    }
-}
-impl ::core::convert::From<CredentialEnvelopeOwnedView>
-for ::buffa::OwnedView<CredentialEnvelopeView<'static>> {
-    fn from(wrapper: CredentialEnvelopeOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<CredentialEnvelopeView<'static>>>
-for CredentialEnvelopeOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<CredentialEnvelopeView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::CredentialEnvelope {
-    type View<'a> = CredentialEnvelopeView<'a>;
-    type ViewHandle = CredentialEnvelopeOwnedView;
-}
-impl ::serde::Serialize for CredentialEnvelopeOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 /// CredentialSubject separates the party claims concern from the holder
 /// authorised to present the credential.
 #[derive(Clone, Default)]
@@ -6672,7 +5811,8 @@ pub struct CredentialSubjectView<'a> {
     pub holder_binding: ::buffa::MessageFieldView<
         super::super::__buffa::view::HolderBindingView<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
 }
 impl<'a> ::core::fmt::Debug for CredentialSubjectView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -6680,6 +5820,27 @@ impl<'a> ::core::fmt::Debug for CredentialSubjectView<'a> {
             .field("subject_reference", &::core::format_args!("[REDACTED]"))
             .field("holder_binding", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for CredentialSubjectView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::PartyReferenceView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::HolderBindingView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.subject_reference);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.holder_binding);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for CredentialSubjectView<'a> {}
+impl<'a> ::core::ops::Drop for CredentialSubjectView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for CredentialSubjectView<'a> {
@@ -6704,7 +5865,7 @@ impl<'a> ::buffa::MessageView<'a> for CredentialSubjectView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -6755,9 +5916,7 @@ impl<'a> ::buffa::MessageView<'a> for CredentialSubjectView<'a> {
                 }
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -6779,28 +5938,26 @@ impl<'a> ::buffa::MessageView<'a> for CredentialSubjectView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::CredentialSubject {
-            subject_reference: match self.subject_reference.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::PartyReference,
-                        ::buffa::Inline<super::super::PartyReference>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            holder_binding: match self.holder_binding.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::HolderBinding,
-                        ::buffa::Inline<super::super::HolderBinding>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::CredentialSubject as ::core::default::Default>::default();
+        __owned.subject_reference = match self.subject_reference.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::PartyReference,
+                    ::buffa::Inline<super::super::PartyReference>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.holder_binding = match self.holder_binding.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::HolderBinding,
+                    ::buffa::Inline<super::super::HolderBinding>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for CredentialSubjectView<'a> {
@@ -6825,7 +5982,6 @@ impl<'a> ::buffa::ViewEncode<'a> for CredentialSubjectView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -6852,7 +6008,6 @@ impl<'a> ::buffa::ViewEncode<'a> for CredentialSubjectView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -6896,137 +6051,6 @@ impl<'a> ::buffa::MessageName for CredentialSubjectView<'a> {
 ::buffa::impl_default_view_instance!(CredentialSubjectView);
 ::buffa::impl_view_reborrow!(CredentialSubjectView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(CredentialSubjectView);
-/** Self-contained, `'static` owned view of a `CredentialSubject` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`CredentialSubjectView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`CredentialSubjectView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct CredentialSubjectOwnedView(
-    ::buffa::OwnedView<CredentialSubjectView<'static>>,
-);
-impl CredentialSubjectOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            CredentialSubjectOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            CredentialSubjectOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::CredentialSubject,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            CredentialSubjectOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`CredentialSubjectView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &CredentialSubjectView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::CredentialSubject {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `subject_reference`
-    #[must_use]
-    pub fn subject_reference(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::PartyReferenceView<'_>,
-    > {
-        &self.0.reborrow().subject_reference
-    }
-    /// Field 2: `holder_binding`
-    #[must_use]
-    pub fn holder_binding(
-        &self,
-    ) -> &::buffa::MessageFieldView<super::super::__buffa::view::HolderBindingView<'_>> {
-        &self.0.reborrow().holder_binding
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<CredentialSubjectView<'static>>>
-for CredentialSubjectOwnedView {
-    fn from(inner: ::buffa::OwnedView<CredentialSubjectView<'static>>) -> Self {
-        CredentialSubjectOwnedView(inner)
-    }
-}
-impl ::core::convert::From<CredentialSubjectOwnedView>
-for ::buffa::OwnedView<CredentialSubjectView<'static>> {
-    fn from(wrapper: CredentialSubjectOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<CredentialSubjectView<'static>>>
-for CredentialSubjectOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<CredentialSubjectView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::CredentialSubject {
-    type View<'a> = CredentialSubjectView<'a>;
-    type ViewHandle = CredentialSubjectOwnedView;
-}
-impl ::serde::Serialize for CredentialSubjectOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 /// CredentialStatus carries the status-list pointer for this credential.
 #[derive(Clone, Default)]
 pub struct CredentialStatusView<'a> {
@@ -7040,7 +6064,6 @@ pub struct CredentialStatusView<'a> {
     pub status_list_index: u64,
     /// Field 4: `purpose`
     pub purpose: ::buffa::EnumValue<super::super::StatusPurpose>,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for CredentialStatusView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -7048,8 +6071,20 @@ impl<'a> ::core::fmt::Debug for CredentialStatusView<'a> {
             .field("status_list_url", &::core::format_args!("[REDACTED]"))
             .field("status_list_id", &::core::format_args!("[REDACTED]"))
             .field("status_list_index", &::core::format_args!("[REDACTED]"))
-            .field("purpose", &self.purpose)
+            .field("purpose", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for CredentialStatusView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_list_index);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.purpose);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for CredentialStatusView<'a> {}
+impl<'a> ::core::ops::Drop for CredentialStatusView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for CredentialStatusView<'a> {
@@ -7074,7 +6109,7 @@ impl<'a> ::buffa::MessageView<'a> for CredentialStatusView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -7113,9 +6148,7 @@ impl<'a> ::buffa::MessageView<'a> for CredentialStatusView<'a> {
                 );
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -7137,14 +6170,16 @@ impl<'a> ::buffa::MessageView<'a> for CredentialStatusView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::CredentialStatus {
-            status_list_url: self.status_list_url.to_string(),
-            status_list_id: (self.status_list_id).to_vec(),
-            status_list_index: self.status_list_index,
-            purpose: self.purpose,
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::CredentialStatus as ::core::default::Default>::default();
+        __owned.status_list_url = ::buffa::ProtoString::copy_from_str(
+            self.status_list_url,
+        );
+        __owned.status_list_id = ::core::convert::Into::into(
+            (self.status_list_id).to_vec(),
+        );
+        __owned.status_list_index = self.status_list_index;
+        __owned.purpose = self.purpose;
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for CredentialStatusView<'a> {
@@ -7173,7 +6208,6 @@ impl<'a> ::buffa::ViewEncode<'a> for CredentialStatusView<'a> {
                 size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
             }
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -7199,7 +6233,6 @@ impl<'a> ::buffa::ViewEncode<'a> for CredentialStatusView<'a> {
                 ::buffa::types::put_int32_field(4u32, val, buf);
             }
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -7221,13 +6254,21 @@ impl<'__a> ::serde::Serialize for CredentialStatusView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if !::buffa::json_helpers::skip_if::is_empty_str(self.status_list_url) {
-            __map.serialize_entry("statusListUrl", self.status_list_url)?;
+            __map
+                .serialize_entry(
+                    "statusListUrl",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.status_list_url),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_bytes(self.status_list_id) {
             __map
                 .serialize_entry(
                     "statusListId",
-                    &::buffa::json_helpers::BytesJson(self.status_list_id),
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::GuardedBytes,
+                    >::new(self.status_list_id),
                 )?;
         }
         if !::buffa::json_helpers::skip_if::is_zero_u64(&self.status_list_index) {
@@ -7252,141 +6293,6 @@ impl<'a> ::buffa::MessageName for CredentialStatusView<'a> {
 ::buffa::impl_default_view_instance!(CredentialStatusView);
 ::buffa::impl_view_reborrow!(CredentialStatusView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(CredentialStatusView);
-/** Self-contained, `'static` owned view of a `CredentialStatus` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`CredentialStatusView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`CredentialStatusView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct CredentialStatusOwnedView(::buffa::OwnedView<CredentialStatusView<'static>>);
-impl CredentialStatusOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            CredentialStatusOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            CredentialStatusOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::CredentialStatus,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            CredentialStatusOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`CredentialStatusView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &CredentialStatusView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::CredentialStatus {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `status_list_url`
-    #[must_use]
-    pub fn status_list_url(&self) -> &'_ str {
-        self.0.reborrow().status_list_url
-    }
-    /// 32 bytes: sha256(list canonical bytes) or issuer-defined id
-    ///
-    /// Field 2: `status_list_id`
-    #[must_use]
-    pub fn status_list_id(&self) -> &'_ [u8] {
-        self.0.reborrow().status_list_id
-    }
-    /// Field 3: `status_list_index`
-    #[must_use]
-    pub fn status_list_index(&self) -> u64 {
-        self.0.reborrow().status_list_index
-    }
-    /// Field 4: `purpose`
-    #[must_use]
-    pub fn purpose(&self) -> ::buffa::EnumValue<super::super::StatusPurpose> {
-        self.0.reborrow().purpose
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<CredentialStatusView<'static>>>
-for CredentialStatusOwnedView {
-    fn from(inner: ::buffa::OwnedView<CredentialStatusView<'static>>) -> Self {
-        CredentialStatusOwnedView(inner)
-    }
-}
-impl ::core::convert::From<CredentialStatusOwnedView>
-for ::buffa::OwnedView<CredentialStatusView<'static>> {
-    fn from(wrapper: CredentialStatusOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<CredentialStatusView<'static>>>
-for CredentialStatusOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<CredentialStatusView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::CredentialStatus {
-    type View<'a> = CredentialStatusView<'a>;
-    type ViewHandle = CredentialStatusOwnedView;
-}
-impl ::serde::Serialize for CredentialStatusOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 /// ClaimsCommitment binds a credential envelope to holder-private claim openings.
 ///
 /// merkle_root is computed over:
@@ -7416,18 +6322,36 @@ pub struct ClaimsCommitmentView<'a> {
     pub limits: ::buffa::MessageFieldView<
         super::super::__buffa::view::CommitmentLimitsView<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for ClaimsCommitmentView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("ClaimsCommitmentView")
             .field("merkle_root", &::core::format_args!("[REDACTED]"))
             .field("claimset_id", &::core::format_args!("[REDACTED]"))
-            .field("hash_alg", &self.hash_alg)
-            .field("value_encoding", &self.value_encoding)
-            .field("domain_tags", &self.domain_tags)
-            .field("limits", &self.limits)
+            .field("hash_alg", &::core::format_args!("[REDACTED]"))
+            .field("value_encoding", &::core::format_args!("[REDACTED]"))
+            .field("domain_tags", &::core::format_args!("[REDACTED]"))
+            .field("limits", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for ClaimsCommitmentView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<super::super::__buffa::view::DomainTagsView<'a>>();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::CommitmentLimitsView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.domain_tags);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.limits);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for ClaimsCommitmentView<'a> {}
+impl<'a> ::core::ops::Drop for ClaimsCommitmentView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for ClaimsCommitmentView<'a> {
@@ -7452,7 +6376,7 @@ impl<'a> ::buffa::MessageView<'a> for ClaimsCommitmentView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -7531,9 +6455,7 @@ impl<'a> ::buffa::MessageView<'a> for ClaimsCommitmentView<'a> {
                 }
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -7555,32 +6477,32 @@ impl<'a> ::buffa::MessageView<'a> for ClaimsCommitmentView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::ClaimsCommitment {
-            merkle_root: (self.merkle_root).to_vec(),
-            claimset_id: self.claimset_id.to_string(),
-            hash_alg: self.hash_alg.to_string(),
-            value_encoding: self.value_encoding.to_string(),
-            domain_tags: match self.domain_tags.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::DomainTags,
-                        ::buffa::Inline<super::super::DomainTags>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            limits: match self.limits.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::CommitmentLimits,
-                        ::buffa::Inline<super::super::CommitmentLimits>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::ClaimsCommitment as ::core::default::Default>::default();
+        __owned.merkle_root = ::core::convert::Into::into((self.merkle_root).to_vec());
+        __owned.claimset_id = ::buffa::ProtoString::copy_from_str(self.claimset_id);
+        __owned.hash_alg = ::buffa::ProtoString::copy_from_str(self.hash_alg);
+        __owned.value_encoding = ::buffa::ProtoString::copy_from_str(
+            self.value_encoding,
+        );
+        __owned.domain_tags = match self.domain_tags.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::DomainTags,
+                    ::buffa::Inline<super::super::DomainTags>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.limits = match self.limits.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::CommitmentLimits,
+                    ::buffa::Inline<super::super::CommitmentLimits>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for ClaimsCommitmentView<'a> {
@@ -7619,7 +6541,6 @@ impl<'a> ::buffa::ViewEncode<'a> for ClaimsCommitmentView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -7658,7 +6579,6 @@ impl<'a> ::buffa::ViewEncode<'a> for ClaimsCommitmentView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -7683,17 +6603,37 @@ impl<'__a> ::serde::Serialize for ClaimsCommitmentView<'__a> {
             __map
                 .serialize_entry(
                     "merkleRoot",
-                    &::buffa::json_helpers::BytesJson(self.merkle_root),
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::GuardedBytes,
+                    >::new(self.merkle_root),
                 )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.claimset_id) {
-            __map.serialize_entry("claimsetId", self.claimset_id)?;
+            __map
+                .serialize_entry(
+                    "claimsetId",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.claimset_id),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.hash_alg) {
-            __map.serialize_entry("hashAlg", self.hash_alg)?;
+            __map
+                .serialize_entry(
+                    "hashAlg",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.hash_alg),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.value_encoding) {
-            __map.serialize_entry("valueEncoding", self.value_encoding)?;
+            __map
+                .serialize_entry(
+                    "valueEncoding",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.value_encoding),
+                )?;
         }
         {
             if let ::core::option::Option::Some(__v) = self.domain_tags.as_option() {
@@ -7717,163 +6657,8 @@ impl<'a> ::buffa::MessageName for ClaimsCommitmentView<'a> {
 ::buffa::impl_default_view_instance!(ClaimsCommitmentView);
 ::buffa::impl_view_reborrow!(ClaimsCommitmentView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(ClaimsCommitmentView);
-/** Self-contained, `'static` owned view of a `ClaimsCommitment` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`ClaimsCommitmentView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`ClaimsCommitmentView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct ClaimsCommitmentOwnedView(::buffa::OwnedView<ClaimsCommitmentView<'static>>);
-impl ClaimsCommitmentOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            ClaimsCommitmentOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            ClaimsCommitmentOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::ClaimsCommitment,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            ClaimsCommitmentOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`ClaimsCommitmentView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &ClaimsCommitmentView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::ClaimsCommitment {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// 32 bytes
-    ///
-    /// Field 1: `merkle_root`
-    #[must_use]
-    pub fn merkle_root(&self) -> &'_ [u8] {
-        self.0.reborrow().merkle_root
-    }
-    /// Field 2: `claimset_id`
-    #[must_use]
-    pub fn claimset_id(&self) -> &'_ str {
-        self.0.reborrow().claimset_id
-    }
-    /// "sha-256"
-    ///
-    /// Field 3: `hash_alg`
-    #[must_use]
-    pub fn hash_alg(&self) -> &'_ str {
-        self.0.reborrow().hash_alg
-    }
-    /// "JCS-UTF8"
-    ///
-    /// Field 4: `value_encoding`
-    #[must_use]
-    pub fn value_encoding(&self) -> &'_ str {
-        self.0.reborrow().value_encoding
-    }
-    /// Field 5: `domain_tags`
-    #[must_use]
-    pub fn domain_tags(
-        &self,
-    ) -> &::buffa::MessageFieldView<super::super::__buffa::view::DomainTagsView<'_>> {
-        &self.0.reborrow().domain_tags
-    }
-    /// Field 6: `limits`
-    #[must_use]
-    pub fn limits(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::CommitmentLimitsView<'_>,
-    > {
-        &self.0.reborrow().limits
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<ClaimsCommitmentView<'static>>>
-for ClaimsCommitmentOwnedView {
-    fn from(inner: ::buffa::OwnedView<ClaimsCommitmentView<'static>>) -> Self {
-        ClaimsCommitmentOwnedView(inner)
-    }
-}
-impl ::core::convert::From<ClaimsCommitmentOwnedView>
-for ::buffa::OwnedView<ClaimsCommitmentView<'static>> {
-    fn from(wrapper: ClaimsCommitmentOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<ClaimsCommitmentView<'static>>>
-for ClaimsCommitmentOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<ClaimsCommitmentView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::ClaimsCommitment {
-    type View<'a> = ClaimsCommitmentView<'a>;
-    type ViewHandle = ClaimsCommitmentOwnedView;
-}
-impl ::serde::Serialize for ClaimsCommitmentOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 /// DomainTags provides domain separation labels for claim commitment hashing.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct DomainTagsView<'a> {
     /// "CLM1"
     ///
@@ -7887,7 +6672,24 @@ pub struct DomainTagsView<'a> {
     ///
     /// Field 3: `node`
     pub node: &'a str,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::core::fmt::Debug for DomainTagsView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("DomainTagsView")
+            .field("clm", &::core::format_args!("[REDACTED]"))
+            .field("leaf", &::core::format_args!("[REDACTED]"))
+            .field("node", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for DomainTagsView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for DomainTagsView<'a> {}
+impl<'a> ::core::ops::Drop for DomainTagsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for DomainTagsView<'a> {
     type Owned = super::super::DomainTags;
@@ -7911,7 +6713,7 @@ impl<'a> ::buffa::MessageView<'a> for DomainTagsView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -7941,9 +6743,7 @@ impl<'a> ::buffa::MessageView<'a> for DomainTagsView<'a> {
                 view.node = ::buffa::types::borrow_str(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -7965,13 +6765,11 @@ impl<'a> ::buffa::MessageView<'a> for DomainTagsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::DomainTags {
-            clm: self.clm.to_string(),
-            leaf: self.leaf.to_string(),
-            node: self.node.to_string(),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::DomainTags as ::core::default::Default>::default();
+        __owned.clm = ::buffa::ProtoString::copy_from_str(self.clm);
+        __owned.leaf = ::buffa::ProtoString::copy_from_str(self.leaf);
+        __owned.node = ::buffa::ProtoString::copy_from_str(self.node);
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for DomainTagsView<'a> {
@@ -7989,7 +6787,6 @@ impl<'a> ::buffa::ViewEncode<'a> for DomainTagsView<'a> {
         if !self.node.is_empty() {
             size += 1u64 + ::buffa::types::string_encoded_len(&self.node) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -8009,7 +6806,6 @@ impl<'a> ::buffa::ViewEncode<'a> for DomainTagsView<'a> {
         if !self.node.is_empty() {
             ::buffa::types::put_string_field(3u32, &self.node, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -8031,13 +6827,31 @@ impl<'__a> ::serde::Serialize for DomainTagsView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if !::buffa::json_helpers::skip_if::is_empty_str(self.clm) {
-            __map.serialize_entry("clm", self.clm)?;
+            __map
+                .serialize_entry(
+                    "clm",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.clm),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.leaf) {
-            __map.serialize_entry("leaf", self.leaf)?;
+            __map
+                .serialize_entry(
+                    "leaf",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.leaf),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.node) {
-            __map.serialize_entry("node", self.node)?;
+            __map
+                .serialize_entry(
+                    "node",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.node),
+                )?;
         }
         __map.end()
     }
@@ -8051,140 +6865,8 @@ impl<'a> ::buffa::MessageName for DomainTagsView<'a> {
 ::buffa::impl_default_view_instance!(DomainTagsView);
 ::buffa::impl_view_reborrow!(DomainTagsView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(DomainTagsView);
-/** Self-contained, `'static` owned view of a `DomainTags` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`DomainTagsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`DomainTagsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct DomainTagsOwnedView(::buffa::OwnedView<DomainTagsView<'static>>);
-impl DomainTagsOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            DomainTagsOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            DomainTagsOwnedView(::buffa::OwnedView::decode_with_options(bytes, opts)?),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::DomainTags,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            DomainTagsOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`DomainTagsView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &DomainTagsView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::DomainTags {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// "CLM1"
-    ///
-    /// Field 1: `clm`
-    #[must_use]
-    pub fn clm(&self) -> &'_ str {
-        self.0.reborrow().clm
-    }
-    /// "LEAF1"
-    ///
-    /// Field 2: `leaf`
-    #[must_use]
-    pub fn leaf(&self) -> &'_ str {
-        self.0.reborrow().leaf
-    }
-    /// "NODE1"
-    ///
-    /// Field 3: `node`
-    #[must_use]
-    pub fn node(&self) -> &'_ str {
-        self.0.reborrow().node
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<DomainTagsView<'static>>>
-for DomainTagsOwnedView {
-    fn from(inner: ::buffa::OwnedView<DomainTagsView<'static>>) -> Self {
-        DomainTagsOwnedView(inner)
-    }
-}
-impl ::core::convert::From<DomainTagsOwnedView>
-for ::buffa::OwnedView<DomainTagsView<'static>> {
-    fn from(wrapper: DomainTagsOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<DomainTagsView<'static>>>
-for DomainTagsOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<DomainTagsView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::DomainTags {
-    type View<'a> = DomainTagsView<'a>;
-    type ViewHandle = DomainTagsOwnedView;
-}
-impl ::serde::Serialize for DomainTagsOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 /// CommitmentLimits records issuer-selected bounds for commitment material.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct CommitmentLimitsView<'a> {
     /// default 64
     ///
@@ -8194,7 +6876,28 @@ pub struct CommitmentLimitsView<'a> {
     ///
     /// Field 2: `salt_len`
     pub salt_len: u32,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for CommitmentLimitsView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CommitmentLimitsView")
+            .field("max_value_len", &::core::format_args!("[REDACTED]"))
+            .field("salt_len", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for CommitmentLimitsView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.max_value_len);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.salt_len);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for CommitmentLimitsView<'a> {}
+impl<'a> ::core::ops::Drop for CommitmentLimitsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for CommitmentLimitsView<'a> {
     type Owned = super::super::CommitmentLimits;
@@ -8218,7 +6921,7 @@ impl<'a> ::buffa::MessageView<'a> for CommitmentLimitsView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -8241,9 +6944,7 @@ impl<'a> ::buffa::MessageView<'a> for CommitmentLimitsView<'a> {
                 view.salt_len = ::buffa::types::decode_uint32(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -8265,12 +6966,10 @@ impl<'a> ::buffa::MessageView<'a> for CommitmentLimitsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::CommitmentLimits {
-            max_value_len: self.max_value_len,
-            salt_len: self.salt_len,
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::CommitmentLimits as ::core::default::Default>::default();
+        __owned.max_value_len = self.max_value_len;
+        __owned.salt_len = self.salt_len;
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for CommitmentLimitsView<'a> {
@@ -8285,7 +6984,6 @@ impl<'a> ::buffa::ViewEncode<'a> for CommitmentLimitsView<'a> {
         if self.salt_len != 0u32 {
             size += 1u64 + ::buffa::types::uint32_encoded_len(self.salt_len) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -8302,7 +7000,6 @@ impl<'a> ::buffa::ViewEncode<'a> for CommitmentLimitsView<'a> {
         if self.salt_len != 0u32 {
             ::buffa::types::put_uint32_field(2u32, self.salt_len, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -8349,130 +7046,182 @@ impl<'a> ::buffa::MessageName for CommitmentLimitsView<'a> {
 ::buffa::impl_default_view_instance!(CommitmentLimitsView);
 ::buffa::impl_view_reborrow!(CommitmentLimitsView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(CommitmentLimitsView);
-/** Self-contained, `'static` owned view of a `CommitmentLimits` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`CommitmentLimitsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`CommitmentLimitsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct CommitmentLimitsOwnedView(::buffa::OwnedView<CommitmentLimitsView<'static>>);
-impl CommitmentLimitsOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            CommitmentLimitsOwnedView(::buffa::OwnedView::decode(bytes)?),
+/// SignedCredentialTransport carries the exact bytes of an issuer-signed
+/// credential. Existing VC-JWTs carry this message's three fields as the
+/// historical DAG-CBOR map, with the verification key encoded as protobuf.
+/// The map names are the protobuf field names, including underscores.
+#[derive(Clone, Default)]
+pub struct SignedCredentialTransportView<'a> {
+    /// Field 1: `vc_canon`
+    pub vc_canon: ::core::option::Option<&'a [u8]>,
+    /// Field 2: `verification_key`
+    pub verification_key: ::core::option::Option<&'a [u8]>,
+    /// Field 3: `sig`
+    pub sig: ::core::option::Option<&'a [u8]>,
+}
+impl<'a> ::core::fmt::Debug for SignedCredentialTransportView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("SignedCredentialTransportView")
+            .field("vc_canon", &::core::format_args!("[REDACTED]"))
+            .field("verification_key", &::core::format_args!("[REDACTED]"))
+            .field("sig", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for SignedCredentialTransportView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for SignedCredentialTransportView<'a> {}
+impl<'a> ::core::ops::Drop for SignedCredentialTransportView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for SignedCredentialTransportView<'a> {
+    type Owned = super::super::SignedCredentialTransport;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
         )
     }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            CommitmentLimitsOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.vc_canon = Some(::buffa::types::borrow_bytes(&mut cur)?);
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.verification_key = Some(::buffa::types::borrow_bytes(&mut cur)?);
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.sig = Some(::buffa::types::borrow_bytes(&mut cur)?);
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::SignedCredentialTransport,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::SignedCredentialTransport,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::SignedCredentialTransport as ::core::default::Default>::default();
+        __owned.vc_canon = self
+            .vc_canon
+            .map(|b| ::core::convert::Into::into((b).to_vec()));
+        __owned.verification_key = self
+            .verification_key
+            .map(|b| ::core::convert::Into::into((b).to_vec()));
+        __owned.sig = self.sig.map(|b| ::core::convert::Into::into((b).to_vec()));
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for SignedCredentialTransportView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let Some(ref v) = self.vc_canon {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
+        }
+        if let Some(ref v) = self.verification_key {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
+        }
+        if let Some(ref v) = self.sig {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let Some(ref v) = self.vc_canon {
+            ::buffa::types::put_shared_bytes_field(1u32, v, buf);
+        }
+        if let Some(ref v) = self.verification_key {
+            ::buffa::types::put_shared_bytes_field(2u32, v, buf);
+        }
+        if let Some(ref v) = self.sig {
+            ::buffa::types::put_shared_bytes_field(3u32, v, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for SignedCredentialTransportView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
             ),
         )
     }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::CommitmentLimits,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            CommitmentLimitsOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`CommitmentLimitsView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &CommitmentLimitsView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::CommitmentLimits {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// default 64
-    ///
-    /// Field 1: `max_value_len`
-    #[must_use]
-    pub fn max_value_len(&self) -> u32 {
-        self.0.reborrow().max_value_len
-    }
-    /// default 16
-    ///
-    /// Field 2: `salt_len`
-    #[must_use]
-    pub fn salt_len(&self) -> u32 {
-        self.0.reborrow().salt_len
-    }
 }
-impl ::core::convert::From<::buffa::OwnedView<CommitmentLimitsView<'static>>>
-for CommitmentLimitsOwnedView {
-    fn from(inner: ::buffa::OwnedView<CommitmentLimitsView<'static>>) -> Self {
-        CommitmentLimitsOwnedView(inner)
-    }
+impl<'a> ::buffa::MessageName for SignedCredentialTransportView<'a> {
+    const PACKAGE: &'static str = "identity.credential.v1";
+    const NAME: &'static str = "SignedCredentialTransport";
+    const FULL_NAME: &'static str = "identity.credential.v1.SignedCredentialTransport";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.SignedCredentialTransport";
 }
-impl ::core::convert::From<CommitmentLimitsOwnedView>
-for ::buffa::OwnedView<CommitmentLimitsView<'static>> {
-    fn from(wrapper: CommitmentLimitsOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<CommitmentLimitsView<'static>>>
-for CommitmentLimitsOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<CommitmentLimitsView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::CommitmentLimits {
-    type View<'a> = CommitmentLimitsView<'a>;
-    type ViewHandle = CommitmentLimitsOwnedView;
-}
-impl ::serde::Serialize for CommitmentLimitsOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
+::buffa::impl_default_view_instance!(SignedCredentialTransportView);
+::buffa::impl_view_reborrow!(SignedCredentialTransportView);
+::buffa::unsafe_impl_view_lifetime_parametric!(SignedCredentialTransportView);

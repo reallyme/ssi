@@ -357,7 +357,7 @@ shared.assertRepositoryShapePolicy({
 });
 shared.assertRustSourcePolicy({
   roots: ["."],
-  generatedPrefixes: ["crates/proto/src/generated/buffa"],
+  generatedPrefixes: ["crates/proto/src/generated/buffa", "crates/keys/src/generated"],
   baselinePath: null,
   productionTargetLines: 500,
   productionHardLines: 500,
@@ -383,6 +383,7 @@ shared.assertSpdxHeaders({
   exclusions: [
     ...Array.from(standardWorkflowHeaders, ([path, reason]) => ({ path, reason })),
     { path: "crates/proto/src/generated/buffa", reason: "generated" },
+    { path: "crates/keys/src/generated", reason: "generated" },
     {
       path: "crates/credential/vc/ietf-sd-jwt/tests/demos.rs",
       reason: "third-party",
@@ -667,7 +668,8 @@ const findHeaderPolicyFiles = (relativeDir = "") => {
     const extension = extensionIndex === -1 ? "" : entry.slice(extensionIndex);
     if (
       headerPolicyExtensions.has(extension) &&
-      !relativeEntry.includes("/src/generated/buffa/")
+      !relativeEntry.includes("/src/generated/buffa/") &&
+      !relativeEntry.startsWith("crates/keys/src/generated/")
     ) {
       files.push(relativeEntry);
     }
@@ -1255,7 +1257,7 @@ assertMissing("crates/proto/proto/reallyme/identity/v1");
 assertMissing("crates/proto-codec/src/operation");
 assertContains(
   "scripts/check-protos-fresh.sh",
-  "generated bindings are ignored and cannot be freshness-checked",
+  "generated protobuf bindings are ignored",
 );
 
 assertContains(
@@ -1743,7 +1745,7 @@ assertContains("Cargo.toml", 'reallyme-crypto = { version = "0.4.2"');
 assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "0.4.2"');
 assertContains("crates/proto/Cargo.toml", "reallyme-crypto-proto/generated");
 assertContains("Cargo.toml", 'reallyme-cose = { version = "0.3.0"');
-assertContains("Cargo.toml", 'reallyme-jose = { version = "0.5.0"');
+assertContains("Cargo.toml", 'reallyme-jose = { version = "0.5.1"');
 for (const dependency of [
   "reallyme-codec",
   "reallyme-cose",
@@ -1767,7 +1769,7 @@ assertContains("crates/proto/proto/identity/trust/v1/trust.proto", "enum Authori
 assertContains("crates/trust/api/src/dto.rs", "TryFrom<EnumValue<trust_pb::TrustDecisionFailure>>");
 assertContains("crates/trust/api/src/dto.rs", "impl From<&TrustDecision> for trust_pb::TrustDecision");
 assertContains("scripts/check-protos-fresh.sh", "scripts/generate-protos.sh");
-assertContains("scripts/check-protos-fresh.sh", 'GENERATED_STATUS="$(git -C');
+assertContains("scripts/check-protos-fresh.sh", 'diff -qr "${SNAPSHOT_DIR}/keys" "${PRIVATE_KEYS_DIR}"');
 assertContains("scripts/check-protos-fresh.sh", "crates/proto/src/generated/buffa");
 assertContains(
   "crates/proto/src/stack_error.rs",

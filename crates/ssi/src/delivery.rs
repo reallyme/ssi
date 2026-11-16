@@ -5,6 +5,9 @@
 /// Protocol-neutral delivery data model.
 pub use identity_presentation_delivery_core as core;
 
+/// Exact-byte forwarding for received protobuf payloads.
+pub use reallyme_ssi_proto_codec::forwarding as protobuf;
+
 /// Contact-card delivery helpers.
 pub mod contact {
     /// Contact delivery facade.

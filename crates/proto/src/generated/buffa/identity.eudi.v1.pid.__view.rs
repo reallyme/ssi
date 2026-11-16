@@ -2,7 +2,7 @@
 // Modified by ReallyMe Technologies Limited.
 // source: identity/eudi/v1/pid.proto
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct EudiCalendarDateView<'a> {
     /// Field 1: `year`
     pub year: u32,
@@ -10,7 +10,30 @@ pub struct EudiCalendarDateView<'a> {
     pub month: u32,
     /// Field 3: `day`
     pub day: u32,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for EudiCalendarDateView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("EudiCalendarDateView")
+            .field("year", &::core::format_args!("[REDACTED]"))
+            .field("month", &::core::format_args!("[REDACTED]"))
+            .field("day", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiCalendarDateView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.year);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.month);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.day);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiCalendarDateView<'a> {}
+impl<'a> ::core::ops::Drop for EudiCalendarDateView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiCalendarDateView<'a> {
     type Owned = super::super::EudiCalendarDate;
@@ -34,7 +57,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiCalendarDateView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -64,9 +87,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiCalendarDateView<'a> {
                 view.day = ::buffa::types::decode_uint32(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -88,13 +109,11 @@ impl<'a> ::buffa::MessageView<'a> for EudiCalendarDateView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiCalendarDate {
-            year: self.year,
-            month: self.month,
-            day: self.day,
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiCalendarDate as ::core::default::Default>::default();
+        __owned.year = self.year;
+        __owned.month = self.month;
+        __owned.day = self.day;
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiCalendarDateView<'a> {
@@ -112,7 +131,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiCalendarDateView<'a> {
         if self.day != 0u32 {
             size += 1u64 + ::buffa::types::uint32_encoded_len(self.day) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -132,7 +150,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiCalendarDateView<'a> {
         if self.day != 0u32 {
             ::buffa::types::put_uint32_field(3u32, self.day, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -179,134 +196,6 @@ impl<'a> ::buffa::MessageName for EudiCalendarDateView<'a> {
 ::buffa::impl_default_view_instance!(EudiCalendarDateView);
 ::buffa::impl_view_reborrow!(EudiCalendarDateView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiCalendarDateView);
-/** Self-contained, `'static` owned view of a `EudiCalendarDate` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiCalendarDateView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiCalendarDateView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiCalendarDateOwnedView(::buffa::OwnedView<EudiCalendarDateView<'static>>);
-impl EudiCalendarDateOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiCalendarDateOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiCalendarDateOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiCalendarDate,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiCalendarDateOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiCalendarDateView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiCalendarDateView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiCalendarDate {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `year`
-    #[must_use]
-    pub fn year(&self) -> u32 {
-        self.0.reborrow().year
-    }
-    /// Field 2: `month`
-    #[must_use]
-    pub fn month(&self) -> u32 {
-        self.0.reborrow().month
-    }
-    /// Field 3: `day`
-    #[must_use]
-    pub fn day(&self) -> u32 {
-        self.0.reborrow().day
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiCalendarDateView<'static>>>
-for EudiCalendarDateOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiCalendarDateView<'static>>) -> Self {
-        EudiCalendarDateOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiCalendarDateOwnedView>
-for ::buffa::OwnedView<EudiCalendarDateView<'static>> {
-    fn from(wrapper: EudiCalendarDateOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiCalendarDateView<'static>>>
-for EudiCalendarDateOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiCalendarDateView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiCalendarDate {
-    type View<'a> = EudiCalendarDateView<'a>;
-    type ViewHandle = EudiCalendarDateOwnedView;
-}
-impl ::serde::Serialize for EudiCalendarDateOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 #[derive(Clone, Default)]
 pub struct EudiPidProviderMetadataView<'a> {
     /// Field 1: `issuing_authority`
@@ -325,18 +214,38 @@ pub struct EudiPidProviderMetadataView<'a> {
     pub issuance_date: ::buffa::MessageFieldView<
         super::super::__buffa::view::EudiCalendarDateView<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for EudiPidProviderMetadataView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("EudiPidProviderMetadataView")
             .field("issuing_authority", &::core::format_args!("[REDACTED]"))
-            .field("issuing_country", &self.issuing_country)
-            .field("expiry_date", &self.expiry_date)
+            .field("issuing_country", &::core::format_args!("[REDACTED]"))
+            .field("expiry_date", &::core::format_args!("[REDACTED]"))
             .field("document_number", &::core::format_args!("[REDACTED]"))
-            .field("issuing_jurisdiction", &self.issuing_jurisdiction)
-            .field("issuance_date", &self.issuance_date)
+            .field("issuing_jurisdiction", &::core::format_args!("[REDACTED]"))
+            .field("issuance_date", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiPidProviderMetadataView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiCalendarDateView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiCalendarDateView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.expiry_date);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuance_date);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiPidProviderMetadataView<'a> {}
+impl<'a> ::core::ops::Drop for EudiPidProviderMetadataView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiPidProviderMetadataView<'a> {
@@ -361,7 +270,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidProviderMetadataView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -440,9 +349,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidProviderMetadataView<'a> {
                 }
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -470,32 +377,38 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidProviderMetadataView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiPidProviderMetadata {
-            issuing_authority: self.issuing_authority.to_string(),
-            issuing_country: self.issuing_country.to_string(),
-            expiry_date: match self.expiry_date.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::EudiCalendarDate,
-                        ::buffa::Inline<super::super::EudiCalendarDate>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            document_number: self.document_number.map(|s| s.to_string()),
-            issuing_jurisdiction: self.issuing_jurisdiction.map(|s| s.to_string()),
-            issuance_date: match self.issuance_date.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::EudiCalendarDate,
-                        ::buffa::Inline<super::super::EudiCalendarDate>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiPidProviderMetadata as ::core::default::Default>::default();
+        __owned.issuing_authority = ::buffa::ProtoString::copy_from_str(
+            self.issuing_authority,
+        );
+        __owned.issuing_country = ::buffa::ProtoString::copy_from_str(
+            self.issuing_country,
+        );
+        __owned.expiry_date = match self.expiry_date.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::EudiCalendarDate,
+                    ::buffa::Inline<super::super::EudiCalendarDate>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.document_number = self
+            .document_number
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.issuing_jurisdiction = self
+            .issuing_jurisdiction
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.issuance_date = match self.issuance_date.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::EudiCalendarDate,
+                    ::buffa::Inline<super::super::EudiCalendarDate>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiPidProviderMetadataView<'a> {
@@ -536,7 +449,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidProviderMetadataView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -575,7 +487,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidProviderMetadataView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -597,10 +508,22 @@ impl<'__a> ::serde::Serialize for EudiPidProviderMetadataView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if !::buffa::json_helpers::skip_if::is_empty_str(self.issuing_authority) {
-            __map.serialize_entry("issuingAuthority", self.issuing_authority)?;
+            __map
+                .serialize_entry(
+                    "issuingAuthority",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.issuing_authority),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.issuing_country) {
-            __map.serialize_entry("issuingCountry", self.issuing_country)?;
+            __map
+                .serialize_entry(
+                    "issuingCountry",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.issuing_country),
+                )?;
         }
         {
             if let ::core::option::Option::Some(__v) = self.expiry_date.as_option() {
@@ -608,10 +531,22 @@ impl<'__a> ::serde::Serialize for EudiPidProviderMetadataView<'__a> {
             }
         }
         if let ::core::option::Option::Some(__v) = self.document_number {
-            __map.serialize_entry("documentNumber", __v)?;
+            __map
+                .serialize_entry(
+                    "documentNumber",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.issuing_jurisdiction {
-            __map.serialize_entry("issuingJurisdiction", __v)?;
+            __map
+                .serialize_entry(
+                    "issuingJurisdiction",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         {
             if let ::core::option::Option::Some(__v) = self.issuance_date.as_option() {
@@ -630,166 +565,34 @@ impl<'a> ::buffa::MessageName for EudiPidProviderMetadataView<'a> {
 ::buffa::impl_default_view_instance!(EudiPidProviderMetadataView);
 ::buffa::impl_view_reborrow!(EudiPidProviderMetadataView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiPidProviderMetadataView);
-/** Self-contained, `'static` owned view of a `EudiPidProviderMetadata` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiPidProviderMetadataView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiPidProviderMetadataView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiPidProviderMetadataOwnedView(
-    ::buffa::OwnedView<EudiPidProviderMetadataView<'static>>,
-);
-impl EudiPidProviderMetadataOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidProviderMetadataOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidProviderMetadataOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiPidProviderMetadata,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidProviderMetadataOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiPidProviderMetadataView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiPidProviderMetadataView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiPidProviderMetadata {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `issuing_authority`
-    #[must_use]
-    pub fn issuing_authority(&self) -> &'_ str {
-        self.0.reborrow().issuing_authority
-    }
-    /// Field 2: `issuing_country`
-    #[must_use]
-    pub fn issuing_country(&self) -> &'_ str {
-        self.0.reborrow().issuing_country
-    }
-    /// Field 3: `expiry_date`
-    #[must_use]
-    pub fn expiry_date(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::EudiCalendarDateView<'_>,
-    > {
-        &self.0.reborrow().expiry_date
-    }
-    /// Field 4: `document_number`
-    #[must_use]
-    pub fn document_number(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().document_number
-    }
-    /// Field 5: `issuing_jurisdiction`
-    #[must_use]
-    pub fn issuing_jurisdiction(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().issuing_jurisdiction
-    }
-    /// Field 6: `issuance_date`
-    #[must_use]
-    pub fn issuance_date(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::EudiCalendarDateView<'_>,
-    > {
-        &self.0.reborrow().issuance_date
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiPidProviderMetadataView<'static>>>
-for EudiPidProviderMetadataOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiPidProviderMetadataView<'static>>) -> Self {
-        EudiPidProviderMetadataOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiPidProviderMetadataOwnedView>
-for ::buffa::OwnedView<EudiPidProviderMetadataView<'static>> {
-    fn from(wrapper: EudiPidProviderMetadataOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiPidProviderMetadataView<'static>>>
-for EudiPidProviderMetadataOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiPidProviderMetadataView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiPidProviderMetadata {
-    type View<'a> = EudiPidProviderMetadataView<'a>;
-    type ViewHandle = EudiPidProviderMetadataOwnedView;
-}
-impl ::serde::Serialize for EudiPidProviderMetadataOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct EudiPidValidityIntervalView<'a> {
     /// Field 1: `not_before`
     pub not_before: u64,
     /// Field 2: `not_after`
     pub not_after: u64,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for EudiPidValidityIntervalView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("EudiPidValidityIntervalView")
+            .field("not_before", &::core::format_args!("[REDACTED]"))
+            .field("not_after", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiPidValidityIntervalView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.not_before);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.not_after);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiPidValidityIntervalView<'a> {}
+impl<'a> ::core::ops::Drop for EudiPidValidityIntervalView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiPidValidityIntervalView<'a> {
     type Owned = super::super::EudiPidValidityInterval;
@@ -813,7 +616,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidValidityIntervalView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -836,9 +639,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidValidityIntervalView<'a> {
                 view.not_after = ::buffa::types::decode_uint64(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -866,12 +667,10 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidValidityIntervalView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiPidValidityInterval {
-            not_before: self.not_before,
-            not_after: self.not_after,
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiPidValidityInterval as ::core::default::Default>::default();
+        __owned.not_before = self.not_before;
+        __owned.not_after = self.not_after;
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiPidValidityIntervalView<'a> {
@@ -886,7 +685,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidValidityIntervalView<'a> {
         if self.not_after != 0u64 {
             size += 1u64 + ::buffa::types::uint64_encoded_len(self.not_after) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -903,7 +701,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidValidityIntervalView<'a> {
         if self.not_after != 0u64 {
             ::buffa::types::put_uint64_field(2u32, self.not_after, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -950,132 +747,7 @@ impl<'a> ::buffa::MessageName for EudiPidValidityIntervalView<'a> {
 ::buffa::impl_default_view_instance!(EudiPidValidityIntervalView);
 ::buffa::impl_view_reborrow!(EudiPidValidityIntervalView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiPidValidityIntervalView);
-/** Self-contained, `'static` owned view of a `EudiPidValidityInterval` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiPidValidityIntervalView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiPidValidityIntervalView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiPidValidityIntervalOwnedView(
-    ::buffa::OwnedView<EudiPidValidityIntervalView<'static>>,
-);
-impl EudiPidValidityIntervalOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidValidityIntervalOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidValidityIntervalOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiPidValidityInterval,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidValidityIntervalOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiPidValidityIntervalView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiPidValidityIntervalView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiPidValidityInterval {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `not_before`
-    #[must_use]
-    pub fn not_before(&self) -> u64 {
-        self.0.reborrow().not_before
-    }
-    /// Field 2: `not_after`
-    #[must_use]
-    pub fn not_after(&self) -> u64 {
-        self.0.reborrow().not_after
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiPidValidityIntervalView<'static>>>
-for EudiPidValidityIntervalOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiPidValidityIntervalView<'static>>) -> Self {
-        EudiPidValidityIntervalOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiPidValidityIntervalOwnedView>
-for ::buffa::OwnedView<EudiPidValidityIntervalView<'static>> {
-    fn from(wrapper: EudiPidValidityIntervalOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiPidValidityIntervalView<'static>>>
-for EudiPidValidityIntervalOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiPidValidityIntervalView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiPidValidityInterval {
-    type View<'a> = EudiPidValidityIntervalView<'a>;
-    type ViewHandle = EudiPidValidityIntervalOwnedView;
-}
-impl ::serde::Serialize for EudiPidValidityIntervalOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct EudiPidSelectiveDisclosureFactsView<'a> {
     /// Field 1: `disclosure_count`
     pub disclosure_count: u32,
@@ -1085,7 +757,32 @@ pub struct EudiPidSelectiveDisclosureFactsView<'a> {
     pub references_unambiguous: bool,
     /// Field 4: `algorithm_valid`
     pub algorithm_valid: bool,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for EudiPidSelectiveDisclosureFactsView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("EudiPidSelectiveDisclosureFactsView")
+            .field("disclosure_count", &::core::format_args!("[REDACTED]"))
+            .field("signed_reference_count", &::core::format_args!("[REDACTED]"))
+            .field("references_unambiguous", &::core::format_args!("[REDACTED]"))
+            .field("algorithm_valid", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiPidSelectiveDisclosureFactsView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.disclosure_count);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.signed_reference_count);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.references_unambiguous);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.algorithm_valid);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiPidSelectiveDisclosureFactsView<'a> {}
+impl<'a> ::core::ops::Drop for EudiPidSelectiveDisclosureFactsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiPidSelectiveDisclosureFactsView<'a> {
     type Owned = super::super::EudiPidSelectiveDisclosureFacts;
@@ -1109,7 +806,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidSelectiveDisclosureFactsView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -1146,9 +843,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidSelectiveDisclosureFactsView<'a> {
                 view.algorithm_valid = ::buffa::types::decode_bool(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -1176,14 +871,12 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidSelectiveDisclosureFactsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiPidSelectiveDisclosureFacts {
-            disclosure_count: self.disclosure_count,
-            signed_reference_count: self.signed_reference_count,
-            references_unambiguous: self.references_unambiguous,
-            algorithm_valid: self.algorithm_valid,
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiPidSelectiveDisclosureFacts as ::core::default::Default>::default();
+        __owned.disclosure_count = self.disclosure_count;
+        __owned.signed_reference_count = self.signed_reference_count;
+        __owned.references_unambiguous = self.references_unambiguous;
+        __owned.algorithm_valid = self.algorithm_valid;
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiPidSelectiveDisclosureFactsView<'a> {
@@ -1209,7 +902,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidSelectiveDisclosureFactsView<'a> {
         if self.algorithm_valid {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -1232,7 +924,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidSelectiveDisclosureFactsView<'a> {
         if self.algorithm_valid {
             ::buffa::types::put_bool_field(4u32, self.algorithm_valid, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -1286,149 +977,6 @@ impl<'a> ::buffa::MessageName for EudiPidSelectiveDisclosureFactsView<'a> {
 ::buffa::impl_default_view_instance!(EudiPidSelectiveDisclosureFactsView);
 ::buffa::impl_view_reborrow!(EudiPidSelectiveDisclosureFactsView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiPidSelectiveDisclosureFactsView);
-/** Self-contained, `'static` owned view of a `EudiPidSelectiveDisclosureFacts` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiPidSelectiveDisclosureFactsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiPidSelectiveDisclosureFactsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiPidSelectiveDisclosureFactsOwnedView(
-    ::buffa::OwnedView<EudiPidSelectiveDisclosureFactsView<'static>>,
-);
-impl EudiPidSelectiveDisclosureFactsOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidSelectiveDisclosureFactsOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidSelectiveDisclosureFactsOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiPidSelectiveDisclosureFacts,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidSelectiveDisclosureFactsOwnedView(
-                ::buffa::OwnedView::from_owned(msg)?,
-            ),
-        )
-    }
-    /// Borrow the full [`EudiPidSelectiveDisclosureFactsView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiPidSelectiveDisclosureFactsView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiPidSelectiveDisclosureFacts {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `disclosure_count`
-    #[must_use]
-    pub fn disclosure_count(&self) -> u32 {
-        self.0.reborrow().disclosure_count
-    }
-    /// Field 2: `signed_reference_count`
-    #[must_use]
-    pub fn signed_reference_count(&self) -> u32 {
-        self.0.reborrow().signed_reference_count
-    }
-    /// Field 3: `references_unambiguous`
-    #[must_use]
-    pub fn references_unambiguous(&self) -> bool {
-        self.0.reborrow().references_unambiguous
-    }
-    /// Field 4: `algorithm_valid`
-    #[must_use]
-    pub fn algorithm_valid(&self) -> bool {
-        self.0.reborrow().algorithm_valid
-    }
-}
-impl ::core::convert::From<
-    ::buffa::OwnedView<EudiPidSelectiveDisclosureFactsView<'static>>,
-> for EudiPidSelectiveDisclosureFactsOwnedView {
-    fn from(
-        inner: ::buffa::OwnedView<EudiPidSelectiveDisclosureFactsView<'static>>,
-    ) -> Self {
-        EudiPidSelectiveDisclosureFactsOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiPidSelectiveDisclosureFactsOwnedView>
-for ::buffa::OwnedView<EudiPidSelectiveDisclosureFactsView<'static>> {
-    fn from(wrapper: EudiPidSelectiveDisclosureFactsOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<
-    ::buffa::OwnedView<EudiPidSelectiveDisclosureFactsView<'static>>,
-> for EudiPidSelectiveDisclosureFactsOwnedView {
-    fn as_ref(
-        &self,
-    ) -> &::buffa::OwnedView<EudiPidSelectiveDisclosureFactsView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiPidSelectiveDisclosureFacts {
-    type View<'a> = EudiPidSelectiveDisclosureFactsView<'a>;
-    type ViewHandle = EudiPidSelectiveDisclosureFactsOwnedView;
-}
-impl ::serde::Serialize for EudiPidSelectiveDisclosureFactsOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 #[derive(Clone, Default)]
 pub struct EudiPidAttributeEvidenceView<'a> {
     /// Field 1: `evidence_type_uri`
@@ -1437,15 +985,23 @@ pub struct EudiPidAttributeEvidenceView<'a> {
     pub source_uri: &'a str,
     /// Field 3: `sha256`
     pub sha256: &'a [u8],
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for EudiPidAttributeEvidenceView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("EudiPidAttributeEvidenceView")
-            .field("evidence_type_uri", &self.evidence_type_uri)
-            .field("source_uri", &self.source_uri)
+            .field("evidence_type_uri", &::core::format_args!("[REDACTED]"))
+            .field("source_uri", &::core::format_args!("[REDACTED]"))
             .field("sha256", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiPidAttributeEvidenceView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiPidAttributeEvidenceView<'a> {}
+impl<'a> ::core::ops::Drop for EudiPidAttributeEvidenceView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiPidAttributeEvidenceView<'a> {
@@ -1470,7 +1026,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidAttributeEvidenceView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -1500,9 +1056,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidAttributeEvidenceView<'a> {
                 view.sha256 = ::buffa::types::borrow_bytes(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -1530,13 +1084,13 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidAttributeEvidenceView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiPidAttributeEvidence {
-            evidence_type_uri: self.evidence_type_uri.to_string(),
-            source_uri: self.source_uri.to_string(),
-            sha256: (self.sha256).to_vec(),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiPidAttributeEvidence as ::core::default::Default>::default();
+        __owned.evidence_type_uri = ::buffa::ProtoString::copy_from_str(
+            self.evidence_type_uri,
+        );
+        __owned.source_uri = ::buffa::ProtoString::copy_from_str(self.source_uri);
+        __owned.sha256 = ::core::convert::Into::into((self.sha256).to_vec());
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiPidAttributeEvidenceView<'a> {
@@ -1556,7 +1110,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidAttributeEvidenceView<'a> {
         if !self.sha256.is_empty() {
             size += 1u64 + ::buffa::types::bytes_encoded_len(&self.sha256) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -1576,7 +1129,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidAttributeEvidenceView<'a> {
         if !self.sha256.is_empty() {
             ::buffa::types::put_shared_bytes_field(3u32, &self.sha256, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -1598,16 +1150,30 @@ impl<'__a> ::serde::Serialize for EudiPidAttributeEvidenceView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if !::buffa::json_helpers::skip_if::is_empty_str(self.evidence_type_uri) {
-            __map.serialize_entry("evidenceTypeUri", self.evidence_type_uri)?;
+            __map
+                .serialize_entry(
+                    "evidenceTypeUri",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.evidence_type_uri),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.source_uri) {
-            __map.serialize_entry("sourceUri", self.source_uri)?;
+            __map
+                .serialize_entry(
+                    "sourceUri",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.source_uri),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_bytes(self.sha256) {
             __map
                 .serialize_entry(
                     "sha256",
-                    &::buffa::json_helpers::BytesJson(self.sha256),
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::GuardedBytes,
+                    >::new(self.sha256),
                 )?;
         }
         __map.end()
@@ -1622,143 +1188,31 @@ impl<'a> ::buffa::MessageName for EudiPidAttributeEvidenceView<'a> {
 ::buffa::impl_default_view_instance!(EudiPidAttributeEvidenceView);
 ::buffa::impl_view_reborrow!(EudiPidAttributeEvidenceView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiPidAttributeEvidenceView);
-/** Self-contained, `'static` owned view of a `EudiPidAttributeEvidence` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiPidAttributeEvidenceView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiPidAttributeEvidenceView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiPidAttributeEvidenceOwnedView(
-    ::buffa::OwnedView<EudiPidAttributeEvidenceView<'static>>,
-);
-impl EudiPidAttributeEvidenceOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidAttributeEvidenceOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidAttributeEvidenceOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiPidAttributeEvidence,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidAttributeEvidenceOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiPidAttributeEvidenceView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiPidAttributeEvidenceView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiPidAttributeEvidence {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `evidence_type_uri`
-    #[must_use]
-    pub fn evidence_type_uri(&self) -> &'_ str {
-        self.0.reborrow().evidence_type_uri
-    }
-    /// Field 2: `source_uri`
-    #[must_use]
-    pub fn source_uri(&self) -> &'_ str {
-        self.0.reborrow().source_uri
-    }
-    /// Field 3: `sha256`
-    #[must_use]
-    pub fn sha256(&self) -> &'_ [u8] {
-        self.0.reborrow().sha256
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiPidAttributeEvidenceView<'static>>>
-for EudiPidAttributeEvidenceOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiPidAttributeEvidenceView<'static>>) -> Self {
-        EudiPidAttributeEvidenceOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiPidAttributeEvidenceOwnedView>
-for ::buffa::OwnedView<EudiPidAttributeEvidenceView<'static>> {
-    fn from(wrapper: EudiPidAttributeEvidenceOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiPidAttributeEvidenceView<'static>>>
-for EudiPidAttributeEvidenceOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiPidAttributeEvidenceView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiPidAttributeEvidence {
-    type View<'a> = EudiPidAttributeEvidenceView<'a>;
-    type ViewHandle = EudiPidAttributeEvidenceOwnedView;
-}
-impl ::serde::Serialize for EudiPidAttributeEvidenceOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct EudiPidRenewalServiceView<'a> {
     /// Field 1: `endpoint`
     pub endpoint: &'a str,
     /// Field 2: `available_until`
     pub available_until: u64,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::core::fmt::Debug for EudiPidRenewalServiceView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("EudiPidRenewalServiceView")
+            .field("endpoint", &::core::format_args!("[REDACTED]"))
+            .field("available_until", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiPidRenewalServiceView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.available_until);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiPidRenewalServiceView<'a> {}
+impl<'a> ::core::ops::Drop for EudiPidRenewalServiceView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiPidRenewalServiceView<'a> {
     type Owned = super::super::EudiPidRenewalService;
@@ -1782,7 +1236,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidRenewalServiceView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -1805,9 +1259,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidRenewalServiceView<'a> {
                 view.available_until = ::buffa::types::decode_uint64(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -1835,12 +1287,10 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidRenewalServiceView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiPidRenewalService {
-            endpoint: self.endpoint.to_string(),
-            available_until: self.available_until,
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiPidRenewalService as ::core::default::Default>::default();
+        __owned.endpoint = ::buffa::ProtoString::copy_from_str(self.endpoint);
+        __owned.available_until = self.available_until;
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiPidRenewalServiceView<'a> {
@@ -1857,7 +1307,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidRenewalServiceView<'a> {
                 += 1u64
                     + ::buffa::types::uint64_encoded_len(self.available_until) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -1874,7 +1323,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidRenewalServiceView<'a> {
         if self.available_until != 0u64 {
             ::buffa::types::put_uint64_field(2u32, self.available_until, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -1896,7 +1344,13 @@ impl<'__a> ::serde::Serialize for EudiPidRenewalServiceView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if !::buffa::json_helpers::skip_if::is_empty_str(self.endpoint) {
-            __map.serialize_entry("endpoint", self.endpoint)?;
+            __map
+                .serialize_entry(
+                    "endpoint",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.endpoint),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_zero_u64(&self.available_until) {
             __map
@@ -1917,151 +1371,26 @@ impl<'a> ::buffa::MessageName for EudiPidRenewalServiceView<'a> {
 ::buffa::impl_default_view_instance!(EudiPidRenewalServiceView);
 ::buffa::impl_view_reborrow!(EudiPidRenewalServiceView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiPidRenewalServiceView);
-/** Self-contained, `'static` owned view of a `EudiPidRenewalService` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiPidRenewalServiceView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiPidRenewalServiceView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiPidRenewalServiceOwnedView(
-    ::buffa::OwnedView<EudiPidRenewalServiceView<'static>>,
-);
-impl EudiPidRenewalServiceOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidRenewalServiceOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidRenewalServiceOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiPidRenewalService,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidRenewalServiceOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiPidRenewalServiceView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiPidRenewalServiceView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiPidRenewalService {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `endpoint`
-    #[must_use]
-    pub fn endpoint(&self) -> &'_ str {
-        self.0.reborrow().endpoint
-    }
-    /// Field 2: `available_until`
-    #[must_use]
-    pub fn available_until(&self) -> u64 {
-        self.0.reborrow().available_until
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiPidRenewalServiceView<'static>>>
-for EudiPidRenewalServiceOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiPidRenewalServiceView<'static>>) -> Self {
-        EudiPidRenewalServiceOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiPidRenewalServiceOwnedView>
-for ::buffa::OwnedView<EudiPidRenewalServiceView<'static>> {
-    fn from(wrapper: EudiPidRenewalServiceOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiPidRenewalServiceView<'static>>>
-for EudiPidRenewalServiceOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiPidRenewalServiceView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiPidRenewalService {
-    type View<'a> = EudiPidRenewalServiceView<'a>;
-    type ViewHandle = EudiPidRenewalServiceOwnedView;
-}
-impl ::serde::Serialize for EudiPidRenewalServiceOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 #[derive(Clone, Default)]
 pub struct EudiPidCommonProfileFactsView<'a> {
     /// Field 1: `components_use_uri_names`
     pub components_use_uri_names: bool,
     /// Field 2: `context_uris`
-    pub context_uris: ::buffa::RepeatedView<'a, &'a str>,
+    pub context_uris: ::buffa::sensitive::RepeatedView<'a, &'a str>,
     /// Field 3: `schema_uris`
-    pub schema_uris: ::buffa::RepeatedView<'a, &'a str>,
+    pub schema_uris: ::buffa::sensitive::RepeatedView<'a, &'a str>,
     /// Field 4: `attestation_identifier_uri`
     pub attestation_identifier_uri: ::core::option::Option<&'a str>,
     /// Field 5: `issued_at`
     pub issued_at: ::core::option::Option<u64>,
     /// Field 6: `audiences`
-    pub audiences: ::buffa::RepeatedView<'a, &'a str>,
+    pub audiences: ::buffa::sensitive::RepeatedView<'a, &'a str>,
     /// Field 7: `one_time_use`
     pub one_time_use: bool,
     /// Field 8: `terms_of_use_uris`
-    pub terms_of_use_uris: ::buffa::RepeatedView<'a, &'a str>,
+    pub terms_of_use_uris: ::buffa::sensitive::RepeatedView<'a, &'a str>,
     /// Field 9: `attribute_evidence`
-    pub attribute_evidence: ::buffa::RepeatedView<
+    pub attribute_evidence: ::buffa::sensitive::RepeatedView<
         'a,
         super::super::__buffa::view::EudiPidAttributeEvidenceView<'a>,
     >,
@@ -2069,22 +1398,49 @@ pub struct EudiPidCommonProfileFactsView<'a> {
     pub renewal_service: ::buffa::MessageFieldView<
         super::super::__buffa::view::EudiPidRenewalServiceView<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for EudiPidCommonProfileFactsView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("EudiPidCommonProfileFactsView")
-            .field("components_use_uri_names", &self.components_use_uri_names)
-            .field("context_uris", &self.context_uris)
-            .field("schema_uris", &self.schema_uris)
+            .field("components_use_uri_names", &::core::format_args!("[REDACTED]"))
+            .field("context_uris", &::core::format_args!("[REDACTED]"))
+            .field("schema_uris", &::core::format_args!("[REDACTED]"))
             .field("attestation_identifier_uri", &::core::format_args!("[REDACTED]"))
-            .field("issued_at", &self.issued_at)
-            .field("audiences", &self.audiences)
-            .field("one_time_use", &self.one_time_use)
-            .field("terms_of_use_uris", &self.terms_of_use_uris)
-            .field("attribute_evidence", &self.attribute_evidence)
-            .field("renewal_service", &self.renewal_service)
+            .field("issued_at", &::core::format_args!("[REDACTED]"))
+            .field("audiences", &::core::format_args!("[REDACTED]"))
+            .field("one_time_use", &::core::format_args!("[REDACTED]"))
+            .field("terms_of_use_uris", &::core::format_args!("[REDACTED]"))
+            .field("attribute_evidence", &::core::format_args!("[REDACTED]"))
+            .field("renewal_service", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiPidCommonProfileFactsView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiPidAttributeEvidenceView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiPidRenewalServiceView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.components_use_uri_names);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.context_uris);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.schema_uris);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issued_at);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.audiences);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.one_time_use);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.terms_of_use_uris);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.attribute_evidence);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.renewal_service);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiPidCommonProfileFactsView<'a> {}
+impl<'a> ::core::ops::Drop for EudiPidCommonProfileFactsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiPidCommonProfileFactsView<'a> {
@@ -2109,7 +1465,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidCommonProfileFactsView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -2233,9 +1589,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidCommonProfileFactsView<'a> {
                     );
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -2263,38 +1617,48 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidCommonProfileFactsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiPidCommonProfileFacts {
-            components_use_uri_names: self.components_use_uri_names,
-            context_uris: self.context_uris.iter().map(|s| s.to_string()).collect(),
-            schema_uris: self.schema_uris.iter().map(|s| s.to_string()).collect(),
-            attestation_identifier_uri: self
-                .attestation_identifier_uri
-                .map(|s| s.to_string()),
-            issued_at: self.issued_at,
-            audiences: self.audiences.iter().map(|s| s.to_string()).collect(),
-            one_time_use: self.one_time_use,
-            terms_of_use_uris: self
-                .terms_of_use_uris
-                .iter()
-                .map(|s| s.to_string())
-                .collect(),
-            attribute_evidence: self
-                .attribute_evidence
-                .iter()
-                .map(|v| v.to_owned_from_source(__buffa_src))
-                .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
-            renewal_service: match self.renewal_service.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::EudiPidRenewalService,
-                        ::buffa::Inline<super::super::EudiPidRenewalService>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiPidCommonProfileFacts as ::core::default::Default>::default();
+        __owned.components_use_uri_names = self.components_use_uri_names;
+        __owned.context_uris = self
+            .context_uris
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        __owned.schema_uris = self
+            .schema_uris
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        __owned.attestation_identifier_uri = self
+            .attestation_identifier_uri
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.issued_at = self.issued_at;
+        __owned.audiences = self
+            .audiences
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        __owned.one_time_use = self.one_time_use;
+        __owned.terms_of_use_uris = self
+            .terms_of_use_uris
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        __owned.attribute_evidence = self
+            .attribute_evidence
+            .iter()
+            .map(|v| v.to_owned_from_source(__buffa_src))
+            .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?;
+        __owned.renewal_service = match self.renewal_service.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::EudiPidRenewalService,
+                    ::buffa::Inline<super::super::EudiPidRenewalService>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiPidCommonProfileFactsView<'a> {
@@ -2343,7 +1707,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidCommonProfileFactsView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -2394,7 +1757,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidCommonProfileFactsView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -2423,25 +1785,55 @@ impl<'__a> ::serde::Serialize for EudiPidCommonProfileFactsView<'__a> {
                 )?;
         }
         if !self.context_uris.is_empty() {
-            __map.serialize_entry("contextUris", &*self.context_uris)?;
+            __map
+                .serialize_entry(
+                    "contextUris",
+                    &::buffa::json_helpers::StringPolicySeqJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(&self.context_uris),
+                )?;
         }
         if !self.schema_uris.is_empty() {
-            __map.serialize_entry("schemaUris", &*self.schema_uris)?;
+            __map
+                .serialize_entry(
+                    "schemaUris",
+                    &::buffa::json_helpers::StringPolicySeqJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(&self.schema_uris),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.attestation_identifier_uri {
-            __map.serialize_entry("attestationIdentifierUri", __v)?;
+            __map
+                .serialize_entry(
+                    "attestationIdentifierUri",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.issued_at {
             __map.serialize_entry("issuedAt", &::buffa::json_helpers::ProtoJson(&__v))?;
         }
         if !self.audiences.is_empty() {
-            __map.serialize_entry("audiences", &*self.audiences)?;
+            __map
+                .serialize_entry(
+                    "audiences",
+                    &::buffa::json_helpers::StringPolicySeqJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(&self.audiences),
+                )?;
         }
         if self.one_time_use {
             __map.serialize_entry("oneTimeUse", &self.one_time_use)?;
         }
         if !self.terms_of_use_uris.is_empty() {
-            __map.serialize_entry("termsOfUseUris", &*self.terms_of_use_uris)?;
+            __map
+                .serialize_entry(
+                    "termsOfUseUris",
+                    &::buffa::json_helpers::StringPolicySeqJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(&self.terms_of_use_uris),
+                )?;
         }
         if !self.attribute_evidence.is_empty() {
             __map.serialize_entry("attributeEvidence", &*self.attribute_evidence)?;
@@ -2463,180 +1855,6 @@ impl<'a> ::buffa::MessageName for EudiPidCommonProfileFactsView<'a> {
 ::buffa::impl_default_view_instance!(EudiPidCommonProfileFactsView);
 ::buffa::impl_view_reborrow!(EudiPidCommonProfileFactsView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiPidCommonProfileFactsView);
-/** Self-contained, `'static` owned view of a `EudiPidCommonProfileFacts` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiPidCommonProfileFactsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiPidCommonProfileFactsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiPidCommonProfileFactsOwnedView(
-    ::buffa::OwnedView<EudiPidCommonProfileFactsView<'static>>,
-);
-impl EudiPidCommonProfileFactsOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidCommonProfileFactsOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidCommonProfileFactsOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiPidCommonProfileFacts,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidCommonProfileFactsOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiPidCommonProfileFactsView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiPidCommonProfileFactsView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiPidCommonProfileFacts {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `components_use_uri_names`
-    #[must_use]
-    pub fn components_use_uri_names(&self) -> bool {
-        self.0.reborrow().components_use_uri_names
-    }
-    /// Field 2: `context_uris`
-    #[must_use]
-    pub fn context_uris(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
-        &self.0.reborrow().context_uris
-    }
-    /// Field 3: `schema_uris`
-    #[must_use]
-    pub fn schema_uris(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
-        &self.0.reborrow().schema_uris
-    }
-    /// Field 4: `attestation_identifier_uri`
-    #[must_use]
-    pub fn attestation_identifier_uri(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().attestation_identifier_uri
-    }
-    /// Field 5: `issued_at`
-    #[must_use]
-    pub fn issued_at(&self) -> ::core::option::Option<u64> {
-        self.0.reborrow().issued_at
-    }
-    /// Field 6: `audiences`
-    #[must_use]
-    pub fn audiences(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
-        &self.0.reborrow().audiences
-    }
-    /// Field 7: `one_time_use`
-    #[must_use]
-    pub fn one_time_use(&self) -> bool {
-        self.0.reborrow().one_time_use
-    }
-    /// Field 8: `terms_of_use_uris`
-    #[must_use]
-    pub fn terms_of_use_uris(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
-        &self.0.reborrow().terms_of_use_uris
-    }
-    /// Field 9: `attribute_evidence`
-    #[must_use]
-    pub fn attribute_evidence(
-        &self,
-    ) -> &::buffa::RepeatedView<
-        '_,
-        super::super::__buffa::view::EudiPidAttributeEvidenceView<'_>,
-    > {
-        &self.0.reborrow().attribute_evidence
-    }
-    /// Field 10: `renewal_service`
-    #[must_use]
-    pub fn renewal_service(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::EudiPidRenewalServiceView<'_>,
-    > {
-        &self.0.reborrow().renewal_service
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiPidCommonProfileFactsView<'static>>>
-for EudiPidCommonProfileFactsOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiPidCommonProfileFactsView<'static>>) -> Self {
-        EudiPidCommonProfileFactsOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiPidCommonProfileFactsOwnedView>
-for ::buffa::OwnedView<EudiPidCommonProfileFactsView<'static>> {
-    fn from(wrapper: EudiPidCommonProfileFactsOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiPidCommonProfileFactsView<'static>>>
-for EudiPidCommonProfileFactsOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiPidCommonProfileFactsView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiPidCommonProfileFacts {
-    type View<'a> = EudiPidCommonProfileFactsView<'a>;
-    type ViewHandle = EudiPidCommonProfileFactsOwnedView;
-}
-impl ::serde::Serialize for EudiPidCommonProfileFactsOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 #[derive(Clone, Default)]
 pub struct EudiPidCommonAttestationFactsView<'a> {
     /// Field 1: `format`
@@ -2683,34 +1901,67 @@ pub struct EudiPidCommonAttestationFactsView<'a> {
     pub status_binary_only: bool,
     /// Field 19: `status_irreversible`
     pub status_irreversible: bool,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for EudiPidCommonAttestationFactsView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("EudiPidCommonAttestationFactsView")
-            .field("format", &self.format)
-            .field("type_identifier", &self.type_identifier)
+            .field("format", &::core::format_args!("[REDACTED]"))
+            .field("type_identifier", &::core::format_args!("[REDACTED]"))
             .field("issuer_identifier", &::core::format_args!("[REDACTED]"))
-            .field("issuer_country", &self.issuer_country)
+            .field("issuer_country", &::core::format_args!("[REDACTED]"))
             .field("issuer_name", &::core::format_args!("[REDACTED]"))
-            .field("technical_not_before", &self.technical_not_before)
-            .field("technical_not_after", &self.technical_not_after)
-            .field("administrative_validity", &self.administrative_validity)
-            .field("profile", &self.profile)
-            .field(
-                "attribute_identifiers_complete",
-                &self.attribute_identifiers_complete,
-            )
-            .field("attribute_values_complete", &self.attribute_values_complete)
-            .field("attribute_subjects_complete", &self.attribute_subjects_complete)
-            .field("selective_disclosure", &self.selective_disclosure)
-            .field("holder_public_key_bound", &self.holder_public_key_bound)
-            .field("issuer_signature_advanced", &self.issuer_signature_advanced)
-            .field("status_present", &self.status_present)
-            .field("status_privacy_preserving", &self.status_privacy_preserving)
-            .field("status_binary_only", &self.status_binary_only)
-            .field("status_irreversible", &self.status_irreversible)
+            .field("technical_not_before", &::core::format_args!("[REDACTED]"))
+            .field("technical_not_after", &::core::format_args!("[REDACTED]"))
+            .field("administrative_validity", &::core::format_args!("[REDACTED]"))
+            .field("profile", &::core::format_args!("[REDACTED]"))
+            .field("attribute_identifiers_complete", &::core::format_args!("[REDACTED]"))
+            .field("attribute_values_complete", &::core::format_args!("[REDACTED]"))
+            .field("attribute_subjects_complete", &::core::format_args!("[REDACTED]"))
+            .field("selective_disclosure", &::core::format_args!("[REDACTED]"))
+            .field("holder_public_key_bound", &::core::format_args!("[REDACTED]"))
+            .field("issuer_signature_advanced", &::core::format_args!("[REDACTED]"))
+            .field("status_present", &::core::format_args!("[REDACTED]"))
+            .field("status_privacy_preserving", &::core::format_args!("[REDACTED]"))
+            .field("status_binary_only", &::core::format_args!("[REDACTED]"))
+            .field("status_irreversible", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiPidCommonAttestationFactsView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiPidValidityIntervalView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiPidCommonProfileFactsView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiPidSelectiveDisclosureFactsView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.format);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.technical_not_before);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.technical_not_after);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.administrative_validity);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.profile);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.attribute_identifiers_complete);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.attribute_values_complete);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.attribute_subjects_complete);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.selective_disclosure);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.holder_public_key_bound);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuer_signature_advanced);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_present);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_privacy_preserving);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_binary_only);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_irreversible);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiPidCommonAttestationFactsView<'a> {}
+impl<'a> ::core::ops::Drop for EudiPidCommonAttestationFactsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiPidCommonAttestationFactsView<'a> {
@@ -2735,7 +1986,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidCommonAttestationFactsView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -2925,9 +2176,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidCommonAttestationFactsView<'a> {
                 view.status_irreversible = ::buffa::types::decode_bool(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -2955,53 +2204,58 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidCommonAttestationFactsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiPidCommonAttestationFacts {
-            format: self.format,
-            type_identifier: self.type_identifier.to_string(),
-            issuer_identifier: self.issuer_identifier.map(|s| s.to_string()),
-            issuer_country: self.issuer_country.map(|s| s.to_string()),
-            issuer_name: self.issuer_name.map(|s| s.to_string()),
-            technical_not_before: self.technical_not_before,
-            technical_not_after: self.technical_not_after,
-            administrative_validity: match self.administrative_validity.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::EudiPidValidityInterval,
-                        ::buffa::Inline<super::super::EudiPidValidityInterval>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            profile: match self.profile.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::EudiPidCommonProfileFacts,
-                        ::buffa::Inline<super::super::EudiPidCommonProfileFacts>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            attribute_identifiers_complete: self.attribute_identifiers_complete,
-            attribute_values_complete: self.attribute_values_complete,
-            attribute_subjects_complete: self.attribute_subjects_complete,
-            selective_disclosure: match self.selective_disclosure.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::EudiPidSelectiveDisclosureFacts,
-                        ::buffa::Inline<super::super::EudiPidSelectiveDisclosureFacts>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            holder_public_key_bound: self.holder_public_key_bound,
-            issuer_signature_advanced: self.issuer_signature_advanced,
-            status_present: self.status_present,
-            status_privacy_preserving: self.status_privacy_preserving,
-            status_binary_only: self.status_binary_only,
-            status_irreversible: self.status_irreversible,
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiPidCommonAttestationFacts as ::core::default::Default>::default();
+        __owned.format = self.format;
+        __owned.type_identifier = ::buffa::ProtoString::copy_from_str(
+            self.type_identifier,
+        );
+        __owned.issuer_identifier = self
+            .issuer_identifier
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.issuer_country = self
+            .issuer_country
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.issuer_name = self.issuer_name.map(::buffa::ProtoString::copy_from_str);
+        __owned.technical_not_before = self.technical_not_before;
+        __owned.technical_not_after = self.technical_not_after;
+        __owned.administrative_validity = match self.administrative_validity.as_option()
+        {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::EudiPidValidityInterval,
+                    ::buffa::Inline<super::super::EudiPidValidityInterval>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.profile = match self.profile.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::EudiPidCommonProfileFacts,
+                    ::buffa::Inline<super::super::EudiPidCommonProfileFacts>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.attribute_identifiers_complete = self.attribute_identifiers_complete;
+        __owned.attribute_values_complete = self.attribute_values_complete;
+        __owned.attribute_subjects_complete = self.attribute_subjects_complete;
+        __owned.selective_disclosure = match self.selective_disclosure.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::EudiPidSelectiveDisclosureFacts,
+                    ::buffa::Inline<super::super::EudiPidSelectiveDisclosureFacts>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.holder_public_key_bound = self.holder_public_key_bound;
+        __owned.issuer_signature_advanced = self.issuer_signature_advanced;
+        __owned.status_present = self.status_present;
+        __owned.status_privacy_preserving = self.status_privacy_preserving;
+        __owned.status_binary_only = self.status_binary_only;
+        __owned.status_irreversible = self.status_irreversible;
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiPidCommonAttestationFactsView<'a> {
@@ -3097,7 +2351,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidCommonAttestationFactsView<'a> {
         if self.status_irreversible {
             size += 2u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -3191,7 +2444,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidCommonAttestationFactsView<'a> {
         if self.status_irreversible {
             ::buffa::types::put_bool_field(19u32, self.status_irreversible, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -3216,16 +2468,40 @@ impl<'__a> ::serde::Serialize for EudiPidCommonAttestationFactsView<'__a> {
             __map.serialize_entry("format", &self.format)?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.type_identifier) {
-            __map.serialize_entry("typeIdentifier", self.type_identifier)?;
+            __map
+                .serialize_entry(
+                    "typeIdentifier",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.type_identifier),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.issuer_identifier {
-            __map.serialize_entry("issuerIdentifier", __v)?;
+            __map
+                .serialize_entry(
+                    "issuerIdentifier",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.issuer_country {
-            __map.serialize_entry("issuerCountry", __v)?;
+            __map
+                .serialize_entry(
+                    "issuerCountry",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.issuer_name {
-            __map.serialize_entry("issuerName", __v)?;
+            __map
+                .serialize_entry(
+                    "issuerName",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_zero_u64(&self.technical_not_before) {
             __map
@@ -3322,233 +2598,7 @@ impl<'a> ::buffa::MessageName for EudiPidCommonAttestationFactsView<'a> {
 ::buffa::impl_default_view_instance!(EudiPidCommonAttestationFactsView);
 ::buffa::impl_view_reborrow!(EudiPidCommonAttestationFactsView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiPidCommonAttestationFactsView);
-/** Self-contained, `'static` owned view of a `EudiPidCommonAttestationFacts` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiPidCommonAttestationFactsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiPidCommonAttestationFactsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiPidCommonAttestationFactsOwnedView(
-    ::buffa::OwnedView<EudiPidCommonAttestationFactsView<'static>>,
-);
-impl EudiPidCommonAttestationFactsOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidCommonAttestationFactsOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidCommonAttestationFactsOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiPidCommonAttestationFacts,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidCommonAttestationFactsOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiPidCommonAttestationFactsView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiPidCommonAttestationFactsView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiPidCommonAttestationFacts {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `format`
-    #[must_use]
-    pub fn format(&self) -> ::buffa::EnumValue<super::super::EudiPidFormat> {
-        self.0.reborrow().format
-    }
-    /// Field 2: `type_identifier`
-    #[must_use]
-    pub fn type_identifier(&self) -> &'_ str {
-        self.0.reborrow().type_identifier
-    }
-    /// Field 3: `issuer_identifier`
-    #[must_use]
-    pub fn issuer_identifier(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().issuer_identifier
-    }
-    /// Field 4: `issuer_country`
-    #[must_use]
-    pub fn issuer_country(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().issuer_country
-    }
-    /// Field 5: `issuer_name`
-    #[must_use]
-    pub fn issuer_name(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().issuer_name
-    }
-    /// Field 6: `technical_not_before`
-    #[must_use]
-    pub fn technical_not_before(&self) -> u64 {
-        self.0.reborrow().technical_not_before
-    }
-    /// Field 7: `technical_not_after`
-    #[must_use]
-    pub fn technical_not_after(&self) -> u64 {
-        self.0.reborrow().technical_not_after
-    }
-    /// Field 8: `administrative_validity`
-    #[must_use]
-    pub fn administrative_validity(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::EudiPidValidityIntervalView<'_>,
-    > {
-        &self.0.reborrow().administrative_validity
-    }
-    /// Field 9: `profile`
-    #[must_use]
-    pub fn profile(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::EudiPidCommonProfileFactsView<'_>,
-    > {
-        &self.0.reborrow().profile
-    }
-    /// Field 10: `attribute_identifiers_complete`
-    #[must_use]
-    pub fn attribute_identifiers_complete(&self) -> bool {
-        self.0.reborrow().attribute_identifiers_complete
-    }
-    /// Field 11: `attribute_values_complete`
-    #[must_use]
-    pub fn attribute_values_complete(&self) -> bool {
-        self.0.reborrow().attribute_values_complete
-    }
-    /// Field 12: `attribute_subjects_complete`
-    #[must_use]
-    pub fn attribute_subjects_complete(&self) -> bool {
-        self.0.reborrow().attribute_subjects_complete
-    }
-    /// Field 13: `selective_disclosure`
-    #[must_use]
-    pub fn selective_disclosure(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::EudiPidSelectiveDisclosureFactsView<'_>,
-    > {
-        &self.0.reborrow().selective_disclosure
-    }
-    /// Field 14: `holder_public_key_bound`
-    #[must_use]
-    pub fn holder_public_key_bound(&self) -> bool {
-        self.0.reborrow().holder_public_key_bound
-    }
-    /// Field 15: `issuer_signature_advanced`
-    #[must_use]
-    pub fn issuer_signature_advanced(&self) -> bool {
-        self.0.reborrow().issuer_signature_advanced
-    }
-    /// Field 16: `status_present`
-    #[must_use]
-    pub fn status_present(&self) -> bool {
-        self.0.reborrow().status_present
-    }
-    /// Field 17: `status_privacy_preserving`
-    #[must_use]
-    pub fn status_privacy_preserving(&self) -> bool {
-        self.0.reborrow().status_privacy_preserving
-    }
-    /// Field 18: `status_binary_only`
-    #[must_use]
-    pub fn status_binary_only(&self) -> bool {
-        self.0.reborrow().status_binary_only
-    }
-    /// Field 19: `status_irreversible`
-    #[must_use]
-    pub fn status_irreversible(&self) -> bool {
-        self.0.reborrow().status_irreversible
-    }
-}
-impl ::core::convert::From<
-    ::buffa::OwnedView<EudiPidCommonAttestationFactsView<'static>>,
-> for EudiPidCommonAttestationFactsOwnedView {
-    fn from(
-        inner: ::buffa::OwnedView<EudiPidCommonAttestationFactsView<'static>>,
-    ) -> Self {
-        EudiPidCommonAttestationFactsOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiPidCommonAttestationFactsOwnedView>
-for ::buffa::OwnedView<EudiPidCommonAttestationFactsView<'static>> {
-    fn from(wrapper: EudiPidCommonAttestationFactsOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<
-    ::buffa::OwnedView<EudiPidCommonAttestationFactsView<'static>>,
-> for EudiPidCommonAttestationFactsOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiPidCommonAttestationFactsView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiPidCommonAttestationFacts {
-    type View<'a> = EudiPidCommonAttestationFactsView<'a>;
-    type ViewHandle = EudiPidCommonAttestationFactsOwnedView;
-}
-impl ::serde::Serialize for EudiPidCommonAttestationFactsOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct EudiPidSdJwtFactsView<'a> {
     /// Field 1: `vct`
     pub vct: &'a str,
@@ -3568,7 +2618,42 @@ pub struct EudiPidSdJwtFactsView<'a> {
     pub protected_x5u_present: bool,
     /// Field 9: `protected_x5t_s256_present`
     pub protected_x5t_s256_present: bool,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::core::fmt::Debug for EudiPidSdJwtFactsView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("EudiPidSdJwtFactsView")
+            .field("vct", &::core::format_args!("[REDACTED]"))
+            .field("vct_integrity_valid", &::core::format_args!("[REDACTED]"))
+            .field("validity_claims_match", &::core::format_args!("[REDACTED]"))
+            .field("disclosure_algorithm_valid", &::core::format_args!("[REDACTED]"))
+            .field("individual_claim_disclosure", &::core::format_args!("[REDACTED]"))
+            .field("confirmation_key_present", &::core::format_args!("[REDACTED]"))
+            .field(
+                "confirmation_key_wscd_protected",
+                &::core::format_args!("[REDACTED]"),
+            )
+            .field("protected_x5u_present", &::core::format_args!("[REDACTED]"))
+            .field("protected_x5t_s256_present", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiPidSdJwtFactsView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.vct_integrity_valid);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.validity_claims_match);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.disclosure_algorithm_valid);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.individual_claim_disclosure);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.confirmation_key_present);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.confirmation_key_wscd_protected);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.protected_x5u_present);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.protected_x5t_s256_present);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiPidSdJwtFactsView<'a> {}
+impl<'a> ::core::ops::Drop for EudiPidSdJwtFactsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiPidSdJwtFactsView<'a> {
     type Owned = super::super::EudiPidSdJwtFacts;
@@ -3592,7 +2677,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidSdJwtFactsView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -3668,9 +2753,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidSdJwtFactsView<'a> {
                 view.protected_x5t_s256_present = ::buffa::types::decode_bool(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -3692,19 +2775,17 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidSdJwtFactsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiPidSdJwtFacts {
-            vct: self.vct.to_string(),
-            vct_integrity_valid: self.vct_integrity_valid,
-            validity_claims_match: self.validity_claims_match,
-            disclosure_algorithm_valid: self.disclosure_algorithm_valid,
-            individual_claim_disclosure: self.individual_claim_disclosure,
-            confirmation_key_present: self.confirmation_key_present,
-            confirmation_key_wscd_protected: self.confirmation_key_wscd_protected,
-            protected_x5u_present: self.protected_x5u_present,
-            protected_x5t_s256_present: self.protected_x5t_s256_present,
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiPidSdJwtFacts as ::core::default::Default>::default();
+        __owned.vct = ::buffa::ProtoString::copy_from_str(self.vct);
+        __owned.vct_integrity_valid = self.vct_integrity_valid;
+        __owned.validity_claims_match = self.validity_claims_match;
+        __owned.disclosure_algorithm_valid = self.disclosure_algorithm_valid;
+        __owned.individual_claim_disclosure = self.individual_claim_disclosure;
+        __owned.confirmation_key_present = self.confirmation_key_present;
+        __owned.confirmation_key_wscd_protected = self.confirmation_key_wscd_protected;
+        __owned.protected_x5u_present = self.protected_x5u_present;
+        __owned.protected_x5t_s256_present = self.protected_x5t_s256_present;
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiPidSdJwtFactsView<'a> {
@@ -3740,7 +2821,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidSdJwtFactsView<'a> {
         if self.protected_x5t_s256_present {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -3782,7 +2862,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidSdJwtFactsView<'a> {
         if self.protected_x5t_s256_present {
             ::buffa::types::put_bool_field(9u32, self.protected_x5t_s256_present, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -3804,7 +2883,13 @@ impl<'__a> ::serde::Serialize for EudiPidSdJwtFactsView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if !::buffa::json_helpers::skip_if::is_empty_str(self.vct) {
-            __map.serialize_entry("vct", self.vct)?;
+            __map
+                .serialize_entry(
+                    "vct",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.vct),
+                )?;
         }
         if self.vct_integrity_valid {
             __map.serialize_entry("vctIntegrityValid", &self.vct_integrity_valid)?;
@@ -3862,167 +2947,7 @@ impl<'a> ::buffa::MessageName for EudiPidSdJwtFactsView<'a> {
 ::buffa::impl_default_view_instance!(EudiPidSdJwtFactsView);
 ::buffa::impl_view_reborrow!(EudiPidSdJwtFactsView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiPidSdJwtFactsView);
-/** Self-contained, `'static` owned view of a `EudiPidSdJwtFacts` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiPidSdJwtFactsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiPidSdJwtFactsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiPidSdJwtFactsOwnedView(
-    ::buffa::OwnedView<EudiPidSdJwtFactsView<'static>>,
-);
-impl EudiPidSdJwtFactsOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidSdJwtFactsOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidSdJwtFactsOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiPidSdJwtFacts,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidSdJwtFactsOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiPidSdJwtFactsView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiPidSdJwtFactsView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiPidSdJwtFacts {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `vct`
-    #[must_use]
-    pub fn vct(&self) -> &'_ str {
-        self.0.reborrow().vct
-    }
-    /// Field 2: `vct_integrity_valid`
-    #[must_use]
-    pub fn vct_integrity_valid(&self) -> bool {
-        self.0.reborrow().vct_integrity_valid
-    }
-    /// Field 3: `validity_claims_match`
-    #[must_use]
-    pub fn validity_claims_match(&self) -> bool {
-        self.0.reborrow().validity_claims_match
-    }
-    /// Field 4: `disclosure_algorithm_valid`
-    #[must_use]
-    pub fn disclosure_algorithm_valid(&self) -> bool {
-        self.0.reborrow().disclosure_algorithm_valid
-    }
-    /// Field 5: `individual_claim_disclosure`
-    #[must_use]
-    pub fn individual_claim_disclosure(&self) -> bool {
-        self.0.reborrow().individual_claim_disclosure
-    }
-    /// Field 6: `confirmation_key_present`
-    #[must_use]
-    pub fn confirmation_key_present(&self) -> bool {
-        self.0.reborrow().confirmation_key_present
-    }
-    /// Field 7: `confirmation_key_wscd_protected`
-    #[must_use]
-    pub fn confirmation_key_wscd_protected(&self) -> bool {
-        self.0.reborrow().confirmation_key_wscd_protected
-    }
-    /// Field 8: `protected_x5u_present`
-    #[must_use]
-    pub fn protected_x5u_present(&self) -> bool {
-        self.0.reborrow().protected_x5u_present
-    }
-    /// Field 9: `protected_x5t_s256_present`
-    #[must_use]
-    pub fn protected_x5t_s256_present(&self) -> bool {
-        self.0.reborrow().protected_x5t_s256_present
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiPidSdJwtFactsView<'static>>>
-for EudiPidSdJwtFactsOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiPidSdJwtFactsView<'static>>) -> Self {
-        EudiPidSdJwtFactsOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiPidSdJwtFactsOwnedView>
-for ::buffa::OwnedView<EudiPidSdJwtFactsView<'static>> {
-    fn from(wrapper: EudiPidSdJwtFactsOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiPidSdJwtFactsView<'static>>>
-for EudiPidSdJwtFactsOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiPidSdJwtFactsView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiPidSdJwtFacts {
-    type View<'a> = EudiPidSdJwtFactsView<'a>;
-    type ViewHandle = EudiPidSdJwtFactsOwnedView;
-}
-impl ::serde::Serialize for EudiPidSdJwtFactsOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct EudiPidMdocFactsView<'a> {
     /// Field 1: `doc_type`
     pub doc_type: &'a str,
@@ -4042,7 +2967,38 @@ pub struct EudiPidMdocFactsView<'a> {
     pub text_constraints_valid: bool,
     /// Field 9: `date_constraints_valid`
     pub date_constraints_valid: bool,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::core::fmt::Debug for EudiPidMdocFactsView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("EudiPidMdocFactsView")
+            .field("doc_type", &::core::format_args!("[REDACTED]"))
+            .field("namespace", &::core::format_args!("[REDACTED]"))
+            .field("device_key_present", &::core::format_args!("[REDACTED]"))
+            .field("device_key_wscd_protected", &::core::format_args!("[REDACTED]"))
+            .field("protected_x5u_present", &::core::format_args!("[REDACTED]"))
+            .field("protected_x5t_sha256_present", &::core::format_args!("[REDACTED]"))
+            .field("deterministic_cbor", &::core::format_args!("[REDACTED]"))
+            .field("text_constraints_valid", &::core::format_args!("[REDACTED]"))
+            .field("date_constraints_valid", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiPidMdocFactsView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.device_key_present);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.device_key_wscd_protected);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.protected_x5u_present);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.protected_x5t_sha256_present);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.deterministic_cbor);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.text_constraints_valid);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.date_constraints_valid);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiPidMdocFactsView<'a> {}
+impl<'a> ::core::ops::Drop for EudiPidMdocFactsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiPidMdocFactsView<'a> {
     type Owned = super::super::EudiPidMdocFacts;
@@ -4066,7 +3022,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidMdocFactsView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -4140,9 +3096,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidMdocFactsView<'a> {
                 view.date_constraints_valid = ::buffa::types::decode_bool(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -4164,19 +3118,17 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidMdocFactsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiPidMdocFacts {
-            doc_type: self.doc_type.to_string(),
-            namespace: self.namespace.to_string(),
-            device_key_present: self.device_key_present,
-            device_key_wscd_protected: self.device_key_wscd_protected,
-            protected_x5u_present: self.protected_x5u_present,
-            protected_x5t_sha256_present: self.protected_x5t_sha256_present,
-            deterministic_cbor: self.deterministic_cbor,
-            text_constraints_valid: self.text_constraints_valid,
-            date_constraints_valid: self.date_constraints_valid,
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiPidMdocFacts as ::core::default::Default>::default();
+        __owned.doc_type = ::buffa::ProtoString::copy_from_str(self.doc_type);
+        __owned.namespace = ::buffa::ProtoString::copy_from_str(self.namespace);
+        __owned.device_key_present = self.device_key_present;
+        __owned.device_key_wscd_protected = self.device_key_wscd_protected;
+        __owned.protected_x5u_present = self.protected_x5u_present;
+        __owned.protected_x5t_sha256_present = self.protected_x5t_sha256_present;
+        __owned.deterministic_cbor = self.deterministic_cbor;
+        __owned.text_constraints_valid = self.text_constraints_valid;
+        __owned.date_constraints_valid = self.date_constraints_valid;
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiPidMdocFactsView<'a> {
@@ -4212,7 +3164,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidMdocFactsView<'a> {
         if self.date_constraints_valid {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -4250,7 +3201,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidMdocFactsView<'a> {
         if self.date_constraints_valid {
             ::buffa::types::put_bool_field(9u32, self.date_constraints_valid, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -4272,10 +3222,22 @@ impl<'__a> ::serde::Serialize for EudiPidMdocFactsView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if !::buffa::json_helpers::skip_if::is_empty_str(self.doc_type) {
-            __map.serialize_entry("docType", self.doc_type)?;
+            __map
+                .serialize_entry(
+                    "docType",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.doc_type),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.namespace) {
-            __map.serialize_entry("namespace", self.namespace)?;
+            __map
+                .serialize_entry(
+                    "namespace",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.namespace),
+                )?;
         }
         if self.device_key_present {
             __map.serialize_entry("deviceKeyPresent", &self.device_key_present)?;
@@ -4318,164 +3280,6 @@ impl<'a> ::buffa::MessageName for EudiPidMdocFactsView<'a> {
 ::buffa::impl_default_view_instance!(EudiPidMdocFactsView);
 ::buffa::impl_view_reborrow!(EudiPidMdocFactsView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiPidMdocFactsView);
-/** Self-contained, `'static` owned view of a `EudiPidMdocFacts` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiPidMdocFactsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiPidMdocFactsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiPidMdocFactsOwnedView(::buffa::OwnedView<EudiPidMdocFactsView<'static>>);
-impl EudiPidMdocFactsOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidMdocFactsOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidMdocFactsOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiPidMdocFacts,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidMdocFactsOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiPidMdocFactsView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiPidMdocFactsView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiPidMdocFacts {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `doc_type`
-    #[must_use]
-    pub fn doc_type(&self) -> &'_ str {
-        self.0.reborrow().doc_type
-    }
-    /// Field 2: `namespace`
-    #[must_use]
-    pub fn namespace(&self) -> &'_ str {
-        self.0.reborrow().namespace
-    }
-    /// Field 3: `device_key_present`
-    #[must_use]
-    pub fn device_key_present(&self) -> bool {
-        self.0.reborrow().device_key_present
-    }
-    /// Field 4: `device_key_wscd_protected`
-    #[must_use]
-    pub fn device_key_wscd_protected(&self) -> bool {
-        self.0.reborrow().device_key_wscd_protected
-    }
-    /// Field 5: `protected_x5u_present`
-    #[must_use]
-    pub fn protected_x5u_present(&self) -> bool {
-        self.0.reborrow().protected_x5u_present
-    }
-    /// Field 6: `protected_x5t_sha256_present`
-    #[must_use]
-    pub fn protected_x5t_sha256_present(&self) -> bool {
-        self.0.reborrow().protected_x5t_sha256_present
-    }
-    /// Field 7: `deterministic_cbor`
-    #[must_use]
-    pub fn deterministic_cbor(&self) -> bool {
-        self.0.reborrow().deterministic_cbor
-    }
-    /// Field 8: `text_constraints_valid`
-    #[must_use]
-    pub fn text_constraints_valid(&self) -> bool {
-        self.0.reborrow().text_constraints_valid
-    }
-    /// Field 9: `date_constraints_valid`
-    #[must_use]
-    pub fn date_constraints_valid(&self) -> bool {
-        self.0.reborrow().date_constraints_valid
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiPidMdocFactsView<'static>>>
-for EudiPidMdocFactsOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiPidMdocFactsView<'static>>) -> Self {
-        EudiPidMdocFactsOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiPidMdocFactsOwnedView>
-for ::buffa::OwnedView<EudiPidMdocFactsView<'static>> {
-    fn from(wrapper: EudiPidMdocFactsOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiPidMdocFactsView<'static>>>
-for EudiPidMdocFactsOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiPidMdocFactsView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiPidMdocFacts {
-    type View<'a> = EudiPidMdocFactsView<'a>;
-    type ViewHandle = EudiPidMdocFactsOwnedView;
-}
-impl ::serde::Serialize for EudiPidMdocFactsOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 #[derive(Clone, Default)]
 pub struct EudiPidBirthPlaceView<'a> {
     /// Field 1: `country`
@@ -4484,15 +3288,23 @@ pub struct EudiPidBirthPlaceView<'a> {
     pub region: ::core::option::Option<&'a str>,
     /// Field 3: `locality`
     pub locality: ::core::option::Option<&'a str>,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for EudiPidBirthPlaceView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("EudiPidBirthPlaceView")
-            .field("country", &self.country)
+            .field("country", &::core::format_args!("[REDACTED]"))
             .field("region", &::core::format_args!("[REDACTED]"))
             .field("locality", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiPidBirthPlaceView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiPidBirthPlaceView<'a> {}
+impl<'a> ::core::ops::Drop for EudiPidBirthPlaceView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiPidBirthPlaceView<'a> {
@@ -4517,7 +3329,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidBirthPlaceView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -4547,9 +3359,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidBirthPlaceView<'a> {
                 view.locality = Some(::buffa::types::borrow_str(&mut cur)?);
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -4571,13 +3381,11 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidBirthPlaceView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiPidBirthPlace {
-            country: self.country.map(|s| s.to_string()),
-            region: self.region.map(|s| s.to_string()),
-            locality: self.locality.map(|s| s.to_string()),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiPidBirthPlace as ::core::default::Default>::default();
+        __owned.country = self.country.map(::buffa::ProtoString::copy_from_str);
+        __owned.region = self.region.map(::buffa::ProtoString::copy_from_str);
+        __owned.locality = self.locality.map(::buffa::ProtoString::copy_from_str);
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiPidBirthPlaceView<'a> {
@@ -4595,7 +3403,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidBirthPlaceView<'a> {
         if let Some(ref v) = self.locality {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -4615,7 +3422,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidBirthPlaceView<'a> {
         if let Some(ref v) = self.locality {
             ::buffa::types::put_string_field(3u32, v, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -4637,13 +3443,31 @@ impl<'__a> ::serde::Serialize for EudiPidBirthPlaceView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if let ::core::option::Option::Some(__v) = self.country {
-            __map.serialize_entry("country", __v)?;
+            __map
+                .serialize_entry(
+                    "country",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.region {
-            __map.serialize_entry("region", __v)?;
+            __map
+                .serialize_entry(
+                    "region",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.locality {
-            __map.serialize_entry("locality", __v)?;
+            __map
+                .serialize_entry(
+                    "locality",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         __map.end()
     }
@@ -4657,144 +3481,33 @@ impl<'a> ::buffa::MessageName for EudiPidBirthPlaceView<'a> {
 ::buffa::impl_default_view_instance!(EudiPidBirthPlaceView);
 ::buffa::impl_view_reborrow!(EudiPidBirthPlaceView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiPidBirthPlaceView);
-/** Self-contained, `'static` owned view of a `EudiPidBirthPlace` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiPidBirthPlaceView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiPidBirthPlaceView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiPidBirthPlaceOwnedView(
-    ::buffa::OwnedView<EudiPidBirthPlaceView<'static>>,
-);
-impl EudiPidBirthPlaceOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidBirthPlaceOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidBirthPlaceOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiPidBirthPlace,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidBirthPlaceOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiPidBirthPlaceView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiPidBirthPlaceView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiPidBirthPlace {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `country`
-    #[must_use]
-    pub fn country(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().country
-    }
-    /// Field 2: `region`
-    #[must_use]
-    pub fn region(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().region
-    }
-    /// Field 3: `locality`
-    #[must_use]
-    pub fn locality(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().locality
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiPidBirthPlaceView<'static>>>
-for EudiPidBirthPlaceOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiPidBirthPlaceView<'static>>) -> Self {
-        EudiPidBirthPlaceOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiPidBirthPlaceOwnedView>
-for ::buffa::OwnedView<EudiPidBirthPlaceView<'static>> {
-    fn from(wrapper: EudiPidBirthPlaceOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiPidBirthPlaceView<'static>>>
-for EudiPidBirthPlaceOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiPidBirthPlaceView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiPidBirthPlace {
-    type View<'a> = EudiPidBirthPlaceView<'a>;
-    type ViewHandle = EudiPidBirthPlaceOwnedView;
-}
-impl ::serde::Serialize for EudiPidBirthPlaceOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct EudiPidPortraitView<'a> {
     /// Field 1: `quality`
     pub quality: ::buffa::EnumValue<super::super::EudiPidPortraitQuality>,
     pub value: ::core::option::Option<
         super::super::__buffa::view::oneof::eudi_pid_portrait::Value<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::core::fmt::Debug for EudiPidPortraitView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("EudiPidPortraitView")
+            .field("quality", &::core::format_args!("[REDACTED]"))
+            .field("value", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiPidPortraitView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.quality);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.value);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiPidPortraitView<'a> {}
+impl<'a> ::core::ops::Drop for EudiPidPortraitView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiPidPortraitView<'a> {
     type Owned = super::super::EudiPidPortrait;
@@ -4818,7 +3531,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidPortraitView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -4869,9 +3582,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidPortraitView<'a> {
                 );
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -4893,37 +3604,35 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidPortraitView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiPidPortrait {
-            quality: self.quality,
-            value: self
-                .value
-                .as_ref()
-                .map(|v| match v {
-                    super::super::__buffa::view::oneof::eudi_pid_portrait::Value::MdocJpeg(
-                        v,
-                    ) => {
-                        super::super::__buffa::oneof::eudi_pid_portrait::Value::MdocJpeg(
-                            (v).to_vec(),
-                        )
-                    }
-                    super::super::__buffa::view::oneof::eudi_pid_portrait::Value::SdJwtJpegDataUrl(
-                        v,
-                    ) => {
-                        super::super::__buffa::oneof::eudi_pid_portrait::Value::SdJwtJpegDataUrl(
-                            v.to_string(),
-                        )
-                    }
-                    super::super::__buffa::view::oneof::eudi_pid_portrait::Value::OptedOutEmpty(
-                        v,
-                    ) => {
-                        super::super::__buffa::oneof::eudi_pid_portrait::Value::OptedOutEmpty(
-                            *v,
-                        )
-                    }
-                }),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiPidPortrait as ::core::default::Default>::default();
+        __owned.quality = self.quality;
+        __owned.value = self
+            .value
+            .as_ref()
+            .map(|v| match v {
+                super::super::__buffa::view::oneof::eudi_pid_portrait::Value::MdocJpeg(
+                    v,
+                ) => {
+                    super::super::__buffa::oneof::eudi_pid_portrait::Value::MdocJpeg(
+                        ::core::convert::Into::into((v).to_vec()),
+                    )
+                }
+                super::super::__buffa::view::oneof::eudi_pid_portrait::Value::SdJwtJpegDataUrl(
+                    v,
+                ) => {
+                    super::super::__buffa::oneof::eudi_pid_portrait::Value::SdJwtJpegDataUrl(
+                        ::buffa::ProtoString::copy_from_str(v),
+                    )
+                }
+                super::super::__buffa::view::oneof::eudi_pid_portrait::Value::OptedOutEmpty(
+                    v,
+                ) => {
+                    super::super::__buffa::oneof::eudi_pid_portrait::Value::OptedOutEmpty(
+                        *v,
+                    )
+                }
+            });
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiPidPortraitView<'a> {
@@ -4957,7 +3666,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidPortraitView<'a> {
                 }
             }
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -4993,7 +3701,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidPortraitView<'a> {
                 }
             }
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -5025,13 +3732,21 @@ impl<'__a> ::serde::Serialize for EudiPidPortraitView<'__a> {
                     __map
                         .serialize_entry(
                             "mdocJpeg",
-                            &::buffa::json_helpers::BytesJson(v),
+                            &::buffa::json_helpers::BytesPolicyJson::<
+                                crate::GuardedBytes,
+                            >::new(v),
                         )?;
                 }
                 super::super::__buffa::view::oneof::eudi_pid_portrait::Value::SdJwtJpegDataUrl(
                     v,
                 ) => {
-                    __map.serialize_entry("sdJwtJpegDataUrl", v)?;
+                    __map
+                        .serialize_entry(
+                            "sdJwtJpegDataUrl",
+                            &::buffa::json_helpers::StringPolicyJson::<
+                                ::buffa_types::sensitive::SecretString,
+                            >::new(v),
+                        )?;
                 }
                 super::super::__buffa::view::oneof::eudi_pid_portrait::Value::OptedOutEmpty(
                     v,
@@ -5052,133 +3767,6 @@ impl<'a> ::buffa::MessageName for EudiPidPortraitView<'a> {
 ::buffa::impl_default_view_instance!(EudiPidPortraitView);
 ::buffa::impl_view_reborrow!(EudiPidPortraitView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiPidPortraitView);
-/** Self-contained, `'static` owned view of a `EudiPidPortrait` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiPidPortraitView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiPidPortraitView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiPidPortraitOwnedView(::buffa::OwnedView<EudiPidPortraitView<'static>>);
-impl EudiPidPortraitOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidPortraitOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidPortraitOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiPidPortrait,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidPortraitOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiPidPortraitView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiPidPortraitView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiPidPortrait {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `quality`
-    #[must_use]
-    pub fn quality(&self) -> ::buffa::EnumValue<super::super::EudiPidPortraitQuality> {
-        self.0.reborrow().quality
-    }
-    /// Oneof `value`.
-    #[must_use]
-    pub fn value(
-        &self,
-    ) -> ::core::option::Option<
-        &super::super::__buffa::view::oneof::eudi_pid_portrait::Value<'_>,
-    > {
-        self.0.reborrow().value.as_ref()
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiPidPortraitView<'static>>>
-for EudiPidPortraitOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiPidPortraitView<'static>>) -> Self {
-        EudiPidPortraitOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiPidPortraitOwnedView>
-for ::buffa::OwnedView<EudiPidPortraitView<'static>> {
-    fn from(wrapper: EudiPidPortraitOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiPidPortraitView<'static>>>
-for EudiPidPortraitOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiPidPortraitView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiPidPortrait {
-    type View<'a> = EudiPidPortraitView<'a>;
-    type ViewHandle = EudiPidPortraitOwnedView;
-}
-impl ::serde::Serialize for EudiPidPortraitOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 #[derive(Clone, Default)]
 pub struct EudiNaturalPersonPidClaimsView<'a> {
     /// Field 1: `family_name`
@@ -5194,7 +3782,7 @@ pub struct EudiNaturalPersonPidClaimsView<'a> {
         super::super::__buffa::view::EudiPidBirthPlaceView<'a>,
     >,
     /// Field 5: `nationalities`
-    pub nationalities: ::buffa::RepeatedView<'a, &'a str>,
+    pub nationalities: ::buffa::sensitive::RepeatedView<'a, &'a str>,
     /// Field 6: `portrait`
     pub portrait: ::buffa::MessageFieldView<
         super::super::__buffa::view::EudiPidPortraitView<'a>,
@@ -5227,7 +3815,6 @@ pub struct EudiNaturalPersonPidClaimsView<'a> {
     pub email: ::core::option::Option<&'a str>,
     /// Field 19: `mobile_phone_number`
     pub mobile_phone_number: ::core::option::Option<&'a str>,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for EudiNaturalPersonPidClaimsView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -5237,8 +3824,8 @@ impl<'a> ::core::fmt::Debug for EudiNaturalPersonPidClaimsView<'a> {
             .field("birth_date", &::core::format_args!("[REDACTED]"))
             .field("birth_place", &::core::format_args!("[REDACTED]"))
             .field("nationalities", &::core::format_args!("[REDACTED]"))
-            .field("portrait", &self.portrait)
-            .field("assessment_date", &self.assessment_date)
+            .field("portrait", &::core::format_args!("[REDACTED]"))
+            .field("assessment_date", &::core::format_args!("[REDACTED]"))
             .field("resident_address", &::core::format_args!("[REDACTED]"))
             .field("resident_country", &::core::format_args!("[REDACTED]"))
             .field("resident_state", &::core::format_args!("[REDACTED]"))
@@ -5252,6 +3839,37 @@ impl<'a> ::core::fmt::Debug for EudiNaturalPersonPidClaimsView<'a> {
             .field("email", &::core::format_args!("[REDACTED]"))
             .field("mobile_phone_number", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiNaturalPersonPidClaimsView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiCalendarDateView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiPidBirthPlaceView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiPidPortraitView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiCalendarDateView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.birth_date);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.birth_place);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.nationalities);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.portrait);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.assessment_date);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.sex);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiNaturalPersonPidClaimsView<'a> {}
+impl<'a> ::core::ops::Drop for EudiNaturalPersonPidClaimsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiNaturalPersonPidClaimsView<'a> {
@@ -5276,7 +3894,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiNaturalPersonPidClaimsView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -5482,9 +4100,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiNaturalPersonPidClaimsView<'a> {
                 view.nationalities.push(__elem);
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -5512,63 +4128,83 @@ impl<'a> ::buffa::MessageView<'a> for EudiNaturalPersonPidClaimsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiNaturalPersonPidClaims {
-            family_name: self.family_name.to_string(),
-            given_name: self.given_name.to_string(),
-            birth_date: match self.birth_date.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::EudiCalendarDate,
-                        ::buffa::Inline<super::super::EudiCalendarDate>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            birth_place: match self.birth_place.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::EudiPidBirthPlace,
-                        ::buffa::Inline<super::super::EudiPidBirthPlace>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            nationalities: self.nationalities.iter().map(|s| s.to_string()).collect(),
-            portrait: match self.portrait.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::EudiPidPortrait,
-                        ::buffa::Inline<super::super::EudiPidPortrait>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            assessment_date: match self.assessment_date.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::EudiCalendarDate,
-                        ::buffa::Inline<super::super::EudiCalendarDate>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            resident_address: self.resident_address.map(|s| s.to_string()),
-            resident_country: self.resident_country.map(|s| s.to_string()),
-            resident_state: self.resident_state.map(|s| s.to_string()),
-            resident_city: self.resident_city.map(|s| s.to_string()),
-            resident_postal_code: self.resident_postal_code.map(|s| s.to_string()),
-            resident_street: self.resident_street.map(|s| s.to_string()),
-            personal_administrative_number: self
-                .personal_administrative_number
-                .map(|s| s.to_string()),
-            family_name_birth: self.family_name_birth.map(|s| s.to_string()),
-            given_name_birth: self.given_name_birth.map(|s| s.to_string()),
-            sex: self.sex,
-            email: self.email.map(|s| s.to_string()),
-            mobile_phone_number: self.mobile_phone_number.map(|s| s.to_string()),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiNaturalPersonPidClaims as ::core::default::Default>::default();
+        __owned.family_name = ::buffa::ProtoString::copy_from_str(self.family_name);
+        __owned.given_name = ::buffa::ProtoString::copy_from_str(self.given_name);
+        __owned.birth_date = match self.birth_date.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::EudiCalendarDate,
+                    ::buffa::Inline<super::super::EudiCalendarDate>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.birth_place = match self.birth_place.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::EudiPidBirthPlace,
+                    ::buffa::Inline<super::super::EudiPidBirthPlace>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.nationalities = self
+            .nationalities
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        __owned.portrait = match self.portrait.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::EudiPidPortrait,
+                    ::buffa::Inline<super::super::EudiPidPortrait>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.assessment_date = match self.assessment_date.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::EudiCalendarDate,
+                    ::buffa::Inline<super::super::EudiCalendarDate>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.resident_address = self
+            .resident_address
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.resident_country = self
+            .resident_country
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.resident_state = self
+            .resident_state
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.resident_city = self
+            .resident_city
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.resident_postal_code = self
+            .resident_postal_code
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.resident_street = self
+            .resident_street
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.personal_administrative_number = self
+            .personal_administrative_number
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.family_name_birth = self
+            .family_name_birth
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.given_name_birth = self
+            .given_name_birth
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.sex = self.sex;
+        __owned.email = self.email.map(::buffa::ProtoString::copy_from_str);
+        __owned.mobile_phone_number = self
+            .mobile_phone_number
+            .map(::buffa::ProtoString::copy_from_str);
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiNaturalPersonPidClaimsView<'a> {
@@ -5654,7 +4290,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiNaturalPersonPidClaimsView<'a> {
         if let Some(ref v) = self.mobile_phone_number {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -5742,7 +4377,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiNaturalPersonPidClaimsView<'a> {
         if let Some(ref v) = self.mobile_phone_number {
             ::buffa::types::put_string_field(19u32, v, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -5764,10 +4398,22 @@ impl<'__a> ::serde::Serialize for EudiNaturalPersonPidClaimsView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if !::buffa::json_helpers::skip_if::is_empty_str(self.family_name) {
-            __map.serialize_entry("familyName", self.family_name)?;
+            __map
+                .serialize_entry(
+                    "familyName",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.family_name),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.given_name) {
-            __map.serialize_entry("givenName", self.given_name)?;
+            __map
+                .serialize_entry(
+                    "givenName",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.given_name),
+                )?;
         }
         {
             if let ::core::option::Option::Some(__v) = self.birth_date.as_option() {
@@ -5780,7 +4426,13 @@ impl<'__a> ::serde::Serialize for EudiNaturalPersonPidClaimsView<'__a> {
             }
         }
         if !self.nationalities.is_empty() {
-            __map.serialize_entry("nationalities", &*self.nationalities)?;
+            __map
+                .serialize_entry(
+                    "nationalities",
+                    &::buffa::json_helpers::StringPolicySeqJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(&self.nationalities),
+                )?;
         }
         {
             if let ::core::option::Option::Some(__v) = self.portrait.as_option() {
@@ -5793,40 +4445,106 @@ impl<'__a> ::serde::Serialize for EudiNaturalPersonPidClaimsView<'__a> {
             }
         }
         if let ::core::option::Option::Some(__v) = self.resident_address {
-            __map.serialize_entry("residentAddress", __v)?;
+            __map
+                .serialize_entry(
+                    "residentAddress",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.resident_country {
-            __map.serialize_entry("residentCountry", __v)?;
+            __map
+                .serialize_entry(
+                    "residentCountry",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.resident_state {
-            __map.serialize_entry("residentState", __v)?;
+            __map
+                .serialize_entry(
+                    "residentState",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.resident_city {
-            __map.serialize_entry("residentCity", __v)?;
+            __map
+                .serialize_entry(
+                    "residentCity",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.resident_postal_code {
-            __map.serialize_entry("residentPostalCode", __v)?;
+            __map
+                .serialize_entry(
+                    "residentPostalCode",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.resident_street {
-            __map.serialize_entry("residentStreet", __v)?;
+            __map
+                .serialize_entry(
+                    "residentStreet",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.personal_administrative_number {
-            __map.serialize_entry("personalAdministrativeNumber", __v)?;
+            __map
+                .serialize_entry(
+                    "personalAdministrativeNumber",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.family_name_birth {
-            __map.serialize_entry("familyNameBirth", __v)?;
+            __map
+                .serialize_entry(
+                    "familyNameBirth",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.given_name_birth {
-            __map.serialize_entry("givenNameBirth", __v)?;
+            __map
+                .serialize_entry(
+                    "givenNameBirth",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(ref __v) = self.sex {
             __map.serialize_entry("sex", __v)?;
         }
         if let ::core::option::Option::Some(__v) = self.email {
-            __map.serialize_entry("email", __v)?;
+            __map
+                .serialize_entry(
+                    "email",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.mobile_phone_number {
-            __map.serialize_entry("mobilePhoneNumber", __v)?;
+            __map
+                .serialize_entry(
+                    "mobilePhoneNumber",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         __map.end()
     }
@@ -5840,235 +4558,7 @@ impl<'a> ::buffa::MessageName for EudiNaturalPersonPidClaimsView<'a> {
 ::buffa::impl_default_view_instance!(EudiNaturalPersonPidClaimsView);
 ::buffa::impl_view_reborrow!(EudiNaturalPersonPidClaimsView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiNaturalPersonPidClaimsView);
-/** Self-contained, `'static` owned view of a `EudiNaturalPersonPidClaims` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiNaturalPersonPidClaimsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiNaturalPersonPidClaimsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiNaturalPersonPidClaimsOwnedView(
-    ::buffa::OwnedView<EudiNaturalPersonPidClaimsView<'static>>,
-);
-impl EudiNaturalPersonPidClaimsOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiNaturalPersonPidClaimsOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiNaturalPersonPidClaimsOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiNaturalPersonPidClaims,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiNaturalPersonPidClaimsOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiNaturalPersonPidClaimsView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiNaturalPersonPidClaimsView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiNaturalPersonPidClaims {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `family_name`
-    #[must_use]
-    pub fn family_name(&self) -> &'_ str {
-        self.0.reborrow().family_name
-    }
-    /// Field 2: `given_name`
-    #[must_use]
-    pub fn given_name(&self) -> &'_ str {
-        self.0.reborrow().given_name
-    }
-    /// Field 3: `birth_date`
-    #[must_use]
-    pub fn birth_date(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::EudiCalendarDateView<'_>,
-    > {
-        &self.0.reborrow().birth_date
-    }
-    /// Field 4: `birth_place`
-    #[must_use]
-    pub fn birth_place(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::EudiPidBirthPlaceView<'_>,
-    > {
-        &self.0.reborrow().birth_place
-    }
-    /// Field 5: `nationalities`
-    #[must_use]
-    pub fn nationalities(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
-        &self.0.reborrow().nationalities
-    }
-    /// Field 6: `portrait`
-    #[must_use]
-    pub fn portrait(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::EudiPidPortraitView<'_>,
-    > {
-        &self.0.reborrow().portrait
-    }
-    /// Field 7: `assessment_date`
-    #[must_use]
-    pub fn assessment_date(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::EudiCalendarDateView<'_>,
-    > {
-        &self.0.reborrow().assessment_date
-    }
-    /// Field 8: `resident_address`
-    #[must_use]
-    pub fn resident_address(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().resident_address
-    }
-    /// Field 9: `resident_country`
-    #[must_use]
-    pub fn resident_country(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().resident_country
-    }
-    /// Field 10: `resident_state`
-    #[must_use]
-    pub fn resident_state(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().resident_state
-    }
-    /// Field 11: `resident_city`
-    #[must_use]
-    pub fn resident_city(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().resident_city
-    }
-    /// Field 12: `resident_postal_code`
-    #[must_use]
-    pub fn resident_postal_code(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().resident_postal_code
-    }
-    /// Field 13: `resident_street`
-    #[must_use]
-    pub fn resident_street(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().resident_street
-    }
-    /// Field 14: `personal_administrative_number`
-    #[must_use]
-    pub fn personal_administrative_number(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().personal_administrative_number
-    }
-    /// Field 15: `family_name_birth`
-    #[must_use]
-    pub fn family_name_birth(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().family_name_birth
-    }
-    /// Field 16: `given_name_birth`
-    #[must_use]
-    pub fn given_name_birth(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().given_name_birth
-    }
-    /// Field 17: `sex`
-    #[must_use]
-    pub fn sex(
-        &self,
-    ) -> ::core::option::Option<::buffa::EnumValue<super::super::EudiPidSex>> {
-        self.0.reborrow().sex
-    }
-    /// Field 18: `email`
-    #[must_use]
-    pub fn email(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().email
-    }
-    /// Field 19: `mobile_phone_number`
-    #[must_use]
-    pub fn mobile_phone_number(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().mobile_phone_number
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiNaturalPersonPidClaimsView<'static>>>
-for EudiNaturalPersonPidClaimsOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiNaturalPersonPidClaimsView<'static>>) -> Self {
-        EudiNaturalPersonPidClaimsOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiNaturalPersonPidClaimsOwnedView>
-for ::buffa::OwnedView<EudiNaturalPersonPidClaimsView<'static>> {
-    fn from(wrapper: EudiNaturalPersonPidClaimsOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiNaturalPersonPidClaimsView<'static>>>
-for EudiNaturalPersonPidClaimsOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiNaturalPersonPidClaimsView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiNaturalPersonPidClaims {
-    type View<'a> = EudiNaturalPersonPidClaimsView<'a>;
-    type ViewHandle = EudiNaturalPersonPidClaimsOwnedView;
-}
-impl ::serde::Serialize for EudiNaturalPersonPidClaimsOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct EudiNaturalPersonPidFactsView<'a> {
     /// Field 1: `common`
     pub common: ::buffa::MessageFieldView<
@@ -6093,7 +4583,56 @@ pub struct EudiNaturalPersonPidFactsView<'a> {
             'a,
         >,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for EudiNaturalPersonPidFactsView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("EudiNaturalPersonPidFactsView")
+            .field("common", &::core::format_args!("[REDACTED]"))
+            .field("claims", &::core::format_args!("[REDACTED]"))
+            .field("mandatory_disclosable", &::core::format_args!("[REDACTED]"))
+            .field("optional_disclosable", &::core::format_args!("[REDACTED]"))
+            .field("portrait_opt_out_authorized", &::core::format_args!("[REDACTED]"))
+            .field("provider_metadata", &::core::format_args!("[REDACTED]"))
+            .field("format_facts", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiNaturalPersonPidFactsView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiPidCommonAttestationFactsView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiPidSdJwtFactsView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiPidMdocFactsView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiNaturalPersonPidClaimsView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiPidProviderMetadataView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.common);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.claims);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.mandatory_disclosable);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.optional_disclosable);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.portrait_opt_out_authorized);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.provider_metadata);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.format_facts);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiNaturalPersonPidFactsView<'a> {}
+impl<'a> ::core::ops::Drop for EudiNaturalPersonPidFactsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiNaturalPersonPidFactsView<'a> {
     type Owned = super::super::EudiNaturalPersonPidFacts;
@@ -6117,7 +4656,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiNaturalPersonPidFactsView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -6274,9 +4813,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiNaturalPersonPidFactsView<'a> {
                 }
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -6304,67 +4841,65 @@ impl<'a> ::buffa::MessageView<'a> for EudiNaturalPersonPidFactsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiNaturalPersonPidFacts {
-            common: match self.common.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::EudiPidCommonAttestationFacts,
-                        ::buffa::Inline<super::super::EudiPidCommonAttestationFacts>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            claims: match self.claims.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::EudiNaturalPersonPidClaims,
-                        ::buffa::Inline<super::super::EudiNaturalPersonPidClaims>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            mandatory_disclosable: self.mandatory_disclosable,
-            optional_disclosable: self.optional_disclosable,
-            portrait_opt_out_authorized: self.portrait_opt_out_authorized,
-            provider_metadata: match self.provider_metadata.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::EudiPidProviderMetadata,
-                        ::buffa::Inline<super::super::EudiPidProviderMetadata>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            format_facts: match self.format_facts.as_ref() {
-                ::core::option::Option::Some(v) => {
-                    ::core::option::Option::Some(
-                        match v {
-                            super::super::__buffa::view::oneof::eudi_natural_person_pid_facts::FormatFacts::SdJwt(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::eudi_natural_person_pid_facts::FormatFacts::SdJwt(
-                                    ::buffa::alloc::boxed::Box::new(
-                                        v.to_owned_from_source(__buffa_src)?,
-                                    ),
-                                )
-                            }
-                            super::super::__buffa::view::oneof::eudi_natural_person_pid_facts::FormatFacts::Mdoc(
-                                v,
-                            ) => {
-                                super::super::__buffa::oneof::eudi_natural_person_pid_facts::FormatFacts::Mdoc(
-                                    ::buffa::alloc::boxed::Box::new(
-                                        v.to_owned_from_source(__buffa_src)?,
-                                    ),
-                                )
-                            }
-                        },
-                    )
-                }
-                ::core::option::Option::None => ::core::option::Option::None,
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiNaturalPersonPidFacts as ::core::default::Default>::default();
+        __owned.common = match self.common.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::EudiPidCommonAttestationFacts,
+                    ::buffa::Inline<super::super::EudiPidCommonAttestationFacts>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.claims = match self.claims.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::EudiNaturalPersonPidClaims,
+                    ::buffa::Inline<super::super::EudiNaturalPersonPidClaims>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.mandatory_disclosable = self.mandatory_disclosable;
+        __owned.optional_disclosable = self.optional_disclosable;
+        __owned.portrait_opt_out_authorized = self.portrait_opt_out_authorized;
+        __owned.provider_metadata = match self.provider_metadata.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::EudiPidProviderMetadata,
+                    ::buffa::Inline<super::super::EudiPidProviderMetadata>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.format_facts = match self.format_facts.as_ref() {
+            ::core::option::Option::Some(v) => {
+                ::core::option::Option::Some(
+                    match v {
+                        super::super::__buffa::view::oneof::eudi_natural_person_pid_facts::FormatFacts::SdJwt(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::eudi_natural_person_pid_facts::FormatFacts::SdJwt(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::eudi_natural_person_pid_facts::FormatFacts::Mdoc(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::eudi_natural_person_pid_facts::FormatFacts::Mdoc(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                    },
+                )
+            }
+            ::core::option::Option::None => ::core::option::Option::None,
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiNaturalPersonPidFactsView<'a> {
@@ -6436,7 +4971,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiNaturalPersonPidFactsView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -6504,7 +5038,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiNaturalPersonPidFactsView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -6588,174 +5121,6 @@ impl<'a> ::buffa::MessageName for EudiNaturalPersonPidFactsView<'a> {
 ::buffa::impl_default_view_instance!(EudiNaturalPersonPidFactsView);
 ::buffa::impl_view_reborrow!(EudiNaturalPersonPidFactsView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiNaturalPersonPidFactsView);
-/** Self-contained, `'static` owned view of a `EudiNaturalPersonPidFacts` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiNaturalPersonPidFactsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiNaturalPersonPidFactsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiNaturalPersonPidFactsOwnedView(
-    ::buffa::OwnedView<EudiNaturalPersonPidFactsView<'static>>,
-);
-impl EudiNaturalPersonPidFactsOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiNaturalPersonPidFactsOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiNaturalPersonPidFactsOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiNaturalPersonPidFacts,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiNaturalPersonPidFactsOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiNaturalPersonPidFactsView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiNaturalPersonPidFactsView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiNaturalPersonPidFacts {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `common`
-    #[must_use]
-    pub fn common(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::EudiPidCommonAttestationFactsView<'_>,
-    > {
-        &self.0.reborrow().common
-    }
-    /// Field 4: `claims`
-    #[must_use]
-    pub fn claims(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::EudiNaturalPersonPidClaimsView<'_>,
-    > {
-        &self.0.reborrow().claims
-    }
-    /// Field 5: `mandatory_disclosable`
-    #[must_use]
-    pub fn mandatory_disclosable(&self) -> u32 {
-        self.0.reborrow().mandatory_disclosable
-    }
-    /// Field 6: `optional_disclosable`
-    #[must_use]
-    pub fn optional_disclosable(&self) -> u32 {
-        self.0.reborrow().optional_disclosable
-    }
-    /// Field 7: `portrait_opt_out_authorized`
-    #[must_use]
-    pub fn portrait_opt_out_authorized(&self) -> bool {
-        self.0.reborrow().portrait_opt_out_authorized
-    }
-    /// Field 8: `provider_metadata`
-    #[must_use]
-    pub fn provider_metadata(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::EudiPidProviderMetadataView<'_>,
-    > {
-        &self.0.reborrow().provider_metadata
-    }
-    /// Oneof `format_facts`.
-    #[must_use]
-    pub fn format_facts(
-        &self,
-    ) -> ::core::option::Option<
-        &super::super::__buffa::view::oneof::eudi_natural_person_pid_facts::FormatFacts<
-            '_,
-        >,
-    > {
-        self.0.reborrow().format_facts.as_ref()
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiNaturalPersonPidFactsView<'static>>>
-for EudiNaturalPersonPidFactsOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiNaturalPersonPidFactsView<'static>>) -> Self {
-        EudiNaturalPersonPidFactsOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiNaturalPersonPidFactsOwnedView>
-for ::buffa::OwnedView<EudiNaturalPersonPidFactsView<'static>> {
-    fn from(wrapper: EudiNaturalPersonPidFactsOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiNaturalPersonPidFactsView<'static>>>
-for EudiNaturalPersonPidFactsOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiNaturalPersonPidFactsView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiNaturalPersonPidFacts {
-    type View<'a> = EudiNaturalPersonPidFactsView<'a>;
-    type ViewHandle = EudiNaturalPersonPidFactsOwnedView;
-}
-impl ::serde::Serialize for EudiNaturalPersonPidFactsOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 #[derive(Clone, Default)]
 pub struct EudiLegalPersonPidFactsView<'a> {
     /// Field 1: `current_legal_name`
@@ -6780,7 +5145,6 @@ pub struct EudiLegalPersonPidFactsView<'a> {
     pub provider_metadata: ::buffa::MessageFieldView<
         super::super::__buffa::view::EudiPidProviderMetadataView<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for EudiLegalPersonPidFactsView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -6794,8 +5158,25 @@ impl<'a> ::core::fmt::Debug for EudiLegalPersonPidFactsView<'a> {
             .field("legal_entity_identifier", &::core::format_args!("[REDACTED]"))
             .field("eori", &::core::format_args!("[REDACTED]"))
             .field("excise_number", &::core::format_args!("[REDACTED]"))
-            .field("provider_metadata", &self.provider_metadata)
+            .field("provider_metadata", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiLegalPersonPidFactsView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiPidProviderMetadataView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.provider_metadata);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiLegalPersonPidFactsView<'a> {}
+impl<'a> ::core::ops::Drop for EudiLegalPersonPidFactsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiLegalPersonPidFactsView<'a> {
@@ -6820,7 +5201,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiLegalPersonPidFactsView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -6919,9 +5300,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiLegalPersonPidFactsView<'a> {
                 }
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -6949,30 +5328,42 @@ impl<'a> ::buffa::MessageView<'a> for EudiLegalPersonPidFactsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiLegalPersonPidFacts {
-            current_legal_name: self.current_legal_name.to_string(),
-            cross_border_identifier: self.cross_border_identifier.to_string(),
-            current_address: self.current_address.map(|s| s.to_string()),
-            vat_registration_number: self.vat_registration_number.map(|s| s.to_string()),
-            tax_reference_number: self.tax_reference_number.map(|s| s.to_string()),
-            european_unique_identifier: self
-                .european_unique_identifier
-                .map(|s| s.to_string()),
-            legal_entity_identifier: self.legal_entity_identifier.map(|s| s.to_string()),
-            eori: self.eori.map(|s| s.to_string()),
-            excise_number: self.excise_number.map(|s| s.to_string()),
-            provider_metadata: match self.provider_metadata.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::EudiPidProviderMetadata,
-                        ::buffa::Inline<super::super::EudiPidProviderMetadata>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiLegalPersonPidFacts as ::core::default::Default>::default();
+        __owned.current_legal_name = ::buffa::ProtoString::copy_from_str(
+            self.current_legal_name,
+        );
+        __owned.cross_border_identifier = ::buffa::ProtoString::copy_from_str(
+            self.cross_border_identifier,
+        );
+        __owned.current_address = self
+            .current_address
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.vat_registration_number = self
+            .vat_registration_number
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.tax_reference_number = self
+            .tax_reference_number
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.european_unique_identifier = self
+            .european_unique_identifier
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.legal_entity_identifier = self
+            .legal_entity_identifier
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.eori = self.eori.map(::buffa::ProtoString::copy_from_str);
+        __owned.excise_number = self
+            .excise_number
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.provider_metadata = match self.provider_metadata.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::EudiPidProviderMetadata,
+                    ::buffa::Inline<super::super::EudiPidProviderMetadata>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiLegalPersonPidFactsView<'a> {
@@ -7022,7 +5413,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiLegalPersonPidFactsView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -7068,7 +5458,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiLegalPersonPidFactsView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -7090,32 +5479,85 @@ impl<'__a> ::serde::Serialize for EudiLegalPersonPidFactsView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if !::buffa::json_helpers::skip_if::is_empty_str(self.current_legal_name) {
-            __map.serialize_entry("currentLegalName", self.current_legal_name)?;
+            __map
+                .serialize_entry(
+                    "currentLegalName",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.current_legal_name),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.cross_border_identifier) {
             __map
-                .serialize_entry("crossBorderIdentifier", self.cross_border_identifier)?;
+                .serialize_entry(
+                    "crossBorderIdentifier",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.cross_border_identifier),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.current_address {
-            __map.serialize_entry("currentAddress", __v)?;
+            __map
+                .serialize_entry(
+                    "currentAddress",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.vat_registration_number {
-            __map.serialize_entry("vatRegistrationNumber", __v)?;
+            __map
+                .serialize_entry(
+                    "vatRegistrationNumber",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.tax_reference_number {
-            __map.serialize_entry("taxReferenceNumber", __v)?;
+            __map
+                .serialize_entry(
+                    "taxReferenceNumber",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.european_unique_identifier {
-            __map.serialize_entry("europeanUniqueIdentifier", __v)?;
+            __map
+                .serialize_entry(
+                    "europeanUniqueIdentifier",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.legal_entity_identifier {
-            __map.serialize_entry("legalEntityIdentifier", __v)?;
+            __map
+                .serialize_entry(
+                    "legalEntityIdentifier",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.eori {
-            __map.serialize_entry("eori", __v)?;
+            __map
+                .serialize_entry(
+                    "eori",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         if let ::core::option::Option::Some(__v) = self.excise_number {
-            __map.serialize_entry("exciseNumber", __v)?;
+            __map
+                .serialize_entry(
+                    "exciseNumber",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(__v),
+                )?;
         }
         {
             if let ::core::option::Option::Some(__v) = self.provider_metadata.as_option()
@@ -7135,175 +5577,6 @@ impl<'a> ::buffa::MessageName for EudiLegalPersonPidFactsView<'a> {
 ::buffa::impl_default_view_instance!(EudiLegalPersonPidFactsView);
 ::buffa::impl_view_reborrow!(EudiLegalPersonPidFactsView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiLegalPersonPidFactsView);
-/** Self-contained, `'static` owned view of a `EudiLegalPersonPidFacts` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiLegalPersonPidFactsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiLegalPersonPidFactsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiLegalPersonPidFactsOwnedView(
-    ::buffa::OwnedView<EudiLegalPersonPidFactsView<'static>>,
-);
-impl EudiLegalPersonPidFactsOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiLegalPersonPidFactsOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiLegalPersonPidFactsOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiLegalPersonPidFacts,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiLegalPersonPidFactsOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiLegalPersonPidFactsView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiLegalPersonPidFactsView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiLegalPersonPidFacts {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `current_legal_name`
-    #[must_use]
-    pub fn current_legal_name(&self) -> &'_ str {
-        self.0.reborrow().current_legal_name
-    }
-    /// Field 2: `cross_border_identifier`
-    #[must_use]
-    pub fn cross_border_identifier(&self) -> &'_ str {
-        self.0.reborrow().cross_border_identifier
-    }
-    /// Field 3: `current_address`
-    #[must_use]
-    pub fn current_address(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().current_address
-    }
-    /// Field 4: `vat_registration_number`
-    #[must_use]
-    pub fn vat_registration_number(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().vat_registration_number
-    }
-    /// Field 5: `tax_reference_number`
-    #[must_use]
-    pub fn tax_reference_number(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().tax_reference_number
-    }
-    /// Field 6: `european_unique_identifier`
-    #[must_use]
-    pub fn european_unique_identifier(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().european_unique_identifier
-    }
-    /// Field 7: `legal_entity_identifier`
-    #[must_use]
-    pub fn legal_entity_identifier(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().legal_entity_identifier
-    }
-    /// Field 8: `eori`
-    #[must_use]
-    pub fn eori(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().eori
-    }
-    /// Field 9: `excise_number`
-    #[must_use]
-    pub fn excise_number(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().excise_number
-    }
-    /// Field 10: `provider_metadata`
-    #[must_use]
-    pub fn provider_metadata(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::EudiPidProviderMetadataView<'_>,
-    > {
-        &self.0.reborrow().provider_metadata
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiLegalPersonPidFactsView<'static>>>
-for EudiLegalPersonPidFactsOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiLegalPersonPidFactsView<'static>>) -> Self {
-        EudiLegalPersonPidFactsOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiLegalPersonPidFactsOwnedView>
-for ::buffa::OwnedView<EudiLegalPersonPidFactsView<'static>> {
-    fn from(wrapper: EudiLegalPersonPidFactsOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiLegalPersonPidFactsView<'static>>>
-for EudiLegalPersonPidFactsOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiLegalPersonPidFactsView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiLegalPersonPidFacts {
-    type View<'a> = EudiLegalPersonPidFactsView<'a>;
-    type ViewHandle = EudiLegalPersonPidFactsOwnedView;
-}
-impl ::serde::Serialize for EudiLegalPersonPidFactsOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 #[derive(Clone, Default)]
 pub struct EudiPidIssuanceAuthorizationFactsView<'a> {
     /// Field 1: `provider_identifier`
@@ -7328,31 +5601,55 @@ pub struct EudiPidIssuanceAuthorizationFactsView<'a> {
     pub authentication_data_complete: bool,
     /// Field 10: `cryptographically_bound_to_authenticated_wallet`
     pub cryptographically_bound_to_authenticated_wallet: bool,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for EudiPidIssuanceAuthorizationFactsView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("EudiPidIssuanceAuthorizationFactsView")
             .field("provider_identifier", &::core::format_args!("[REDACTED]"))
             .field("credential_issuer_identifier", &::core::format_args!("[REDACTED]"))
-            .field("provider_authentication", &self.provider_authentication)
+            .field("provider_authentication", &::core::format_args!("[REDACTED]"))
             .field(
                 "electronic_identification_scheme_authorized",
-                &self.electronic_identification_scheme_authorized,
+                &::core::format_args!("[REDACTED]"),
             )
             .field(
                 "high_assurance_enrollment_complete",
-                &self.high_assurance_enrollment_complete,
+                &::core::format_args!("[REDACTED]"),
             )
-            .field("identity_proofing_complete", &self.identity_proofing_complete)
-            .field("wallet_unit_attestation_valid", &self.wallet_unit_attestation_valid)
-            .field("wallet_solution_accepted", &self.wallet_solution_accepted)
-            .field("authentication_data_complete", &self.authentication_data_complete)
+            .field("identity_proofing_complete", &::core::format_args!("[REDACTED]"))
+            .field("wallet_unit_attestation_valid", &::core::format_args!("[REDACTED]"))
+            .field("wallet_solution_accepted", &::core::format_args!("[REDACTED]"))
+            .field("authentication_data_complete", &::core::format_args!("[REDACTED]"))
             .field(
                 "cryptographically_bound_to_authenticated_wallet",
-                &self.cryptographically_bound_to_authenticated_wallet,
+                &::core::format_args!("[REDACTED]"),
             )
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiPidIssuanceAuthorizationFactsView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.provider_authentication);
+        ::buffa::sensitive::Zeroize::zeroize(
+            &mut self.electronic_identification_scheme_authorized,
+        );
+        ::buffa::sensitive::Zeroize::zeroize(
+            &mut self.high_assurance_enrollment_complete,
+        );
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.identity_proofing_complete);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.wallet_unit_attestation_valid);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.wallet_solution_accepted);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.authentication_data_complete);
+        ::buffa::sensitive::Zeroize::zeroize(
+            &mut self.cryptographically_bound_to_authenticated_wallet,
+        );
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop
+for EudiPidIssuanceAuthorizationFactsView<'a> {}
+impl<'a> ::core::ops::Drop for EudiPidIssuanceAuthorizationFactsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiPidIssuanceAuthorizationFactsView<'a> {
@@ -7377,7 +5674,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidIssuanceAuthorizationFactsView<'a> 
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -7470,9 +5767,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidIssuanceAuthorizationFactsView<'a> 
                 )?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -7500,22 +5795,25 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidIssuanceAuthorizationFactsView<'a> 
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiPidIssuanceAuthorizationFacts {
-            provider_identifier: self.provider_identifier.to_string(),
-            credential_issuer_identifier: self.credential_issuer_identifier.to_string(),
-            provider_authentication: self.provider_authentication,
-            electronic_identification_scheme_authorized: self
-                .electronic_identification_scheme_authorized,
-            high_assurance_enrollment_complete: self.high_assurance_enrollment_complete,
-            identity_proofing_complete: self.identity_proofing_complete,
-            wallet_unit_attestation_valid: self.wallet_unit_attestation_valid,
-            wallet_solution_accepted: self.wallet_solution_accepted,
-            authentication_data_complete: self.authentication_data_complete,
-            cryptographically_bound_to_authenticated_wallet: self
-                .cryptographically_bound_to_authenticated_wallet,
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiPidIssuanceAuthorizationFacts as ::core::default::Default>::default();
+        __owned.provider_identifier = ::buffa::ProtoString::copy_from_str(
+            self.provider_identifier,
+        );
+        __owned.credential_issuer_identifier = ::buffa::ProtoString::copy_from_str(
+            self.credential_issuer_identifier,
+        );
+        __owned.provider_authentication = self.provider_authentication;
+        __owned.electronic_identification_scheme_authorized = self
+            .electronic_identification_scheme_authorized;
+        __owned.high_assurance_enrollment_complete = self
+            .high_assurance_enrollment_complete;
+        __owned.identity_proofing_complete = self.identity_proofing_complete;
+        __owned.wallet_unit_attestation_valid = self.wallet_unit_attestation_valid;
+        __owned.wallet_solution_accepted = self.wallet_solution_accepted;
+        __owned.authentication_data_complete = self.authentication_data_complete;
+        __owned.cryptographically_bound_to_authenticated_wallet = self
+            .cryptographically_bound_to_authenticated_wallet;
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiPidIssuanceAuthorizationFactsView<'a> {
@@ -7564,7 +5862,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidIssuanceAuthorizationFactsView<'a> {
         if self.cryptographically_bound_to_authenticated_wallet {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -7628,7 +5925,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidIssuanceAuthorizationFactsView<'a> {
                 buf,
             );
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -7650,7 +5946,13 @@ impl<'__a> ::serde::Serialize for EudiPidIssuanceAuthorizationFactsView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if !::buffa::json_helpers::skip_if::is_empty_str(self.provider_identifier) {
-            __map.serialize_entry("providerIdentifier", self.provider_identifier)?;
+            __map
+                .serialize_entry(
+                    "providerIdentifier",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.provider_identifier),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(
             self.credential_issuer_identifier,
@@ -7658,7 +5960,9 @@ impl<'__a> ::serde::Serialize for EudiPidIssuanceAuthorizationFactsView<'__a> {
             __map
                 .serialize_entry(
                     "credentialIssuerIdentifier",
-                    self.credential_issuer_identifier,
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.credential_issuer_identifier),
                 )?;
         }
         if !::buffa::json_helpers::skip_if::is_default_enum_value(
@@ -7731,183 +6035,6 @@ impl<'a> ::buffa::MessageName for EudiPidIssuanceAuthorizationFactsView<'a> {
 ::buffa::impl_default_view_instance!(EudiPidIssuanceAuthorizationFactsView);
 ::buffa::impl_view_reborrow!(EudiPidIssuanceAuthorizationFactsView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiPidIssuanceAuthorizationFactsView);
-/** Self-contained, `'static` owned view of a `EudiPidIssuanceAuthorizationFacts` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiPidIssuanceAuthorizationFactsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiPidIssuanceAuthorizationFactsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiPidIssuanceAuthorizationFactsOwnedView(
-    ::buffa::OwnedView<EudiPidIssuanceAuthorizationFactsView<'static>>,
-);
-impl EudiPidIssuanceAuthorizationFactsOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidIssuanceAuthorizationFactsOwnedView(
-                ::buffa::OwnedView::decode(bytes)?,
-            ),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidIssuanceAuthorizationFactsOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiPidIssuanceAuthorizationFacts,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidIssuanceAuthorizationFactsOwnedView(
-                ::buffa::OwnedView::from_owned(msg)?,
-            ),
-        )
-    }
-    /// Borrow the full [`EudiPidIssuanceAuthorizationFactsView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiPidIssuanceAuthorizationFactsView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiPidIssuanceAuthorizationFacts {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `provider_identifier`
-    #[must_use]
-    pub fn provider_identifier(&self) -> &'_ str {
-        self.0.reborrow().provider_identifier
-    }
-    /// Field 2: `credential_issuer_identifier`
-    #[must_use]
-    pub fn credential_issuer_identifier(&self) -> &'_ str {
-        self.0.reborrow().credential_issuer_identifier
-    }
-    /// Field 3: `provider_authentication`
-    #[must_use]
-    pub fn provider_authentication(
-        &self,
-    ) -> ::buffa::EnumValue<super::super::EudiPidProviderAuthentication> {
-        self.0.reborrow().provider_authentication
-    }
-    /// Field 4: `electronic_identification_scheme_authorized`
-    #[must_use]
-    pub fn electronic_identification_scheme_authorized(&self) -> bool {
-        self.0.reborrow().electronic_identification_scheme_authorized
-    }
-    /// Field 5: `high_assurance_enrollment_complete`
-    #[must_use]
-    pub fn high_assurance_enrollment_complete(&self) -> bool {
-        self.0.reborrow().high_assurance_enrollment_complete
-    }
-    /// Field 6: `identity_proofing_complete`
-    #[must_use]
-    pub fn identity_proofing_complete(&self) -> bool {
-        self.0.reborrow().identity_proofing_complete
-    }
-    /// Field 7: `wallet_unit_attestation_valid`
-    #[must_use]
-    pub fn wallet_unit_attestation_valid(&self) -> bool {
-        self.0.reborrow().wallet_unit_attestation_valid
-    }
-    /// Field 8: `wallet_solution_accepted`
-    #[must_use]
-    pub fn wallet_solution_accepted(&self) -> bool {
-        self.0.reborrow().wallet_solution_accepted
-    }
-    /// Field 9: `authentication_data_complete`
-    #[must_use]
-    pub fn authentication_data_complete(&self) -> bool {
-        self.0.reborrow().authentication_data_complete
-    }
-    /// Field 10: `cryptographically_bound_to_authenticated_wallet`
-    #[must_use]
-    pub fn cryptographically_bound_to_authenticated_wallet(&self) -> bool {
-        self.0.reborrow().cryptographically_bound_to_authenticated_wallet
-    }
-}
-impl ::core::convert::From<
-    ::buffa::OwnedView<EudiPidIssuanceAuthorizationFactsView<'static>>,
-> for EudiPidIssuanceAuthorizationFactsOwnedView {
-    fn from(
-        inner: ::buffa::OwnedView<EudiPidIssuanceAuthorizationFactsView<'static>>,
-    ) -> Self {
-        EudiPidIssuanceAuthorizationFactsOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiPidIssuanceAuthorizationFactsOwnedView>
-for ::buffa::OwnedView<EudiPidIssuanceAuthorizationFactsView<'static>> {
-    fn from(wrapper: EudiPidIssuanceAuthorizationFactsOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<
-    ::buffa::OwnedView<EudiPidIssuanceAuthorizationFactsView<'static>>,
-> for EudiPidIssuanceAuthorizationFactsOwnedView {
-    fn as_ref(
-        &self,
-    ) -> &::buffa::OwnedView<EudiPidIssuanceAuthorizationFactsView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiPidIssuanceAuthorizationFacts {
-    type View<'a> = EudiPidIssuanceAuthorizationFactsView<'a>;
-    type ViewHandle = EudiPidIssuanceAuthorizationFactsOwnedView;
-}
-impl ::serde::Serialize for EudiPidIssuanceAuthorizationFactsOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 #[derive(Clone, Default)]
 pub struct EudiPidAllocationKeyView<'a> {
     /// Field 1: `member_state`
@@ -7916,15 +6043,23 @@ pub struct EudiPidAllocationKeyView<'a> {
     pub subject_reference: &'a [u8],
     /// Field 3: `pid_identifier`
     pub pid_identifier: &'a [u8],
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for EudiPidAllocationKeyView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("EudiPidAllocationKeyView")
-            .field("member_state", &self.member_state)
+            .field("member_state", &::core::format_args!("[REDACTED]"))
             .field("subject_reference", &::core::format_args!("[REDACTED]"))
             .field("pid_identifier", &::core::format_args!("[REDACTED]"))
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiPidAllocationKeyView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiPidAllocationKeyView<'a> {}
+impl<'a> ::core::ops::Drop for EudiPidAllocationKeyView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiPidAllocationKeyView<'a> {
@@ -7949,7 +6084,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidAllocationKeyView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -7979,9 +6114,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidAllocationKeyView<'a> {
                 view.pid_identifier = ::buffa::types::borrow_bytes(&mut cur)?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -8009,13 +6142,15 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidAllocationKeyView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiPidAllocationKey {
-            member_state: self.member_state.to_string(),
-            subject_reference: (self.subject_reference).to_vec(),
-            pid_identifier: (self.pid_identifier).to_vec(),
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiPidAllocationKey as ::core::default::Default>::default();
+        __owned.member_state = ::buffa::ProtoString::copy_from_str(self.member_state);
+        __owned.subject_reference = ::core::convert::Into::into(
+            (self.subject_reference).to_vec(),
+        );
+        __owned.pid_identifier = ::core::convert::Into::into(
+            (self.pid_identifier).to_vec(),
+        );
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiPidAllocationKeyView<'a> {
@@ -8036,7 +6171,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidAllocationKeyView<'a> {
             size
                 += 1u64 + ::buffa::types::bytes_encoded_len(&self.pid_identifier) as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -8056,7 +6190,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidAllocationKeyView<'a> {
         if !self.pid_identifier.is_empty() {
             ::buffa::types::put_shared_bytes_field(3u32, &self.pid_identifier, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -8078,20 +6211,30 @@ impl<'__a> ::serde::Serialize for EudiPidAllocationKeyView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if !::buffa::json_helpers::skip_if::is_empty_str(self.member_state) {
-            __map.serialize_entry("memberState", self.member_state)?;
+            __map
+                .serialize_entry(
+                    "memberState",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.member_state),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_bytes(self.subject_reference) {
             __map
                 .serialize_entry(
                     "subjectReference",
-                    &::buffa::json_helpers::BytesJson(self.subject_reference),
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::GuardedBytes,
+                    >::new(self.subject_reference),
                 )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_bytes(self.pid_identifier) {
             __map
                 .serialize_entry(
                     "pidIdentifier",
-                    &::buffa::json_helpers::BytesJson(self.pid_identifier),
+                    &::buffa::json_helpers::BytesPolicyJson::<
+                        crate::GuardedBytes,
+                    >::new(self.pid_identifier),
                 )?;
         }
         __map.end()
@@ -8106,148 +6249,46 @@ impl<'a> ::buffa::MessageName for EudiPidAllocationKeyView<'a> {
 ::buffa::impl_default_view_instance!(EudiPidAllocationKeyView);
 ::buffa::impl_view_reborrow!(EudiPidAllocationKeyView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiPidAllocationKeyView);
-/** Self-contained, `'static` owned view of a `EudiPidAllocationKey` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiPidAllocationKeyView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiPidAllocationKeyView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiPidAllocationKeyOwnedView(
-    ::buffa::OwnedView<EudiPidAllocationKeyView<'static>>,
-);
-impl EudiPidAllocationKeyOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidAllocationKeyOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidAllocationKeyOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiPidAllocationKey,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidAllocationKeyOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiPidAllocationKeyView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiPidAllocationKeyView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiPidAllocationKey {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `member_state`
-    #[must_use]
-    pub fn member_state(&self) -> &'_ str {
-        self.0.reborrow().member_state
-    }
-    /// Field 2: `subject_reference`
-    #[must_use]
-    pub fn subject_reference(&self) -> &'_ [u8] {
-        self.0.reborrow().subject_reference
-    }
-    /// Field 3: `pid_identifier`
-    #[must_use]
-    pub fn pid_identifier(&self) -> &'_ [u8] {
-        self.0.reborrow().pid_identifier
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiPidAllocationKeyView<'static>>>
-for EudiPidAllocationKeyOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiPidAllocationKeyView<'static>>) -> Self {
-        EudiPidAllocationKeyOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiPidAllocationKeyOwnedView>
-for ::buffa::OwnedView<EudiPidAllocationKeyView<'static>> {
-    fn from(wrapper: EudiPidAllocationKeyOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiPidAllocationKeyView<'static>>>
-for EudiPidAllocationKeyOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiPidAllocationKeyView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiPidAllocationKey {
-    type View<'a> = EudiPidAllocationKeyView<'a>;
-    type ViewHandle = EudiPidAllocationKeyOwnedView;
-}
-impl ::serde::Serialize for EudiPidAllocationKeyOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct EudiPidAllocationFactsView<'a> {
     /// Field 1: `candidate`
     pub candidate: ::buffa::MessageFieldView<
         super::super::__buffa::view::EudiPidAllocationKeyView<'a>,
     >,
     /// Field 2: `existing`
-    pub existing: ::buffa::RepeatedView<
+    pub existing: ::buffa::sensitive::RepeatedView<
         'a,
         super::super::__buffa::view::EudiPidAllocationKeyView<'a>,
     >,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::core::fmt::Debug for EudiPidAllocationFactsView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("EudiPidAllocationFactsView")
+            .field("candidate", &::core::format_args!("[REDACTED]"))
+            .field("existing", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiPidAllocationFactsView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiPidAllocationKeyView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::EudiPidAllocationKeyView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.candidate);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.existing);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiPidAllocationFactsView<'a> {}
+impl<'a> ::core::ops::Drop for EudiPidAllocationFactsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiPidAllocationFactsView<'a> {
     type Owned = super::super::EudiPidAllocationFacts;
@@ -8271,7 +6312,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidAllocationFactsView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -8321,9 +6362,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidAllocationFactsView<'a> {
                     );
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -8351,24 +6390,22 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidAllocationFactsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiPidAllocationFacts {
-            candidate: match self.candidate.as_option() {
-                Some(v) => {
-                    ::buffa::MessageField::<
-                        super::super::EudiPidAllocationKey,
-                        ::buffa::Inline<super::super::EudiPidAllocationKey>,
-                    >::some(v.to_owned_from_source(__buffa_src)?)
-                }
-                None => ::buffa::MessageField::none(),
-            },
-            existing: self
-                .existing
-                .iter()
-                .map(|v| v.to_owned_from_source(__buffa_src))
-                .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?,
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiPidAllocationFacts as ::core::default::Default>::default();
+        __owned.candidate = match self.candidate.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::EudiPidAllocationKey,
+                    ::buffa::Inline<super::super::EudiPidAllocationKey>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.existing = self
+            .existing
+            .iter()
+            .map(|v| v.to_owned_from_source(__buffa_src))
+            .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?;
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiPidAllocationFactsView<'a> {
@@ -8393,7 +6430,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidAllocationFactsView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -8420,7 +6456,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidAllocationFactsView<'a> {
             );
             v.write_to(__cache, buf);
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -8461,140 +6496,6 @@ impl<'a> ::buffa::MessageName for EudiPidAllocationFactsView<'a> {
 ::buffa::impl_default_view_instance!(EudiPidAllocationFactsView);
 ::buffa::impl_view_reborrow!(EudiPidAllocationFactsView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiPidAllocationFactsView);
-/** Self-contained, `'static` owned view of a `EudiPidAllocationFacts` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiPidAllocationFactsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiPidAllocationFactsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiPidAllocationFactsOwnedView(
-    ::buffa::OwnedView<EudiPidAllocationFactsView<'static>>,
-);
-impl EudiPidAllocationFactsOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidAllocationFactsOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidAllocationFactsOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiPidAllocationFacts,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidAllocationFactsOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiPidAllocationFactsView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiPidAllocationFactsView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiPidAllocationFacts {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `candidate`
-    #[must_use]
-    pub fn candidate(
-        &self,
-    ) -> &::buffa::MessageFieldView<
-        super::super::__buffa::view::EudiPidAllocationKeyView<'_>,
-    > {
-        &self.0.reborrow().candidate
-    }
-    /// Field 2: `existing`
-    #[must_use]
-    pub fn existing(
-        &self,
-    ) -> &::buffa::RepeatedView<
-        '_,
-        super::super::__buffa::view::EudiPidAllocationKeyView<'_>,
-    > {
-        &self.0.reborrow().existing
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiPidAllocationFactsView<'static>>>
-for EudiPidAllocationFactsOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiPidAllocationFactsView<'static>>) -> Self {
-        EudiPidAllocationFactsOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiPidAllocationFactsOwnedView>
-for ::buffa::OwnedView<EudiPidAllocationFactsView<'static>> {
-    fn from(wrapper: EudiPidAllocationFactsOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiPidAllocationFactsView<'static>>>
-for EudiPidAllocationFactsOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiPidAllocationFactsView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiPidAllocationFacts {
-    type View<'a> = EudiPidAllocationFactsView<'a>;
-    type ViewHandle = EudiPidAllocationFactsOwnedView;
-}
-impl ::serde::Serialize for EudiPidAllocationFactsOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 #[derive(Clone, Default)]
 pub struct EudiPidRevocationFactsView<'a> {
     /// Field 1: `issuer_identifier`
@@ -8619,32 +6520,52 @@ pub struct EudiPidRevocationFactsView<'a> {
     pub irreversible: bool,
     /// Field 11: `unlinkability_enabled_when_identity_not_required`
     pub unlinkability_enabled_when_identity_not_required: bool,
-    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::core::fmt::Debug for EudiPidRevocationFactsView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("EudiPidRevocationFactsView")
             .field("issuer_identifier", &::core::format_args!("[REDACTED]"))
             .field("revoking_actor_identifier", &::core::format_args!("[REDACTED]"))
-            .field("public_policy_uri", &self.public_policy_uri)
-            .field("public_status_uri", &self.public_status_uri)
-            .field("reason", &self.reason)
-            .field("revoked_at", &self.revoked_at)
-            .field("user_notified_at", &self.user_notified_at)
+            .field("public_policy_uri", &::core::format_args!("[REDACTED]"))
+            .field("public_status_uri", &::core::format_args!("[REDACTED]"))
+            .field("reason", &::core::format_args!("[REDACTED]"))
+            .field("revoked_at", &::core::format_args!("[REDACTED]"))
+            .field("user_notified_at", &::core::format_args!("[REDACTED]"))
             .field(
                 "secure_notification_included_reason",
-                &self.secure_notification_included_reason,
+                &::core::format_args!("[REDACTED]"),
             )
             .field(
                 "public_status_privacy_preserving",
-                &self.public_status_privacy_preserving,
+                &::core::format_args!("[REDACTED]"),
             )
-            .field("irreversible", &self.irreversible)
+            .field("irreversible", &::core::format_args!("[REDACTED]"))
             .field(
                 "unlinkability_enabled_when_identity_not_required",
-                &self.unlinkability_enabled_when_identity_not_required,
+                &::core::format_args!("[REDACTED]"),
             )
             .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for EudiPidRevocationFactsView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.reason);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.revoked_at);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.user_notified_at);
+        ::buffa::sensitive::Zeroize::zeroize(
+            &mut self.secure_notification_included_reason,
+        );
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.public_status_privacy_preserving);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.irreversible);
+        ::buffa::sensitive::Zeroize::zeroize(
+            &mut self.unlinkability_enabled_when_identity_not_required,
+        );
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for EudiPidRevocationFactsView<'a> {}
+impl<'a> ::core::ops::Drop for EudiPidRevocationFactsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
 impl<'a> ::buffa::MessageView<'a> for EudiPidRevocationFactsView<'a> {
@@ -8669,7 +6590,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidRevocationFactsView<'a> {
         &mut self,
         tag: ::buffa::encoding::Tag,
         cur: &'a [u8],
-        before_tag: &'a [u8],
+        _before_tag: &'a [u8],
         ctx: ::buffa::DecodeContext<'_>,
     ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
         let _ = ctx;
@@ -8763,9 +6684,7 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidRevocationFactsView<'a> {
                 )?;
             }
             _ => {
-                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
-                let span_len = before_tag.len() - cur.len();
-                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
         }
         ::core::result::Result::Ok(cur)
@@ -8793,23 +6712,29 @@ impl<'a> ::buffa::MessageView<'a> for EudiPidRevocationFactsView<'a> {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        ::core::result::Result::Ok(super::super::EudiPidRevocationFacts {
-            issuer_identifier: self.issuer_identifier.to_string(),
-            revoking_actor_identifier: self.revoking_actor_identifier.to_string(),
-            public_policy_uri: self.public_policy_uri.to_string(),
-            public_status_uri: self.public_status_uri.to_string(),
-            reason: self.reason,
-            revoked_at: self.revoked_at,
-            user_notified_at: self.user_notified_at,
-            secure_notification_included_reason: self
-                .secure_notification_included_reason,
-            public_status_privacy_preserving: self.public_status_privacy_preserving,
-            irreversible: self.irreversible,
-            unlinkability_enabled_when_identity_not_required: self
-                .unlinkability_enabled_when_identity_not_required,
-            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
-            ..::core::default::Default::default()
-        })
+        let mut __owned = <super::super::EudiPidRevocationFacts as ::core::default::Default>::default();
+        __owned.issuer_identifier = ::buffa::ProtoString::copy_from_str(
+            self.issuer_identifier,
+        );
+        __owned.revoking_actor_identifier = ::buffa::ProtoString::copy_from_str(
+            self.revoking_actor_identifier,
+        );
+        __owned.public_policy_uri = ::buffa::ProtoString::copy_from_str(
+            self.public_policy_uri,
+        );
+        __owned.public_status_uri = ::buffa::ProtoString::copy_from_str(
+            self.public_status_uri,
+        );
+        __owned.reason = self.reason;
+        __owned.revoked_at = self.revoked_at;
+        __owned.user_notified_at = self.user_notified_at;
+        __owned.secure_notification_included_reason = self
+            .secure_notification_included_reason;
+        __owned.public_status_privacy_preserving = self.public_status_privacy_preserving;
+        __owned.irreversible = self.irreversible;
+        __owned.unlinkability_enabled_when_identity_not_required = self
+            .unlinkability_enabled_when_identity_not_required;
+        ::core::result::Result::Ok(__owned)
     }
 }
 impl<'a> ::buffa::ViewEncode<'a> for EudiPidRevocationFactsView<'a> {
@@ -8865,7 +6790,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidRevocationFactsView<'a> {
         if self.unlinkability_enabled_when_identity_not_required {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -8924,7 +6848,6 @@ impl<'a> ::buffa::ViewEncode<'a> for EudiPidRevocationFactsView<'a> {
                 buf,
             );
         }
-        self.__buffa_unknown_fields.write_to(buf);
     }
 }
 /// Serializes this view as protobuf JSON.
@@ -8946,7 +6869,13 @@ impl<'__a> ::serde::Serialize for EudiPidRevocationFactsView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if !::buffa::json_helpers::skip_if::is_empty_str(self.issuer_identifier) {
-            __map.serialize_entry("issuerIdentifier", self.issuer_identifier)?;
+            __map
+                .serialize_entry(
+                    "issuerIdentifier",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.issuer_identifier),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(
             self.revoking_actor_identifier,
@@ -8954,14 +6883,28 @@ impl<'__a> ::serde::Serialize for EudiPidRevocationFactsView<'__a> {
             __map
                 .serialize_entry(
                     "revokingActorIdentifier",
-                    self.revoking_actor_identifier,
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.revoking_actor_identifier),
                 )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.public_policy_uri) {
-            __map.serialize_entry("publicPolicyUri", self.public_policy_uri)?;
+            __map
+                .serialize_entry(
+                    "publicPolicyUri",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.public_policy_uri),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.public_status_uri) {
-            __map.serialize_entry("publicStatusUri", self.public_status_uri)?;
+            __map
+                .serialize_entry(
+                    "publicStatusUri",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.public_status_uri),
+                )?;
         }
         if !::buffa::json_helpers::skip_if::is_default_enum_value(&self.reason) {
             __map.serialize_entry("reason", &self.reason)?;
@@ -9016,176 +6959,6 @@ impl<'a> ::buffa::MessageName for EudiPidRevocationFactsView<'a> {
 ::buffa::impl_default_view_instance!(EudiPidRevocationFactsView);
 ::buffa::impl_view_reborrow!(EudiPidRevocationFactsView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(EudiPidRevocationFactsView);
-/** Self-contained, `'static` owned view of a `EudiPidRevocationFacts` message.
-
- Wraps [`::buffa::OwnedView`]`<`[`EudiPidRevocationFactsView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
-
- Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`EudiPidRevocationFactsView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
-#[derive(Clone, Debug)]
-pub struct EudiPidRevocationFactsOwnedView(
-    ::buffa::OwnedView<EudiPidRevocationFactsView<'static>>,
-);
-impl EudiPidRevocationFactsOwnedView {
-    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
-    ///
-    /// The view borrows directly from the buffer's data; the buffer is
-    /// retained inside the returned handle.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
-    /// protobuf data.
-    pub fn decode(
-        bytes: ::buffa::bytes::Bytes,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidRevocationFactsOwnedView(::buffa::OwnedView::decode(bytes)?),
-        )
-    }
-    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
-    /// max message size).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
-    /// exceeds the configured limits.
-    pub fn decode_with_options(
-        bytes: ::buffa::bytes::Bytes,
-        opts: &::buffa::DecodeOptions,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidRevocationFactsOwnedView(
-                ::buffa::OwnedView::decode_with_options(bytes, opts)?,
-            ),
-        )
-    }
-    /// Build from an owned message via an encode → decode round-trip.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
-    /// message's encoded size exceeds the 2 GiB protobuf limit, or
-    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
-    /// somehow invalid (should not happen for well-formed messages).
-    pub fn from_owned(
-        msg: &super::super::EudiPidRevocationFacts,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        ::core::result::Result::Ok(
-            EudiPidRevocationFactsOwnedView(::buffa::OwnedView::from_owned(msg)?),
-        )
-    }
-    /// Borrow the full [`EudiPidRevocationFactsView`] with its lifetime tied to `&self`.
-    #[must_use]
-    pub fn view(&self) -> &EudiPidRevocationFactsView<'_> {
-        self.0.reborrow()
-    }
-    /// Convert to the owned message type.
-    ///
-    /// Infallible: this type's constructors wire-decode their
-    /// buffer, and a view produced by wire decoding always
-    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
-    /// whose contract also governs handles converted from a raw
-    /// [`::buffa::OwnedView`].
-    #[must_use]
-    pub fn to_owned_message(&self) -> super::super::EudiPidRevocationFacts {
-        self.0.to_owned_message()
-    }
-    /// The underlying bytes buffer.
-    #[must_use]
-    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
-        self.0.bytes()
-    }
-    /// Consume the handle, returning the underlying bytes buffer.
-    #[must_use]
-    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
-        self.0.into_bytes()
-    }
-    /// Field 1: `issuer_identifier`
-    #[must_use]
-    pub fn issuer_identifier(&self) -> &'_ str {
-        self.0.reborrow().issuer_identifier
-    }
-    /// Field 2: `revoking_actor_identifier`
-    #[must_use]
-    pub fn revoking_actor_identifier(&self) -> &'_ str {
-        self.0.reborrow().revoking_actor_identifier
-    }
-    /// Field 3: `public_policy_uri`
-    #[must_use]
-    pub fn public_policy_uri(&self) -> &'_ str {
-        self.0.reborrow().public_policy_uri
-    }
-    /// Field 4: `public_status_uri`
-    #[must_use]
-    pub fn public_status_uri(&self) -> &'_ str {
-        self.0.reborrow().public_status_uri
-    }
-    /// Field 5: `reason`
-    #[must_use]
-    pub fn reason(&self) -> ::buffa::EnumValue<super::super::EudiPidRevocationReason> {
-        self.0.reborrow().reason
-    }
-    /// Field 6: `revoked_at`
-    #[must_use]
-    pub fn revoked_at(&self) -> u64 {
-        self.0.reborrow().revoked_at
-    }
-    /// Field 7: `user_notified_at`
-    #[must_use]
-    pub fn user_notified_at(&self) -> u64 {
-        self.0.reborrow().user_notified_at
-    }
-    /// Field 8: `secure_notification_included_reason`
-    #[must_use]
-    pub fn secure_notification_included_reason(&self) -> bool {
-        self.0.reborrow().secure_notification_included_reason
-    }
-    /// Field 9: `public_status_privacy_preserving`
-    #[must_use]
-    pub fn public_status_privacy_preserving(&self) -> bool {
-        self.0.reborrow().public_status_privacy_preserving
-    }
-    /// Field 10: `irreversible`
-    #[must_use]
-    pub fn irreversible(&self) -> bool {
-        self.0.reborrow().irreversible
-    }
-    /// Field 11: `unlinkability_enabled_when_identity_not_required`
-    #[must_use]
-    pub fn unlinkability_enabled_when_identity_not_required(&self) -> bool {
-        self.0.reborrow().unlinkability_enabled_when_identity_not_required
-    }
-}
-impl ::core::convert::From<::buffa::OwnedView<EudiPidRevocationFactsView<'static>>>
-for EudiPidRevocationFactsOwnedView {
-    fn from(inner: ::buffa::OwnedView<EudiPidRevocationFactsView<'static>>) -> Self {
-        EudiPidRevocationFactsOwnedView(inner)
-    }
-}
-impl ::core::convert::From<EudiPidRevocationFactsOwnedView>
-for ::buffa::OwnedView<EudiPidRevocationFactsView<'static>> {
-    fn from(wrapper: EudiPidRevocationFactsOwnedView) -> Self {
-        wrapper.0
-    }
-}
-impl ::core::convert::AsRef<::buffa::OwnedView<EudiPidRevocationFactsView<'static>>>
-for EudiPidRevocationFactsOwnedView {
-    fn as_ref(&self) -> &::buffa::OwnedView<EudiPidRevocationFactsView<'static>> {
-        &self.0
-    }
-}
-impl ::buffa::HasMessageView for super::super::EudiPidRevocationFacts {
-    type View<'a> = EudiPidRevocationFactsView<'a>;
-    type ViewHandle = EudiPidRevocationFactsOwnedView;
-}
-impl ::serde::Serialize for EudiPidRevocationFactsOwnedView {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        __s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(&self.0, __s)
-    }
-}
 #[derive(Clone, Debug, Default)]
 pub struct EudiPidValidationView<'a> {
     /// Field 1: `valid`

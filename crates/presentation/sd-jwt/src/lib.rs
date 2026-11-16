@@ -25,6 +25,9 @@
 pub mod error;
 pub use error::SdJwtVpError;
 
+mod legacy_binding;
+mod legacy_disclosure;
+
 /// Internal disclosure item model used by SD-JWT presentation builders.
 pub mod disclosure;
 pub use disclosure::DisclosureItem;

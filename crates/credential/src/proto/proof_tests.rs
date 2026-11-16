@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use buffa::{EnumValue, Enumeration};
-use buffa_types::google::protobuf::Timestamp;
+use buffa_types::sensitive::Timestamp;
 use reallyme_credential_status::StatusPurpose;
 use reallyme_ssi_proto::generated::proto::identity::credential::v1 as credential_pb;
 
@@ -17,11 +17,10 @@ fn protobuf_status_preserves_identity_index_and_purpose() {
     let index: u64 = kani::any();
     let purpose: i32 = kani::any();
     let proto = credential_pb::CredentialStatus {
-        status_list_url: String::from("list"),
-        status_list_id: id.to_vec(),
+        status_list_url: "list".into(),
+        status_list_id: id.to_vec().into(),
         status_list_index: index,
         purpose: EnumValue::from(purpose),
-        ..Default::default()
     };
     let result = credential_status_from_proto(&proto);
     let revocation = credential_pb::StatusPurpose::Revocation.to_i32();
@@ -36,7 +35,7 @@ fn protobuf_status_preserves_identity_index_and_purpose() {
     match result {
         Ok(status) => {
             assert_eq!(status.status_list_id, id);
-            assert_eq!(status.status_list_url, proto.status_list_url);
+            assert_eq!(status.status_list_url, proto.status_list_url.as_ref());
             assert_eq!(status.status_list_index, index);
             assert_eq!(Some(status.purpose), expected);
             kani::cover!(status.purpose == StatusPurpose::Revocation && index == u64::MAX);
@@ -80,7 +79,6 @@ fn protobuf_timestamp_rejects_fractional_values_without_truncation() {
     let timestamp = Timestamp {
         seconds: kani::any(),
         nanos: kani::any(),
-        ..Default::default()
     };
     let field = if kani::any() {
         CredentialProtoField::ValidFrom

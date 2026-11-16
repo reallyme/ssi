@@ -36,34 +36,18 @@ pub mod __buffa {
 #[doc(inline)]
 pub use self::__buffa::view::QeaaComplianceView;
 #[doc(inline)]
-pub use self::__buffa::view::QeaaComplianceOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::QtspInfoView;
-#[doc(inline)]
-pub use self::__buffa::view::QtspInfoOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::QeaaPoliciesView;
 #[doc(inline)]
-pub use self::__buffa::view::QeaaPoliciesOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::IssuerCredentialView;
-#[doc(inline)]
-pub use self::__buffa::view::IssuerCredentialOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::KeyManagementView;
 #[doc(inline)]
-pub use self::__buffa::view::KeyManagementOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::IdentityProofingView;
-#[doc(inline)]
-pub use self::__buffa::view::IdentityProofingOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::AuditInfoView;
 #[doc(inline)]
-pub use self::__buffa::view::AuditInfoOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::RevocationPolicyView;
-#[doc(inline)]
-pub use self::__buffa::view::RevocationPolicyOwnedView;
 #[doc(inline)]
 pub use self::__buffa::register_types;

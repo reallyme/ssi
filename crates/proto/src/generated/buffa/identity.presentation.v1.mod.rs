@@ -58,8 +58,6 @@ pub use self::__buffa::view::VpVerificationReportOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::PresentationView;
 #[doc(inline)]
-pub use self::__buffa::view::PresentationOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::MdocPresentationView;
 #[doc(inline)]
 pub use self::__buffa::view::MdocPresentationOwnedView;

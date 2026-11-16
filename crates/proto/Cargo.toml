@@ -40,7 +40,7 @@ generated = [
 
 [dependencies]
 buffa = { workspace = true, optional = true }
-buffa-types = { workspace = true, optional = true }
+buffa-types = { workspace = true, features = ["sensitive"], optional = true }
 reallyme-crypto-proto = { workspace = true, optional = true }
 serde = { workspace = true, optional = true }
 zeroize = { workspace = true, optional = true }

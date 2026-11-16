@@ -5,7 +5,7 @@
 //! ISO 18013-5 Mobile Security Object CBOR projection.
 
 use super::{
-    cbor_value_to_bytes, expect_array, expect_map, expect_text, integer_to_u64, map_get,
+    cbor_value_to_bytes, digest_id_from_cbor, expect_array, expect_map, expect_text, map_get,
     mso_status, DeviceKeyAuthorizations, DeviceKeyInfo, MdocEnvelopeError, MdocInvalidInputReason,
     MobileSecurityObject, OffsetDateTime, Rfc3339, ValidityInfo, Value, ValueDigests,
     DEVICE_KEY_INFO_KEYS, KEY_AUTHORIZATION_KEYS, MAX_MDOC_ELEMENTS_PER_NAMESPACE,
@@ -338,7 +338,7 @@ fn value_digests_from_cbor(entries: &[(Value, Value)]) -> Result<ValueDigests, M
                     MdocInvalidInputReason::MalformedMobileSecurityObject,
                 ));
             };
-            let digest_id = integer_to_u64(digest_id_value)?;
+            let digest_id = digest_id_from_cbor(digest_id_value)?;
             let Value::Bytes(digest) = digest_value else {
                 return Err(MdocEnvelopeError::InvalidInput(
                     MdocInvalidInputReason::MalformedMobileSecurityObject,

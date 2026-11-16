@@ -12,7 +12,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::bind_attested_client_key::validate_public_signature_jwk;
 use crate::error::{OauthError, OauthResult, Reason};
-use crate::jwt::{decode_compact_jwt, sign_compact_jwt, CompactJwt, JwtSigner};
+use crate::jwt::{decode_compact_jwt, sign_compact_jwt, verify_compact_jwt, CompactJwt, JwtSigner};
 use crate::sensitive::{zeroize_json_value, zeroize_option};
 use crate::validation::{
     normalize_uri_without_query_or_fragment, validate_asymmetric_jose_alg, validate_token,
@@ -251,61 +251,20 @@ impl DpopProof {
         context: &DpopValidationContext,
         verifier: &dyn DpopVerifier,
     ) -> OauthResult<()> {
-        let (header, claims, signature): (DpopHeader, DpopClaims, Vec<u8>) =
-            decode_compact_jwt(&self.jwt)?;
-        header.validate()?;
-        claims.validate()?;
-        if !claims.htm.eq_ignore_ascii_case(&context.method) {
-            return Err(OauthError::new(Reason::InvalidDpopProof));
-        }
-        let expected_htu = normalize_uri_without_query_or_fragment(&context.target_uri)?;
-        let observed_htu = normalize_uri_without_query_or_fragment(&claims.htu)?;
-        if observed_htu != expected_htu {
-            return Err(OauthError::new(Reason::InvalidDpopProof));
-        }
-        if let Some(expected_nonce) = &context.nonce {
-            if claims.nonce.as_ref().is_none_or(|nonce| {
-                !constant_time_equal(nonce.as_bytes(), expected_nonce.as_bytes())
-            }) {
-                return Err(OauthError::new(Reason::InvalidDpopProof));
-            }
-        }
-        if let Some(access_token) = &context.access_token {
-            // RFC 9449 protected-resource validation requires both the `ath`
-            // value and confirmation that the proof key is the key to which
-            // the access token is bound. An opaque token therefore needs
-            // introspection (or equivalent trusted metadata) before this
-            // access-token validation path can authorize the request.
-            if context.confirmed_jkt.is_none() {
-                return Err(OauthError::new(Reason::InvalidDpopProof));
-            }
-            let expected_ath = hash_ascii(access_token.as_bytes());
-            if claims
-                .ath
-                .as_deref()
-                .is_none_or(|ath| !constant_time_equal(ath.as_bytes(), expected_ath.as_bytes()))
-            {
-                return Err(OauthError::new(Reason::InvalidDpopProof));
-            }
-        }
-        if claims.iat < context.earliest_iat || claims.iat > context.latest_iat {
-            return Err(OauthError::new(Reason::InvalidDpopProof));
-        }
-        // RFC 9449 §4.3(12): confirm the DPoP proof key is the key the access
-        // token is bound to, by comparing the RFC 7638 JWK thumbprint of the
-        // proof header key against the token's confirmed `cnf.jkt`.
-        if let Some(confirmed_jkt) = &context.confirmed_jkt {
-            let proof_jkt = jwk_thumbprint(&header.jwk)?;
-            if !constant_time_equal(proof_jkt.as_bytes(), confirmed_jkt.as_bytes()) {
-                return Err(OauthError::new(Reason::InvalidDpopProof));
-            }
-        }
-        let header_value =
-            serde_json::to_value(&header).map_err(|_| OauthError::new(Reason::InvalidJson))?;
-        let (signing_input, _) = self.jwt.signing_parts()?;
-        verifier.verify_signature(&header_value, signing_input.as_bytes(), &signature)?;
-        verifier.check_replay(&claims.jti, claims.iat)?;
-        Ok(())
+        let claims = verify_compact_jwt(
+            &self.jwt,
+            true,
+            |header: DpopHeader, claims: DpopClaims, signing_input, signature| {
+                validate_proof_claims(&header, &claims, context)?;
+                let mut header_value = serde_json::to_value(&header)
+                    .map_err(|_| OauthError::new(Reason::InvalidJson))?;
+                let result = verifier.verify_signature(&header_value, signing_input, signature);
+                zeroize_json_value(&mut header_value);
+                result?;
+                Ok(claims)
+            },
+        )?;
+        verifier.check_replay(&claims.jti, claims.iat)
     }
 
     /// Returns the RFC 7638 thumbprint of the public JWK carried in the proof
@@ -316,6 +275,63 @@ impl DpopProof {
         header.validate()?;
         jwk_thumbprint(&header.jwk)
     }
+}
+
+fn validate_proof_claims(
+    header: &DpopHeader,
+    claims: &DpopClaims,
+    context: &DpopValidationContext,
+) -> OauthResult<()> {
+    header.validate()?;
+    claims.validate()?;
+    if !claims.htm.eq_ignore_ascii_case(&context.method) {
+        return Err(OauthError::new(Reason::InvalidDpopProof));
+    }
+    let expected_htu = normalize_uri_without_query_or_fragment(&context.target_uri)?;
+    let observed_htu = normalize_uri_without_query_or_fragment(&claims.htu)?;
+    if observed_htu != expected_htu {
+        return Err(OauthError::new(Reason::InvalidDpopProof));
+    }
+    if let Some(expected_nonce) = &context.nonce {
+        if claims
+            .nonce
+            .as_ref()
+            .is_none_or(|nonce| !constant_time_equal(nonce.as_bytes(), expected_nonce.as_bytes()))
+        {
+            return Err(OauthError::new(Reason::InvalidDpopProof));
+        }
+    }
+    if let Some(access_token) = &context.access_token {
+        // RFC 9449 protected-resource validation requires both the `ath`
+        // value and confirmation that the proof key is the key to which
+        // the access token is bound. An opaque token therefore needs
+        // introspection (or equivalent trusted metadata) before this
+        // access-token validation path can authorize the request.
+        if context.confirmed_jkt.is_none() {
+            return Err(OauthError::new(Reason::InvalidDpopProof));
+        }
+        let expected_ath = hash_ascii(access_token.as_bytes());
+        if claims
+            .ath
+            .as_deref()
+            .is_none_or(|ath| !constant_time_equal(ath.as_bytes(), expected_ath.as_bytes()))
+        {
+            return Err(OauthError::new(Reason::InvalidDpopProof));
+        }
+    }
+    if claims.iat < context.earliest_iat || claims.iat > context.latest_iat {
+        return Err(OauthError::new(Reason::InvalidDpopProof));
+    }
+    // RFC 9449 §4.3(12): confirm the DPoP proof key is the key the access
+    // token is bound to, by comparing the RFC 7638 JWK thumbprint of the
+    // proof header key against the token's confirmed `cnf.jkt`.
+    if let Some(confirmed_jkt) = &context.confirmed_jkt {
+        let proof_jkt = jwk_thumbprint(&header.jwk)?;
+        if !constant_time_equal(proof_jkt.as_bytes(), confirmed_jkt.as_bytes()) {
+            return Err(OauthError::new(Reason::InvalidDpopProof));
+        }
+    }
+    Ok(())
 }
 
 /// DPoP validation context supplied by issuer adapters.

@@ -6,6 +6,7 @@
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
+use reallyme_jose::jws::{compact_jws_signing_parts, external_jws_algorithm};
 use url::{Host, Url};
 
 use crate::error::{OauthError, OauthResult, Reason};
@@ -20,15 +21,6 @@ pub const MAX_COMPACT_JWT_BYTES: usize = 16 * 1024;
 /// Maximum size for a non-JWT OAuth string accepted at public boundaries.
 pub const MAX_TOKEN_BYTES: usize = 16 * 1024;
 
-/// JOSE `alg` values accepted for sender-constraining and client-authentication
-/// proofs. RFC 9449 §4.2 and the attestation-based client-auth draft require a
-/// registered asymmetric signature algorithm; `none` and symmetric MAC
-/// algorithms are rejected.
-const ACCEPTED_ASYMMETRIC_JOSE_ALGS: &[&str] = &[
-    "ES256", "ES384", "ES512", "ES256K", "EdDSA", "PS256", "PS384", "PS512", "RS256", "RS384",
-    "RS512",
-];
-
 /// Validates a non-empty protocol string.
 pub fn validate_token(value: &str) -> OauthResult<()> {
     if value.len() > MAX_TOKEN_BYTES
@@ -42,11 +34,9 @@ pub fn validate_token(value: &str) -> OauthResult<()> {
 
 /// Validates that a JOSE `alg` is a supported asymmetric signature algorithm.
 pub fn validate_asymmetric_jose_alg(alg: &str) -> OauthResult<()> {
-    if ACCEPTED_ASYMMETRIC_JOSE_ALGS.contains(&alg) {
-        Ok(())
-    } else {
-        Err(OauthError::new(Reason::InvalidString))
-    }
+    external_jws_algorithm(alg)
+        .map(|_| ())
+        .map_err(|_| OauthError::new(Reason::InvalidString))
 }
 
 /// Validates a compact JWT shape without parsing claims.
@@ -55,17 +45,9 @@ pub fn validate_compact_jwt(value: &str) -> OauthResult<()> {
     if value.len() > MAX_COMPACT_JWT_BYTES {
         return Err(OauthError::new(Reason::InvalidString));
     }
-    let mut parts = value.split('.');
-    let header = parts.next();
-    let payload = parts.next();
-    let signature = parts.next();
-    let extra = parts.next();
-    match (header, payload, signature, extra) {
-        (Some(h), Some(p), Some(s), None) if !h.is_empty() && !p.is_empty() && !s.is_empty() => {
-            Ok(())
-        }
-        _ => Err(OauthError::new(Reason::InvalidString)),
-    }
+    compact_jws_signing_parts(value)
+        .map(|_| ())
+        .map_err(|_| OauthError::new(Reason::InvalidString))
 }
 
 /// Validates an HTTPS URL. Loopback HTTP is only for explicit local adapters.

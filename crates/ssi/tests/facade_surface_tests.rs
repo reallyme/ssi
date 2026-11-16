@@ -28,6 +28,7 @@ fn ssi_facade_exposes_composable_identity_surfaces() {
     assert_type_is_reachable::<reallyme_ssi::credential::committed::model::CredentialEnvelope>();
 
     assert_type_is_reachable::<reallyme_ssi::delivery::core::DeliveryEnvelope>();
+    assert_type_is_reachable::<reallyme_ssi::delivery::protobuf::ProtobufForwardingError>();
     assert_type_is_reachable::<reallyme_ssi::delivery::contact::api::BuildContactMessageInput>();
     assert_type_is_reachable::<reallyme_ssi::delivery::contact::core::ContactFrame>();
     assert_type_is_reachable::<reallyme_ssi::delivery::contact::validator::ValidatedContactEnvelope>(
@@ -93,4 +94,19 @@ fn ssi_facade_exposes_composable_identity_surfaces() {
     >();
     assert_type_is_reachable::<reallyme_ssi::presentation::sd_jwt::VerifiedDisclosure>();
     assert_type_is_reachable::<reallyme_ssi::presentation::validator::VpValidationInput<'static>>();
+}
+
+#[test]
+fn delivery_facade_borrows_original_presentation_bytes(
+) -> Result<(), reallyme_ssi::delivery::protobuf::ProtobufForwardingError> {
+    use reallyme_ssi::{
+        delivery::protobuf::retain_presentation, presentation::proto::decode_proto,
+    };
+
+    // The known mdoc is followed by a field introduced by a future peer.
+    let original = b"\x1a\x03\x0a\x01\xa0\xa0\x06\x01";
+    let forwarded = retain_presentation(original)?;
+    assert_eq!(forwarded.as_bytes(), original);
+    assert!(decode_proto(forwarded.as_bytes()).is_err());
+    Ok(())
 }

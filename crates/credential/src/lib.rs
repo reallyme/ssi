@@ -22,7 +22,6 @@ pub mod committed;
 mod error;
 mod issue_provider;
 mod model;
-#[cfg(feature = "proto")]
 mod proto;
 mod signature;
 mod validate;

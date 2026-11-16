@@ -3,6 +3,7 @@
 
 include!("identity.credential.v1.claims.rs");
 include!("identity.credential.v1.credential.rs");
+include!("identity.credential.v1.me_profile.rs");
 include!("identity.credential.v1.subject_bundle.rs");
 #[allow(
     non_camel_case_types,
@@ -23,6 +24,7 @@ pub mod __buffa {
         use super::*;
         include!("identity.credential.v1.claims.__view.rs");
         include!("identity.credential.v1.credential.__view.rs");
+        include!("identity.credential.v1.me_profile.__view.rs");
         include!("identity.credential.v1.subject_bundle.__view.rs");
         pub mod oneof {
             #[allow(unused_imports)]
@@ -62,6 +64,9 @@ pub mod __buffa {
         reg.register_json_any(super::__CLAIMS_COMMITMENT_JSON_ANY);
         reg.register_json_any(super::__DOMAIN_TAGS_JSON_ANY);
         reg.register_json_any(super::__COMMITMENT_LIMITS_JSON_ANY);
+        reg.register_json_any(super::__SIGNED_CREDENTIAL_TRANSPORT_JSON_ANY);
+        reg.register_json_any(super::__ME_PROFILE_CLAIMS_JSON_ANY);
+        reg.register_json_any(super::__ME_PROFILE_MERKLE_BINDING_JSON_ANY);
         reg.register_json_any(super::__SUBJECT_PRIVATE_BUNDLE_JSON_ANY);
         reg.register_json_any(super::__MERKLE_TREE_INFO_JSON_ANY);
         reg.register_json_any(super::__CLAIM_OPENING_JSON_ANY);
@@ -114,31 +119,17 @@ pub use self::__buffa::view::PublicKeyRefOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::PartyReferenceView;
 #[doc(inline)]
-pub use self::__buffa::view::PartyReferenceOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::AbsentPartyReferenceView;
-#[doc(inline)]
-pub use self::__buffa::view::AbsentPartyReferenceOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::X509SubjectReferenceView;
 #[doc(inline)]
-pub use self::__buffa::view::X509SubjectReferenceOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::X509IssuerAndSerialView;
-#[doc(inline)]
-pub use self::__buffa::view::X509IssuerAndSerialOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::HolderBindingView;
 #[doc(inline)]
-pub use self::__buffa::view::HolderBindingOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::ClaimsBasedHolderBindingView;
 #[doc(inline)]
-pub use self::__buffa::view::ClaimsBasedHolderBindingOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::BearerWithoutBindingView;
-#[doc(inline)]
-pub use self::__buffa::view::BearerWithoutBindingOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::SignatureView;
 #[doc(inline)]
@@ -146,27 +137,25 @@ pub use self::__buffa::view::SignatureOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::CredentialEnvelopeView;
 #[doc(inline)]
-pub use self::__buffa::view::CredentialEnvelopeOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::CredentialSubjectView;
-#[doc(inline)]
-pub use self::__buffa::view::CredentialSubjectOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::CredentialStatusView;
 #[doc(inline)]
-pub use self::__buffa::view::CredentialStatusOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::ClaimsCommitmentView;
-#[doc(inline)]
-pub use self::__buffa::view::ClaimsCommitmentOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::DomainTagsView;
 #[doc(inline)]
-pub use self::__buffa::view::DomainTagsOwnedView;
-#[doc(inline)]
 pub use self::__buffa::view::CommitmentLimitsView;
 #[doc(inline)]
-pub use self::__buffa::view::CommitmentLimitsOwnedView;
+pub use self::__buffa::view::SignedCredentialTransportView;
+#[doc(inline)]
+pub use self::__buffa::view::MeProfileClaimsView;
+#[doc(inline)]
+pub use self::__buffa::view::MeProfileClaimsOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::MeProfileMerkleBindingView;
+#[doc(inline)]
+pub use self::__buffa::view::MeProfileMerkleBindingOwnedView;
 #[doc(inline)]
 pub use self::__buffa::view::SubjectPrivateBundleView;
 #[doc(inline)]

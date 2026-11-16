@@ -335,9 +335,9 @@ fn generated_disclosures_from_vector(payload: &Value) -> Vec<ClaimDisclosure> {
         .iter()
         .map(|claim| {
             let disclosure = ClaimDisclosure {
-                claim_path: claim["path"].as_str().unwrap().to_owned(),
+                claim_path: claim["path"].as_str().unwrap().into(),
                 value: Some(ProtoClaimDisclosureValue::RevealedValue(
-                    serde_json::to_vec(&claim["value"]).unwrap(),
+                    serde_json::to_vec(&claim["value"]).unwrap().into(),
                 )),
                 ..ClaimDisclosure::default()
             };
@@ -350,7 +350,7 @@ fn generated_disclosures_from_vector(payload: &Value) -> Vec<ClaimDisclosure> {
 fn extract_presentation_proto_claims(disclosures: &[ClaimDisclosure]) -> ClaimValue {
     let mut entries = Vec::with_capacity(disclosures.len());
     for disclosure in disclosures {
-        let path = parse_claim_path(disclosure.claim_path.as_str()).unwrap();
+        let path = parse_claim_path(disclosure.claim_path.as_ref()).unwrap();
         let value = match &disclosure.value {
             Some(ProtoClaimDisclosureValue::RevealedValue(bytes)) => {
                 let oneof_value: Value = serde_json::from_slice(bytes).unwrap();

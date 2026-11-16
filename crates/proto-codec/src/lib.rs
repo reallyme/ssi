@@ -8,5 +8,7 @@
 pub mod compression;
 /// DID document mappings and bounded protobuf transport.
 pub mod did;
+/// Exact-byte forwarding for received guarded protobuf frames.
+pub mod forwarding;
 /// Presentation mappings and bounded protobuf transport.
 pub mod presentation;

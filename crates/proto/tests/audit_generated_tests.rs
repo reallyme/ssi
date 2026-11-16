@@ -18,52 +18,44 @@ use reallyme_ssi_proto::generated::proto::identity::audit::v1::{
 fn audit_proto_round_trips_with_buffa() {
     let qeaa = QeaaCompliance {
         qtsp: MessageField::some(QtspInfo {
-            tsp_name: "Test QTSP".to_owned(),
-            tsp_id: "EU:QTSP:123".to_owned(),
+            tsp_name: "Test QTSP".into(),
+            tsp_id: "EU:QTSP:123".into(),
             tsp_role: EnumValue::from(QtspRole::QeaaProvider),
-            ..QtspInfo::default()
         }),
         policies: MessageField::some(QeaaPolicies {
-            policy_id: "eu-qeaa-policy-v1".to_owned(),
-            standards: vec!["ETSI EN 319 411-2".to_owned()],
-            ..QeaaPolicies::default()
+            policy_id: "eu-qeaa-policy-v1".into(),
+            standards: ["ETSI EN 319 411-2".into()].into_iter().collect(),
         }),
         issuer_credential: MessageField::some(IssuerCredential {
             kind: EnumValue::from(IssuerCredentialKind::X509),
-            cert_fingerprint_sha256: vec![7; 32],
-            cert_chain_der: vec![vec![0x30, 0x03, 0x01]],
-            trusted_list_ref: "EU-TSL:example".to_owned(),
-            policy_oids: vec!["0.4.0.194112.1.3".to_owned()],
-            qcstatements_oids: vec!["0.4.0.1862.1.1".to_owned()],
-            ..IssuerCredential::default()
+            cert_fingerprint_sha256: vec![7; 32].into(),
+            cert_chain_der: [vec![0x30, 0x03, 0x01].into()].into_iter().collect(),
+            trusted_list_ref: "EU-TSL:example".into(),
+            policy_oids: ["0.4.0.194112.1.3".into()].into_iter().collect(),
+            qcstatements_oids: ["0.4.0.1862.1.1".into()].into_iter().collect(),
         }),
         key_management: MessageField::some(KeyManagement {
-            signing_key_id: "issuer-signing-key-1".to_owned(),
+            signing_key_id: "issuer-signing-key-1".into(),
             protection: EnumValue::from(KeyProtection::Qscd),
-            ..KeyManagement::default()
         }),
         identity_proofing: MessageField::some(IdentityProofing {
-            standard: "ETSI TS 119 461".to_owned(),
+            standard: "ETSI TS 119 461".into(),
             loip: EnumValue::from(IdentityProofingLevel::High),
-            evidence_ref: "urn:reallyme:evidence:proofing:1".to_owned(),
-            evidence_hash: vec![9; 32],
-            ..IdentityProofing::default()
+            evidence_ref: "urn:reallyme:evidence:proofing:1".into(),
+            evidence_hash: vec![9; 32].into(),
         }),
         audit: MessageField::some(AuditInfo {
-            audit_standard: "ETSI EN 319 403-1".to_owned(),
-            audit_report_ref: "urn:reallyme:audit:report:1".to_owned(),
-            audit_report_hash: vec![3; 32],
+            audit_standard: "ETSI EN 319 403-1".into(),
+            audit_report_ref: "urn:reallyme:audit:report:1".into(),
+            audit_report_hash: vec![3; 32].into(),
             period_from_unix: 1_700_000_000,
             period_to_unix: 1_800_000_000,
-            ..AuditInfo::default()
         }),
         revocation: MessageField::some(RevocationPolicy {
             status_method: EnumValue::from(StatusMethod::StatusList),
-            signing_key_id: "status-signing-key-1".to_owned(),
+            signing_key_id: "status-signing-key-1".into(),
             max_status_age_seconds: 86_400,
-            ..RevocationPolicy::default()
         }),
-        ..QeaaCompliance::default()
     };
 
     let encoded = qeaa.encode_to_vec();
@@ -77,7 +69,7 @@ fn audit_proto_round_trips_with_buffa() {
     let Some(decoded_audit) = decoded.audit.as_option() else {
         return;
     };
-    assert_eq!(decoded_audit.audit_report_hash, vec![3; 32]);
+    assert_eq!(decoded_audit.audit_report_hash.as_slice(), &[3; 32]);
     assert_eq!(decoded_audit.period_to_unix, 1_800_000_000);
 }
 
@@ -97,10 +89,10 @@ fn audit_proto_rejects_truncated_buffa_message() {
 fn audit_debug_redacts_evidence_references() {
     const EVIDENCE_REF: &str = "urn:reallyme:evidence:sensitive";
     let proofing = IdentityProofing {
-        standard: "sensitive-standard".to_owned(),
-        evidence_ref: EVIDENCE_REF.to_owned(),
-        evidence_hash: vec![0xA6_u8; 32],
-        ..IdentityProofing::default()
+        standard: "sensitive-standard".into(),
+        evidence_ref: EVIDENCE_REF.into(),
+        evidence_hash: vec![0xA6_u8; 32].into(),
+        loip: Default::default(),
     };
 
     let debug = format!("{proofing:?}");

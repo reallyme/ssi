@@ -6,7 +6,7 @@ use buffa::bytes::Buf;
 use buffa::json_helpers::{ProtoBytesJson, ProtoElemJson};
 use buffa::{DecodeError, FieldPayload, ProtoBytes, WirePayload};
 use reallyme_crypto_proto::SecretBytes;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 /// Wipe-owned bytes with SSI's scalar and repeated ProtoJSON behavior.
 ///
@@ -20,6 +20,12 @@ impl GuardedBytes {
     #[must_use]
     pub fn as_slice(&self) -> &[u8] {
         self.0.as_slice()
+    }
+
+    /// Transfer the allocation to another wiping owner without cloning it.
+    #[must_use]
+    pub fn into_zeroizing(mut self) -> Zeroizing<Vec<u8>> {
+        core::mem::take(&mut self.0).into_zeroizing()
     }
 }
 

@@ -2,6 +2,7 @@
 // Modified by ReallyMe Technologies Limited.
 
 include!("identity.did.v1.did.rs");
+include!("identity.did.v1.domain_response.rs");
 #[allow(
     non_camel_case_types,
     dead_code,
@@ -20,6 +21,7 @@ pub mod __buffa {
         #[allow(unused_imports)]
         use super::*;
         include!("identity.did.v1.did.__view.rs");
+        include!("identity.did.v1.domain_response.__view.rs");
         pub mod oneof {
             #[allow(unused_imports)]
             use super::*;
@@ -40,6 +42,8 @@ pub mod __buffa {
         reg.register_json_any(super::__SERVICE_JSON_ANY);
         reg.register_json_any(super::__DATA_INTEGRITY_PROOF_JSON_ANY);
         reg.register_json_any(super::__DID_DOCUMENT_JSON_ANY);
+        reg.register_json_any(super::__DOMAIN_TXT_RECORDS_JSON_ANY);
+        reg.register_json_any(super::__DOMAIN_RESPONSE_JSON_ANY);
     }
 }
 #[doc(inline)]
@@ -70,5 +74,9 @@ pub use self::__buffa::view::DataIntegrityProofOwnedView;
 pub use self::__buffa::view::DidDocumentView;
 #[doc(inline)]
 pub use self::__buffa::view::DidDocumentOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::DomainTxtRecordsView;
+#[doc(inline)]
+pub use self::__buffa::view::DomainResponseView;
 #[doc(inline)]
 pub use self::__buffa::register_types;

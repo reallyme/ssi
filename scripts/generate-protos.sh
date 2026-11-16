@@ -31,4 +31,4 @@ node "${SSI_ROOT}/scripts/sync-did-crypto-proto-boundary.mjs"
 
 # Keep generated Rust byte-for-byte aligned with the repository formatter so
 # freshness checks and `cargo fmt --check` agree on the canonical output.
-cargo fmt --package reallyme-ssi-proto --manifest-path "${SSI_ROOT}/Cargo.toml"
+cargo fmt --package reallyme-ssi-proto --package reallyme-keys --manifest-path "${SSI_ROOT}/Cargo.toml"
