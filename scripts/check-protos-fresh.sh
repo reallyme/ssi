@@ -8,6 +8,7 @@ set -eu
 SSI_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 GENERATED_DIR="${SSI_ROOT}/crates/proto/src/generated/buffa"
 PRIVATE_KEYS_DIR="${SSI_ROOT}/crates/keys/src/generated"
+CONTACT_PROJECTION="crates/delivery/contact/core/src/cbor/contact_projection.rs"
 SNAPSHOT_DIR="$(mktemp -d)"
 trap 'rm -rf "${SNAPSHOT_DIR}"' EXIT HUP INT TERM
 
@@ -15,9 +16,10 @@ trap 'rm -rf "${SNAPSHOT_DIR}"' EXIT HUP INT TERM
 # against HEAD would reject valid, uncommitted schema and binding changes.
 cp -R "${GENERATED_DIR}" "${SNAPSHOT_DIR}/buffa"
 cp -R "${PRIVATE_KEYS_DIR}" "${SNAPSHOT_DIR}/keys"
+cp "${SSI_ROOT}/${CONTACT_PROJECTION}" "${SNAPSHOT_DIR}/contact_projection.rs"
 "${SSI_ROOT}/scripts/generate-protos.sh"
 
-for module in crates/proto/src/generated/buffa/mod.rs crates/keys/src/generated/mod.rs; do
+for module in crates/proto/src/generated/buffa/mod.rs crates/keys/src/generated/mod.rs "${CONTACT_PROJECTION}"; do
   if git -C "${SSI_ROOT}" check-ignore -q "$module"; then
     echo "generated protobuf bindings are ignored: $module" >&2
     exit 1
@@ -25,7 +27,8 @@ for module in crates/proto/src/generated/buffa/mod.rs crates/keys/src/generated/
 done
 
 if ! diff -qr "${SNAPSHOT_DIR}/buffa" "${GENERATED_DIR}" ||
-   ! diff -qr "${SNAPSHOT_DIR}/keys" "${PRIVATE_KEYS_DIR}"; then
+   ! diff -qr "${SNAPSHOT_DIR}/keys" "${PRIVATE_KEYS_DIR}" ||
+   ! cmp -s "${SNAPSHOT_DIR}/contact_projection.rs" "${SSI_ROOT}/${CONTACT_PROJECTION}"; then
   echo "generated protobuf bindings differ from the pre-run working tree" >&2
   exit 1
 fi

@@ -8,7 +8,7 @@ use std::fmt;
 
 use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize};
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 use crate::{RegistrationError, RegistrationErrorReason};
 
@@ -119,20 +119,28 @@ where
         .map_err(|_error| RegistrationError::from_reason(RegistrationErrorReason::InvalidField))
 }
 
+pub(crate) fn encode_json<T>(value: &T) -> Result<Zeroizing<Vec<u8>>, RegistrationError>
+where
+    T: Serialize + ?Sized,
+{
+    let mut encoded = Zeroizing::new(Vec::new());
+    serde_json::to_writer(&mut *encoded, value).map_err(|_error| {
+        RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed)
+    })?;
+    Ok(encoded)
+}
+
 pub(crate) fn canonical_json<T>(value: &T) -> Result<Vec<u8>, RegistrationError>
 where
     T: Serialize,
 {
-    let encoded = zeroize::Zeroizing::new(serde_json::to_vec(value).map_err(|_error| {
-        RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed)
-    })?);
+    let encoded = encode_json(value)?;
     let text = core::str::from_utf8(&encoded).map_err(|_error| {
         RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed)
     })?;
-    let mut canonical =
-        zeroize::Zeroizing::new(reallyme_codec::jcs::canonicalize_json_text(text).map_err(
-            |_error| RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed),
-        )?);
+    let mut canonical = Zeroizing::new(reallyme_codec::jcs::canonicalize_json_text(text).map_err(
+        |_error| RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed),
+    )?);
     Ok(core::mem::take(&mut *canonical).into_bytes())
 }
 

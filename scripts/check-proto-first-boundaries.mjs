@@ -86,12 +86,15 @@ const schemaPackages = [
   "identity/contact/v1",
   "identity/did/attestation/legacy/v1",
   "identity/did/me/v1",
+  "identity/did/projection/legacy/v1",
   "identity/did/validation/legacy/v1",
   "identity/did/v1",
+  "identity/eudi/registration/legacy/v1",
   "identity/eudi/v1",
   "identity/keys/v1",
   "identity/presentation/policy/legacy/v1",
   "identity/presentation/v1",
+  "identity/profile/legacy/v1",
   "identity/status/v1",
   "identity/trust/revocation/legacy/v1",
   "identity/trust/v1",
@@ -165,6 +168,7 @@ const generatedPackagePrefixes = [
   "identity.did.",
   "identity.eudi.",
   "identity.presentation.",
+  "identity.profile.",
   "identity.status.",
   "identity.trust.",
   "meid.did.",
@@ -205,6 +209,25 @@ rejectText("crates/claims/src/commitment/section_04.rs", "write_canonical_claim_
 requireText(
   "crates/presentation/sd-jwt/src/disclosure.rs",
   "LegacyDisclosureItem::deserialize",
+);
+requireText(
+  "crates/delivery/contact/core/src/cbor/projection.rs",
+  'include!("contact_projection.rs")',
+);
+rejectText("crates/delivery/contact/core/src/cbor/projection.rs", "contact_projection! {");
+rejectText("crates/eudi/rp-registration/src/wrprc/parse.rs", "struct SemanticClaims");
+requireText(
+  "crates/eudi/rp-registration/src/wrprc/parse.rs",
+  "LegacyWrprcSemanticClaims::default()",
+);
+requireText(
+  "crates/eudi/rp-registration/src/wrprc/binding_json.rs",
+  "LegacyRegistrationBinding::default()",
+);
+requireText("crates/profiles/src/profile.rs", "LegacyInteroperabilityProfile::deserialize");
+requireText(
+  "crates/did/core/engine/src/projection_binding.rs",
+  "LegacyDidProjectionBinding::default()",
 );
 requireText("crates/proto/Cargo.toml", '"/proto/**/*.proto"');
 requireText("crates/proto/Cargo.toml", '"/tests/**/*"');

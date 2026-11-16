@@ -120,13 +120,34 @@ validation and conversion boundary. The repository has no root `protos/`
 mirror.
 
 This shape gives the multi-domain repository one auditable schema root and one
-generated-code owner. `crates/proto-codec` remains the sole authored validation
-and conversion boundary for SSI-owned domain messages.
+generated-code owner. `crates/proto-codec` owns shared validation and conversion
+between canonical messages and SSI domain types. Crate-local compatibility
+adapters use generated projections for their existing public Serde formats and
+canonical digest inputs.
 
 External schemas are imported from exact upstream sources during generation.
 They are not copied into this repository. The shared module inventory in
 `scripts/proto-workspace.sh` resolves the external `me-id` schema alongside the
 SSI-owned modules.
+
+Protocol adapters preserve the formats owned by the protocol. JOSE and COSE
+envelopes, SD-JWT disclosures, ISO mdoc CBOR, W3C DID and Data Integrity JSON-LD,
+OAuth and OpenID messages, ETSI registration JSON and trust-list XML, and
+provider-specific formats keep their prescribed field names, encoding, and
+signing inputs. The adapters validate those inputs with protocol-specific
+limits and preserve original bytes wherever verification depends on them.
+Bounded open-ended claims and extension values retain the types and semantics
+of their originating format.
+
+When SSI owns a legacy encoding, its protobuf schema defines the record.
+The generated bindings preserve existing JSON field names, nulls, and exact
+integers. The contact CBOR adapter derives its field names, presence, octet
+representation, and ordering from the protobuf descriptor. Registry signature
+verification continues to use the original external bytes, and SSI's local
+registration and DID projection digest inputs use schema-backed projections.
+Credential signing reads the generated credential and audit messages through
+an explicit DAG-CBOR adapter because the established signing preimage uses
+native CBOR bytes, integer timestamps, and protocol labels.
 
 ## Downstream SDK Ownership
 

@@ -18,8 +18,8 @@ pub(super) struct WireRef<'a, T>(pub(super) &'a T);
 pub(super) struct Wire<T>(pub(super) T);
 
 // The v1 CBOR binding follows the protobuf field names and tag order, with
-// byte fields represented as arrays of unsigned octets. A single field list
-// drives both directions so presence, spelling and order cannot drift.
+// byte fields represented as arrays of unsigned octets. The protobuf
+// descriptor generates the field list used in both directions.
 macro_rules! contact_projection {
     ($message:ty, $limit:expr, $( $field:ident : $format:ident ),+ $(,)?) => {
         impl Serialize for WireRef<'_, $message> {
@@ -110,28 +110,7 @@ macro_rules! missing_field {
 
 struct ProjectionVisitor<T>(PhantomData<T>);
 
-contact_projection! {
-    pb::ContactMessage, MAX_CONTACT_MESSAGE_CBOR_BYTES,
-    version: scalar,
-    kind: scalar,
-    session_id: octets,
-    session_transcript_sha256: octets,
-    message_id: scalar,
-    content_type: optional,
-    created_at: scalar,
-    expires_at: scalar,
-    payload: octets,
-}
-
-contact_projection! {
-    pb::ContactFrame, MAX_CONTACT_FRAME_CBOR_BYTES,
-    version: scalar,
-    session_id: octets,
-    message_id: scalar,
-    seq: scalar,
-    total: scalar,
-    chunk: octets,
-}
+include!("contact_projection.rs");
 
 struct Octets<const LIMIT: usize>(GuardedBytes);
 

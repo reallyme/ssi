@@ -29,7 +29,12 @@ native = []
 wasm = []
 
 [dependencies]
-serde = { workspace = true, features = ["derive"] }
+reallyme-ssi-proto = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
 
 [lints]
 workspace = true

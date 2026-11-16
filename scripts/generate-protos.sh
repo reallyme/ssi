@@ -29,15 +29,20 @@ buf generate "${BUF_WORKSPACE}" \
 
 buf build "${BUF_WORKSPACE}" \
   --as-file-descriptor-set \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/contact/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/credential/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/did/attestation/legacy/v1" \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/did/projection/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/did/validation/legacy/v1" \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/eudi/registration/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/presentation/policy/legacy/v1" \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/profile/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/trust/revocation/legacy/v1" \
   --output "${BUF_WORKSPACE}/legacy-projections.binpb"
 cargo run --locked --quiet --manifest-path "${SSI_ROOT}/Cargo.toml" \
   --package reallyme-ssi-proto --no-default-features --example generate_legacy_projections -- \
-  "${BUF_WORKSPACE}/legacy-projections.binpb" "${SSI_ROOT}/crates/proto/src/generated/buffa"
+  "${BUF_WORKSPACE}/legacy-projections.binpb" "${SSI_ROOT}/crates/proto/src/generated/buffa" \
+  "${SSI_ROOT}/crates/delivery/contact/core/src/cbor/contact_projection.rs"
 
 node "${SSI_ROOT}/scripts/sync-did-crypto-proto-boundary.mjs"
 

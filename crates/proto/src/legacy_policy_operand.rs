@@ -15,13 +15,6 @@ use crate::generated::legacy_disclosure_policy::{
 };
 use crate::GuardedBytes;
 
-pub(crate) fn serialize_octets<S: Serializer>(
-    octets: &GuardedBytes,
-    serializer: S,
-) -> Result<S::Ok, S::Error> {
-    octets.as_slice().serialize(serializer)
-}
-
 pub(crate) fn deserialize_octets<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<GuardedBytes, D::Error> {

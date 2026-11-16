@@ -69,6 +69,17 @@ pub mod legacy_did_validation;
 #[path = "generated/buffa/identity.did.attestation.legacy.v1.mod.rs"]
 pub mod legacy_did_attestation;
 
+/// Generated encoding projection for the DID core's projection hash.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.did.projection.legacy.v1.mod.rs"]
+pub mod legacy_did_projection;
+
 /// Generated encoding projection for existing disclosure policies.
 #[doc(hidden)]
 #[allow(
@@ -79,6 +90,28 @@ pub mod legacy_did_attestation;
 #[cfg(feature = "generated")]
 #[path = "generated/buffa/identity.presentation.policy.legacy.v1.mod.rs"]
 pub mod legacy_disclosure_policy;
+
+/// Generated encoding projection for the shared Rust interoperability profile.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.profile.legacy.v1.mod.rs"]
+pub mod legacy_profile;
+
+/// Generated encoding projections for EUDI relying-party registration digests.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.eudi.registration.legacy.v1.mod.rs"]
+pub mod legacy_registration;
 
 /// Generated encoding projection for existing revocation settings and metadata.
 #[doc(hidden)]

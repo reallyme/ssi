@@ -38,6 +38,9 @@ pub use guarded_json_string::{GuardedJsonLabel, GuardedJsonString};
 mod legacy_policy_operand;
 
 #[cfg(feature = "generated")]
+mod legacy_json_bytes;
+
+#[cfg(feature = "generated")]
 mod zeroize_credential;
 #[cfg(feature = "generated")]
 mod zeroize_did;

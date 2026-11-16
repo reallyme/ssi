@@ -200,8 +200,11 @@ plugins:
       # historical JSON encodings.
       - exclude_package=.identity.credential.legacy.v1
       - exclude_package=.identity.did.attestation.legacy.v1
+      - exclude_package=.identity.did.projection.legacy.v1
       - exclude_package=.identity.did.validation.legacy.v1
+      - exclude_package=.identity.eudi.registration.legacy.v1
       - exclude_package=.identity.presentation.policy.legacy.v1
+      - exclude_package=.identity.profile.legacy.v1
       - exclude_package=.identity.trust.revocation.legacy.v1
   - local: protoc-gen-reallyme-buffa
     out: crates/proto/src/generated/buffa
@@ -223,8 +226,11 @@ plugins:
       - exclude_package=.identity.keys.v1
       - exclude_package=.identity.credential.legacy.v1
       - exclude_package=.identity.did.attestation.legacy.v1
+      - exclude_package=.identity.did.projection.legacy.v1
       - exclude_package=.identity.did.validation.legacy.v1
+      - exclude_package=.identity.eudi.registration.legacy.v1
       - exclude_package=.identity.presentation.policy.legacy.v1
+      - exclude_package=.identity.profile.legacy.v1
       - exclude_package=.identity.trust.revocation.legacy.v1
   - local: protoc-gen-reallyme-buffa
     out: crates/keys/src/generated

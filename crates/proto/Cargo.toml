@@ -18,6 +18,7 @@ include = [
     "/proto/**/*.proto",
     "/tests/**/*",
     "/tools/generate_legacy_projections.rs",
+    "/tools/generate_contact_projection.rs",
     "/Cargo.toml",
     "/README.md",
     "/LICENSE-MIT",
@@ -49,7 +50,9 @@ serde_json = { workspace = true, features = ["raw_value"], optional = true }
 zeroize = { workspace = true, optional = true }
 
 [dev-dependencies]
+buffa = { workspace = true }
 buffa-build = { package = "reallyme-buffa-build", version = "=0.1.2" }
+buffa-descriptor = { package = "reallyme-buffa-descriptor", version = "=0.1.2" }
 serde_json = { workspace = true }
 
 [[example]]

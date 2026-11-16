@@ -3452,6 +3452,7 @@ dependencies = [
  "reallyme-codec",
  "reallyme-crypto",
  "reallyme-jose",
+ "reallyme-ssi-proto",
  "reallyme-trust-jades",
  "reallyme-trust-x509",
  "serde",
@@ -3556,7 +3557,10 @@ dependencies = [
 name = "reallyme-openid4vc-profiles"
 version = "0.8.0"
 dependencies = [
+ "reallyme-ssi-proto",
  "serde",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]
@@ -3677,6 +3681,7 @@ version = "0.8.0"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-build",
+ "reallyme-buffa-descriptor",
  "reallyme-buffa-types",
  "reallyme-crypto-proto",
  "serde",

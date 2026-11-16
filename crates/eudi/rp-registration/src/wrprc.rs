@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::Serialize;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::json::canonical_json;
@@ -11,6 +10,7 @@ use crate::RegistrationErrorReason;
 use crate::{ArtifactDigest, BoundedText, RegistrationError};
 
 mod authenticate;
+mod binding_json;
 mod parse;
 #[cfg(any(feature = "native", feature = "wasm"))]
 mod proof;
@@ -112,7 +112,7 @@ impl SignedLocalizedText {
 /// `service_id`, `intended_use_id`, and `registration_snapshot_digest` are
 /// therefore caller-asserted local context retained for audit correlation;
 /// they are not authenticated by the WRPRC signature.
-#[derive(Serialize, Zeroize, ZeroizeOnDrop)]
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct RegistrationCertificateBinding {
     relying_party_id: BoundedText,
     service_id: BoundedText,

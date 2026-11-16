@@ -1080,7 +1080,7 @@ pub mod legacy_predicate_operand {
 pub struct LegacyPredicateOctets {
     /// Field 1: `octets`
     #[serde(
-        serialize_with = "crate::legacy_policy_operand::serialize_octets",
+        serialize_with = "crate::legacy_json_bytes::serialize_octets",
         deserialize_with = "crate::legacy_policy_operand::deserialize_octets"
     )]
     pub octets: crate::GuardedBytes,

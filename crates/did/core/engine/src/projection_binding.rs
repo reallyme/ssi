@@ -4,9 +4,15 @@
 
 //! Canonical commitment for DID Document fields projected outside `DidCore`.
 
+use buffa_types::sensitive::{__buffa::oneof::value::Kind, Value};
 use reallyme_codec::cbor::{encode_dag_cbor, CborValue};
 use reallyme_crypto::sha2::digest as sha2_256_digest;
-use reallyme_did_types::{DNSBinding, DomainVerification, WellKnownBinding};
+use reallyme_did_types::DomainVerification;
+use reallyme_ssi_proto::generated::legacy_did_projection::{
+    LegacyDidProjectionBinding, LegacyProjectionDns, LegacyProjectionDomain,
+    LegacyProjectionWellKnown,
+};
+use zeroize::Zeroizing;
 
 use crate::error::{CanonicalStateViolation, DidCoreError};
 
@@ -37,93 +43,96 @@ pub struct ProjectionBinding<'a> {
 
 /// Hash the canonical projection fields committed into the signed core.
 pub fn projection_binding_hash(binding: &ProjectionBinding<'_>) -> Result<[u8; 32], DidCoreError> {
-    let encoded = encode_dag_cbor(&projection_to_cbor(binding))
-        .map_err(|_| DidCoreError::InvalidCanonicalState(CanonicalStateViolation::CborEncoding))?;
+    // Serialize the generated schema's field names and presence rules into
+    // guarded text. This projection only contains text, booleans and
+    // containers, so the JSON tree is a lossless bridge to canonical DAG-CBOR.
+    let mut json = Zeroizing::new(Vec::new());
+    serde_json::to_writer(&mut *json, &projection_to_proto(binding))
+        .map_err(|_| encoding_error())?;
+    let projected: Value = serde_json::from_slice(&json).map_err(|_| encoding_error())?;
+    let encoded = Zeroizing::new(
+        encode_dag_cbor(&projection_value_to_cbor(&projected)?).map_err(|_| encoding_error())?,
+    );
     Ok(sha2_256_digest(encoded.as_slice()).into_bytes())
 }
 
-fn projection_to_cbor(binding: &ProjectionBinding<'_>) -> CborValue {
-    use CborValue::{Array, Bool, Map, String};
-
-    let mut entries = vec![
-        (
-            "context".into(),
-            Array(binding.context.iter().cloned().map(String).collect()),
-        ),
-        (
-            "alsoKnownAs".into(),
-            Array(binding.also_known_as.iter().cloned().map(String).collect()),
-        ),
-        (
-            "keyHistory".into(),
-            Array(binding.key_history.iter().cloned().map(String).collect()),
-        ),
-        (
-            "domainVerification".into(),
-            Array(
-                binding
-                    .domain_verification
-                    .iter()
-                    .map(domain_verification_to_cbor)
-                    .collect(),
-            ),
-        ),
-    ];
-
-    if let Some(value) = binding.hardware_bound {
-        entries.push(("hardwareBound".into(), Bool(value)));
-    }
-    if let Some(value) = binding.biometric_protected {
-        entries.push(("biometricProtected".into(), Bool(value)));
-    }
-    if let Some(value) = binding.user_verification_method {
-        entries.push(("userVerificationMethod".into(), String(value.into())));
-    }
-    if let Some(value) = binding.device_model {
-        entries.push(("deviceModel".into(), String(value.into())));
-    }
-    if let Some(value) = binding.eudi_level_of_assurance {
-        entries.push(("eudiLevelOfAssurance".into(), String(value.into())));
-    }
-    if let Some(value) = binding.eudi_schema_version {
-        entries.push(("eudiSchemaVersion".into(), String(value.into())));
-    }
-
-    Map(entries)
+fn projection_to_proto(binding: &ProjectionBinding<'_>) -> LegacyDidProjectionBinding {
+    let mut wire = LegacyDidProjectionBinding::default();
+    wire.context = binding.context.iter().cloned().map(Into::into).collect();
+    wire.also_known_as = binding
+        .also_known_as
+        .iter()
+        .cloned()
+        .map(Into::into)
+        .collect();
+    wire.key_history = binding
+        .key_history
+        .iter()
+        .cloned()
+        .map(Into::into)
+        .collect();
+    wire.domain_verification = binding
+        .domain_verification
+        .iter()
+        .map(domain_to_proto)
+        .collect();
+    wire.hardware_bound = binding.hardware_bound;
+    wire.biometric_protected = binding.biometric_protected;
+    wire.user_verification_method = binding
+        .user_verification_method
+        .map(|text| text.to_owned().into());
+    wire.device_model = binding.device_model.map(|text| text.to_owned().into());
+    wire.eudi_level_of_assurance = binding
+        .eudi_level_of_assurance
+        .map(|text| text.to_owned().into());
+    wire.eudi_schema_version = binding
+        .eudi_schema_version
+        .map(|text| text.to_owned().into());
+    wire
 }
 
-fn domain_verification_to_cbor(verification: &DomainVerification) -> CborValue {
-    use CborValue::{Map, String};
-
-    let mut entries = vec![
-        (
-            "type".into(),
-            String(verification.verification_type.clone()),
-        ),
-        ("method".into(), String(verification.method.clone())),
-        ("domain".into(), String(verification.domain.clone())),
-    ];
+fn domain_to_proto(verification: &DomainVerification) -> LegacyProjectionDomain {
+    let mut wire = LegacyProjectionDomain::default()
+        .with_type(verification.verification_type.clone())
+        .with_method(verification.method.clone())
+        .with_domain(verification.domain.clone());
     if let Some(dns) = &verification.dns {
-        entries.push(("dns".into(), dns_to_cbor(dns)));
+        wire = wire.with_dns(
+            LegacyProjectionDns::default()
+                .with_record_name(dns.record_name.clone())
+                .with_txt_value(dns.txt_value.clone()),
+        );
     }
     if let Some(wellknown) = &verification.wellknown {
-        entries.push(("wellknown".into(), wellknown_to_cbor(wellknown)));
+        wire = wire.with_wellknown(
+            LegacyProjectionWellKnown::default()
+                .with_uri(wellknown.uri.clone())
+                .with_content(wellknown.content.clone()),
+        );
     }
-    Map(entries)
+    wire
 }
 
-fn dns_to_cbor(binding: &DNSBinding) -> CborValue {
-    use CborValue::{Map, String};
-    Map(vec![
-        ("recordName".into(), String(binding.record_name.clone())),
-        ("txtValue".into(), String(binding.txt_value.clone())),
-    ])
+fn projection_value_to_cbor(value: &Value) -> Result<CborValue, DidCoreError> {
+    match &value.kind {
+        Some(Kind::StringValue(text)) => Ok(CborValue::String(text.as_ref().to_owned())),
+        Some(Kind::BoolValue(value)) => Ok(CborValue::Bool(*value)),
+        Some(Kind::ListValue(list)) => list
+            .values
+            .iter()
+            .map(projection_value_to_cbor)
+            .collect::<Result<_, _>>()
+            .map(CborValue::Array),
+        Some(Kind::StructValue(object)) => object
+            .fields
+            .iter()
+            .map(|(key, value)| Ok((key.as_ref().to_owned(), projection_value_to_cbor(value)?)))
+            .collect::<Result<_, _>>()
+            .map(CborValue::Map),
+        Some(Kind::NullValue(_) | Kind::NumberValue(_)) | None => Err(encoding_error()),
+    }
 }
 
-fn wellknown_to_cbor(binding: &WellKnownBinding) -> CborValue {
-    use CborValue::{Map, String};
-    Map(vec![
-        ("uri".into(), String(binding.uri.clone())),
-        ("content".into(), String(binding.content.clone())),
-    ])
+const fn encoding_error() -> DidCoreError {
+    DidCoreError::InvalidCanonicalState(CanonicalStateViolation::CborEncoding)
 }

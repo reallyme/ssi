@@ -2,7 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::{Deserialize, Serialize};
+use reallyme_ssi_proto::generated::legacy_profile::LegacyInteroperabilityProfile;
+use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
 
 /// Canonical HAIP profile name.
 pub const HAIP_PROFILE_NAME: &str = "OpenID4VC High Assurance Interoperability Profile";
@@ -17,13 +18,40 @@ pub const HAIP_VERSION: &str = "1.0";
 pub const EUDI_PID_PROFILE_NAME: &str = "EUDI PID Profile";
 
 /// A well-known interoperability profile shared across protocols.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Profile {
     /// HAIP: OpenID4VC High Assurance Interoperability Profile.
     Haip,
     /// EUDI Personal Identification Data profile.
     EudiPid,
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("invalid interoperability profile")]
+struct InvalidInteropProfile;
+
+impl Serialize for Profile {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let label = match self {
+            Self::Haip => stringify!(Haip),
+            Self::EudiPid => stringify!(EudiPid),
+        };
+        LegacyInteroperabilityProfile::default()
+            .with_label(label.to_owned())
+            .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for Profile {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let wire = LegacyInteroperabilityProfile::deserialize(deserializer)?;
+        match wire.label.as_ref() {
+            stringify!(Haip) => Ok(Self::Haip),
+            stringify!(EudiPid) => Ok(Self::EudiPid),
+            _ => Err(de::Error::custom(InvalidInteropProfile)),
+        }
+    }
 }
 
 impl Profile {

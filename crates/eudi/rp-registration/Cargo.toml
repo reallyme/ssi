@@ -43,6 +43,7 @@ reallyme-trust-jades = { path = "../../trust/jades", version = "0.8.0", optional
 reallyme-codec = { workspace = true, features = ["base64", "base64url", "jcs"] }
 reallyme-crypto = { workspace = true, features = ["ed25519", "sha2"] }
 reallyme-jose = { workspace = true, optional = true }
+reallyme-ssi-proto = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

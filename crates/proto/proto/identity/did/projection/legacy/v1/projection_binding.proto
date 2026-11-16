@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.did.projection.legacy.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.did.projection.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// LegacyDidProjectionBinding is the preimage committed by the DID core's
+// projection hash. Its historical DAG-CBOR binding uses lowerCamelCase
+// field names, includes empty repeated fields and omits absent fields.
+message LegacyDidProjectionBinding {
+  repeated string context = 1 [debug_redact = true];
+  repeated string also_known_as = 2 [debug_redact = true];
+  repeated string key_history = 3 [debug_redact = true];
+  repeated LegacyProjectionDomain domain_verification = 4 [debug_redact = true];
+  optional bool hardware_bound = 5 [debug_redact = true];
+  optional bool biometric_protected = 6 [debug_redact = true];
+  optional string user_verification_method = 7 [debug_redact = true];
+  optional string device_model = 8 [debug_redact = true];
+  optional string eudi_level_of_assurance = 9 [debug_redact = true];
+  optional string eudi_schema_version = 10 [debug_redact = true];
+}
+
+message LegacyProjectionDomain {
+  string type = 1 [debug_redact = true];
+  string method = 2 [debug_redact = true];
+  string domain = 3 [debug_redact = true];
+  LegacyProjectionDns dns = 4 [debug_redact = true];
+  LegacyProjectionWellKnown wellknown = 5 [debug_redact = true];
+}
+
+message LegacyProjectionDns {
+  string record_name = 1 [debug_redact = true];
+  string txt_value = 2 [debug_redact = true];
+}
+
+message LegacyProjectionWellKnown {
+  string uri = 1 [debug_redact = true];
+  string content = 2 [debug_redact = true];
+}

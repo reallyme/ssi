@@ -4,6 +4,8 @@
 
 use std::collections::BTreeMap;
 
+use reallyme_ssi_proto::generated::legacy_registration::LegacyWrprcSemanticClaims;
+use reallyme_ssi_proto::GuardedBytes;
 use serde::{Deserialize, Serialize};
 use url::Url;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
@@ -12,7 +14,7 @@ use super::{
     ParsedRegistrationCertificate, RegisteredCredentialFormat, RegistrationCertificatePolicy,
     SignedLocalizedText, ETSI_TS_119_475_WRPRC_POLICY_OID,
 };
-use crate::json::{canonical_json, deserialize_strict, StrictValue};
+use crate::json::{canonical_json, deserialize_strict, encode_json, StrictValue};
 use crate::{
     ArtifactDigest, BoundedText, CredentialRequest, RegistrationError, RegistrationErrorReason,
     WrpEntitlement,
@@ -20,6 +22,10 @@ use crate::{
 
 const MAX_WRPRC_VALIDITY_SECONDS: u64 = 31_622_400;
 const MAX_REGISTERED_TEXTS: usize = 128;
+
+#[cfg(test)]
+#[path = "digest_tests.rs"]
+mod digest_tests;
 
 /// Parses strict TS 119 475 WRPRC JWT payload claims without authenticating
 /// them or evaluating them against a clock.
@@ -39,9 +45,7 @@ pub(super) fn parse_registration_certificate_claims(
     claims: &StrictValue,
     signed_payload: &[u8],
 ) -> Result<ParsedRegistrationCertificate, RegistrationError> {
-    let encoded = Zeroizing::new(serde_json::to_vec(claims).map_err(|_error| {
-        RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed)
-    })?);
+    let encoded = encode_json(claims)?;
     let raw: RawWrprc = serde_json::from_slice(&encoded)
         .map_err(|_error| RegistrationError::from_reason(RegistrationErrorReason::InvalidField))?;
     parse_raw_claims(raw, signed_payload)
@@ -107,26 +111,7 @@ fn parse_raw_claims(
             RegistrationErrorReason::SemanticBindingMismatch,
         ));
     }
-    let semantic = SemanticClaims {
-        name: &raw.name,
-        country: &raw.country,
-        subject_legal_name: raw.sub_ln.as_deref(),
-        subject_given_name: raw.given_name.as_deref(),
-        subject_family_name: raw.family_name.as_deref(),
-        purpose: &raw.purpose,
-        intended_use_id: raw.intended_use_id.as_deref(),
-        credentials: &raw.credentials,
-        policy_id: &raw.policy_id,
-        certificate_policy: &raw.certificate_policy,
-        service_description: &raw.srv_description,
-        entitlements: &raw.entitlements,
-        privacy_policy: &raw.privacy_policy,
-        info_uri: &raw.info_uri,
-        support_uri: &raw.support_uri,
-        supervisory_authority: &raw.supervisory_authority,
-        provides_attestations: raw.provides_attestations.as_ref(),
-        intermediary: raw.intermediary.as_ref().or(raw.act.as_ref()),
-    };
+    let semantic = semantic_claims_projection(&raw)?;
     let canonical_semantic = Zeroizing::new(canonical_json(&semantic)?);
     let semantic_content_digest = ArtifactDigest::of(&canonical_semantic);
     let registered_credentials = core::mem::take(&mut raw.credentials)
@@ -274,26 +259,45 @@ struct RawIntermediary {
     name: String,
 }
 
-#[derive(Serialize)]
-struct SemanticClaims<'a> {
-    name: &'a str,
-    country: &'a str,
-    subject_legal_name: Option<&'a str>,
-    subject_given_name: Option<&'a str>,
-    subject_family_name: Option<&'a str>,
-    purpose: &'a StrictValue,
-    intended_use_id: Option<&'a str>,
-    credentials: &'a [RawWrprcCredential],
-    policy_id: &'a [String],
-    certificate_policy: &'a str,
-    service_description: &'a StrictValue,
-    entitlements: &'a StrictValue,
-    privacy_policy: &'a StrictValue,
-    info_uri: &'a StrictValue,
-    support_uri: &'a StrictValue,
-    supervisory_authority: &'a StrictValue,
-    provides_attestations: Option<&'a StrictValue>,
-    intermediary: Option<&'a RawIntermediary>,
+fn semantic_claims_projection(
+    raw: &RawWrprc,
+) -> Result<LegacyWrprcSemanticClaims, RegistrationError> {
+    let mut wire = LegacyWrprcSemanticClaims::default()
+        .with_name(raw.name.clone())
+        .with_country(raw.country.clone())
+        .with_purpose(encode_external_json(&raw.purpose)?)
+        .with_credentials(encode_external_json(&raw.credentials)?)
+        .with_certificate_policy(raw.certificate_policy.clone())
+        .with_service_description(encode_external_json(&raw.srv_description)?)
+        .with_entitlements(encode_external_json(&raw.entitlements)?)
+        .with_privacy_policy(encode_external_json(&raw.privacy_policy)?)
+        .with_info_uri(encode_external_json(&raw.info_uri)?)
+        .with_support_uri(encode_external_json(&raw.support_uri)?)
+        .with_supervisory_authority(encode_external_json(&raw.supervisory_authority)?);
+    wire.policy_id = raw.policy_id.iter().cloned().map(Into::into).collect();
+    wire.subject_legal_name = raw.sub_ln.clone().map(Into::into);
+    wire.subject_given_name = raw.given_name.clone().map(Into::into);
+    wire.subject_family_name = raw.family_name.clone().map(Into::into);
+    wire.intended_use_id = raw.intended_use_id.clone().map(Into::into);
+    wire.provides_attestations = raw
+        .provides_attestations
+        .as_ref()
+        .map(encode_external_json)
+        .transpose()?;
+    wire.intermediary = raw
+        .intermediary
+        .as_ref()
+        .or(raw.act.as_ref())
+        .map(encode_external_json)
+        .transpose()?;
+    Ok(wire)
+}
+
+fn encode_external_json<T: Serialize + ?Sized>(
+    value: &T,
+) -> Result<GuardedBytes, RegistrationError> {
+    let mut encoded = encode_json(value)?;
+    Ok(core::mem::take(&mut *encoded).into())
 }
 
 #[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
