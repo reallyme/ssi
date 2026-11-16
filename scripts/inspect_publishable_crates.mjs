@@ -70,6 +70,7 @@ const requiredContractPackages = new Map([
         "proto/identity/audit/v1/audit.proto",
         "proto/identity/credential/v1/claims.proto",
         "proto/identity/credential/v1/credential.proto",
+        "proto/identity/credential/v1/signed_credential_transport.proto",
         "proto/identity/credential/v1/subject_bundle.proto",
         "proto/identity/did/me/v1/did_me.proto",
         "proto/identity/did/v1/did.proto",

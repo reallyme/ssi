@@ -2,6 +2,8 @@
 // Modified by ReallyMe Technologies Limited.
 // source: identity/credential/v1/credential.proto
 
+/// Verification keys, key references, and key assurance.
+///
 /// PublicKeyMaterial carries one explicitly tagged public-key encoding. The
 /// representation is independent from the key's identifier and assurance.
 #[derive(Clone, Default)]
@@ -2956,6 +2958,8 @@ impl ::serde::Serialize for PublicKeyRefOwnedView {
         ::serde::Serialize::serialize(&self.0, __s)
     }
 }
+/// Issuer and subject references, holder binding, and issuer signatures.
+///
 /// PartyReference identifies an issuer or credential subject. Absence is an
 /// explicit semantic state rather than an empty string.
 #[derive(Clone, Default)]
@@ -5063,6 +5067,8 @@ impl ::serde::Serialize for SignatureOwnedView {
         ::serde::Serialize::serialize(&self.0, __s)
     }
 }
+/// Signed credential envelope, status pointer, and claim commitment.
+///
 /// CredentialEnvelope is the signed public credential envelope.
 ///
 /// Canonical signing input:
@@ -6294,12 +6300,12 @@ impl<'a> ::buffa::MessageName for CredentialStatusView<'a> {
 ::buffa::impl_view_reborrow!(CredentialStatusView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(CredentialStatusView);
 /// ClaimsCommitment binds a credential envelope to holder-private claim openings.
-///
-/// merkle_root is computed over:
-///   - leaf hash = H(LEAF_TAG || H(CLM_TAG || len(value) || value || salt))
-///   - internal node hash = H(NODE_TAG || left || right)
 #[derive(Clone, Default)]
 pub struct ClaimsCommitmentView<'a> {
+    /// For RM-CV-JCS-V1, a leaf binds the UTF-8 claim path and the value:
+    /// H(leaf_tag || H(claim_path) || H(clm_tag || u64be(len(value)) || value || salt)).
+    /// Each internal node hashes node_tag || left || right.
+    ///
     /// 32 bytes
     ///
     /// Field 1: `merkle_root`
@@ -6310,7 +6316,7 @@ pub struct ClaimsCommitmentView<'a> {
     ///
     /// Field 3: `hash_alg`
     pub hash_alg: &'a str,
-    /// "JCS-UTF8"
+    /// For example, "RM-CV-JCS-V1".
     ///
     /// Field 4: `value_encoding`
     pub value_encoding: &'a str,
@@ -6660,15 +6666,15 @@ impl<'a> ::buffa::MessageName for ClaimsCommitmentView<'a> {
 /// DomainTags provides domain separation labels for claim commitment hashing.
 #[derive(Clone, Default)]
 pub struct DomainTagsView<'a> {
-    /// "CLM1"
+    /// Default "RMCLM1".
     ///
     /// Field 1: `clm`
     pub clm: &'a str,
-    /// "LEAF1"
+    /// Default "RMLEAF1".
     ///
     /// Field 2: `leaf`
     pub leaf: &'a str,
-    /// "NODE1"
+    /// Default "RMNODE1".
     ///
     /// Field 3: `node`
     pub node: &'a str,
@@ -6868,11 +6874,11 @@ impl<'a> ::buffa::MessageName for DomainTagsView<'a> {
 /// CommitmentLimits records issuer-selected bounds for commitment material.
 #[derive(Clone, Default)]
 pub struct CommitmentLimitsView<'a> {
-    /// default 64
+    /// Default 4096 bytes.
     ///
     /// Field 1: `max_value_len`
     pub max_value_len: u32,
-    /// default 16
+    /// Default 16 bytes.
     ///
     /// Field 2: `salt_len`
     pub salt_len: u32,
@@ -7046,182 +7052,3 @@ impl<'a> ::buffa::MessageName for CommitmentLimitsView<'a> {
 ::buffa::impl_default_view_instance!(CommitmentLimitsView);
 ::buffa::impl_view_reborrow!(CommitmentLimitsView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(CommitmentLimitsView);
-/// SignedCredentialTransport carries the exact bytes of an issuer-signed
-/// credential. Existing VC-JWTs carry this message's three fields as the
-/// historical DAG-CBOR map, with the verification key encoded as protobuf.
-/// The map names are the protobuf field names, including underscores.
-#[derive(Clone, Default)]
-pub struct SignedCredentialTransportView<'a> {
-    /// Field 1: `vc_canon`
-    pub vc_canon: ::core::option::Option<&'a [u8]>,
-    /// Field 2: `verification_key`
-    pub verification_key: ::core::option::Option<&'a [u8]>,
-    /// Field 3: `sig`
-    pub sig: ::core::option::Option<&'a [u8]>,
-}
-impl<'a> ::core::fmt::Debug for SignedCredentialTransportView<'a> {
-    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("SignedCredentialTransportView")
-            .field("vc_canon", &::core::format_args!("[REDACTED]"))
-            .field("verification_key", &::core::format_args!("[REDACTED]"))
-            .field("sig", &::core::format_args!("[REDACTED]"))
-            .finish()
-    }
-}
-impl<'a> ::buffa::sensitive::Zeroize for SignedCredentialTransportView<'a> {
-    fn zeroize(&mut self) {}
-}
-impl<'a> ::buffa::sensitive::ZeroizeOnDrop for SignedCredentialTransportView<'a> {}
-impl<'a> ::core::ops::Drop for SignedCredentialTransportView<'a> {
-    fn drop(&mut self) {
-        ::buffa::sensitive::Zeroize::zeroize(self);
-    }
-}
-impl<'a> ::buffa::MessageView<'a> for SignedCredentialTransportView<'a> {
-    type Owned = super::super::SignedCredentialTransport;
-    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
-        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
-        <Self as ::buffa::MessageView>::decode_view_ctx(
-            buf,
-            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
-                .with_element_memory(&__elem),
-        )
-    }
-    fn decode_view_with_ctx(
-        buf: &'a [u8],
-        ctx: ::buffa::DecodeContext<'_>,
-    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
-        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
-    }
-    #[inline]
-    fn merge_view_field(
-        &mut self,
-        tag: ::buffa::encoding::Tag,
-        cur: &'a [u8],
-        _before_tag: &'a [u8],
-        ctx: ::buffa::DecodeContext<'_>,
-    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
-        let _ = ctx;
-        #[allow(unused_variables)]
-        let view = self;
-        let mut cur = cur;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                view.vc_canon = Some(::buffa::types::borrow_bytes(&mut cur)?);
-            }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                view.verification_key = Some(::buffa::types::borrow_bytes(&mut cur)?);
-            }
-            3u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                view.sig = Some(::buffa::types::borrow_bytes(&mut cur)?);
-            }
-            _ => {
-                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
-            }
-        }
-        ::core::result::Result::Ok(cur)
-    }
-    fn to_owned_message(
-        &self,
-    ) -> ::core::result::Result<
-        super::super::SignedCredentialTransport,
-        ::buffa::DecodeError,
-    > {
-        self.to_owned_from_source(None)
-    }
-    #[allow(
-        clippy::useless_conversion,
-        clippy::needless_update,
-        clippy::field_reassign_with_default
-    )]
-    fn to_owned_from_source(
-        &self,
-        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
-    ) -> ::core::result::Result<
-        super::super::SignedCredentialTransport,
-        ::buffa::DecodeError,
-    > {
-        #[allow(unused_imports)]
-        use ::buffa::alloc::string::ToString as _;
-        let _ = __buffa_src;
-        let mut __owned = <super::super::SignedCredentialTransport as ::core::default::Default>::default();
-        __owned.vc_canon = self
-            .vc_canon
-            .map(|b| ::core::convert::Into::into((b).to_vec()));
-        __owned.verification_key = self
-            .verification_key
-            .map(|b| ::core::convert::Into::into((b).to_vec()));
-        __owned.sig = self.sig.map(|b| ::core::convert::Into::into((b).to_vec()));
-        ::core::result::Result::Ok(__owned)
-    }
-}
-impl<'a> ::buffa::ViewEncode<'a> for SignedCredentialTransportView<'a> {
-    #[allow(clippy::needless_borrow, clippy::let_and_return)]
-    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
-        #[allow(unused_imports)]
-        use ::buffa::Enumeration as _;
-        let mut size = 0u64;
-        if let Some(ref v) = self.vc_canon {
-            size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
-        }
-        if let Some(ref v) = self.verification_key {
-            size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
-        }
-        if let Some(ref v) = self.sig {
-            size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
-        }
-        ::buffa::saturate_size(size)
-    }
-    #[allow(clippy::needless_borrow)]
-    fn write_to(
-        &self,
-        _cache: &mut ::buffa::SizeCache,
-        buf: &mut impl ::buffa::EncodeSink,
-    ) {
-        #[allow(unused_imports)]
-        use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.vc_canon {
-            ::buffa::types::put_shared_bytes_field(1u32, v, buf);
-        }
-        if let Some(ref v) = self.verification_key {
-            ::buffa::types::put_shared_bytes_field(2u32, v, buf);
-        }
-        if let Some(ref v) = self.sig {
-            ::buffa::types::put_shared_bytes_field(3u32, v, buf);
-        }
-    }
-}
-impl<'__a> ::serde::Serialize for SignedCredentialTransportView<'__a> {
-    fn serialize<__S: ::serde::Serializer>(
-        &self,
-        _serializer: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        Err(
-            <__S::Error as ::serde::ser::Error>::custom(
-                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
-            ),
-        )
-    }
-}
-impl<'a> ::buffa::MessageName for SignedCredentialTransportView<'a> {
-    const PACKAGE: &'static str = "identity.credential.v1";
-    const NAME: &'static str = "SignedCredentialTransport";
-    const FULL_NAME: &'static str = "identity.credential.v1.SignedCredentialTransport";
-    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.SignedCredentialTransport";
-}
-::buffa::impl_default_view_instance!(SignedCredentialTransportView);
-::buffa::impl_view_reborrow!(SignedCredentialTransportView);
-::buffa::unsafe_impl_view_lifetime_parametric!(SignedCredentialTransportView);

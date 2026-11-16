@@ -22,6 +22,19 @@ JSON-LD object contexts cannot be represented losslessly by that field and
 must be preserved outside the generated message or rejected through the
 bounded codec with a typed validation error.
 
+## Schema layout and numbering
+
+`identity.credential.v1` separates claim definitions, the credential envelope,
+private claim openings, and the signed transport. `identity.presentation.v1`
+owns the presentation envelopes and verification reports.
+`identity.trust.v1` owns trust decisions, policies, and evidence receipts.
+Legacy JSON projections live in their owning domain's `legacy.v1` package.
+
+Field numbers belong to each message. Keep published field numbers and enum
+IDs stable, and reserve the names and numbers of retired fields. The
+`IdentityCoreErrorReason` enum is ordered by assigned ID to make the ranges
+easy to find. The IDs have the same meaning across language bindings.
+
 ## Generated-code security
 
 SSI pins `reallyme-buffa` and `reallyme-buffa-types` to 0.1.2 under the
@@ -63,8 +76,8 @@ keys in ascending order in both wire encodings.
 key, and signature in guarded bytes. Existing VC-JWT claims continue to carry
 the historical CBOR map. The legacy CBOR signing projection reads
 `CredentialEnvelope` fields and preserves the established labels and date
-representation. Presentation JSON uses generated field admission alongside a
-shape, duplicate, and resource checks and validates profile combinations.
+representation. Presentation JSON uses generated field admission alongside
+shape, duplicate, and resource checks, then validates profile combinations.
 
 Regenerate and verify the canonical artifacts from the repository root with:
 

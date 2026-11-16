@@ -120,6 +120,8 @@ impl ::buffa::Enumeration for TrustDecisionOutcome {
         ]
     }
 }
+/// Trust purposes, policy profiles, and certificate evidence.
+///
 /// Stable authorization purpose evaluated by the trust engine.
 #[allow(non_camel_case_types)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -1610,6 +1612,8 @@ impl ::buffa::Enumeration for AuthorizationPurpose {
         ]
     }
 }
+/// Trust decisions and evidence receipts.
+///
 /// TrustDecision is the stable semantic result exposed by trust API boundaries.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]

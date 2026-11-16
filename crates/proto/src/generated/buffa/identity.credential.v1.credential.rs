@@ -2,6 +2,8 @@
 // Modified by ReallyMe Technologies Limited.
 // source: identity/credential/v1/credential.proto
 
+/// Credential categories and shared algorithm identifiers.
+///
 /// CredentialKind identifies the kind of credential represented by an envelope.
 #[allow(non_camel_case_types)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -332,8 +334,7 @@ impl ::buffa::Enumeration for StatusPurpose {
         ]
     }
 }
-/// Algorithm identifies credential key and signature algorithms used by the
-/// copied meproto credential shape.
+/// Algorithm identifies credential key and signature algorithms.
 #[allow(non_camel_case_types)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 #[repr(i32)]
@@ -646,6 +647,8 @@ impl ::buffa::Enumeration for RawPublicKeySerialization {
         ]
     }
 }
+/// Verification keys, key references, and key assurance.
+///
 /// PublicKeyMaterial carries one explicitly tagged public-key encoding. The
 /// representation is independent from the key's identifier and assurance.
 #[derive(Clone, PartialEq, Default)]
@@ -2893,6 +2896,8 @@ pub const __PUBLIC_KEY_REF_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::bu
     from_json: ::buffa::type_registry::any_from_json::<PublicKeyRef>,
     is_wkt: false,
 };
+/// Issuer and subject references, holder binding, and issuer signatures.
+///
 /// PartyReference identifies an issuer or credential subject. Absence is an
 /// explicit semantic state rather than an empty string.
 #[derive(Clone, PartialEq, Default)]
@@ -5111,6 +5116,8 @@ pub const __SIGNATURE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::
     from_json: ::buffa::type_registry::any_from_json::<Signature>,
     is_wkt: false,
 };
+/// Signed credential envelope, status pointer, and claim commitment.
+///
 /// CredentialEnvelope is the signed public credential envelope.
 ///
 /// Canonical signing input:
@@ -6856,13 +6863,13 @@ pub const __CREDENTIAL_STATUS_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = :
     is_wkt: false,
 };
 /// ClaimsCommitment binds a credential envelope to holder-private claim openings.
-///
-/// merkle_root is computed over:
-///   - leaf hash = H(LEAF_TAG || H(CLM_TAG || len(value) || value || salt))
-///   - internal node hash = H(NODE_TAG || left || right)
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
 pub struct ClaimsCommitment {
+    /// For RM-CV-JCS-V1, a leaf binds the UTF-8 claim path and the value:
+    /// H(leaf_tag || H(claim_path) || H(clm_tag || u64be(len(value)) || value || salt)).
+    /// Each internal node hashes node_tag || left || right.
+    ///
     /// 32 bytes
     ///
     /// Field 1: `merkle_root`
@@ -6894,7 +6901,7 @@ pub struct ClaimsCommitment {
     )]
     #[serde(default)]
     pub hash_alg: ::buffa_types::sensitive::SecretString,
-    /// "JCS-UTF8"
+    /// For example, "RM-CV-JCS-V1".
     ///
     /// Field 4: `value_encoding`
     #[serde(
@@ -7422,7 +7429,7 @@ pub const __CLAIMS_COMMITMENT_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = :
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
 pub struct DomainTags {
-    /// "CLM1"
+    /// Default "RMCLM1".
     ///
     /// Field 1: `clm`
     #[serde(
@@ -7432,7 +7439,7 @@ pub struct DomainTags {
     )]
     #[serde(default)]
     pub clm: ::buffa_types::sensitive::SecretString,
-    /// "LEAF1"
+    /// Default "RMLEAF1".
     ///
     /// Field 2: `leaf`
     #[serde(
@@ -7442,7 +7449,7 @@ pub struct DomainTags {
     )]
     #[serde(default)]
     pub leaf: ::buffa_types::sensitive::SecretString,
-    /// "NODE1"
+    /// Default "RMNODE1".
     ///
     /// Field 3: `node`
     #[serde(
@@ -7756,7 +7763,7 @@ pub const __DOMAIN_TAGS_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
 pub struct CommitmentLimits {
-    /// default 64
+    /// Default 4096 bytes.
     ///
     /// Field 1: `max_value_len`
     #[serde(
@@ -7767,7 +7774,7 @@ pub struct CommitmentLimits {
     )]
     #[serde(default)]
     pub max_value_len: u32,
-    /// default 16
+    /// Default 16 bytes.
     ///
     /// Field 2: `salt_len`
     #[serde(
@@ -8006,354 +8013,5 @@ pub const __COMMITMENT_LIMITS_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = :
     type_url: "type.googleapis.com/identity.credential.v1.CommitmentLimits",
     to_json: ::buffa::type_registry::any_to_json::<CommitmentLimits>,
     from_json: ::buffa::type_registry::any_from_json::<CommitmentLimits>,
-    is_wkt: false,
-};
-/// SignedCredentialTransport carries the exact bytes of an issuer-signed
-/// credential. Existing VC-JWTs carry this message's three fields as the
-/// historical DAG-CBOR map, with the verification key encoded as protobuf.
-/// The map names are the protobuf field names, including underscores.
-#[derive(Clone, PartialEq, Default)]
-#[derive(::serde::Serialize)]
-pub struct SignedCredentialTransport {
-    /// Field 1: `vc_canon`
-    #[serde(
-        rename = "vcCanon",
-        alias = "vc_canon",
-        with = "::buffa::json_helpers::opt_bytes_policy",
-        skip_serializing_if = "::core::option::Option::is_none"
-    )]
-    #[serde(default)]
-    pub vc_canon: ::core::option::Option<crate::GuardedBytes>,
-    /// Field 2: `verification_key`
-    #[serde(
-        rename = "verificationKey",
-        alias = "verification_key",
-        with = "::buffa::json_helpers::opt_bytes_policy",
-        skip_serializing_if = "::core::option::Option::is_none"
-    )]
-    #[serde(default)]
-    pub verification_key: ::core::option::Option<crate::GuardedBytes>,
-    /// Field 3: `sig`
-    #[serde(
-        rename = "sig",
-        with = "::buffa::json_helpers::opt_bytes_policy",
-        skip_serializing_if = "::core::option::Option::is_none"
-    )]
-    #[serde(default)]
-    pub sig: ::core::option::Option<crate::GuardedBytes>,
-}
-impl ::core::fmt::Debug for SignedCredentialTransport {
-    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("SignedCredentialTransport")
-            .field("vc_canon", &::core::format_args!("[REDACTED]"))
-            .field("verification_key", &::core::format_args!("[REDACTED]"))
-            .field("sig", &::core::format_args!("[REDACTED]"))
-            .finish()
-    }
-}
-impl SignedCredentialTransport {
-    /// Protobuf type URL for this message, for use with `Any::pack` and
-    /// `Any::unpack_if`.
-    ///
-    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
-    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.SignedCredentialTransport";
-}
-impl SignedCredentialTransport {
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::vc_canon`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_vc_canon(
-        mut self,
-        value: impl ::core::convert::Into<crate::GuardedBytes>,
-    ) -> Self {
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.vc_canon);
-        self.vc_canon = Some(value.into());
-        self
-    }
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::verification_key`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_verification_key(
-        mut self,
-        value: impl ::core::convert::Into<crate::GuardedBytes>,
-    ) -> Self {
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.verification_key);
-        self.verification_key = Some(value.into());
-        self
-    }
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::sig`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_sig(
-        mut self,
-        value: impl ::core::convert::Into<crate::GuardedBytes>,
-    ) -> Self {
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.sig);
-        self.sig = Some(value.into());
-        self
-    }
-}
-const _: fn() = || {
-    fn __requires_wipe_owner<
-        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
-    >() {}
-    __requires_wipe_owner::<crate::GuardedBytes>();
-    __requires_wipe_owner::<crate::GuardedBytes>();
-    __requires_wipe_owner::<crate::GuardedBytes>();
-};
-impl ::buffa::sensitive::Zeroize for SignedCredentialTransport {
-    fn zeroize(&mut self) {
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.vc_canon);
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.verification_key);
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.sig);
-    }
-}
-impl ::buffa::sensitive::ZeroizeOnDrop for SignedCredentialTransport {}
-impl ::core::ops::Drop for SignedCredentialTransport {
-    fn drop(&mut self) {
-        ::buffa::sensitive::Zeroize::zeroize(self);
-    }
-}
-::buffa::impl_default_instance!(SignedCredentialTransport);
-impl ::buffa::MessageName for SignedCredentialTransport {
-    const PACKAGE: &'static str = "identity.credential.v1";
-    const NAME: &'static str = "SignedCredentialTransport";
-    const FULL_NAME: &'static str = "identity.credential.v1.SignedCredentialTransport";
-    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.SignedCredentialTransport";
-}
-impl ::buffa::Message for SignedCredentialTransport {
-    /// Returns the total encoded size in bytes.
-    ///
-    /// Accumulates in `u64` (which cannot overflow for in-memory
-    /// data) and saturates to `u32` at return, so a message whose
-    /// encoded size exceeds the 2 GiB protobuf limit yields a value
-    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
-    /// points reject, never a silently wrapped size.
-    #[allow(clippy::let_and_return)]
-    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
-        #[allow(unused_imports)]
-        use ::buffa::Enumeration as _;
-        let mut size = 0u64;
-        if let Some(ref v) = self.vc_canon {
-            size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
-        }
-        if let Some(ref v) = self.verification_key {
-            size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
-        }
-        if let Some(ref v) = self.sig {
-            size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
-        }
-        ::buffa::saturate_size(size)
-    }
-    fn write_to(
-        &self,
-        _cache: &mut ::buffa::SizeCache,
-        buf: &mut impl ::buffa::EncodeSink,
-    ) {
-        #[allow(unused_imports)]
-        use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.vc_canon {
-            ::buffa::types::put_shared_bytes_field(1u32, v, buf);
-        }
-        if let Some(ref v) = self.verification_key {
-            ::buffa::types::put_shared_bytes_field(2u32, v, buf);
-        }
-        if let Some(ref v) = self.sig {
-            ::buffa::types::put_shared_bytes_field(3u32, v, buf);
-        }
-    }
-    fn merge_field(
-        &mut self,
-        tag: ::buffa::encoding::Tag,
-        buf: &mut impl ::buffa::bytes::Buf,
-        ctx: ::buffa::DecodeContext<'_>,
-    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
-        #[allow(unused_imports)]
-        use ::buffa::bytes::Buf as _;
-        #[allow(unused_imports)]
-        use ::buffa::Enumeration as _;
-        match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                self.vc_canon = ::core::option::Option::Some(
-                    ::buffa::types::decode_bytes_to(buf)?,
-                );
-            }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                self.verification_key = ::core::option::Option::Some(
-                    ::buffa::types::decode_bytes_to(buf)?,
-                );
-            }
-            3u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                self.sig = ::core::option::Option::Some(
-                    ::buffa::types::decode_bytes_to(buf)?,
-                );
-            }
-            _ => {
-                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
-            }
-        }
-        ::core::result::Result::Ok(())
-    }
-    fn clear(&mut self) {
-        ::buffa::sensitive::Zeroize::zeroize(self);
-        self.vc_canon = ::core::option::Option::None;
-        self.verification_key = ::core::option::Option::None;
-        self.sig = ::core::option::Option::None;
-    }
-}
-impl<'de> ::serde::Deserialize<'de> for SignedCredentialTransport {
-    fn deserialize<__D: ::serde::Deserializer<'de>>(
-        d: __D,
-    ) -> ::core::result::Result<Self, __D::Error> {
-        struct _V;
-        impl<'de> ::serde::de::Visitor<'de> for _V {
-            type Value = SignedCredentialTransport;
-            fn expecting(
-                &self,
-                f: &mut ::core::fmt::Formatter<'_>,
-            ) -> ::core::fmt::Result {
-                f.write_str("struct SignedCredentialTransport")
-            }
-            #[allow(clippy::field_reassign_with_default)]
-            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
-                self,
-                mut map: __A,
-            ) -> ::core::result::Result<SignedCredentialTransport, __A::Error> {
-                let mut __r = <SignedCredentialTransport as ::core::default::Default>::default();
-                let mut __f_vc_canon = false;
-                let mut __f_verification_key = false;
-                let mut __f_sig = false;
-                while let Some(key) = map.next_key::<::buffa::alloc::string::String>()? {
-                    let key = ::buffa::sensitive::Zeroizing::new(key);
-                    match key.as_str() {
-                        "vcCanon" | "vc_canon" => {
-                            if __f_vc_canon {
-                                return Err(
-                                    <__A::Error as ::serde::de::Error>::duplicate_field(
-                                        "vc_canon",
-                                    ),
-                                );
-                            }
-                            __f_vc_canon = true;
-                            let value = {
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
-                                    type Value = ::core::option::Option<crate::GuardedBytes>;
-                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
-                                        self,
-                                        d: __D,
-                                    ) -> ::core::result::Result<
-                                        ::core::option::Option<crate::GuardedBytes>,
-                                        __D::Error,
-                                    > {
-                                        ::buffa::json_helpers::opt_bytes_policy::deserialize(d)
-                                    }
-                                }
-                                map.next_value_seed(_S)?
-                            };
-                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.vc_canon);
-                            __r.vc_canon = value;
-                        }
-                        "verificationKey" | "verification_key" => {
-                            if __f_verification_key {
-                                return Err(
-                                    <__A::Error as ::serde::de::Error>::duplicate_field(
-                                        "verification_key",
-                                    ),
-                                );
-                            }
-                            __f_verification_key = true;
-                            let value = {
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
-                                    type Value = ::core::option::Option<crate::GuardedBytes>;
-                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
-                                        self,
-                                        d: __D,
-                                    ) -> ::core::result::Result<
-                                        ::core::option::Option<crate::GuardedBytes>,
-                                        __D::Error,
-                                    > {
-                                        ::buffa::json_helpers::opt_bytes_policy::deserialize(d)
-                                    }
-                                }
-                                map.next_value_seed(_S)?
-                            };
-                            ::buffa::sensitive::Zeroize::zeroize(
-                                &mut __r.verification_key,
-                            );
-                            __r.verification_key = value;
-                        }
-                        "sig" => {
-                            if __f_sig {
-                                return Err(
-                                    <__A::Error as ::serde::de::Error>::duplicate_field("sig"),
-                                );
-                            }
-                            __f_sig = true;
-                            let value = {
-                                struct _S;
-                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
-                                    type Value = ::core::option::Option<crate::GuardedBytes>;
-                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
-                                        self,
-                                        d: __D,
-                                    ) -> ::core::result::Result<
-                                        ::core::option::Option<crate::GuardedBytes>,
-                                        __D::Error,
-                                    > {
-                                        ::buffa::json_helpers::opt_bytes_policy::deserialize(d)
-                                    }
-                                }
-                                map.next_value_seed(_S)?
-                            };
-                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.sig);
-                            __r.sig = value;
-                        }
-                        __unknown => {
-                            return ::core::result::Result::Err(
-                                <__A::Error as ::serde::de::Error>::custom(
-                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
-                                ),
-                            );
-                        }
-                    }
-                }
-                Ok(__r)
-            }
-        }
-        d.deserialize_map(_V)
-    }
-}
-impl ::buffa::json_helpers::ProtoElemJson for SignedCredentialTransport {
-    fn serialize_proto_json<__S: ::serde::Serializer>(
-        v: &Self,
-        s: __S,
-    ) -> ::core::result::Result<__S::Ok, __S::Error> {
-        ::serde::Serialize::serialize(v, s)
-    }
-    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
-        d: __D,
-    ) -> ::core::result::Result<Self, __D::Error> {
-        <Self as ::serde::Deserialize>::deserialize(d)
-    }
-}
-#[doc(hidden)]
-pub const __SIGNED_CREDENTIAL_TRANSPORT_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
-    type_url: "type.googleapis.com/identity.credential.v1.SignedCredentialTransport",
-    to_json: ::buffa::type_registry::any_to_json::<SignedCredentialTransport>,
-    from_json: ::buffa::type_registry::any_from_json::<SignedCredentialTransport>,
     is_wkt: false,
 };

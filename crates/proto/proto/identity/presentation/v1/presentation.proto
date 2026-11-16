@@ -24,6 +24,8 @@ enum DisclosureMode {
   DISCLOSURE_MODE_MEMBER_OF_SET = 7;
 }
 
+// Reports for callers that verify a presentation.
+
 // VpVerificationOutcome is the stable SDK-facing presentation decision.
 enum VpVerificationOutcome {
   VP_VERIFICATION_OUTCOME_UNSPECIFIED = 0;
@@ -55,6 +57,8 @@ message VpVerificationReport {
   VpVerificationOutcome outcome = 1;
   repeated VpFailureClass failure_classes = 2;
 }
+
+// Transport envelopes and proof profiles.
 
 // Presentation is the protocol-neutral VP payload carried by delivery
 // protocols such as OpenID4VP, web, BLE/mdoc, or Connect transports.
@@ -143,6 +147,8 @@ message ZkCommonRootPresentation {
   repeated ClaimDisclosure disclosures = 3 [debug_redact = true];
   bytes proof_package = 4 [debug_redact = true];
 }
+
+// Freshness, credential references, and disclosed claims shared by proof profiles.
 
 // PresentationFreshness binds a presentation to verifier challenge, audience,
 // and expiry.

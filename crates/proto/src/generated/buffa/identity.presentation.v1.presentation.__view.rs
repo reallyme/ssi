@@ -341,6 +341,8 @@ impl ::serde::Serialize for VpVerificationReportOwnedView {
         ::serde::Serialize::serialize(&self.0, __s)
     }
 }
+/// Transport envelopes and proof profiles.
+///
 /// Presentation is the protocol-neutral VP payload carried by delivery
 /// protocols such as OpenID4VP, web, BLE/mdoc, or Connect transports.
 #[derive(Clone, Default)]
@@ -3648,6 +3650,8 @@ impl ::serde::Serialize for ZkCommonRootPresentationOwnedView {
         ::serde::Serialize::serialize(&self.0, __s)
     }
 }
+/// Freshness, credential references, and disclosed claims shared by proof profiles.
+///
 /// PresentationFreshness binds a presentation to verifier challenge, audience,
 /// and expiry.
 #[derive(Clone, Default)]

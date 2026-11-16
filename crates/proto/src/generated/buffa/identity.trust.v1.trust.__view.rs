@@ -2,6 +2,8 @@
 // Modified by ReallyMe Technologies Limited.
 // source: identity/trust/v1/trust.proto
 
+/// Trust decisions and evidence receipts.
+///
 /// TrustDecision is the stable semantic result exposed by trust API boundaries.
 #[derive(Clone, Debug, Default)]
 pub struct TrustDecisionView<'a> {

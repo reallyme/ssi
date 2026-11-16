@@ -4,6 +4,7 @@
 include!("identity.credential.v1.claims.rs");
 include!("identity.credential.v1.credential.rs");
 include!("identity.credential.v1.me_profile.rs");
+include!("identity.credential.v1.signed_credential_transport.rs");
 include!("identity.credential.v1.subject_bundle.rs");
 #[allow(
     non_camel_case_types,
@@ -25,6 +26,7 @@ pub mod __buffa {
         include!("identity.credential.v1.claims.__view.rs");
         include!("identity.credential.v1.credential.__view.rs");
         include!("identity.credential.v1.me_profile.__view.rs");
+        include!("identity.credential.v1.signed_credential_transport.__view.rs");
         include!("identity.credential.v1.subject_bundle.__view.rs");
         pub mod oneof {
             #[allow(unused_imports)]
@@ -64,9 +66,9 @@ pub mod __buffa {
         reg.register_json_any(super::__CLAIMS_COMMITMENT_JSON_ANY);
         reg.register_json_any(super::__DOMAIN_TAGS_JSON_ANY);
         reg.register_json_any(super::__COMMITMENT_LIMITS_JSON_ANY);
-        reg.register_json_any(super::__SIGNED_CREDENTIAL_TRANSPORT_JSON_ANY);
         reg.register_json_any(super::__ME_PROFILE_CLAIMS_JSON_ANY);
         reg.register_json_any(super::__ME_PROFILE_MERKLE_BINDING_JSON_ANY);
+        reg.register_json_any(super::__SIGNED_CREDENTIAL_TRANSPORT_JSON_ANY);
         reg.register_json_any(super::__SUBJECT_PRIVATE_BUNDLE_JSON_ANY);
         reg.register_json_any(super::__MERKLE_TREE_INFO_JSON_ANY);
         reg.register_json_any(super::__CLAIM_OPENING_JSON_ANY);
@@ -147,8 +149,6 @@ pub use self::__buffa::view::DomainTagsView;
 #[doc(inline)]
 pub use self::__buffa::view::CommitmentLimitsView;
 #[doc(inline)]
-pub use self::__buffa::view::SignedCredentialTransportView;
-#[doc(inline)]
 pub use self::__buffa::view::MeProfileClaimsView;
 #[doc(inline)]
 pub use self::__buffa::view::MeProfileClaimsOwnedView;
@@ -156,6 +156,8 @@ pub use self::__buffa::view::MeProfileClaimsOwnedView;
 pub use self::__buffa::view::MeProfileMerkleBindingView;
 #[doc(inline)]
 pub use self::__buffa::view::MeProfileMerkleBindingOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::SignedCredentialTransportView;
 #[doc(inline)]
 pub use self::__buffa::view::SubjectPrivateBundleView;
 #[doc(inline)]

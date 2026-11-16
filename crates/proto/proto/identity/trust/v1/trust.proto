@@ -10,6 +10,8 @@ option java_multiple_files = true;
 option java_package = "me.really.identity.trust.v1";
 option swift_prefix = "ReallyMeIdentityProto";
 
+// Trust decisions and evidence receipts.
+
 // TrustDecision is the stable semantic result exposed by trust API boundaries.
 message TrustDecision {
   // Whether the evaluated chain and policy were accepted.
@@ -77,6 +79,8 @@ message WalletAttestationClientAuthenticationReceipt {
   int64 pop_issued_at_unix = 4;
   WalletAttestationTrustEvidence trust = 5;
 }
+
+// Trust purposes, policy profiles, and certificate evidence.
 
 // Stable authorization purpose evaluated by the trust engine.
 enum TrustPurpose {

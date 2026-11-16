@@ -151,6 +151,8 @@ impl ::buffa::Enumeration for DisclosureMode {
         ]
     }
 }
+/// Reports for callers that verify a presentation.
+///
 /// VpVerificationOutcome is the stable SDK-facing presentation decision.
 #[allow(non_camel_case_types)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -847,6 +849,8 @@ pub const __VP_VERIFICATION_REPORT_JSON_ANY: ::buffa::type_registry::JsonAnyEntr
     from_json: ::buffa::type_registry::any_from_json::<VpVerificationReport>,
     is_wkt: false,
 };
+/// Transport envelopes and proof profiles.
+///
 /// Presentation is the protocol-neutral VP payload carried by delivery
 /// protocols such as OpenID4VP, web, BLE/mdoc, or Connect transports.
 #[derive(Clone, PartialEq, Default)]
@@ -4199,6 +4203,8 @@ pub const __ZK_COMMON_ROOT_PRESENTATION_JSON_ANY: ::buffa::type_registry::JsonAn
     from_json: ::buffa::type_registry::any_from_json::<ZkCommonRootPresentation>,
     is_wkt: false,
 };
+/// Freshness, credential references, and disclosed claims shared by proof profiles.
+///
 /// PresentationFreshness binds a presentation to verifier challenge, audience,
 /// and expiry.
 #[derive(Clone, PartialEq, Default)]
