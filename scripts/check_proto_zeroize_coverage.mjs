@@ -27,6 +27,9 @@ for (const [, name, packageName] of legacyGenerator.matchAll(
 // accidentally removed. Annotation-driven discovery alone cannot detect that
 // regression.
 const REQUIRED_REDACTED_FIELDS_BY_PROTO = new Map([
+  ["identity/did/attestation/legacy/v1/core_attestation.proto", [
+    "verification_method", "signature",
+  ]],
   ["identity/credential/v1/subject_bundle.proto", ["salt", "value"]],
   ["identity/credential/legacy/v1/commitment_value.proto", ["v"]],
   ["identity/credential/legacy/v1/disclosure_item.proto", [

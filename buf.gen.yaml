@@ -199,8 +199,10 @@ plugins:
       # These projections use Buffa's custom serde derives for
       # historical JSON encodings.
       - exclude_package=.identity.credential.legacy.v1
+      - exclude_package=.identity.did.attestation.legacy.v1
       - exclude_package=.identity.did.validation.legacy.v1
       - exclude_package=.identity.presentation.policy.legacy.v1
+      - exclude_package=.identity.trust.revocation.legacy.v1
   - local: protoc-gen-reallyme-buffa
     out: crates/proto/src/generated/buffa
     strategy: all
@@ -220,8 +222,10 @@ plugins:
       - exclude_package=.reallyme.crypto.v1
       - exclude_package=.identity.keys.v1
       - exclude_package=.identity.credential.legacy.v1
+      - exclude_package=.identity.did.attestation.legacy.v1
       - exclude_package=.identity.did.validation.legacy.v1
       - exclude_package=.identity.presentation.policy.legacy.v1
+      - exclude_package=.identity.trust.revocation.legacy.v1
   - local: protoc-gen-reallyme-buffa
     out: crates/keys/src/generated
     strategy: all

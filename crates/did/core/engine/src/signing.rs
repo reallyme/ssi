@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
+use core::mem;
+
 use crate::attestation::CoreAttestation;
 use crate::canonical::Canonical;
 use crate::core::{CoreVerificationMethod, DidCore};
@@ -102,9 +104,13 @@ pub fn sign_core_with_policy(
     }
     selected_keys.sort_by(|left, right| left.id.cmp(&right.id));
 
-    let bytes = core.canonical_cbor()?;
-    let signing_input = core_signature_input(&bytes)?;
-    let mut out = Vec::new();
+    let bytes = Zeroizing::new(core.canonical_cbor()?);
+    let signing_input = Zeroizing::new(core_signature_input(&bytes)?);
+    // Keep partially produced attestations protected if signing fails or the
+    // available keys fall short of the authorized threshold.
+    let mut out = Zeroizing::new(Vec::new());
+    out.try_reserve_exact(selected_keys.len())
+        .map_err(|_| DidCoreError::InternalInvariant)?;
 
     for vm in selected_keys {
         // 1. Identity algorithm is already typed and was admitted above.
@@ -123,6 +129,7 @@ pub fn sign_core_with_policy(
 
         // 4. Sign canonical core
         let sig = sign(crypto_alg, &secret, &signing_input)
+            .map(Zeroizing::new)
             .map_err(|_| DidCoreError::InternalInvariant)?;
 
         // 5. Emit attestation in canonical verification-method order.
@@ -138,5 +145,5 @@ pub fn sign_core_with_policy(
         return Err(DidCoreError::PolicyViolation);
     }
 
-    Ok(out)
+    Ok(mem::take(&mut *out))
 }

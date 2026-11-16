@@ -4,15 +4,19 @@
 
 //! Generates the legacy JSON projections from the Buf descriptor set.
 
-const SCHEMAS: [&str; 4] = [
+const SCHEMAS: [&str; 6] = [
     "identity/credential/legacy/v1/commitment_value.proto",
     "identity/credential/legacy/v1/disclosure_item.proto",
+    "identity/did/attestation/legacy/v1/core_attestation.proto",
     "identity/did/validation/legacy/v1/diagnostic.proto",
     "identity/presentation/policy/legacy/v1/disclosure_policy.proto",
+    "identity/trust/revocation/legacy/v1/revocation.proto",
 ];
+const ATTESTATION_PACKAGE: &str = ".identity.did.attestation.legacy.v1";
 const CREDENTIAL_PACKAGE: &str = ".identity.credential.legacy.v1";
 const DIAGNOSTIC_PACKAGE: &str = ".identity.did.validation.legacy.v1";
 const POLICY_PACKAGE: &str = ".identity.presentation.policy.legacy.v1";
+const REVOCATION_PACKAGE: &str = ".identity.trust.revocation.legacy.v1";
 const MESSAGE: &str = ".identity.credential.legacy.v1.LegacyCommitmentValue";
 const SERDE: &str = "#[derive(::serde::Serialize, ::serde::Deserialize)]";
 
@@ -38,11 +42,18 @@ fn main() -> Result<(), GenerationError> {
         .out_dir(output)
         .preserve_unknown_fields(false)
         .generate_json(false)
-        .zeroize_in(&[CREDENTIAL_PACKAGE, DIAGNOSTIC_PACKAGE, POLICY_PACKAGE])
-        .borrowed_views_only_in(&[CREDENTIAL_PACKAGE, DIAGNOSTIC_PACKAGE, POLICY_PACKAGE])
+        .zeroize_in(&[
+            CREDENTIAL_PACKAGE, ATTESTATION_PACKAGE, DIAGNOSTIC_PACKAGE, POLICY_PACKAGE, REVOCATION_PACKAGE,
+        ])
+        .borrowed_views_only_in(&[
+            CREDENTIAL_PACKAGE, ATTESTATION_PACKAGE, DIAGNOSTIC_PACKAGE, POLICY_PACKAGE, REVOCATION_PACKAGE,
+        ])
         .emit_custom_type_impls(false)
         .string_type_custom_in("::buffa_types::sensitive::SecretString", &[CREDENTIAL_PACKAGE])
-        .string_type_custom_in("crate::GuardedJsonString", &[DIAGNOSTIC_PACKAGE, POLICY_PACKAGE])
+        .string_type_custom_in(
+            "crate::GuardedJsonString",
+            &[ATTESTATION_PACKAGE, DIAGNOSTIC_PACKAGE, POLICY_PACKAGE],
+        )
         .string_type_custom_in(
             "crate::GuardedJsonLabel",
             &[
@@ -51,6 +62,7 @@ fn main() -> Result<(), GenerationError> {
                 ".identity.presentation.policy.legacy.v1.LegacyVpPolicy.allowed_issuer_algorithms",
                 ".identity.presentation.policy.legacy.v1.LegacyVpPolicy.allowed_holder_algorithms",
                 ".identity.presentation.policy.legacy.v1.LegacyRequiredClaim.mode",
+                REVOCATION_PACKAGE,
             ],
         )
         .bytes_type_custom_in("crate::CommitmentJsonValue", &[MESSAGE])
@@ -106,6 +118,16 @@ fn main() -> Result<(), GenerationError> {
         .field_attribute(
             ".identity.presentation.policy.legacy.v1.LegacyPredicateOperand.kind.none",
             "#[serde(deserialize_with = \"crate::legacy_policy_operand::deserialize_none\")]",
+        )
+        .message_attribute(ATTESTATION_PACKAGE, SERDE)
+        .message_attribute(REVOCATION_PACKAGE, SERDE)
+        .field_attribute(
+            ".identity.trust.revocation.legacy.v1.LegacyOcspPolicy.max_age_secs",
+            "#[serde(skip_serializing_if = \"Option::is_none\")]",
+        )
+        .field_attribute(
+            ".identity.trust.revocation.legacy.v1.LegacyRevocationEvidenceMeta.expires_at_unix",
+            "#[serde(skip_serializing_if = \"Option::is_none\")]",
         )
         .compile()
         .map_err(|_| GenerationError::GenerateBindings)

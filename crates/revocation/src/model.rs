@@ -38,14 +38,13 @@ pub enum SoftFailMode {
 /// This is the single OCSP policy type shared by the composite policy and the
 /// portable OCSP checker, so a [`CompositeRevocationPolicy::ocsp`] value can be
 /// applied to the checker without conversion.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct OcspPolicy {
     /// Whether an OCSP response without `nextUpdate` is invalid.
     pub require_next_update: bool,
 
     /// Maximum accepted `thisUpdate` age in seconds. If `None`, no local
     /// ceiling is enforced beyond `nextUpdate`.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub max_age_secs: Option<u64>,
 
     /// Clock skew allowance in seconds.
@@ -66,7 +65,7 @@ impl Default for OcspPolicy {
 }
 
 /// Composite revocation evaluation order and failure handling.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CompositeRevocationPolicy {
     /// Try OCSP evidence when an OCSP checker is configured.
     pub prefer_ocsp: bool,
@@ -124,13 +123,12 @@ pub enum RevocationSource {
 /// Evidence without an expiry is never cached: every cached outcome must carry
 /// the freshness bound derived from the evidence itself (for example CRL
 /// `nextUpdate` or OCSP `nextUpdate`).
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct RevocationEvidenceMeta {
     /// When this evidence was fetched or parsed.
     pub fetched_at_unix: u64,
 
     /// When this evidence expires.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub expires_at_unix: Option<u64>,
 
     /// Evidence source type.

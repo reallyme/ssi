@@ -37,5 +37,8 @@ thiserror = { workspace = true }
 time = { workspace = true }
 reallyme-trust-x509 = { path = "../trust/x509", version = "0.8.0", default-features = false }
 
+[dev-dependencies]
+serde_json = { workspace = true }
+
 [lints]
 workspace = true

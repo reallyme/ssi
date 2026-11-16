@@ -30,8 +30,10 @@ buf generate "${BUF_WORKSPACE}" \
 buf build "${BUF_WORKSPACE}" \
   --as-file-descriptor-set \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/credential/legacy/v1" \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/did/attestation/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/did/validation/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/presentation/policy/legacy/v1" \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/trust/revocation/legacy/v1" \
   --output "${BUF_WORKSPACE}/legacy-projections.binpb"
 cargo run --locked --quiet --manifest-path "${SSI_ROOT}/Cargo.toml" \
   --package reallyme-ssi-proto --no-default-features --example generate_legacy_projections -- \

@@ -3567,6 +3567,7 @@ dependencies = [
  "reallyme-ssi-proto",
  "reallyme-trust-x509",
  "serde",
+ "serde_json",
  "thiserror",
  "time",
  "zeroize",

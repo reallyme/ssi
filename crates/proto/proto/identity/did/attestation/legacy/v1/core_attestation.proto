@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.did.attestation.legacy.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.did.attestation.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// LegacyCoreAttestation represents a signature over a DID core snapshot.
+message LegacyCoreAttestation {
+  string algorithm = 1;
+  string verification_method = 2 [debug_redact = true];
+  string signature = 3 [debug_redact = true];
+}

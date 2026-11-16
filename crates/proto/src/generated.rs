@@ -58,6 +58,17 @@ pub mod legacy_credential;
 #[path = "generated/buffa/identity.did.validation.legacy.v1.mod.rs"]
 pub mod legacy_did_validation;
 
+/// Generated encoding projection for existing DID core attestations.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.did.attestation.legacy.v1.mod.rs"]
+pub mod legacy_did_attestation;
+
 /// Generated encoding projection for existing disclosure policies.
 #[doc(hidden)]
 #[allow(
@@ -68,6 +79,17 @@ pub mod legacy_did_validation;
 #[cfg(feature = "generated")]
 #[path = "generated/buffa/identity.presentation.policy.legacy.v1.mod.rs"]
 pub mod legacy_disclosure_policy;
+
+/// Generated encoding projection for existing revocation settings and metadata.
+#[doc(hidden)]
+#[allow(
+    missing_docs,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.trust.revocation.legacy.v1.mod.rs"]
+pub mod legacy_revocation;
 
 /// Generated Buffa protobuf message types.
 #[allow(missing_docs)]

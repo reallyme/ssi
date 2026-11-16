@@ -10,6 +10,7 @@
 mod cache;
 mod composite;
 mod error;
+mod legacy_json;
 mod model;
 mod presets;
 mod statuslist;
