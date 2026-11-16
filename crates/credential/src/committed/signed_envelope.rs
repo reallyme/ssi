@@ -20,17 +20,12 @@ use reallyme_credential_claims::{
     CredentialAlgorithm,
 };
 use reallyme_ssi_proto::generated::proto::identity::credential::v1 as credential_pb;
+use reallyme_ssi_proto::generated::proto::identity::credential::v1::SignedCredentialTransport;
 
 const MAX_SIGNED_ENVELOPE_BYTES: usize = 1024 * 1024;
 const MAX_CANONICAL_CREDENTIAL_BYTES: usize = 960 * 1024;
 const MAX_VERIFICATION_KEY_BYTES: usize = 64 * 1024;
 const MAX_SIGNATURE_BYTES: usize = 8192;
-
-// The first transport uses protobuf field names as DAG-CBOR keys. Keep these
-// spellings stable for existing VC-JWT credentials.
-const CANONICAL_PAYLOAD: &str = "vc_canon";
-const VERIFICATION_KEY: &str = "verification_key";
-const SIGNATURE: &str = "sig";
 
 fn validate_nonempty_bounded_length(value: &[u8], maximum: usize) -> Result<(), VcError> {
     if value.is_empty() || value.len() > maximum {
@@ -77,7 +72,7 @@ pub fn encode_signed_envelope_cbor(envelope: &CredentialEnvelope) -> Result<Vec<
         GuardedBytes::from(public_key_ref_to_proto(&sig.verification_key).encode_to_vec());
     validate_nonempty_bounded_length(verification_key.as_slice(), MAX_VERIFICATION_KEY_BYTES)?;
 
-    let transport = credential_pb::SignedCredentialTransport {
+    let transport = SignedCredentialTransport {
         vc_canon: Some(vc_canon),
         verification_key: Some(verification_key),
         sig: Some(sig.raw_rs.clone().into()),
@@ -85,21 +80,21 @@ pub fn encode_signed_envelope_cbor(envelope: &CredentialEnvelope) -> Result<Vec<
     encode_legacy_transport(transport)
 }
 
-fn encode_legacy_transport(
-    mut transport: credential_pb::SignedCredentialTransport,
-) -> Result<Vec<u8>, VcError> {
+fn encode_legacy_transport(mut transport: SignedCredentialTransport) -> Result<Vec<u8>, VcError> {
     let value = CborValue::Map(vec![
         (
-            CANONICAL_PAYLOAD.into(),
-            CborValue::Bytes(take_bytes(transport.vc_canon.take())?),
+            SignedCredentialTransport::CBOR_KEY_VC_CANON.into(),
+            CborValue::Bytes(take_bytes(required_bytes(transport.vc_canon.take())?)),
         ),
         (
-            VERIFICATION_KEY.into(),
-            CborValue::Bytes(take_bytes(transport.verification_key.take())?),
+            SignedCredentialTransport::CBOR_KEY_VERIFICATION_KEY.into(),
+            CborValue::Bytes(take_bytes(required_bytes(
+                transport.verification_key.take(),
+            )?)),
         ),
         (
-            SIGNATURE.into(),
-            CborValue::Bytes(take_bytes(transport.sig.take())?),
+            SignedCredentialTransport::CBOR_KEY_SIG.into(),
+            CborValue::Bytes(take_bytes(required_bytes(transport.sig.take())?)),
         ),
     ]);
     encode_dag_cbor(&value).map_err(|_| VcError::Canonicalization)
@@ -124,18 +119,18 @@ pub fn decode_signed_envelope_cbor(bytes: &[u8]) -> Result<(Vec<u8>, Signature),
     let verification_key = public_key_ref_from_proto(&verification_key_proto)
         .map_err(|_| VcError::InvalidCredential)?;
 
+    let payload = required_bytes(transport.vc_canon.take())?;
+    let signature = required_bytes(transport.sig.take())?;
     Ok((
-        take_bytes(transport.vc_canon.take())?,
+        take_bytes(payload),
         Signature {
             verification_key,
-            raw_rs: take_bytes(transport.sig.take())?,
+            raw_rs: take_bytes(signature),
         },
     ))
 }
 
-fn decode_legacy_transport(
-    bytes: &[u8],
-) -> Result<credential_pb::SignedCredentialTransport, VcError> {
+fn decode_legacy_transport(bytes: &[u8]) -> Result<SignedCredentialTransport, VcError> {
     let limits = Limits::default()
         .with_input_bytes(MAX_SIGNED_ENVELOPE_BYTES)
         .map_err(|_| VcError::InvalidCredential)?;
@@ -145,14 +140,14 @@ fn decode_legacy_transport(
         return Err(VcError::InvalidCredential);
     }
 
-    let mut transport = credential_pb::SignedCredentialTransport::default();
+    let mut transport = SignedCredentialTransport::default();
     let mut fields = item.children().map_err(|_| VcError::InvalidCredential)?;
     while let Some(key) = fields.next() {
         let key = key.map_err(|_| VcError::InvalidCredential)?;
         if key.frame().header().major_type() != MajorType::Text {
             return Err(VcError::InvalidCredential);
         }
-        let name = collect_string(key.frame(), VERIFICATION_KEY.len())?;
+        let name = collect_string(key.frame(), SignedCredentialTransport::MAX_CBOR_KEY_BYTES)?;
         let value = fields
             .next()
             .ok_or(VcError::InvalidCredential)?
@@ -160,13 +155,18 @@ fn decode_legacy_transport(
         if value.frame().header().major_type() != MajorType::Bytes {
             return Err(VcError::InvalidCredential);
         }
-        let (slot, maximum) =
-            match core::str::from_utf8(&name).map_err(|_| VcError::InvalidCredential)? {
-                CANONICAL_PAYLOAD => (&mut transport.vc_canon, MAX_CANONICAL_CREDENTIAL_BYTES),
-                VERIFICATION_KEY => (&mut transport.verification_key, MAX_VERIFICATION_KEY_BYTES),
-                SIGNATURE => (&mut transport.sig, MAX_SIGNATURE_BYTES),
-                _ => return Err(VcError::InvalidCredential),
-            };
+        let (slot, maximum) = match core::str::from_utf8(&name)
+            .map_err(|_| VcError::InvalidCredential)?
+        {
+            SignedCredentialTransport::CBOR_KEY_VC_CANON => {
+                (&mut transport.vc_canon, MAX_CANONICAL_CREDENTIAL_BYTES)
+            }
+            SignedCredentialTransport::CBOR_KEY_VERIFICATION_KEY => {
+                (&mut transport.verification_key, MAX_VERIFICATION_KEY_BYTES)
+            }
+            SignedCredentialTransport::CBOR_KEY_SIG => (&mut transport.sig, MAX_SIGNATURE_BYTES),
+            _ => return Err(VcError::InvalidCredential),
+        };
         if slot.is_some() {
             return Err(VcError::InvalidCredential);
         }
@@ -209,7 +209,15 @@ fn collect_string(frame: &Frame<'_>, maximum: usize) -> Result<Zeroizing<Vec<u8>
     Ok(data)
 }
 
-fn take_bytes(value: Option<GuardedBytes>) -> Result<Vec<u8>, VcError> {
-    let mut buf = value.ok_or(VcError::InvalidCredential)?.into_zeroizing();
-    Ok(core::mem::take(&mut *buf))
+fn required_bytes(value: Option<GuardedBytes>) -> Result<GuardedBytes, VcError> {
+    value.ok_or(VcError::InvalidCredential)
 }
+
+fn take_bytes(value: GuardedBytes) -> Vec<u8> {
+    let mut buf = value.into_zeroizing();
+    core::mem::take(&mut *buf)
+}
+
+#[cfg(test)]
+#[path = "signed_envelope_wire_tests.rs"]
+mod wire_tests;

@@ -2,7 +2,11 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::{Deserialize, Serialize};
+use core::fmt;
+
+use reallyme_ssi_proto::generated::legacy_credential::LegacyVcJwtPayload;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use zeroize::{Zeroize, Zeroizing};
 
 use codec_base64url::{base64url_to_bytes, bytes_to_base64url};
 
@@ -25,7 +29,11 @@ use crate::{VcJwtError, VcJwtVerificationOptions};
 /// credential is carried as canonical CBOR bytes, with optional protobuf bytes
 /// for dual-format transport. Subject claim values remain protected by the
 /// credential's Merkle commitment and are not copied into this payload.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+///
+/// Callers that retain this compatibility value can use `Zeroizing` to
+/// protect its public, movable fields. Signing and verification use guarded
+/// generated claims before returning the payload to the caller.
+#[derive(Clone, Zeroize)]
 pub struct VcJwtPayload {
     /// Issuer identifier carried by `iss`.
     pub iss: String,
@@ -33,30 +41,88 @@ pub struct VcJwtPayload {
     pub sub: String,
 
     /// Earliest accepted time from the registered `nbf` claim.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub nbf: Option<i64>,
     /// Expiration time from the registered `exp` claim.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub exp: Option<i64>,
     /// Issuance time from the registered `iat` claim.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub iat: Option<i64>,
     /// Optional JWT identifier carried by `jti`.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub jti: Option<String>,
 
     /// Base64url-encoded canonical CBOR signed-envelope wrapper.
     pub vc_se: String,
 
     /// Optional base64url-encoded protobuf representation.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub vc_proto: Option<String>,
+}
+
+impl fmt::Debug for VcJwtPayload {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("VcJwtPayload([REDACTED])")
+    }
+}
+
+impl Serialize for VcJwtPayload {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        LegacyVcJwtPayload {
+            iss: self.iss.clone().into(),
+            sub: self.sub.clone().into(),
+            nbf: self.nbf,
+            exp: self.exp,
+            iat: self.iat,
+            jti: self.jti.clone().map(Into::into),
+            vc_se: self.vc_se.clone().into(),
+            vc_proto: self.vc_proto.clone().map(Into::into),
+        }
+        .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for VcJwtPayload {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        LegacyVcJwtPayload::deserialize(deserializer).map(Self::from)
+    }
+}
+
+impl From<LegacyVcJwtPayload> for VcJwtPayload {
+    fn from(payload: LegacyVcJwtPayload) -> Self {
+        Self {
+            iss: payload.iss.as_ref().to_owned(),
+            sub: payload.sub.as_ref().to_owned(),
+            nbf: payload.nbf,
+            exp: payload.exp,
+            iat: payload.iat,
+            jti: payload.jti.as_deref().map(str::to_owned),
+            vc_se: payload.vc_se.as_ref().to_owned(),
+            vc_proto: payload.vc_proto.as_deref().map(str::to_owned),
+        }
+    }
+}
+
+fn build_payload(
+    envelope: &CredentialEnvelope,
+    issuer_did: &str,
+    subject_id: &str,
+    vc_proto_bytes: Option<&[u8]>,
+) -> Result<LegacyVcJwtPayload, VcJwtError> {
+    let se_bytes =
+        Zeroizing::new(encode_signed_envelope_cbor(envelope).map_err(|_| VcJwtError::VcCore)?);
+    Ok(LegacyVcJwtPayload {
+        iss: issuer_did.to_owned().into(),
+        sub: subject_id.to_owned().into(),
+        nbf: Some(envelope.valid_from),
+        exp: Some(envelope.valid_until),
+        iat: None,
+        jti: None,
+        vc_se: bytes_to_base64url(&se_bytes).into(),
+        vc_proto: vc_proto_bytes.map(|bytes| bytes_to_base64url(bytes).into()),
+    })
 }
 
 /// Encodes and signs a VC-JWT.
 ///
 /// - Uses `envelopes-jwt::encode_signed_jwt` for signing.
-/// - Embeds the signed VC envelope as `vc_cbor` (base64url).
+/// - Embeds the signed VC envelope as `vc_se` (base64url).
 /// - Optionally embeds `vc_proto`.
 pub fn encode_vc_jwt(
     envelope: &CredentialEnvelope,
@@ -66,19 +132,7 @@ pub fn encode_vc_jwt(
     issuer_private_key: &[u8],
     vc_proto_bytes: Option<&[u8]>,
 ) -> Result<String, VcJwtError> {
-    let se_bytes = encode_signed_envelope_cbor(envelope).map_err(|_| VcJwtError::VcCore)?;
-
-    let payload = VcJwtPayload {
-        iss: issuer_did.to_string(),
-        sub: subject_id.to_string(),
-        nbf: Some(envelope.valid_from),
-        exp: Some(envelope.valid_until),
-        iat: None,
-        jti: None,
-        vc_se: bytes_to_base64url(&se_bytes),
-        vc_proto: vc_proto_bytes.map(bytes_to_base64url),
-    };
-
+    let payload = build_payload(envelope, issuer_did, subject_id, vc_proto_bytes)?;
     encode_signed_jwt(&payload, issuer_jwk, issuer_private_key).map_err(|_| VcJwtError::Jwt)
 }
 
@@ -91,19 +145,7 @@ pub fn encode_vc_jwt_with_signer(
     signer: &dyn Signer,
     vc_proto_bytes: Option<&[u8]>,
 ) -> Result<String, VcJwtError> {
-    let se_bytes = encode_signed_envelope_cbor(envelope).map_err(|_| VcJwtError::VcCore)?;
-
-    let payload = VcJwtPayload {
-        iss: issuer_did.to_string(),
-        sub: subject_id.to_string(),
-        nbf: Some(envelope.valid_from),
-        exp: Some(envelope.valid_until),
-        iat: None,
-        jti: None,
-        vc_se: bytes_to_base64url(&se_bytes),
-        vc_proto: vc_proto_bytes.map(bytes_to_base64url),
-    };
-
+    let payload = build_payload(envelope, issuer_did, subject_id, vc_proto_bytes)?;
     encode_signed_jwt_with_signer(&payload, issuer_jwk, signer).map_err(|_| VcJwtError::Jwt)
 }
 
@@ -122,7 +164,7 @@ pub fn decode_verify_vc_jwt(
 ) -> Result<(VcJwtPayload, Vec<u8>), VcJwtError> {
     validate_verification_options(options)?;
 
-    let payload: VcJwtPayload =
+    let payload: LegacyVcJwtPayload =
         decode_verify_jwt_signature_only(jwt, issuer_jwk, issuer_public_key)
             .map_err(|_| VcJwtError::Jwt)?;
 
@@ -132,7 +174,8 @@ pub fn decode_verify_vc_jwt(
         return Err(VcJwtError::MissingField);
     }
 
-    let se_bytes = base64url_to_bytes(&payload.vc_se).map_err(|_| VcJwtError::Base64Url)?;
+    let mut se_bytes =
+        Zeroizing::new(base64url_to_bytes(&payload.vc_se).map_err(|_| VcJwtError::Base64Url)?);
 
-    Ok((payload, se_bytes))
+    Ok((payload.into(), core::mem::take(&mut *se_bytes)))
 }

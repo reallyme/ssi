@@ -2,15 +2,20 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Generates the legacy JSON projections from the Buf descriptor set.
+//! Generates the legacy JSON and CBOR projections from the Buf descriptor set.
 
 use std::path::Path;
 
-mod generate_contact_projection;
+use buffa::Message;
+use buffa_descriptor::generated::descriptor::FileDescriptorSet;
 
-const SCHEMAS: [&str; 9] = [
+mod generate_contact_projection;
+mod generate_signed_transport_fields;
+
+const SCHEMAS: [&str; 10] = [
     "identity/credential/legacy/v1/commitment_value.proto",
     "identity/credential/legacy/v1/disclosure_item.proto",
+    "identity/credential/legacy/v1/jwt_payload.proto",
     "identity/did/attestation/legacy/v1/core_attestation.proto",
     "identity/did/projection/legacy/v1/projection_binding.proto",
     "identity/did/validation/legacy/v1/diagnostic.proto",
@@ -38,6 +43,8 @@ enum GenerationError {
     ReadDescriptor,
     UnsupportedContactSchema,
     WriteContactProjection,
+    UnsupportedSignedTransportSchema,
+    WriteSignedTransportFields,
 }
 
 fn main() -> Result<(), GenerationError> {
@@ -56,7 +63,7 @@ fn main() -> Result<(), GenerationError> {
     let config = buffa_build::Config::new()
         .descriptor_set(&descriptor)
         .files(&SCHEMAS)
-        .out_dir(output)
+        .out_dir(&output)
         .preserve_unknown_fields(false)
         .generate_json(false)
         .zeroize_in(&[
@@ -153,10 +160,41 @@ fn main() -> Result<(), GenerationError> {
             ".identity.trust.revocation.legacy.v1.LegacyRevocationEvidenceMeta.expires_at_unix",
             "#[serde(skip_serializing_if = \"Option::is_none\")]",
         );
-    configure_projection_json(configure_registration_json(config))
-        .compile()
-        .map_err(|_| GenerationError::GenerateBindings)?;
-    generate_contact_projection::write_bindings(Path::new(&descriptor), Path::new(&contact_output))
+    configure_jwt_claims_json(configure_projection_json(configure_registration_json(
+        config,
+    )))
+    .compile()
+    .map_err(|_| GenerationError::GenerateBindings)?;
+    let bytes = std::fs::read(&descriptor).map_err(|_| GenerationError::ReadDescriptor)?;
+    let descriptors = FileDescriptorSet::decode_from_slice(&bytes)
+        .map_err(|_| GenerationError::ReadDescriptor)?;
+    generate_contact_projection::write_bindings(&descriptors, Path::new(&contact_output))?;
+    generate_signed_transport_fields::write_bindings(
+        &descriptors,
+        &Path::new(&output).join("identity.credential.v1.signed_credential_transport.__cbor.rs"),
+    )
+}
+
+fn configure_jwt_claims_json(mut config: buffa_build::Config) -> buffa_build::Config {
+    for (message, serde_name) in [
+        ("LegacyVcJwtPayload", "VcJwtPayload"),
+        ("LegacyJwtVcPayload", "JwtVcPayload"),
+    ] {
+        let path = format!("{CREDENTIAL_PACKAGE}.{message}");
+        config = config
+            .message_attribute(
+                &path,
+                format!("{SERDE} #[serde(rename = \"{serde_name}\")]"),
+            )
+            .string_type_custom_in("crate::GuardedJsonString", &[&path]);
+        for field in ["nbf", "exp", "iat", "jti", "vc_proto"] {
+            config = config.field_attribute(
+                format!("{path}.{field}"),
+                "#[serde(skip_serializing_if = \"Option::is_none\")]",
+            );
+        }
+    }
+    config
 }
 
 fn configure_projection_json(config: buffa_build::Config) -> buffa_build::Config {

@@ -2,7 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::{VcJwtError, VcJwtPayload};
+use reallyme_ssi_proto::generated::legacy_credential::LegacyVcJwtPayload;
+
+use crate::VcJwtError;
 
 /// Maximum clock skew, in seconds, a verifier may tolerate for VC-JWT
 /// temporal claims.
@@ -40,7 +42,7 @@ pub(crate) fn validate_verification_options(
 /// NumericDate, `exp` must follow `nbf`, and every claim must satisfy the
 /// verification window widened by the configured clock skew.
 pub(crate) fn validate_vc_jwt_temporal_claims(
-    payload: &VcJwtPayload,
+    payload: &LegacyVcJwtPayload,
     options: &VcJwtVerificationOptions,
 ) -> Result<(), VcJwtError> {
     validate_verification_options(options)?;

@@ -151,6 +151,9 @@ integers. The contact CBOR adapter derives its field names, presence, octet
 representation, and ordering from the protobuf descriptor. Registry signature
 verification continues to use the original external bytes, and SSI's local
 registration and DID projection digest inputs use schema-backed projections.
+The two ReallyMe JWT credential profiles derive their JSON claims from
+generated, wiping messages. The historical signed-credential CBOR map uses
+the protobuf descriptor for its field names.
 Credential signing reads the generated credential and audit messages through
 an explicit DAG-CBOR adapter because the established signing preimage uses
 native CBOR bytes, integer timestamps, and protocol labels.

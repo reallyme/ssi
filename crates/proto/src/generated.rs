@@ -36,6 +36,10 @@ pub const TRUST_PROTO_PACKAGE: &str = "identity.trust.v1";
 #[path = "generated/buffa/mod.rs"]
 mod buffa;
 
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/identity.credential.v1.signed_credential_transport.__cbor.rs"]
+mod signed_credential_transport_fields;
+
 /// Guarded bindings generated from the upstream did:me document schema.
 #[doc(hidden)]
 #[allow(missing_docs)]

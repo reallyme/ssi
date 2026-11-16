@@ -5,7 +5,6 @@
 use core::fmt::Write;
 use std::path::Path;
 
-use buffa::Message;
 use buffa_descriptor::generated::descriptor::{
     field_descriptor_proto::{Label, Type},
     FileDescriptorSet,
@@ -19,10 +18,10 @@ const CONTACT_PROJECTIONS: [(&str, &str); 2] = [
     ("ContactFrame", "MAX_CONTACT_FRAME_CBOR_BYTES"),
 ];
 
-pub(super) fn write_bindings(descriptor_path: &Path, output: &Path) -> Result<(), GenerationError> {
-    let bytes = std::fs::read(descriptor_path).map_err(|_| GenerationError::ReadDescriptor)?;
-    let descriptors = FileDescriptorSet::decode_from_slice(&bytes)
-        .map_err(|_| GenerationError::ReadDescriptor)?;
+pub(super) fn write_bindings(
+    descriptors: &FileDescriptorSet,
+    output: &Path,
+) -> Result<(), GenerationError> {
     let mut bindings = String::from(concat!(
         "// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved\n",
         "//\n",

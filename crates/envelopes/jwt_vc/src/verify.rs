@@ -6,6 +6,7 @@ use reallyme_crypto::jwk::Jwk;
 use reallyme_jose::jwt::{
     decode_verify_jwt_signature_only_with_header_validation, JwtHeaderValidationOptions,
 };
+use reallyme_ssi_proto::GuardedBytes;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::validate_temporal::{validate_jwt_vc_temporal_claims, validate_verification_options};
@@ -26,10 +27,10 @@ pub struct VerifiedJwtVc {
     payload: JwtVcPayload,
 
     /// Canonical signed credential envelope CBOR bytes.
-    credential_cbor: Vec<u8>,
+    credential_cbor: GuardedBytes,
 
     /// Optional protobuf credential transport bytes.
-    credential_proto: Option<Vec<u8>>,
+    credential_proto: Option<GuardedBytes>,
 }
 
 impl VerifiedJwtVc {

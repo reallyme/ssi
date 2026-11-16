@@ -3,6 +3,7 @@
 
 include!("identity.credential.legacy.v1.commitment_value.rs");
 include!("identity.credential.legacy.v1.disclosure_item.rs");
+include!("identity.credential.legacy.v1.jwt_payload.rs");
 #[allow(
     non_camel_case_types,
     dead_code,
@@ -22,6 +23,7 @@ pub mod __buffa {
         use super::*;
         include!("identity.credential.legacy.v1.commitment_value.__view.rs");
         include!("identity.credential.legacy.v1.disclosure_item.__view.rs");
+        include!("identity.credential.legacy.v1.jwt_payload.__view.rs");
     }
 }
 #[doc(inline)]
@@ -30,3 +32,7 @@ pub use self::__buffa::view::LegacyCommitmentValueView;
 pub use self::__buffa::view::LegacyDisclosureItemView;
 #[doc(inline)]
 pub use self::__buffa::view::LegacyDisclosurePathNodeView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyJwtVcPayloadView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyVcJwtPayloadView;

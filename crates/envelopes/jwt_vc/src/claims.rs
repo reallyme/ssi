@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_codec::base64url::base64url_to_bytes;
-use serde::{Deserialize, Serialize};
+use reallyme_ssi_proto::generated::legacy_credential::LegacyJwtVcPayload;
+use reallyme_ssi_proto::GuardedBytes;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::JwtVcEnvelopeError;
@@ -25,7 +27,7 @@ fn maximum_base64url_len(decoded_limit: usize) -> Result<usize, JwtVcEnvelopeErr
 /// subject claims. OpenID4VCI can therefore return a compact JWT while the
 /// authoritative credential semantics remain in the canonical envelope bytes
 /// and, when present, their protobuf transport representation.
-#[derive(PartialEq, Eq, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
+#[derive(PartialEq, Eq, Zeroize, ZeroizeOnDrop)]
 pub struct JwtVcPayload {
     /// Issuer DID or issuer identifier.
     pub iss: String,
@@ -34,28 +36,54 @@ pub struct JwtVcPayload {
     pub sub: String,
 
     /// Not-before time as UTC seconds since the Unix epoch.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub nbf: Option<i64>,
 
     /// Expiration time as UTC seconds since the Unix epoch.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub exp: Option<i64>,
 
     /// Issued-at time as UTC seconds since the Unix epoch.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub iat: Option<i64>,
 
     /// JWT identifier.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub jti: Option<String>,
 
     /// base64url(canonical signed credential envelope CBOR).
-    #[serde(rename = "vc_cbor")]
     pub credential_cbor: String,
 
     /// Optional base64url(protobuf credential transport bytes).
-    #[serde(rename = "vc_proto", skip_serializing_if = "Option::is_none")]
     pub credential_proto: Option<String>,
+}
+
+impl Serialize for JwtVcPayload {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        LegacyJwtVcPayload {
+            iss: self.iss.clone().into(),
+            sub: self.sub.clone().into(),
+            nbf: self.nbf,
+            exp: self.exp,
+            iat: self.iat,
+            jti: self.jti.clone().map(Into::into),
+            vc_cbor: self.credential_cbor.clone().into(),
+            vc_proto: self.credential_proto.clone().map(Into::into),
+        }
+        .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for JwtVcPayload {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let payload = LegacyJwtVcPayload::deserialize(deserializer)?;
+        Ok(Self {
+            iss: payload.iss.as_ref().to_owned(),
+            sub: payload.sub.as_ref().to_owned(),
+            nbf: payload.nbf,
+            exp: payload.exp,
+            iat: payload.iat,
+            jti: payload.jti.as_deref().map(str::to_owned),
+            credential_cbor: payload.vc_cbor.as_ref().to_owned(),
+            credential_proto: payload.vc_proto.as_deref().map(str::to_owned),
+        })
+    }
 }
 
 impl core::fmt::Debug for JwtVcPayload {
@@ -84,8 +112,8 @@ pub fn validate_jwt_vc_claims(payload: &JwtVcPayload) -> Result<(), JwtVcEnvelop
 
 /// Decoded credential bytes carried by a structurally valid JWT-VC payload.
 pub(crate) struct DecodedJwtVcCredential {
-    pub(crate) credential_cbor: Vec<u8>,
-    pub(crate) credential_proto: Option<Vec<u8>>,
+    pub(crate) credential_cbor: GuardedBytes,
+    pub(crate) credential_proto: Option<GuardedBytes>,
 }
 
 /// Validate JWT-VC claim structure and return the decoded credential bytes so
@@ -110,7 +138,9 @@ pub(crate) fn decode_validated_credential_bytes(
     if payload.credential_cbor.len() > maximum_base64url_len(MAX_CREDENTIAL_CBOR_BYTES)? {
         return Err(JwtVcEnvelopeError::ResourceLimit);
     }
-    let credential_cbor = base64url_to_bytes(&payload.credential_cbor)?;
+    // Keep the decoded bytes protected while checking CBOR, the optional
+    // protobuf claim, and the verification clock.
+    let credential_cbor = GuardedBytes::from(base64url_to_bytes(&payload.credential_cbor)?);
     if credential_cbor.is_empty() {
         return Err(JwtVcEnvelopeError::InvalidPayload);
     }
@@ -122,7 +152,7 @@ pub(crate) fn decode_validated_credential_bytes(
             if proto.len() > maximum_base64url_len(MAX_CREDENTIAL_PROTO_BYTES)? {
                 return Err(JwtVcEnvelopeError::ResourceLimit);
             }
-            let proto_bytes = base64url_to_bytes(proto)?;
+            let proto_bytes = GuardedBytes::from(base64url_to_bytes(proto)?);
             if proto_bytes.is_empty() {
                 return Err(JwtVcEnvelopeError::InvalidPayload);
             }

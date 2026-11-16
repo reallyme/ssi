@@ -31,6 +31,7 @@ buf generate "${BUF_WORKSPACE}" \
 buf build "${BUF_WORKSPACE}" \
   --as-file-descriptor-set \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/contact/v1" \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/credential/v1/signed_credential_transport.proto" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/credential/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/did/attestation/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/did/projection/legacy/v1" \
