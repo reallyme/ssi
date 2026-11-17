@@ -4,7 +4,9 @@
 
 #![allow(clippy::expect_used)]
 
-use super::{bytes_to_base64url, canonical_disclosure_set_hash};
+use codec_base64url::bytes_to_base64url;
+
+use super::canonical_disclosure_set_hash;
 
 const VECTORS: &str = include_str!("../tests/fixtures/protocol-wire-formats.json");
 

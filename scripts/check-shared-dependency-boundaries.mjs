@@ -121,7 +121,7 @@ for (const source of filesBelow("crates", (path) => path.includes("/src/") && pa
 
 requireText("crates/trust/x509/src/signature.rs", "reallyme_crypto");
 requireText("crates/trust/x509/src/signature.rs", "verify_rsa_pkcs1v15");
-requireText("crates/trust/x509/src/signature.rs", "verify_p256_der_prehash");
+requireText("crates/trust/x509/src/signature.rs", "ecdsa_explicit::verify(");
 requireText("crates/trust/wasm/src/verifier.rs", "verify_chain_signatures_pure_rust");
 requireText("crates/envelopes/mdoc/Cargo.toml", "reallyme-cose");
 requireText("crates/envelopes/jwt_vc/Cargo.toml", "reallyme-jose");

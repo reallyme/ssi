@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#[cfg(test)]
-use codec_base64url::bytes_to_base64url;
 use envelopes_jwk::Jwk;
 use envelopes_jwt::jwt::{encode_signed_jwt_with_header_options, JwtHeaderEncodeOptions};
 
