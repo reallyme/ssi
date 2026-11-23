@@ -1084,11 +1084,11 @@ assertContains(
   ".github/workflows/rust-ci.yml",
   'echo "LD_LIBRARY_PATH=${RUNNER_TEMP}/xmlsec/lib" >> "${GITHUB_ENV}"',
 );
-assertContains("scripts/install-xmlsec-linux.sh", 'readonly XMLSEC_VERSION="1.3.12"');
+assertContains("scripts/install-xmlsec-linux.sh", 'readonly XMLSEC_VERSION="1.3.13"');
 assertContains("scripts/install-xmlsec-linux.sh", "--disable-crypto-dl");
 assertContains(
   "scripts/install-xmlsec-linux.sh",
-  'readonly XMLSEC_ARCHIVE_SHA256="24045199af12d93fe5fdbbbf7e386e823e4842071e9432e2b90ac108b889a923"',
+  'readonly XMLSEC_ARCHIVE_SHA256="7e500061eed734c55d74c786998e7562e55b1aaa72a2dff8ce3130b4c5b832d5"',
 );
 assertNotContains(".github/workflows/crates-package-preflight.yml", "repository: me-id/protos");
 assertNotContains(".github/workflows/crates-package-preflight.yml", "Install XMLSec");

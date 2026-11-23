@@ -5,8 +5,8 @@
 
 set -eu
 
-readonly XMLSEC_VERSION="1.3.12"
-readonly XMLSEC_ARCHIVE_SHA256="24045199af12d93fe5fdbbbf7e386e823e4842071e9432e2b90ac108b889a923"
+readonly XMLSEC_VERSION="1.3.13"
+readonly XMLSEC_ARCHIVE_SHA256="7e500061eed734c55d74c786998e7562e55b1aaa72a2dff8ce3130b4c5b832d5"
 readonly XMLSEC_ARCHIVE_NAME="xmlsec1-${XMLSEC_VERSION}.tar.gz"
 readonly XMLSEC_RELEASE_URL="https://github.com/lsh123/xmlsec/releases/download/${XMLSEC_VERSION}/${XMLSEC_ARCHIVE_NAME}"
 

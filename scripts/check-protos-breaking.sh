@@ -29,8 +29,10 @@ trap 'rm -rf "${BREAKING_ROOT}"' EXIT INT TERM
 mkdir -p \
   "${BREAKING_ROOT}/baseline-source" \
   "${BREAKING_ROOT}/baseline/me-id" \
+  "${BREAKING_ROOT}/baseline/crypto" \
   "${BREAKING_ROOT}/baseline/reallyme/ssi/crates/proto" \
   "${BREAKING_ROOT}/current/me-id" \
+  "${BREAKING_ROOT}/current/crypto" \
   "${BREAKING_ROOT}/current/reallyme/ssi/crates/proto"
 
 git archive "${BASELINE_REF}" crates/proto/proto \
@@ -43,7 +45,9 @@ ln -s "${GITHUB_ROOT}/me-id/protos" "${BREAKING_ROOT}/current/me-id/protos"
 ln -s "${SSI_ROOT}/crates/proto/proto" \
   "${BREAKING_ROOT}/current/reallyme/ssi/crates/proto/proto"
 
+CRYPTO_PROTO_ROOT="$(node "${SSI_ROOT}/scripts/resolve_crypto_proto.mjs")"
 for workspace in baseline current; do
+  ln -s "${CRYPTO_PROTO_ROOT}" "${BREAKING_ROOT}/${workspace}/crypto/proto"
   printf '%s\n' "${BUF_CONFIG_JSON}" > "${BREAKING_ROOT}/${workspace}/buf.yaml"
   cp "${SSI_ROOT}/buf.lock" "${BREAKING_ROOT}/${workspace}/buf.lock"
   buf build "${BREAKING_ROOT}/${workspace}" \
