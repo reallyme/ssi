@@ -30,6 +30,7 @@ wasm = ["reallyme-did-method-jwk/wasm"]
 
 [dependencies]
 identity-core-primitives = { workspace = true }
+reallyme-codec = { workspace = true, features = ["multibase"] }
 reallyme-did-method-jwk = { path = "../jwk", version = "0.8.0", default-features = false }
 reallyme-ssi-proto = { workspace = true }
 serde_json = { workspace = true }

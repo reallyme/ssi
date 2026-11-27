@@ -31,7 +31,7 @@ wasm = ["envelopes-x509/wasm", "identity-revocation-core/wasm"]
 [dependencies]
 reallyme-ssi-proto = { workspace = true }
 thiserror = { workspace = true }
-time = "0.3"
+time = "0.3.55"
 
 # X.509 envelope + policy
 envelopes-x509 = { workspace = true }

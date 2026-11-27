@@ -36,9 +36,9 @@ wasm = [
 ]
 
 [dependencies]
-buffa = { workspace = true }
+reallyme-trust = { path = "../facade", version = "=0.8.0", default-features = false }
 thiserror = { workspace = true }
-time = "0.3"
+time = "0.3.55"
 zeroize = { workspace = true, features = ["derive"] }
 
 # Core trust logic
@@ -53,14 +53,16 @@ identity-trust-wasm = { version = "0.8.0", path = "../wasm", optional = true, de
 envelopes-x509 = { workspace = true }
 
 # Codecs
-codec-base64url = { package = "reallyme-codec-base64url", version = "0.4.3" }
+codec-base64url = { package = "reallyme-codec-base64url", version = "0.4.6" }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos", target_os = "visionos")))'.dependencies]
 identity-trust-openssl = { version = "0.8.0", path = "../openssl", optional = true }
 identity-trust-tsl-openssl = { version = "0.8.0", path = "../tsl-openssl", optional = true, default-features = false }
 
 [dev-dependencies]
-openssl = "0.10"
+buffa = { workspace = true }
+
+openssl = "0.10.82"
 reallyme-codec = { workspace = true, features = ["base64"] }
 
 [lints]

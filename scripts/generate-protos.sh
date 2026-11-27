@@ -11,8 +11,8 @@ SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 . "${SCRIPT_DIR}/proto-workspace.sh"
 
 for generator in protoc-gen-reallyme-buffa protoc-gen-reallyme-buffa-packaging; do
-  if ! version=$("$generator" --version) || [ "$version" != "$generator 0.1.2" ]; then
-    echo "Expected $generator 0.1.2" >&2
+  if ! version=$("$generator" --version) || [ "$version" != "$generator 0.1.3" ]; then
+    echo "Expected $generator 0.1.3" >&2
     exit 1
   fi
 done

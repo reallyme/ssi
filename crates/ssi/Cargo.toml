@@ -153,6 +153,9 @@ reallyme-revocation = { path = "../revocation", version = "0.8.0", default-featu
 reallyme-single-use = { path = "../single-use", version = "0.8.0", default-features = false }
 
 [dev-dependencies]
+serde = { workspace = true, features = ["derive"] }
+buffa = { workspace = true }
+reallyme-trust = { path = "../trust/facade", version = "0.8.0", default-features = false }
 reallyme-crypto = { workspace = true, features = ["native", "dispatch", "ed25519", "p256"] }
 serde_json = { workspace = true }
 

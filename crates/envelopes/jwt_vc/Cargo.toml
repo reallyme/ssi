@@ -24,6 +24,7 @@ jwt-vc-crypto = [
 ]
 
 [dependencies]
+identity-core-primitives = { workspace = true }
 reallyme-ssi-proto = { workspace = true }
 reallyme-codec = { workspace = true, features = ["base64url", "cbor"] }
 reallyme-crypto = { workspace = true }

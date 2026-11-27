@@ -21,15 +21,15 @@ xmlsec-ffi = ["identity-trust-tsl-xmlsec-sys"]
 reallyme-ssi-proto = { workspace = true }
 reallyme-crypto = { workspace = true, features = ["sha2"] }
 thiserror = { workspace = true }
-quick-xml = "0.42"
-codec-base64 = { package = "reallyme-codec-base64", version = "0.4.3" }
+quick-xml = "0.42.0"
+codec-base64 = { package = "reallyme-codec-base64", version = "0.4.6" }
 zeroize = { workspace = true, features = ["derive"] }
 time = { workspace = true, features = ["parsing"] }
 
 identity-trust-tsl-xmlsec-sys = { version = "0.8.0", path = "../tsl-xmlsec-sys", optional = true, features = ["xmlsec-ffi"] }
 
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dev-dependencies]
-libc = "0.2"
+libc = "0.2.191"
 
 [lints]
 workspace = true

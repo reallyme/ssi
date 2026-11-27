@@ -22,17 +22,17 @@ members = ["."]
 [dependencies]
 identity-trust-tsl-xmlsec = { version = "0.8.0", path = "../crates/trust/tsl-xmlsec", default-features = false }
 reallyme-trust-jades = { version = "0.8.0", path = "../crates/trust/jades", default-features = false, features = ["native"] }
-reallyme-codec = { version = "0.4.3", default-features = false, features = ["base64url", "multikey"] }
-reallyme-crypto = { version = "0.4.2", default-features = false, features = ["native", "jwk"] }
+reallyme-codec = { version = "0.4.6", default-features = false, features = ["base64url", "multikey"] }
+reallyme-crypto = { version = "0.4.6", default-features = false, features = ["native", "jwk"] }
 reallyme-cose = { version = "0.3.0", default-features = false, features = ["native"] }
-time = "0.3"
+time = "0.3.55"
 reallyme-mdoc = { version = "0.8.0", path = "../crates/envelopes/mdoc", default-features = false }
 identity-trust-tsl-core = { version = "0.8.0", path = "../crates/trust/tsl-core" }
-libfuzzer-sys = "0.4"
+libfuzzer-sys = "0.4.13"
 reallyme-credential-claims = { version = "0.8.0", path = "../crates/claims", default-features = false, features = ["native"] }
 reallyme-credential-status = { version = "0.8.0", path = "../crates/status", default-features = false, features = ["native"] }
 reallyme-sd-jwt = { version = "0.8.0", path = "../crates/envelopes/sd_jwt", default-features = false, features = ["native"] }
-serde_json = "1.0"
+serde_json = "1.0.154"
 reallyme-trust-x509 = { version = "0.8.0", path = "../crates/trust/x509", default-features = false }
 
 [[bin]]

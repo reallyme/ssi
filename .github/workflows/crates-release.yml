@@ -52,7 +52,7 @@ jobs:
           path: reallyme/ssi
 
       - name: Install Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
 
@@ -79,7 +79,7 @@ jobs:
         run: node scripts/verify_release_attestation.mjs
 
       - name: Download latest reviewed package attestation
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: reallyme-ssi-crates-preflight-${{ steps.verify-source.outputs.release_version }}-${{ steps.verify-source.outputs.release_sha }}
           path: reallyme/ssi/release-attestation
@@ -88,7 +88,7 @@ jobs:
           run-id: ${{ steps.resolve-attestation.outputs.preflight_run_id }}
 
       - name: Download reviewed crate archives for verification
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: reallyme-ssi-crate-archives-${{ steps.verify-source.outputs.release_version }}-${{ steps.verify-source.outputs.release_sha }}
           path: reallyme/ssi/reviewed-crates
@@ -129,7 +129,7 @@ jobs:
           node scripts/verify_release_attestation.mjs
 
       - name: Download reviewed conformance evidence before publication
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: reallyme-ssi-conformance-${{ steps.verify-source.outputs.release_version }}-${{ steps.verify-source.outputs.release_sha }}
           path: reviewed-conformance-evidence
@@ -157,7 +157,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 55115f21d5bf9a3fbc1bb8d10484aecba6e7bd8f
+          ref: 16aab5287de498e858ff3b85d9e66d7c9f7ebb74
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
@@ -195,12 +195,12 @@ jobs:
           path: reallyme/ssi
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@2c7215f132e9ebf062739d9130488b56d53c060c # master
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: 1.100.0
 
       - name: Install Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
 
@@ -221,7 +221,7 @@ jobs:
           test "$QUALIFIED_CI_RUN" = "$REVIEWED_CI_RUN"
 
       - name: Download verified package
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.verify-preflight.outputs.package_artifact_ids }}
           path: reallyme/ssi/reviewed-crates
@@ -245,7 +245,7 @@ jobs:
 
       - name: Preserve machine-readable publication ledger
         if: ${{ always() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reallyme-ssi-publication-ledger-${{ needs.verify-preflight.outputs.release_version }}-${{ needs.verify-preflight.outputs.release_sha }}
           path: ${{ runner.temp }}/crates-publication-ledger.json
@@ -288,12 +288,12 @@ jobs:
           path: reallyme/ssi
 
       - name: Install Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
 
       - name: Download reviewed conformance evidence
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: reallyme-ssi-conformance-${{ needs.verify-preflight.outputs.release_version }}-${{ needs.verify-preflight.outputs.release_sha }}
           path: conformance-evidence
@@ -302,7 +302,7 @@ jobs:
           run-id: ${{ needs.verify-preflight.outputs.preflight_run_id }}
 
       - name: Download publication ledger
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: reallyme-ssi-publication-ledger-${{ needs.verify-preflight.outputs.release_version }}-${{ needs.verify-preflight.outputs.release_sha }}
           path: conformance-evidence

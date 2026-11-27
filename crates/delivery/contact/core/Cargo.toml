@@ -16,8 +16,7 @@ default = []
 reallyme-ssi-proto = { workspace = true }
 buffa-types = { workspace = true, features = ["sensitive"] }
 reallyme-crypto = { workspace = true, features = ["sha2"] }
-ciborium = "0.2"
-serde = { version = "1.0", features = ["derive"] }
+reallyme-codec = { workspace = true, features = ["cbor"] }
 thiserror = { workspace = true }
 zeroize = { workspace = true, features = ["derive"] }
 

@@ -41,9 +41,9 @@ reallyme-credential = { workspace = true }
 # VP models (SD-JWT, ZK)
 identity-presentation-vp-core = { workspace = true }
 
-codec-base64url = { package = "reallyme-codec-base64url", version = "0.4.3" }
+codec-base64url = { package = "reallyme-codec-base64url", version = "0.4.6" }
 
-serde_json = "1.0"
+serde_json = "1.0.154"
 zeroize = { workspace = true, features = ["derive"] }
 
 # QEAA audit evidence

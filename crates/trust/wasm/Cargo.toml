@@ -27,6 +27,6 @@ envelopes-x509 = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 # Used only for generating test certificates on native hosts.
-openssl = "0.10.81"
+openssl = "0.10.82"
 [lints]
 workspace = true

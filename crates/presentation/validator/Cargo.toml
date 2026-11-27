@@ -52,7 +52,7 @@ reallyme-credential-audit = { workspace = true }
 identity-core-primitives = { workspace = true }
 
 # Crypto layer
-crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "0.4.2", default-features = false }
-crypto-core = { package = "reallyme-crypto-core", version = "0.4.2" }
+crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "0.4.6", default-features = false }
+crypto-core = { package = "reallyme-crypto-core", version = "0.4.6" }
 [lints]
 workspace = true

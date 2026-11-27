@@ -12,23 +12,24 @@ license = "MIT OR Apache-2.0"
 [features]
 default = []
 
-native = ["envelopes-jwk/native", "envelopes-jwt/native"]
-wasm   = ["envelopes-jwk/wasm", "envelopes-jwt/wasm"]
+native = ["envelopes-jwk/native", "reallyme-jose/native"]
+wasm   = ["envelopes-jwk/wasm", "reallyme-jose/wasm"]
 
 [dependencies]
+identity-core-primitives = { workspace = true }
 identity-presentation-delivery-siop-core = { version = "0.8.0", path = "../core" }
 reallyme-ssi-proto = { workspace = true }
-envelopes-jwt = { workspace = true }
-envelopes-jwk = { package = "reallyme-crypto-jwk", version = "0.4.2", default-features = false, features = ["proto"] }
-codec-base64url = { package = "reallyme-codec-base64url", version = "0.4.3" }
+reallyme-jose = { workspace = true }
+envelopes-jwk = { package = "reallyme-crypto-jwk", version = "0.4.6", default-features = false, features = ["proto"] }
+codec-base64url = { package = "reallyme-codec-base64url", version = "0.4.6" }
 reallyme-crypto = { workspace = true, features = ["constant-time", "sha2"] }
 thiserror = { workspace = true }
-serde_json = "1.0"
-serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0.154"
+serde = { version = "1.0.229", features = ["derive"] }
 zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
-crypto-core = { package = "reallyme-crypto-core", version = "0.4.2" }
-crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "0.4.2", features = ["native"] }
+crypto-core = { package = "reallyme-crypto-core", version = "0.4.6" }
+crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "0.4.6", features = ["native"] }
 [lints]
 workspace = true

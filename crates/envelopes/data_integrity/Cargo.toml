@@ -25,18 +25,21 @@ include = [
 
 [features]
 default = ["native"]
-native = ["reallyme-crypto/native"]
-wasm = ["reallyme-crypto/wasm"]
+native = ["reallyme-jose/native"]
+wasm = ["reallyme-jose/wasm"]
 
 [dependencies]
+reallyme-jose = { workspace = true }
 identity-core-primitives = { workspace = true }
 reallyme-ssi-proto = { workspace = true }
 reallyme-codec = { workspace = true, features = ["base64url", "multikey"] }
-reallyme-crypto = { workspace = true, features = ["dispatch", "p256"] }
 reallyme-did-types = { path = "../../did/core/types", version = "0.8.0" }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 zeroize = { workspace = true }
+
+[dev-dependencies]
+reallyme-crypto = { workspace = true, features = ["dispatch", "p256"] }
 
 [lints]
 workspace = true

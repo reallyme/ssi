@@ -48,19 +48,18 @@ oid-registry = { workspace = true, features = ["nist_algs", "pkcs1", "x962"] }
 pem = { workspace = true }
 reallyme-ssi-proto = { workspace = true }
 # SHA-2 computes RFC 7093 key identifiers from SubjectPublicKeyInfo.
-reallyme-crypto = { workspace = true, features = ["sha2"] }
-sha1 = "0.11"
+reallyme-crypto = { workspace = true, features = ["key-identifier-sha1", "sha2"] }
 thiserror = { workspace = true }
 time = { workspace = true }
 x509-parser = { workspace = true }
 zeroize = { workspace = true, features = ["derive"] }
-iri-string = { version = "0.7.10", default-features = false }
+iri-string = { version = "0.7.14", default-features = false }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
-openssl = "0.10.81"
+openssl = "0.10.82"
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
-wasm-bindgen-test = "0.3"
+wasm-bindgen-test = "0.3.80"
 
 [dev-dependencies]
 reallyme-codec = { workspace = true, features = ["base64"] }

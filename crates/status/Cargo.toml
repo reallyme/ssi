@@ -26,10 +26,12 @@ include = [
 [features]
 default = ["native"]
 native = [
+    "dep:identity-core-primitives",
     "dep:reallyme-cose",
     "dep:reallyme-crypto",
     "dep:reallyme-jose",
     "dep:serde_json",
+    "dep:url",
     "reallyme-cose/native",
     "reallyme-crypto/native",
     "reallyme-jose/native",
@@ -39,16 +41,19 @@ proto = [
     "dep:buffa-types",
 ]
 wasm = [
+    "dep:identity-core-primitives",
     "dep:reallyme-cose",
     "dep:reallyme-crypto",
     "dep:reallyme-jose",
     "dep:serde_json",
+    "dep:url",
     "reallyme-cose/wasm",
     "reallyme-crypto/wasm",
     "reallyme-jose/wasm",
 ]
 
 [dependencies]
+identity-core-primitives = { workspace = true, optional = true }
 buffa = { workspace = true, optional = true }
 buffa-types = { workspace = true, optional = true }
 flate2 = { workspace = true }
@@ -60,11 +65,11 @@ reallyme-jose = { workspace = true, optional = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true, optional = true }
 thiserror = { workspace = true }
-url = { workspace = true }
+url = { workspace = true, optional = true }
 zeroize = { workspace = true, features = ["derive"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
-wasm-bindgen-test = "0.3"
+wasm-bindgen-test = "0.3.80"
 
 [dev-dependencies]
 ciborium = { workspace = true }

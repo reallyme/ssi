@@ -29,6 +29,7 @@ native = []
 wasm = []
 
 [dependencies]
+reallyme-codec = { workspace = true, features = ["multibase"] }
 reallyme-ssi-proto = { workspace = true }
 thiserror = { workspace = true }
 

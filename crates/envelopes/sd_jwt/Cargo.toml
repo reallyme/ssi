@@ -36,6 +36,7 @@ sd-jwt-crypto = [
 ]
 
 [dependencies]
+identity-core-primitives = { workspace = true }
 reallyme-codec = { workspace = true, features = ["base64", "base64url", "jcs"] }
 reallyme-crypto = { workspace = true, features = ["constant-time", "operation-response"] }
 reallyme-ssi-proto = { workspace = true }
@@ -49,9 +50,9 @@ zeroize = { workspace = true }
 stats_alloc = "=0.1.10"
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
-js-sys = "0.3"
-wasm-bindgen = "0.2"
-wasm-bindgen-test = "0.3"
+js-sys = "0.3.107"
+wasm-bindgen = "0.2.130"
+wasm-bindgen-test = "0.3.80"
 
 [lints]
 workspace = true

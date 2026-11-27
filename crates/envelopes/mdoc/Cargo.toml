@@ -55,7 +55,7 @@ url = { workspace = true }
 zeroize = { workspace = true, features = ["derive"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
-wasm-bindgen-test = "0.3"
+wasm-bindgen-test = "0.3.80"
 
 [dev-dependencies]
 buffa = { workspace = true }

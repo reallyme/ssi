@@ -23,8 +23,8 @@ xmlsec-ffi = ["dep:identity-trust-tsl-xmlsec", "identity-trust-tsl-xmlsec/xmlsec
 reallyme-ssi-proto = { workspace = true }
 reallyme-crypto = { workspace = true, features = ["sha2"] }
 thiserror = { workspace = true }
-time = "0.3"
-openssl = { version = "0.10.81", optional = true }
+time = "0.3.55"
+openssl = { version = "0.10.82", optional = true }
 zeroize = { workspace = true, features = ["derive"] }
 
 identity-trust-tsl-core = { version = "0.8.0", path = "../tsl-core" }

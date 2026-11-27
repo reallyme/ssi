@@ -14,7 +14,7 @@ default = []
 
 [dependencies]
 reallyme-ssi-proto = { workspace = true }
-serde = { version = "1.0", features = ["derive"] }
+serde = { version = "1.0.229", features = ["derive"] }
 thiserror = { workspace = true }
 zeroize = { workspace = true, features = ["derive"] }
 [lints]
