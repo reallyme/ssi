@@ -22,8 +22,8 @@ use crate::{
     X509Error, X509ResourceLimit,
 };
 
-use ::pem::{parse, parse_many};
 use asn1_rs::{FromDer, Ia5String};
+use reallyme_codec::pem::CodecPemDecodeScope;
 use std::collections::BTreeSet;
 use x509_parser::{
     certificate::X509Certificate as ParsedCert,
@@ -37,7 +37,6 @@ use x509_parser::{
     signature_algorithm::RsaSsaPssParams,
     x509::{AlgorithmIdentifier, X509Name},
 };
-use zeroize::Zeroizing;
 
 const OID_EKU_ANY: &str = "2.5.29.37.0";
 const OID_EKU_SERVER_AUTH: &str = "1.3.6.1.5.5.7.3.1";
@@ -81,13 +80,16 @@ pub fn parse_cert_pem(pem_bytes: &[u8]) -> Result<X509Certificate, X509Error> {
             X509ResourceLimit::CertificatePemTooLarge,
         ));
     }
-    let p = parse(pem_bytes).map_err(|_| X509Error::InvalidPem)?;
-    let is_certificate = p.tag() == "CERTIFICATE";
-    let der = Zeroizing::new(p.into_contents());
-    if !is_certificate {
+    let decoded = crate::decode_pem::decode_pem(
+        pem_bytes,
+        MAX_X509_CERTIFICATE_PEM_BYTES,
+        CodecPemDecodeScope::CODEC_PEM_DECODE_SCOPE_FIRST,
+    )?;
+    let block = decoded.blocks.first().ok_or(X509Error::InvalidPem)?;
+    if block.label.as_ref() != "CERTIFICATE" {
         return Err(X509Error::UnsupportedPemLabel);
     }
-    parse_cert_der(&der)
+    parse_cert_der(block.der.as_ref())
 }
 
 /// Parses a PEM certificate chain while rejecting malformed, ambiguous, or oversized input.
@@ -97,26 +99,23 @@ pub fn parse_chain_pem(bundle: &[u8]) -> Result<Vec<X509Certificate>, X509Error>
             X509ResourceLimit::CertificatePemBundleTooLarge,
         ));
     }
-    // Protect every successfully decoded block before validating any of them.
-    // A later bad certificate must also clear blocks not yet visited.
-    let pems = parse_many(bundle).map_err(|_| X509Error::InvalidPem)?;
-    let blocks = pems
-        .into_iter()
-        .map(|p| {
-            let is_certificate = p.tag() == "CERTIFICATE";
-            (is_certificate, Zeroizing::new(p.into_contents()))
-        })
-        .collect::<Vec<_>>();
+    // Codec owns and clears every block, including partial decode failures and
+    // blocks not visited when a later certificate or chain limit is invalid.
+    let decoded = crate::decode_pem::decode_pem(
+        bundle,
+        MAX_X509_CHAIN_PEM_BYTES,
+        CodecPemDecodeScope::CODEC_PEM_DECODE_SCOPE_ALL,
+    )?;
     let mut out = Vec::new();
 
-    for (is_certificate, der) in blocks {
-        if is_certificate {
+    for block in &decoded.blocks {
+        if block.label.as_ref() == "CERTIFICATE" {
             if out.len() >= MAX_X509_CHAIN_CERTIFICATES {
                 return Err(X509Error::ResourceLimitExceeded(
                     X509ResourceLimit::CertificateChainTooLong,
                 ));
             }
-            out.push(parse_cert_der(&der)?);
+            out.push(parse_cert_der(block.der.as_ref())?);
         }
     }
 

@@ -14,6 +14,7 @@
 //! Non-goals:
 //! - Trusted-list fetching, path discovery, or final application trust decisions.
 
+mod decode_pem;
 mod map_general_name_error;
 mod map_projection_error;
 

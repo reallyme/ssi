@@ -1611,16 +1611,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pem"
-version = "4.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d354a98a3d1251555de99e8fdd8afda05573c31b82f59063a7b0a29b5527f120"
-dependencies = [
- "base64",
- "serde_core",
-]
-
-[[package]]
 name = "pem-rfc7468"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1888,15 +1878,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ab4da118f2104a4d7ae3d0b51d7bde662f5800ec8cb5a87ee259e9cfe1b964f4"
 dependencies = [
  "der",
+ "reallyme-buffa",
  "reallyme-codec-base64",
  "reallyme-codec-base64url",
  "reallyme-codec-cbor",
+ "reallyme-codec-hex",
  "reallyme-codec-jcs",
  "reallyme-codec-multibase",
  "reallyme-codec-multicodec",
  "reallyme-codec-multikey",
+ "reallyme-codec-pem",
  "reallyme-codec-proto",
+ "serde",
+ "serde_json",
  "thiserror",
+ "zeroize",
 ]
 
 [[package]]
@@ -1935,6 +1931,16 @@ dependencies = [
  "reallyme-buffa",
  "reallyme-codec-proto",
  "sha2",
+ "thiserror",
+ "zeroize",
+]
+
+[[package]]
+name = "reallyme-codec-hex"
+version = "0.4.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d9b359a02c886e45154f55c6a9a6c4f125a39f3caf19dc9d20ed43a76ed489d6"
+dependencies = [
  "thiserror",
  "zeroize",
 ]
@@ -2829,7 +2835,8 @@ dependencies = [
  "asn1-rs",
  "iri-string",
  "oid-registry",
- "pem",
+ "reallyme-codec",
+ "reallyme-codec-proto",
  "reallyme-crypto",
  "reallyme-ssi-proto",
  "thiserror",

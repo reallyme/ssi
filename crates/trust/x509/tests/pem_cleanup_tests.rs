@@ -12,6 +12,7 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 
 const MARKER: &str = "private-cleanup-regression-83bd5f";
+const ARMOR_MARKER: &str = "cHJpdmF0ZS1jbGVhbnVwLXJlZ3Jlc3Npb24tODNiZDVm";
 static OBSERVE: AtomicBool = AtomicBool::new(false);
 static UNWIPED: AtomicUsize = AtomicUsize::new(0);
 struct ObserveRelease;
@@ -36,9 +37,9 @@ unsafe impl GlobalAlloc for ObserveRelease {
             // SAFETY: This allocation is live, initialized, and exclusively
             // owned for deallocation; no bytes are inspected after release.
             let bytes = unsafe { std::slice::from_raw_parts(pointer, layout.size()) };
-            if bytes
-                .windows(MARKER.len())
-                .any(|window| window == MARKER.as_bytes())
+            if [MARKER.as_bytes(), ARMOR_MARKER.as_bytes()]
+                .iter()
+                .any(|marker| bytes.windows(marker.len()).any(|window| window == *marker))
             {
                 UNWIPED.fetch_add(1, Relaxed);
             }
@@ -84,6 +85,7 @@ fn decoded_pem_blocks_are_cleared_on_all_ssi_exit_paths() {
     };
     use reallyme_trust_x509::{parse_cert_pem, parse_chain_pem, X509Error};
     assert!(releases(|| drop(std::hint::black_box(MARKER.to_owned()))) > 0);
+    assert!(releases(|| drop(std::hint::black_box(ARMOR_MARKER.to_owned()))) > 0);
     let group = EcGroup::from_curve_name(Nid::X9_62_PRIME256V1).unwrap();
     let key = PKey::from_ec_key(EcKey::generate(&group).unwrap()).unwrap();
     let mut name = X509NameBuilder::new().unwrap();
@@ -147,4 +149,50 @@ fn decoded_pem_blocks_are_cleared_on_all_ssi_exit_paths() {
         0
     );
     assert_eq!(result, None);
+
+    // A malformed later block used to abandon the earlier decoded allocations
+    // inside the parser, before SSI could install a wiping owner. Also force
+    // Base64 to write identifying bytes before it encounters invalid input.
+    let mut partial_der = MARKER.as_bytes().to_vec();
+    partial_der.extend_from_slice(&[0; 512]);
+    let mut body = reallyme_codec::base64::bytes_to_base64(&partial_der).into_bytes();
+    let last = body.last_mut().unwrap();
+    *last = b'%';
+    let partial = [
+        b"-----BEGIN CERTIFICATE-----\n".as_slice(),
+        &body,
+        b"\n-----END CERTIFICATE-----\n",
+    ]
+    .concat();
+    for input in [
+        partial.clone(),
+        [good.as_slice(), ignored.as_slice(), &partial].concat(),
+    ] {
+        assert_eq!(releases(|| result = parse_chain_pem(&input).err()), 0);
+        let error = result.unwrap();
+        assert_eq!(
+            IdentityReason::from(error),
+            IdentityReason::from(X509Error::InvalidPem)
+        );
+        assert!(matches!(error, X509Error::Upstream(_)));
+    }
+    assert_eq!(releases(|| result = parse_cert_pem(&partial).err()), 0);
+    assert!(matches!(result, Some(X509Error::Upstream(_))));
+
+    let mismatched = [
+        good.as_slice(),
+        ignored.as_slice(),
+        b"-----BEGIN CERTIFICATE-----\nAAAA\n-----END PRIVATE KEY-----\n",
+    ]
+    .concat();
+    assert_eq!(releases(|| result = parse_chain_pem(&mismatched).err()), 0);
+    assert!(matches!(result, Some(X509Error::Upstream(_))));
+    let too_many = good.repeat(reallyme_trust_x509::MAX_X509_CHAIN_CERTIFICATES + 1);
+    assert_eq!(releases(|| result = parse_chain_pem(&too_many).err()), 0);
+    assert_eq!(
+        result,
+        Some(X509Error::ResourceLimitExceeded(
+            reallyme_trust_x509::X509ResourceLimit::CertificateChainTooLong
+        ))
+    );
 }

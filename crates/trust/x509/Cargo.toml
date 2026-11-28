@@ -45,7 +45,8 @@ wasm = [
 [dependencies]
 asn1-rs = { workspace = true }
 oid-registry = { workspace = true, features = ["nist_algs", "pkcs1", "x962"] }
-pem = { workspace = true }
+reallyme-codec = { workspace = true, features = ["operation-contract"] }
+reallyme-codec-proto = { workspace = true, features = ["generated"] }
 reallyme-ssi-proto = { workspace = true }
 # SHA-2 computes RFC 7093 key identifiers from SubjectPublicKeyInfo.
 reallyme-crypto = { workspace = true, features = ["key-identifier-sha1", "sha2"] }
@@ -62,6 +63,7 @@ openssl = "0.10.82"
 wasm-bindgen-test = "0.3.80"
 
 [dev-dependencies]
+pem = { workspace = true }
 reallyme-codec = { workspace = true, features = ["base64"] }
 serde_json = { workspace = true }
 
