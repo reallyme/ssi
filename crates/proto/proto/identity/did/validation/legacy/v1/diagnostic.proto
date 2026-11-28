@@ -6,6 +6,8 @@ syntax = "proto3";
 
 package identity.did.validation.legacy.v1;
 
+import "identity/json/legacy/v1/wire_options.proto";
+
 option java_multiple_files = true;
 option java_package = "me.really.identity.did.validation.legacy.v1";
 option swift_prefix = "ReallyMeIdentityProto";
@@ -13,7 +15,114 @@ option swift_prefix = "ReallyMeIdentityProto";
 // LegacyDidValidationIssue preserves the original JSON diagnostic.
 // Codes and locations are identifiers selected by DID validation.
 message LegacyDidValidationIssue {
-  string code = 1;
-  string location = 2;
+  string code = 1 [(identity.json.legacy.v1.legacy_enum_domain) = "identity.did.validation.legacy.v1.DidValidationCode", (identity.json.legacy.v1.legacy_serde_enum) = true];
+  string location = 2 [(identity.json.legacy.v1.legacy_enum_domain) = "identity.did.validation.legacy.v1.DidValidationLocation", (identity.json.legacy.v1.legacy_serde_enum) = true];
   optional uint32 index = 3;
+}
+
+// DidValidationCode is shared across diagnostic and SDK boundaries.
+enum DidValidationCode {
+  option (identity.json.legacy.v1.legacy_serde_name) = "DidValidationCode";
+  DID_VALIDATION_CODE_UNSPECIFIED = 0;
+  // Required DID document contexts are missing, reordered, or duplicated.
+  DID_VALIDATION_CODE_CONTEXT_INVALID = 1 [(identity.json.legacy.v1.legacy_json_name) = "context_invalid", (identity.json.legacy.v1.legacy_serde_index) = 0];
+  // The DID identifier or genesis binding is not valid.
+  DID_VALIDATION_CODE_IDENTIFIER_INVALID = 2 [(identity.json.legacy.v1.legacy_json_name) = "identifier_invalid", (identity.json.legacy.v1.legacy_serde_index) = 1];
+  // A controller field is absent, malformed, or inconsistent with canonical core.
+  DID_VALIDATION_CODE_CONTROLLER_INVALID = 3 [(identity.json.legacy.v1.legacy_json_name) = "controller_invalid", (identity.json.legacy.v1.legacy_serde_index) = 2];
+  // An `alsoKnownAs` entry is malformed.
+  DID_VALIDATION_CODE_ALSO_KNOWN_AS_INVALID = 4 [(identity.json.legacy.v1.legacy_json_name) = "also_known_as_invalid", (identity.json.legacy.v1.legacy_serde_index) = 3];
+  // The sequence, previous CID, nonce, or key history state is malformed.
+  DID_VALIDATION_CODE_CORE_STATE_INVALID = 5 [(identity.json.legacy.v1.legacy_json_name) = "core_state_invalid", (identity.json.legacy.v1.legacy_serde_index) = 4];
+  // `coreCbor` is not base64url.
+  DID_VALIDATION_CODE_CORE_CBOR_ENCODING_INVALID = 6 [(identity.json.legacy.v1.legacy_json_name) = "core_cbor_encoding_invalid", (identity.json.legacy.v1.legacy_serde_index) = 5];
+  // `coreCbor` is not canonical DAG-CBOR.
+  DID_VALIDATION_CODE_CORE_CBOR_CANONICAL_INVALID = 7 [(identity.json.legacy.v1.legacy_json_name) = "core_cbor_canonical_invalid", (identity.json.legacy.v1.legacy_serde_index) = 6];
+  // `currentCore` does not match the canonical core bytes.
+  DID_VALIDATION_CODE_CORE_CID_MISMATCH = 8 [(identity.json.legacy.v1.legacy_json_name) = "core_cid_mismatch", (identity.json.legacy.v1.legacy_serde_index) = 7];
+  // The decoded canonical core does not have the expected map shape.
+  DID_VALIDATION_CODE_CORE_SHAPE_INVALID = 9 [(identity.json.legacy.v1.legacy_json_name) = "core_shape_invalid", (identity.json.legacy.v1.legacy_serde_index) = 8];
+  // The decoded canonical core does not match the DID document projection.
+  DID_VALIDATION_CODE_CORE_PROJECTION_MISMATCH = 10 [(identity.json.legacy.v1.legacy_json_name) = "core_projection_mismatch", (identity.json.legacy.v1.legacy_serde_index) = 9];
+  // A verification method is missing, malformed, duplicated, or semantically inconsistent.
+  DID_VALIDATION_CODE_VERIFICATION_METHOD_INVALID = 11 [(identity.json.legacy.v1.legacy_json_name) = "verification_method_invalid", (identity.json.legacy.v1.legacy_serde_index) = 10];
+  // A relationship array is malformed or inconsistent with canonical core.
+  DID_VALIDATION_CODE_RELATIONSHIP_INVALID = 12 [(identity.json.legacy.v1.legacy_json_name) = "relationship_invalid", (identity.json.legacy.v1.legacy_serde_index) = 11];
+  // A service entry is missing, duplicated, malformed, or inconsistent with canonical core.
+  DID_VALIDATION_CODE_SERVICE_INVALID = 13 [(identity.json.legacy.v1.legacy_json_name) = "service_invalid", (identity.json.legacy.v1.legacy_serde_index) = 12];
+  // The update policy is missing, malformed, or references unknown verification methods.
+  DID_VALIDATION_CODE_UPDATE_POLICY_INVALID = 14 [(identity.json.legacy.v1.legacy_json_name) = "update_policy_invalid", (identity.json.legacy.v1.legacy_serde_index) = 13];
+  // An attestation is malformed or references unsupported material.
+  DID_VALIDATION_CODE_ATTESTATION_INVALID = 15 [(identity.json.legacy.v1.legacy_json_name) = "attestation_invalid", (identity.json.legacy.v1.legacy_serde_index) = 14];
+  // An attestation signature failed cryptographic verification.
+  DID_VALIDATION_CODE_ATTESTATION_SIGNATURE_INVALID = 16 [(identity.json.legacy.v1.legacy_json_name) = "attestation_signature_invalid", (identity.json.legacy.v1.legacy_serde_index) = 15];
+  // The configured update policy is not satisfied by attestations.
+  DID_VALIDATION_CODE_ATTESTATION_POLICY_NOT_SATISFIED = 17 [(identity.json.legacy.v1.legacy_json_name) = "attestation_policy_not_satisfied", (identity.json.legacy.v1.legacy_serde_index) = 16];
+  // A Data Integrity proof is absent, malformed, or uses unsupported schema values.
+  DID_VALIDATION_CODE_DATA_INTEGRITY_PROOF_INVALID = 18 [(identity.json.legacy.v1.legacy_json_name) = "data_integrity_proof_invalid", (identity.json.legacy.v1.legacy_serde_index) = 17];
+  // A domain verification binding is malformed or internally inconsistent.
+  DID_VALIDATION_CODE_DOMAIN_BINDING_INVALID = 19 [(identity.json.legacy.v1.legacy_json_name) = "domain_binding_invalid", (identity.json.legacy.v1.legacy_serde_index) = 18];
+  // Domain verification was not performed because caller-supplied resolvers were missing.
+  DID_VALIDATION_CODE_DOMAIN_VERIFICATION_SKIPPED = 20 [(identity.json.legacy.v1.legacy_json_name) = "domain_verification_skipped", (identity.json.legacy.v1.legacy_serde_index) = 19];
+  // Domain verification ran but did not validate the claimed binding.
+  DID_VALIDATION_CODE_DOMAIN_VERIFICATION_FAILED = 21 [(identity.json.legacy.v1.legacy_json_name) = "domain_verification_failed", (identity.json.legacy.v1.legacy_serde_index) = 20];
+  // Domain verification could not be evaluated because the supplied response was missing or malformed.
+  DID_VALIDATION_CODE_DOMAIN_VERIFICATION_UNAVAILABLE = 22 [(identity.json.legacy.v1.legacy_json_name) = "domain_verification_unavailable", (identity.json.legacy.v1.legacy_serde_index) = 21];
+  // An internal invariant expected by the validator was violated.
+  DID_VALIDATION_CODE_INTERNAL_INVARIANT_VIOLATION = 23 [(identity.json.legacy.v1.legacy_json_name) = "internal_invariant_violation", (identity.json.legacy.v1.legacy_serde_index) = 22];
+  // A non-genesis document was validated without the previous core state, so
+  // its attestations could not be authorized against the prior update policy.
+  DID_VALIDATION_CODE_TRANSITION_AUTHORITY_UNVERIFIED = 24 [(identity.json.legacy.v1.legacy_json_name) = "transition_authority_unverified", (identity.json.legacy.v1.legacy_serde_index) = 23];
+  // The supplied previous document is invalid, deactivated, or does not
+  // directly precede the document under validation.
+  DID_VALIDATION_CODE_TRANSITION_INVALID = 25 [(identity.json.legacy.v1.legacy_json_name) = "transition_invalid", (identity.json.legacy.v1.legacy_serde_index) = 24];
+  // More than one valid successor was observed for the same previous core.
+  DID_VALIDATION_CODE_TRANSITION_EQUIVOCATION = 26 [(identity.json.legacy.v1.legacy_json_name) = "transition_equivocation", (identity.json.legacy.v1.legacy_serde_index) = 25];
+  // A collection or encoded field exceeds the validator's resource limits.
+  DID_VALIDATION_CODE_RESOURCE_LIMIT_EXCEEDED = 27 [(identity.json.legacy.v1.legacy_json_name) = "resource_limit_exceeded", (identity.json.legacy.v1.legacy_serde_index) = 26];
+}
+
+// DidValidationLocation is shared across diagnostic and SDK boundaries.
+enum DidValidationLocation {
+  option (identity.json.legacy.v1.legacy_serde_name) = "DidValidationLocation";
+  DID_VALIDATION_LOCATION_UNSPECIFIED = 0;
+  // The top-level DID document.
+  DID_VALIDATION_LOCATION_DOCUMENT = 1 [(identity.json.legacy.v1.legacy_json_name) = "document", (identity.json.legacy.v1.legacy_serde_index) = 0];
+  // The `@context` field.
+  DID_VALIDATION_LOCATION_CONTEXT = 2 [(identity.json.legacy.v1.legacy_json_name) = "context", (identity.json.legacy.v1.legacy_serde_index) = 1];
+  // The DID `id` field.
+  DID_VALIDATION_LOCATION_ID = 3 [(identity.json.legacy.v1.legacy_json_name) = "id", (identity.json.legacy.v1.legacy_serde_index) = 2];
+  // The `controller` field.
+  DID_VALIDATION_LOCATION_CONTROLLER = 4 [(identity.json.legacy.v1.legacy_json_name) = "controller", (identity.json.legacy.v1.legacy_serde_index) = 3];
+  // The `alsoKnownAs` field.
+  DID_VALIDATION_LOCATION_ALSO_KNOWN_AS = 5 [(identity.json.legacy.v1.legacy_json_name) = "also_known_as", (identity.json.legacy.v1.legacy_serde_index) = 4];
+  // The canonical core state fields.
+  DID_VALIDATION_LOCATION_CORE = 6 [(identity.json.legacy.v1.legacy_json_name) = "core", (identity.json.legacy.v1.legacy_serde_index) = 5];
+  // The `keyHistory` field.
+  DID_VALIDATION_LOCATION_KEY_HISTORY = 7 [(identity.json.legacy.v1.legacy_json_name) = "key_history", (identity.json.legacy.v1.legacy_serde_index) = 6];
+  // The `nonce` field.
+  DID_VALIDATION_LOCATION_NONCE = 8 [(identity.json.legacy.v1.legacy_json_name) = "nonce", (identity.json.legacy.v1.legacy_serde_index) = 7];
+  // The `verificationMethod` array.
+  DID_VALIDATION_LOCATION_VERIFICATION_METHOD = 9 [(identity.json.legacy.v1.legacy_json_name) = "verification_method", (identity.json.legacy.v1.legacy_serde_index) = 8];
+  // A relationship array.
+  DID_VALIDATION_LOCATION_RELATIONSHIP = 10 [(identity.json.legacy.v1.legacy_json_name) = "relationship", (identity.json.legacy.v1.legacy_serde_index) = 9];
+  // The `service` array.
+  DID_VALIDATION_LOCATION_SERVICE = 11 [(identity.json.legacy.v1.legacy_json_name) = "service", (identity.json.legacy.v1.legacy_serde_index) = 10];
+  // The `updatePolicy` field.
+  DID_VALIDATION_LOCATION_UPDATE_POLICY = 12 [(identity.json.legacy.v1.legacy_json_name) = "update_policy", (identity.json.legacy.v1.legacy_serde_index) = 11];
+  // The `attestations` field.
+  DID_VALIDATION_LOCATION_ATTESTATION = 13 [(identity.json.legacy.v1.legacy_json_name) = "attestation", (identity.json.legacy.v1.legacy_serde_index) = 12];
+  // The Data Integrity `proof` field.
+  DID_VALIDATION_LOCATION_DATA_INTEGRITY_PROOF = 14 [(identity.json.legacy.v1.legacy_json_name) = "data_integrity_proof", (identity.json.legacy.v1.legacy_serde_index) = 13];
+  // The `domainVerification` field.
+  DID_VALIDATION_LOCATION_DOMAIN_VERIFICATION = 15 [(identity.json.legacy.v1.legacy_json_name) = "domain_verification", (identity.json.legacy.v1.legacy_serde_index) = 14];
+}
+
+// DidValidationSeverity owns the established legacy JSON value domain.
+enum DidValidationSeverity {
+  DID_VALIDATION_SEVERITY_UNSPECIFIED = 0;
+  // Legacy JSON value "error".
+  DID_VALIDATION_SEVERITY_ERROR = 1 [(identity.json.legacy.v1.legacy_json_name) = "error", (identity.json.legacy.v1.legacy_serde_index) = 0];
+  // Legacy JSON value "warning".
+  DID_VALIDATION_SEVERITY_WARNING = 2 [(identity.json.legacy.v1.legacy_json_name) = "warning", (identity.json.legacy.v1.legacy_serde_index) = 1];
 }

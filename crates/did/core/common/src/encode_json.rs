@@ -6,7 +6,7 @@
 
 use std::io::{Error, ErrorKind, Write};
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::GuardedBytes;
 use zeroize::Zeroizing;
 
 use crate::validate_json::JsonBoundaryError;
@@ -27,16 +27,18 @@ impl Write for EncodedLength {
     }
 }
 
-/// Serialize an already-bounded generated JSON graph into a wiping owner.
+/// Serialize an already-bounded generated JSON representation into a wiping owner.
 ///
 /// The counting pass retains no identifying bytes. The second pass writes
 /// into an exact slice, so neither successful encoding nor a failed write can
 /// release an outgrown allocation containing earlier JSON content. This is a
 /// representation adapter; protocol validation and input limits remain with
-/// the caller that produced the graph.
-pub fn encode_guarded_json(
-    value: &LegacyJsonValue,
-) -> Result<Zeroizing<Vec<u8>>, JsonBoundaryError> {
+/// the caller that produced the representation. Serialization must be
+/// deterministic across the counting and writing passes; a length mismatch
+/// fails closed and clears the partial output.
+pub fn encode_guarded_json<T: serde::Serialize + ?Sized>(
+    value: &T,
+) -> Result<GuardedBytes, JsonBoundaryError> {
     let invalid = JsonBoundaryError::invalid_document;
     let mut length = EncodedLength(0);
     serde_json::to_writer(&mut length, value).map_err(|_| invalid())?;
@@ -48,5 +50,5 @@ pub fn encode_guarded_json(
     if !remaining.is_empty() {
         return Err(invalid());
     }
-    Ok(bytes)
+    Ok(core::mem::take(&mut *bytes).into())
 }

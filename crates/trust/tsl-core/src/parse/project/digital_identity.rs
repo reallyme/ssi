@@ -312,13 +312,13 @@ fn parse_key_value(raw: RawKeyValue) -> Result<XmlDsigKeyValue, TslError> {
     }
 }
 
-fn decode_required_key_component(value: Option<GuardedJsonString>) -> Result<Vec<u8>, TslError> {
+fn decode_required_key_component(value: Option<GuardedXmlText>) -> Result<Vec<u8>, TslError> {
     decode_key_component(value.ok_or(TslError::DigitalIdentity(
         TslDigitalIdentityFailure::MalformedRepresentation,
     ))?)
 }
 
-fn decode_key_component(value: GuardedJsonString) -> Result<Vec<u8>, TslError> {
+fn decode_key_component(value: GuardedXmlText) -> Result<Vec<u8>, TslError> {
     decode_base64_binary(
         value,
         MAX_KEY_COMPONENT_BASE64_BYTES,

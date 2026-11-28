@@ -7,6 +7,7 @@
 #![cfg(all(feature = "mdoc-crypto", not(target_arch = "wasm32")))]
 #![allow(unsafe_code, clippy::unwrap_used)]
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 
@@ -136,7 +137,12 @@ fn expected_payload_and_codec_scratch_wipe_on_success_and_signature_failure() {
         device_name_spaces_cbor: &[0xa0],
     });
     OBSERVING.store(false, Relaxed);
-    assert_eq!(result, Err(MdocEnvelopeError::InvalidDeviceSignature));
+    assert_eq!(
+        (result).err().map(IdentityReason::from),
+        Some(IdentityReason::from(
+            MdocEnvelopeError::InvalidDeviceSignature
+        ))
+    );
     assert_eq!(UNWIPED_RELEASES.load(Relaxed), 0);
 
     // Exercise the actual generated decoder after an earlier sensitive field

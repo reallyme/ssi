@@ -77,6 +77,12 @@ pub struct VerificationProvenance {
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 #[non_exhaustive]
 pub enum VerificationProvenanceField {
+    /// Required standards-version record.
+    #[error("standards versions")]
+    StandardsVersions,
+    /// Required resolver record.
+    #[error("verification resolvers")]
+    Resolvers,
     /// Completion time.
     #[error("evaluation time")]
     EvaluatedAt,
@@ -274,7 +280,7 @@ fn validate_standard_versions(
     Ok(())
 }
 
-fn validate_time(
+pub(crate) fn validate_time(
     value: u64,
     field: VerificationProvenanceField,
 ) -> Result<(), VerificationProvenanceError> {
@@ -284,7 +290,7 @@ fn validate_time(
     Ok(())
 }
 
-fn validate_text(
+pub(crate) fn validate_text(
     value: &str,
     field: VerificationProvenanceField,
 ) -> Result<(), VerificationProvenanceError> {

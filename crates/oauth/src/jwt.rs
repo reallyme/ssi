@@ -125,7 +125,7 @@ where
         signer
             .sign(input)
             .map(Zeroizing::new)
-            .map_err(|_| OauthError::new(Reason::SigningFailed))
+            .map_err(|error| error.with_reason(Reason::SigningFailed))
     })?;
     CompactJwt::from_input(
         JoseJwsInspectRequest::default().with_compact(core::mem::take(&mut signed.compact)),
@@ -217,6 +217,12 @@ impl From<JoseWireError> for OauthError {
             JoseErrorReason::JwsBadRawSignature => Reason::SigningFailed,
             _ => Reason::InvalidJson,
         };
-        Self::new(reason)
+        Self::with_upstream(
+            reason,
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                error.reason(),
+                reason.into(),
+            ),
+        )
     }
 }

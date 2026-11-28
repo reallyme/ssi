@@ -15,9 +15,9 @@ use crate::{CONTACT_MESSAGE_ID_BYTES, CONTACT_SESSION_ID_BYTES};
 #[must_use]
 pub fn contact_payload_kind_label(kind: ContactPayloadKind) -> &'static str {
     match kind {
-        ContactPayloadKind::Engagement => "engagement",
-        ContactPayloadKind::Request => "request",
-        ContactPayloadKind::Response => "response",
+        ContactPayloadKind::Engagement => reallyme_ssi_proto::generated::proto::identity::contact::v1::ContactMessageKind::CONTACT_MESSAGE_KIND_ENGAGEMENT_JSON_NAME,
+        ContactPayloadKind::Request => reallyme_ssi_proto::generated::proto::identity::contact::v1::ContactMessageKind::CONTACT_MESSAGE_KIND_REQUEST_JSON_NAME,
+        ContactPayloadKind::Response => reallyme_ssi_proto::generated::proto::identity::contact::v1::ContactMessageKind::CONTACT_MESSAGE_KIND_RESPONSE_JSON_NAME,
     }
 }
 

@@ -89,3 +89,21 @@ pub use zeroize_status::zeroize_status_list;
 
 #[cfg(feature = "generated")]
 mod legacy_did_controller;
+
+#[cfg(feature = "generated")]
+mod legacy_crypto_algorithm;
+#[cfg(feature = "generated")]
+#[doc(hidden)]
+pub use legacy_crypto_algorithm::MAX_LEGACY_POLICY_ALGORITHMS;
+#[cfg(feature = "generated")]
+mod legacy_enum;
+
+#[cfg(feature = "generated")]
+mod map_general_name_reason;
+
+/// Fixed-size upstream failure metadata and stack envelope conversion.
+#[cfg(feature = "generated")]
+pub mod upstream_failure;
+
+#[cfg(feature = "generated")]
+mod legacy_wire_value;

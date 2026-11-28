@@ -239,3 +239,19 @@ fn did_jwk_rejects_invalid_or_private_akp_keys() {
         assert!(generate_did_jwk(&jwk).is_err());
     }
 }
+
+#[test]
+fn shared_ed25519_validation_rejects_identity_and_noncanonical_points() {
+    let mut identity = [0; 32];
+    identity[0] = 1;
+    let mut alias = [0xff; 32];
+    alias[0] = 0xee;
+    alias[31] = 0x7f;
+    for public_key in [[0; 32], identity, alias, [0xff; 32]] {
+        let jwk = json!({"kty":"OKP", "crv":"Ed25519", "x": reallyme_codec::base64url::bytes_to_base64url(&public_key)});
+        assert_eq!(
+            generate_did_jwk(&jwk).err().map(|error| error.reason),
+            Some(DidJwkErrorReason::InvalidPublicJwk)
+        );
+    }
+}

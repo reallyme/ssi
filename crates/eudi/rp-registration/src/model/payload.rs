@@ -197,8 +197,7 @@ impl ClaimPath {
 }
 
 /// Closed format-specific credential metadata.
-#[derive(Serialize, ZeroizeOnDrop)]
-#[serde(untagged)]
+#[derive(ZeroizeOnDrop)]
 #[non_exhaustive]
 pub enum CredentialMetadata {
     /// SD-JWT VC type identifiers.
@@ -241,5 +240,31 @@ impl Zeroize for CredentialMetadata {
             Self::DcSdJwt(value) => value.zeroize(),
             Self::MsoMdoc(value) => value.zeroize(),
         }
+    }
+}
+
+impl serde::Serialize for CredentialMetadata {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use reallyme_ssi_proto::generated::legacy_registration::{
+            __buffa::oneof::credential_metadata::Kind,
+            CredentialMetadata as WireCredentialMetadata, DcSdJwtMetadata as WireDcSdJwtMetadata,
+            MsoMdocMetadata as WireMsoMdocMetadata,
+        };
+        let kind = match self {
+            Self::DcSdJwt(value) => Kind::DcSdJwt(Box::new(WireDcSdJwtMetadata {
+                vct_values: value
+                    .vct_values
+                    .iter()
+                    .map(|value| value.expose().to_owned().into())
+                    .collect(),
+            })),
+            Self::MsoMdoc(value) => Kind::MsoMdoc(Box::new(
+                WireMsoMdocMetadata::default()
+                    .with_doctype_value(value.doctype_value.expose().to_owned()),
+            )),
+        };
+        WireCredentialMetadata::default()
+            .with_kind(kind)
+            .serialize(serializer)
     }
 }

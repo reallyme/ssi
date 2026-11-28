@@ -53,7 +53,12 @@ pub fn validate_x5chain_issuer_auth_with_policy(
         },
         VerificationSource::Certificates(&resolver),
     )
-    .map_err(|_| MdocEnvelopeError::InvalidSignature)?;
+    .map_err(|error| {
+        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            (MdocEnvelopeError::InvalidSignature).into(),
+        ))
+    })?;
     super::validate_authenticated_mso(verified.payload(), profile, &resolver.signed)?;
     let mut resolved = resolver
         .resolved

@@ -15,6 +15,7 @@ use openssl::{
     pkey::{PKey, Private},
     x509::{X509Builder, X509Extension, X509NameBuilder, X509},
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use reallyme_trust_x509::{
     certificate_subject_public_key_info, parse_cert_der, parse_subject_public_key_info_der,
     validate_certificate_der, validate_x509_name_der, X509Error, X509ResourceLimit,
@@ -103,20 +104,26 @@ fn expanded_certificate_bound_preserves_strict_der_admission() {
     let mut der = signed_certificate_of_size(32 * 1024);
     let last = der.pop().unwrap();
     assert_eq!(
-        certificate_subject_public_key_info(&der),
-        Err(X509Error::InvalidDer)
+        (certificate_subject_public_key_info(&der))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::InvalidDer))
     );
     assert!(!validate_certificate_der(&der));
     der.push(last);
     der.push(0);
     assert_eq!(
-        certificate_subject_public_key_info(&der),
-        Err(X509Error::InvalidDer)
+        (certificate_subject_public_key_info(&der))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::InvalidDer))
     );
     assert!(!validate_certificate_der(&der));
     assert_eq!(
-        certificate_subject_public_key_info(&[]),
-        Err(X509Error::InvalidDer)
+        (certificate_subject_public_key_info(&[]))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::InvalidDer))
     );
 }
 
@@ -131,8 +138,10 @@ fn standalone_spki_and_name_keep_their_smaller_component_bound() {
     let spki = Sequence::new(spki.into()).to_der_vec().unwrap();
     assert!(x509_parser::x509::SubjectPublicKeyInfo::from_der(&spki).is_ok());
     assert_eq!(
-        parse_subject_public_key_info_der(&spki),
-        Err(X509Error::InvalidDer)
+        (parse_subject_public_key_info_der(&spki))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::InvalidDer))
     );
 
     let name_text = "a".repeat(COMPONENT_LIMIT_BYTES);

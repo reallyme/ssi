@@ -14,6 +14,7 @@
 #![cfg(all(feature = "jwt", feature = "ietf-sd-jwt"))]
 //! Test coverage for this crate.
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::collections::BTreeMap;
 
 use crypto_core::Algorithm;
@@ -324,15 +325,17 @@ fn issues_merkle_credential_and_encodes_standardized_formats() {
             "x": bytes_to_base64url(&subject_pub),
         })
     );
-    assert!(matches!(
-        verify_ietf_sd_jwt_vc(
+    assert!(
+        ((verify_ietf_sd_jwt_vc(
             ietf_sd_jwt_str,
             &issuer_jwk,
             &issuer_pub,
             &IetfSdJwtTemporalPolicy::new(now),
-        ),
-        Err(IetfSdJwtVcError::MissingKeyBinding)
-    ));
+        ))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(IetfSdJwtVcError::MissingKeyBinding)))
+    );
     let binding = verify_me_profile_merkle_binding(
         payload.as_object().unwrap(),
         ietf_sd_jwt_out
@@ -419,10 +422,10 @@ fn ietf_sd_jwt_encoding_rejects_unrepresentable_holder_binding() {
             PublicFormat::IetfSdJwtVc,
             ietf_encoder_configs(&ietf_config),
         );
-        assert!(
-            matches!(result, Err(VcApiError::InvalidSubject)),
-            "{label}: {:?}",
-            result.err()
+        assert_eq!(
+            result.err().map(IdentityReason::from),
+            Some(IdentityReason::from(VcApiError::InvalidSubject)),
+            "{label}"
         );
     }
 }

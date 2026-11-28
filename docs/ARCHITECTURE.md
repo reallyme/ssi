@@ -44,10 +44,14 @@ packages own cryptographic and serialization mechanics:
 | COSE structures and COSE key mechanics | [`reallyme/cose`](https://github.com/reallyme/cose) |
 | Bounded binary and text codecs | [`reallyme/codec`](https://github.com/reallyme/codec) |
 
-SSI consumes these capabilities through their public facades. Domain crates do
+SSI consumes these capabilities through their published facade and component API
+packages. Domain crates do
 not select primitive cryptographic or encoding backends directly. Narrow parser
 or adapter dependencies remain confined to their owning crate and are enforced
 by `scripts/check-shared-dependency-boundaries.mjs`.
+
+Run `node scripts/check-architecture-boundaries.mjs` and
+`node --test scripts/architecture/tests/*.test.mjs` to verify these boundaries.
 
 `crates/oauth` owns reusable OAuth substrate such as PAR, DPoP, PKCE,
 authorization-server metadata, and attestation client authentication.
@@ -71,7 +75,8 @@ by ReallyMe Identity are published independently.
 
 Rust identity crates expose only `native` and `wasm` backend lanes. They must
 not expose cargo features named `swift` or `kotlin`; platform provider selection
-belongs to `reallyme/identity`.
+belongs to `reallyme/identity/packages/swift` and
+`reallyme/identity/packages/kotlin` in the downstream repository.
 
 Some package manifests also contain narrowly scoped composition switches. They
 are not runtime/provider lanes and must not be used to infer security
@@ -125,6 +130,21 @@ between canonical messages and SSI domain types. Crate-local compatibility
 adapters use generated projections for their existing public Serde formats and
 canonical digest inputs.
 
+`IdentityCoreErrorReason` defines SSI-owned failures. Public validation and
+provider errors map exhaustively to that generated enum. Component failures
+retain their generated Crypto, JOSE, COSE, or Codec reason in `UpstreamFailure`;
+converting the enclosing error to `IdentityStackError` preserves that component's
+domain and numeric reason. Conversion to `IdentityCoreErrorReason` deliberately
+returns the SSI protocol interpretation. Trust decisions use that interpretation
+to distinguish rejection from unsupported or unavailable verification.
+
+Error wrappers carry fixed-size reason metadata, never backend text, raw inputs,
+or identifying data. Reclassification uses `StackErrorSource` and preserves the
+original component reason. Local enum mappings enumerate every variant so adding
+a variant requires a mapping decision. The shared failure vectors assert schema
+names, numeric reasons, domains, and wire bytes through Rust and Buf's independent
+protobuf runtime.
+
 External schemas are imported from exact upstream sources during generation.
 They are not copied into this repository. The shared module inventory in
 `scripts/proto-workspace.sh` resolves the external `me-id` schema alongside the
@@ -165,6 +185,18 @@ issuance configuration, and presentation inputs. These compatibility projections
 retain the existing JSON representation; ISO CBOR encoding and domain validation
 remain in the mdoc implementation. Failed JSON and protobuf decoding drop guarded
 field owners before returning an error.
+The mdoc data-element projection also accumulates CBOR children in the generated
+guarded JSON graph before creating a public JSON view. Unsupported later values
+cannot discard earlier identifying content without cleanup. DID fragment output
+and SD-JWT disclosure encoding count their generated JSON first and write into
+an exactly sized wiping buffer. SIOP's generated JWK thumbprint record uses the
+same encoder, and its comparison identifiers clear on drop. Temporary SD-JWT
+digest identifiers are protected before duplicate and key-binding checks.
+SD-JWT transformation and reconstruction retain
+generated owners for incomplete trees; authenticated compatibility views acquire
+their cleanup owner before temporal, holder-binding, or disclosure validation.
+The complete legacy Merkle key-binding payload is schema-backed and flattens the
+shared extension while retaining the configured JSON map ordering.
 The two ReallyMe JWT credential profiles derive their JSON claims from
 generated, wiping messages. The historical signed-credential CBOR map uses
 the protobuf descriptor for its field names.

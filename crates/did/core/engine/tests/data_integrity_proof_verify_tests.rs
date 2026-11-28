@@ -15,6 +15,7 @@ use reallyme_did_core::{
     create_engine, generate_did_me, CoreVerificationMethod, CreateOptions, UpdatePolicy,
 };
 use reallyme_did_types::VerificationMethod;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 use std::collections::HashMap;
 
@@ -133,7 +134,9 @@ fn verify_proof_fails_if_current_core_changes() {
 
     let err = verify_es256_jws_cid_2025(&res.document).unwrap_err();
 
-    assert!(matches!(err, Es256JwsCid2025Error::PayloadMismatch));
+    assert!(
+        (IdentityReason::from(err) == IdentityReason::from(Es256JwsCid2025Error::PayloadMismatch))
+    );
 }
 
 #[test]
@@ -153,7 +156,10 @@ fn verify_proof_rejects_a_well_formed_foreign_payload() {
     *jws = format!("{protected}.Zm9yZWlnbi1wYXlsb2Fk.{signature}");
 
     let error = verify_es256_jws_cid_2025(&res.document).unwrap_err();
-    assert!(matches!(error, Es256JwsCid2025Error::PayloadMismatch));
+    assert!(
+        (IdentityReason::from(error)
+            == IdentityReason::from(Es256JwsCid2025Error::PayloadMismatch))
+    );
 }
 
 #[test]
@@ -179,7 +185,9 @@ fn verify_proof_rejects_a_bad_signature() {
     );
 
     let error = verify_es256_jws_cid_2025(&res.document).unwrap_err();
-    assert!(matches!(error, Es256JwsCid2025Error::VerifyFailed));
+    assert!(
+        (IdentityReason::from(error) == IdentityReason::from(Es256JwsCid2025Error::VerifyFailed))
+    );
 }
 
 #[test]
@@ -196,5 +204,7 @@ fn verify_proof_requires_assertion_method_purpose() {
 
     let err = verify_es256_jws_cid_2025(&res.document).unwrap_err();
 
-    assert!(matches!(err, Es256JwsCid2025Error::InvalidInput));
+    assert!(
+        (IdentityReason::from(err) == IdentityReason::from(Es256JwsCid2025Error::InvalidInput))
+    );
 }

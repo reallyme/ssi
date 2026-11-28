@@ -18,5 +18,4 @@ output. Source tokens stay inside the analysis process for fingerprinting; user
 diagnostics contain fixed reasons and input ordinals. Parsing failures fail closed.
 It does not execute code, macro expansions, or build scripts from the inspected
 project. Building the inspector uses its own pinned host dependency graph.
-See [Architecture verification and decisions](../../../docs/ARCHITECTURE_CHECKS.md)
-for policy and the decision register.
+See [Repository architecture](../../../docs/ARCHITECTURE.md) for the ownership policy.

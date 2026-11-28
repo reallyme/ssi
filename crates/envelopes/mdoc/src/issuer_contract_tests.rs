@@ -8,6 +8,7 @@ use ciborium::value::Value;
 use reallyme_cose::{
     cose_key_from_signature_public_bytes, cose_key_to_vec, Algorithm, CoseSignatureAlgorithm,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::{
@@ -190,10 +191,12 @@ fn authenticated_mso_and_disclosed_items_enforce_the_iso_digest_id_range() {
         .unwrap()
         .get_mut(NAMESPACE)
         .unwrap()[0] = invalid_item;
-    assert!(matches!(
-        fixture.verify(MdocValidationProfile::Iso18013_5_2021),
-        Err(MdocEnvelopeError::InvalidDigest)
-    ));
+    assert!(
+        ((fixture.verify(MdocValidationProfile::Iso18013_5_2021))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(MdocEnvelopeError::InvalidDigest)))
+    );
 
     fixture.document.issuer_signed.name_spaces = None;
     fixture
@@ -210,10 +213,12 @@ fn authenticated_mso_and_disclosed_items_enforce_the_iso_digest_id_range() {
     ));
     fixture.resign();
     // x5chain verification reads the MSO signing time before resolving trust.
-    assert!(matches!(
-        fixture.verify(MdocValidationProfile::Iso18013_5_2021),
-        Err(MdocEnvelopeError::InvalidSignature)
-    ));
+    assert!(
+        ((fixture.verify(MdocValidationProfile::Iso18013_5_2021))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(MdocEnvelopeError::InvalidSignature)))
+    );
 }
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -275,10 +280,12 @@ fn p256_device_auth_uses_es256_and_rejects_esp256_with_the_same_key() {
     .unwrap();
     input.device_key_cose_key_cbor = &modern_key;
     assert_eq!(
-        validate_device_auth(&input),
-        Err(MdocEnvelopeError::InvalidInput(
+        (validate_device_auth(&input))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::InvalidDeviceAuthentication
-        ))
+        )))
     );
 
     let mut key: Value = ciborium::de::from_reader(modern_key.as_slice()).unwrap();
@@ -288,10 +295,12 @@ fn p256_device_auth_uses_es256_and_rejects_esp256_with_the_same_key() {
     let key_with_private_parameter = crate::cbor::cbor_value_to_bytes(&key).unwrap();
     input.device_key_cose_key_cbor = &key_with_private_parameter;
     assert_eq!(
-        validate_device_auth(&input),
-        Err(MdocEnvelopeError::InvalidInput(
+        (validate_device_auth(&input))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::InvalidDeviceAuthentication
-        ))
+        )))
     );
 
     let esp256 = cose_sign1_detached_with_signature_algorithm(
@@ -304,10 +313,12 @@ fn p256_device_auth_uses_es256_and_rejects_esp256_with_the_same_key() {
     input.device_key_cose_key_cbor = &fixture.mso.device_key_info.device_key_cose_key_cbor;
     input.device_auth = &esp256;
     assert_eq!(
-        validate_device_auth(&input),
-        Err(MdocEnvelopeError::InvalidInput(
+        (validate_device_auth(&input))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::DeviceKeyAlgorithmMismatch
-        ))
+        )))
     );
 }
 
@@ -382,20 +393,24 @@ fn p384_and_p521_device_auth_use_exact_iso_registrations() {
 
         input.device_key_cose_key_cbor = &modern_key;
         assert_eq!(
-            validate_device_auth(&input),
-            Err(MdocEnvelopeError::InvalidInput(
+            (validate_device_auth(&input))
+                .err()
+                .map(IdentityReason::from),
+            Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
                 MdocInvalidInputReason::InvalidDeviceAuthentication
-            ))
+            )))
         );
 
         let modern = cose_sign1_detached(algorithm, &payload, &private, None).unwrap();
         input.device_key_cose_key_cbor = &key;
         input.device_auth = &modern;
         assert_eq!(
-            validate_device_auth(&input),
-            Err(MdocEnvelopeError::InvalidInput(
+            (validate_device_auth(&input))
+                .err()
+                .map(IdentityReason::from),
+            Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
                 MdocInvalidInputReason::DeviceKeyAlgorithmMismatch,
-            ))
+            )))
         );
     }
 }
@@ -412,34 +427,44 @@ fn issuer_item_hashes_exact_received_tag_and_bstr_headers() {
     ] {
         let received = wrapped(fixture.item(), &tag, &[0x58, length]);
         fixture.replace_item(&received, false);
-        assert!(matches!(
-            fixture.verify(MdocValidationProfile::Iso18013_5_2021),
-            Err(MdocEnvelopeError::InvalidDigest)
-        ));
+        assert!(
+            ((fixture.verify(MdocValidationProfile::Iso18013_5_2021))
+                .err()
+                .map(IdentityReason::from)
+                == Some(IdentityReason::from(MdocEnvelopeError::InvalidDigest)))
+        );
         fixture.replace_item(&received, true);
         fixture
             .verify(MdocValidationProfile::Iso18013_5_2021)
             .unwrap();
-        assert!(matches!(
-            fixture.verify(MdocValidationProfile::Edition2Draft),
-            Err(MdocEnvelopeError::InvalidDigest)
-        ));
+        assert!(
+            ((fixture.verify(MdocValidationProfile::Edition2Draft))
+                .err()
+                .map(IdentityReason::from)
+                == Some(IdentityReason::from(MdocEnvelopeError::InvalidDigest)))
+        );
     }
     let received = wrapped(fixture.item(), &[0xd8, 24], &[0x5a, 0, 0, 0, length]);
     fixture.replace_item(&received, false);
-    assert!(matches!(
-        fixture.verify(MdocValidationProfile::Iso18013_5_2021),
-        Err(MdocEnvelopeError::InvalidDigest)
-    ));
+    assert!(
+        ((fixture.verify(MdocValidationProfile::Iso18013_5_2021))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(MdocEnvelopeError::InvalidDigest)))
+    );
     fixture.replace_item(&received, true);
-    assert!(matches!(
-        fixture.verify(MdocValidationProfile::Iso18013_5_2021),
-        Err(MdocEnvelopeError::InvalidDigest)
-    ));
-    assert!(matches!(
-        fixture.verify(MdocValidationProfile::Edition2Draft),
-        Err(MdocEnvelopeError::InvalidDigest)
-    ));
+    assert!(
+        ((fixture.verify(MdocValidationProfile::Iso18013_5_2021))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(MdocEnvelopeError::InvalidDigest)))
+    );
+    assert!(
+        ((fixture.verify(MdocValidationProfile::Edition2Draft))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(MdocEnvelopeError::InvalidDigest)))
+    );
 }
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -543,12 +568,14 @@ fn draft_rejects_duplicates_bad_known_fields_unknown_major_and_unbounded_rfu() {
     ] {
         let payload = extended_payload(&fixture, version, Vec::new());
         fixture.document.issuer_signed.issuer_auth = fixture.sign(&payload);
-        assert!(matches!(
-            fixture.verify(MdocValidationProfile::Edition2Draft),
-            Err(MdocEnvelopeError::InvalidInput(
-                MdocInvalidInputReason::UnsupportedMsoVersion
-            ))
-        ));
+        assert!(
+            ((fixture.verify(MdocValidationProfile::Edition2Draft))
+                .err()
+                .map(IdentityReason::from)
+                == Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
+                    MdocInvalidInputReason::UnsupportedMsoVersion
+                ))))
+        );
     }
     for extra in [
         vec![
@@ -594,10 +621,12 @@ fn issuer_projection_mutation_cannot_change_authenticated_received_item() {
         .get_mut(NAMESPACE)
         .unwrap()[0]
         .bstr[0] ^= 1;
-    assert!(matches!(
-        fixture.verify(MdocValidationProfile::Iso18013_5_2021),
-        Err(MdocEnvelopeError::InvalidDigest)
-    ));
+    assert!(
+        ((fixture.verify(MdocValidationProfile::Iso18013_5_2021))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(MdocEnvelopeError::InvalidDigest)))
+    );
     assert!(IssuerSignedItemBytes::from_received_cbor(&[0xd8, 24, 0x41]).is_err());
     assert!(IssuerSignedItemBytes::from_received_cbor(&[0xd8, 24, 0x40, 0]).is_err());
     assert!(IssuerSignedItemBytes::from_received_cbor(&[0xd8, 23, 0x40]).is_err());
@@ -712,7 +741,10 @@ fn issuer_failure_paths_keep_protected_resolver_results_and_receipts() {
             Some(fixture.path())
         },
     );
-    assert!(matches!(result, Err(MdocEnvelopeError::InvalidSignature)));
+    assert!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(MdocEnvelopeError::InvalidSignature)))
+    );
     assert_eq!(calls.get(), 1);
     let result = validate_x5chain_issuer_auth_with_profile(
         &fixture.document.issuer_signed.issuer_auth,
@@ -723,23 +755,30 @@ fn issuer_failure_paths_keep_protected_resolver_results_and_receipts() {
             Some(path)
         },
     );
-    assert!(matches!(result, Err(MdocEnvelopeError::InvalidSignature)));
+    assert!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(MdocEnvelopeError::InvalidSignature)))
+    );
     fixture.mso.validity_info.valid_until = fixture.mso.validity_info.valid_from;
     fixture.resign();
-    assert!(matches!(
-        fixture.verify(MdocValidationProfile::Iso18013_5_2021),
-        Err(MdocEnvelopeError::InvalidInput(
-            MdocInvalidInputReason::InvalidValidityWindow
-        ))
-    ));
+    assert!(
+        ((fixture.verify(MdocValidationProfile::Iso18013_5_2021))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
+                MdocInvalidInputReason::InvalidValidityWindow
+            ))))
+    );
     // A valid first identifying field followed by invalid UTF-8 or a scalar
     // unsupported by the semantic tree must fail before that tree allocates.
     for suffix in [vec![0x61, 0xff], vec![0xf7]] {
         let mut bytes = Zeroizing::new(vec![0x82, 0x63, b'P', b'I', b'I']);
         bytes.extend_from_slice(&suffix);
-        assert!(matches!(
-            crate::cbor::cbor_bytes_to_value(&bytes),
-            Err(MdocEnvelopeError::Cbor)
-        ));
+        assert!(
+            ((crate::cbor::cbor_bytes_to_value(&bytes))
+                .err()
+                .map(IdentityReason::from)
+                == Some(IdentityReason::from(MdocEnvelopeError::Cbor)))
+        );
     }
 }

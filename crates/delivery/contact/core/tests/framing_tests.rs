@@ -19,6 +19,8 @@ use identity_presentation_delivery_contact_core::{
     MAX_CONTACT_MESSAGE_CBOR_BYTES,
 };
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
+
 const PROTOCOL_WIRE_VECTORS: &str = include_str!("fixtures/protocol-wire-formats.json");
 
 #[test]
@@ -164,10 +166,10 @@ fn codec_rejects_trailing_frame_data() {
     let mut encoded = encode_contact_frame_cbor(&frame).unwrap();
     encoded.push(0);
 
-    assert!(matches!(
-        decode_contact_frame_cbor(&encoded),
-        Err(ContactDeliveryError::Serialization)
-    ));
+    assert_eq!(
+        IdentityCoreErrorReason::from(decode_contact_frame_cbor(&encoded).unwrap_err()),
+        IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_CONTACT_DELIVERY_SERIALIZATION,
+    );
 }
 
 #[test]
@@ -229,8 +231,57 @@ fn contact_frame_matches_v1_cbor_and_rejects_duplicate_members() {
         .first_mut()
         .expect("encoded frame has a map header") = 0xa7;
     duplicate.extend_from_slice(b"\x63seq\x00");
-    assert!(matches!(
-        decode_contact_frame_cbor(&duplicate),
-        Err(ContactDeliveryError::Serialization)
-    ));
+    assert_eq!(
+        IdentityCoreErrorReason::from(decode_contact_frame_cbor(&duplicate).unwrap_err()),
+        IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_CONTACT_DELIVERY_SERIALIZATION,
+    );
+}
+
+#[test]
+fn contact_octet_arrays_exceed_the_old_shared_entry_ceiling() {
+    let message = ContactMessage {
+        version: "1.0".into(),
+        kind: ContactPayloadKind::Request,
+        session_id: vec![1; 16],
+        session_transcript_sha256: vec![2; 32],
+        message_id: 7,
+        content_type: None,
+        created_at: 1,
+        expires_at: 2,
+        payload: vec![0; 60_000],
+    };
+    let encoded = encode_contact_message_cbor(&message).unwrap();
+    assert!(encoded.len() <= MAX_CONTACT_MESSAGE_CBOR_BYTES);
+    let decoded = decode_contact_message_cbor(&encoded).unwrap();
+    assert_eq!(decoded.payload, message.payload);
+    assert!(decoded.content_type.is_none());
+}
+
+#[test]
+fn shared_cbor_failures_retain_the_codec_reason_and_contact_context() {
+    use reallyme_codec::cbor::general::ErrorReason;
+    use reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::{
+        IdentityStackError, IdentityStackErrorDomain,
+    };
+    use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
+    let failure = decode_contact_frame_cbor(&[0xa0, 0]).unwrap_err();
+    assert_eq!(
+        IdentityCoreErrorReason::from(match &failure {
+            ContactDeliveryError::Upstream(source) => *source,
+            _ => panic!("shared decoder must retain its failure"),
+        }),
+        IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_CONTACT_DELIVERY_SERIALIZATION
+    );
+    let expected: IdentityStackError =
+        reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+            ErrorReason::TrailingData,
+            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_CONTACT_DELIVERY_SERIALIZATION,
+        )
+        .into();
+    let actual: IdentityStackError = failure.into();
+    assert_eq!(
+        actual.domain,
+        IdentityStackErrorDomain::IDENTITY_STACK_ERROR_DOMAIN_CODEC
+    );
+    assert_eq!(actual, expected);
 }

@@ -55,7 +55,12 @@ pub(super) fn cose_suite(
         ),
         _ => return Err(MdocEnvelopeError::UnsupportedOperation),
     };
-    SignatureSuite::iso(algorithm, curve).map_err(|_| MdocEnvelopeError::UnsupportedOperation)
+    SignatureSuite::iso(algorithm, curve).map_err(|error| {
+        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            (MdocEnvelopeError::UnsupportedOperation).into(),
+        ))
+    })
 }
 
 pub(super) fn suite_from_registration(identifier: i64) -> Option<MdocIssuerAuthenticationSuite> {
@@ -78,5 +83,10 @@ pub(super) fn container_policy(
         .with_profile(profile)
         .with_purpose(CoseContainerPurpose::IssuerMso)
         .with_envelope(CoseEnvelopePolicy::Untagged);
-    ContainerPolicy::try_from(&policy).map_err(|_| MdocEnvelopeError::UnsupportedOperation)
+    ContainerPolicy::try_from(&policy).map_err(|error| {
+        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            (MdocEnvelopeError::UnsupportedOperation).into(),
+        ))
+    })
 }

@@ -15,7 +15,7 @@ pub fn issue_credential_proof_binding(
         return Err(VcError::ProofBindingTrustedIssuerMismatch);
     }
     let issuer_envelope_signature = require_canonical_p256_envelope_signature(envelope)?;
-    crate::validate_credential_envelope(envelope).map_err(|_| VcError::InvalidCredential)?;
+    crate::validate_credential_envelope(envelope).map_err(|source| VcError::from_component(source, VcError::InvalidCredential))?;
     let subject_key = match &envelope.subject.holder_binding {
         HolderBinding::CryptographicKey(key) if key.alg == CredentialAlgorithm::P256 => key,
         HolderBinding::CryptographicKey(_)
@@ -112,8 +112,7 @@ fn sign_p256_binding_payload(
     // canonical representation and verify it against the declared issuer key.
     let signature = Zeroizing::new(
         signer
-            .sign_credential_payload(payload)
-            .map_err(|_| VcError::ProofBindingSignatureInvalid)?,
+            .sign_credential_payload(payload).map_err(|source| VcError::from_component(source, VcError::ProofBindingSignatureInvalid))?,
     );
     if signature.len() == 64 {
         let signature = signature

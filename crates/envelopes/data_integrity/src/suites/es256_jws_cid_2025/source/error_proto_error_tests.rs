@@ -60,6 +60,10 @@ fn es256_jws_cid_2025_errors_map_to_stable_proto_reasons() {
                 IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_ES256_JWS_CID_2025_BAD_SIGNATURE_ENCODING,
             ),
             (
+                Es256JwsCid2025Error::SignFailed,
+                IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_ES256_JWS_CID_2025_SIGN_FAILED,
+            ),
+            (
                 Es256JwsCid2025Error::VerifyFailed,
                 IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_ES256_JWS_CID_2025_VERIFY_FAILED,
             ),

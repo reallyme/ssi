@@ -2,24 +2,12 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use reallyme_codec::base64url::bytes_to_base64url;
-use reallyme_crypto::core::Algorithm as CryptoAlgorithm;
-use reallyme_crypto::dispatch::sign as dispatch_sign;
-use reallyme_crypto::p256::p256_ecdsa_der_to_jose_signature;
 use reallyme_did_types::DataIntegrityProof;
-use reallyme_ssi_proto::generated::legacy_did_attestation::LegacyDataIntegrityHeader;
+use reallyme_jose::jws::suites::es256::{sign_es256_jws, JwsEs256Error};
 use zeroize::Zeroizing;
 
-use super::suite::{join_segments, proof_payload};
+use super::suite::proof_payload;
 use super::{Es256JwsCid2025Error, CRYPTOSUITE};
-
-fn jws_header_b64() -> Result<String, Es256JwsCid2025Error> {
-    let header = LegacyDataIntegrityHeader::default().with_alg("ES256".to_owned());
-    let bytes = Zeroizing::new(
-        serde_json::to_vec(&header).map_err(|_| Es256JwsCid2025Error::BadJwsHeader)?,
-    );
-    Ok(bytes_to_base64url(&bytes))
-}
 
 /// Create a DataIntegrityProof using es256-jws-cid-2025.
 ///
@@ -30,23 +18,22 @@ pub fn sign_es256_jws_cid_2025(
     verification_method: &str,
     created: &str,
 ) -> Result<DataIntegrityProof, Es256JwsCid2025Error> {
-    let header_b64 = Zeroizing::new(jws_header_b64()?);
     let payload = Zeroizing::new(proof_payload(current_core, created)?);
-    let payload_b64 = Zeroizing::new(bytes_to_base64url(&payload));
-    let signing_input = join_segments(&[header_b64.as_str(), payload_b64.as_str()])?;
-
-    let der_sig = Zeroizing::new(
-        dispatch_sign(CryptoAlgorithm::P256, secret_key, signing_input.as_bytes())
-            .map_err(|_| Es256JwsCid2025Error::VerifyFailed)?,
-    );
-
-    let raw64 = Zeroizing::new(
-        p256_ecdsa_der_to_jose_signature(&der_sig)
-            .map_err(|_| Es256JwsCid2025Error::BadSignatureEncoding)?,
-    );
-    let sig_b64 = Zeroizing::new(bytes_to_base64url(raw64.as_ref()));
-
-    let mut jws = join_segments(&[header_b64.as_str(), payload_b64.as_str(), sig_b64.as_str()])?;
+    let payload_text =
+        core::str::from_utf8(&payload).map_err(|_| Es256JwsCid2025Error::InvalidInput)?;
+    let mut jws = Zeroizing::new(sign_es256_jws(secret_key, payload_text).map_err(|error| {
+        let context = match error {
+            JwsEs256Error::BadDerSignature => Es256JwsCid2025Error::BadSignatureEncoding,
+            JwsEs256Error::InputTooLarge | JwsEs256Error::LengthOverflow => {
+                Es256JwsCid2025Error::InvalidInput
+            }
+            _ => Es256JwsCid2025Error::SignFailed,
+        };
+        Es256JwsCid2025Error::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            context.into(),
+        ))
+    })?);
 
     Ok(DataIntegrityProof {
         proof_type: "DataIntegrityProof".into(),
@@ -57,3 +44,7 @@ pub fn sign_es256_jws_cid_2025(
         jws: Some(core::mem::take(&mut *jws)),
     })
 }
+
+#[cfg(test)]
+#[path = "sign_tests.rs"]
+mod tests;

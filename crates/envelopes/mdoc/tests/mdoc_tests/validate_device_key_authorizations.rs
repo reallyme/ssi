@@ -15,12 +15,9 @@ fn issuance_rejects_empty_device_key_authorizations() {
         data_elements: std::collections::BTreeMap::new(),
     });
 
-    assert_eq!(
-        build_mso_mdoc(&config, &sample_elements(), &issuer_signer).err(),
-        Some(MdocEnvelopeError::InvalidInput(
+    assert_eq!((build_mso_mdoc(&config, &sample_elements(), &issuer_signer).err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::InvalidDeviceAuthentication
-        ))
-    );
+        ))));
 }
 
 #[test]
@@ -45,12 +42,9 @@ fn issuance_bounds_authorized_namespace_and_element_names() {
         },
     ] {
         let config = valid_config().with_key_authorizations(authorizations);
-        assert_eq!(
-            build_mso_mdoc(&config, &sample_elements(), &issuer_signer).err(),
-            Some(MdocEnvelopeError::InvalidInput(
+        assert_eq!((build_mso_mdoc(&config, &sample_elements(), &issuer_signer).err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
                 MdocInvalidInputReason::IdentifierTooLong
-            ))
-        );
+            ))));
     }
 }
 
@@ -125,16 +119,13 @@ fn device_key_authorizations_limit_signed_elements() {
         &device_signer,
     )
     .unwrap();
-    assert_eq!(
-        verify_mdoc_device_response(
+    assert_eq!((verify_mdoc_device_response(
             &unauthorized,
             resolver_for_kid(kid, issuer_public_key),
             &session_transcript,
             1_700_000_001,
         )
-        .err(),
-        Some(MdocEnvelopeError::InvalidInput(
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::InvalidDeviceAuthentication
-        ))
-    );
+        ))));
 }

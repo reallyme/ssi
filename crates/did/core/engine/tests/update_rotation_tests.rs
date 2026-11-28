@@ -11,6 +11,7 @@
 use reallyme_did_core::update::error::UpdateError;
 use reallyme_did_core::update::rotation::apply_rotations;
 use reallyme_did_types::VerificationMethod;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::collections::HashMap;
 
 fn vm(id: &str, pk: &str) -> VerificationMethod {
@@ -51,5 +52,5 @@ fn rotation_missing_key_fails() {
     rotate.insert("#k1".into(), true);
 
     let err = apply_rotations(&vms, &rotate, |_| None).unwrap_err();
-    assert!(matches!(err, UpdateError::MissingRotatedKey));
+    assert!((IdentityReason::from(err) == IdentityReason::from(UpdateError::MissingRotatedKey)));
 }

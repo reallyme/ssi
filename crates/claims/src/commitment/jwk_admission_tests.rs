@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{validate_public_key_representation, CredentialAlgorithm, PublicKeyRepresentation};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use crate::{ClaimsError, ClaimsInvalidReason};
 
 const PREFIX: &str = r#"{"kty":"OKP","crv":"Ed25519","x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo""#;
@@ -42,9 +43,9 @@ fn generated_admission_rejects_null_operations_aliases_duplicates_and_private_me
         r#", "d":"private"}"#,
         r#", "unknown":{"nested":"value"}}"#,
     ] {
-        assert!(matches!(validate(suffix), Err(ClaimsError::InvalidInput(
+        assert!(((validate(suffix)).err().map(IdentityReason::from) == Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidCommitmentMaterial
-        ))), "{suffix}");
+        )))), "{suffix}");
     }
     for json in [b"[]".as_slice(), b"null", b"{}", br#"{"kty":null}"#] {
         assert!(validate_public_key_representation(

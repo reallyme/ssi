@@ -7,6 +7,7 @@
 #![cfg(not(target_arch = "wasm32"))]
 #![allow(unsafe_code, clippy::unwrap_used)]
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed},
@@ -138,7 +139,12 @@ fn verification_keeps_wiping_owners_through_rejection_and_success() {
         }),
         0
     );
-    assert_eq!(result, Some(SdJwtEnvelopeError::InvalidKeyBindingJwt));
+    assert_eq!(
+        ((result).map(IdentityReason::from)),
+        Some(IdentityReason::from(
+            SdJwtEnvelopeError::InvalidKeyBindingJwt
+        ))
+    );
 
     let mut expired = options;
     expired.now_unix = 1_800_001_000;
@@ -165,8 +171,10 @@ fn verification_keeps_wiping_owners_through_rejection_and_success() {
         0
     );
     assert_eq!(
-        result,
-        Some(SdJwtEnvelopeError::MissingReceiptHolderBinding)
+        ((result).map(IdentityReason::from)),
+        Some(IdentityReason::from(
+            SdJwtEnvelopeError::MissingReceiptHolderBinding
+        ))
     );
 
     // A property disclosure placed in an array fails only after the earlier
@@ -195,7 +203,12 @@ fn verification_keeps_wiping_owners_through_rejection_and_success() {
         }),
         0
     );
-    assert_eq!(result, Some(SdJwtEnvelopeError::InvalidDisclosureFormat));
+    assert_eq!(
+        ((result).map(IdentityReason::from)),
+        Some(IdentityReason::from(
+            SdJwtEnvelopeError::InvalidDisclosureFormat
+        ))
+    );
 
     // Ownership begins before validating a salt or claim name, and temporary
     // disclosure JSON stays protected even when it exceeds a serializer chunk.
@@ -251,7 +264,10 @@ fn verification_keeps_wiping_owners_through_rejection_and_success() {
         }),
         0
     );
-    assert_eq!(result, Some(SdJwtEnvelopeError::Crypto));
+    assert_eq!(
+        ((result).map(IdentityReason::from)),
+        Some(IdentityReason::from(SdJwtEnvelopeError::Crypto))
+    );
     // Compact composition must neither leak its partial result on rejection
     // nor reallocate a populated credential when appending holder binding.
     use reallyme_sd_jwt::{parse_sd_jwt_compact, serialize_sd_jwt_kb_compact};
@@ -274,5 +290,10 @@ fn verification_keeps_wiping_owners_through_rejection_and_success() {
         }),
         0
     );
-    assert_eq!(result, Some(SdJwtEnvelopeError::InvalidDisclosureEncoding));
+    assert_eq!(
+        ((result).map(IdentityReason::from)),
+        Some(IdentityReason::from(
+            SdJwtEnvelopeError::InvalidDisclosureEncoding
+        ))
+    );
 }

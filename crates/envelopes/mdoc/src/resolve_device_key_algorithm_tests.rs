@@ -11,6 +11,7 @@ use ciborium::value::Value;
 use reallyme_cose::{cose_key_from_public_bytes, cose_key_to_vec, Algorithm};
 use reallyme_crypto::dispatch::generate_keypair;
 use reallyme_crypto::Algorithm as CryptoAlgorithm;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 fn cose_key_for(crypto_algorithm: CryptoAlgorithm, cose_algorithm: Algorithm) -> Vec<u8> {
     let (public_key, _) = generate_keypair(crypto_algorithm).unwrap();
@@ -45,19 +46,23 @@ fn rejects_non_signature_device_key() {
     .unwrap();
 
     assert_eq!(
-        resolve_device_key_algorithm(&x25519_key),
-        Err(MdocEnvelopeError::InvalidInput(
+        (resolve_device_key_algorithm(&x25519_key))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::DeviceKeyAlgorithmMismatch
-        ))
+        )))
     );
 }
 
 #[test]
 fn rejects_malformed_device_key() {
     assert_eq!(
-        resolve_device_key_algorithm(&[0xa0]),
-        Err(MdocEnvelopeError::InvalidInput(
+        (resolve_device_key_algorithm(&[0xa0]))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::InvalidDeviceAuthentication
-        ))
+        )))
     );
 }

@@ -19,7 +19,7 @@ use crate::pkce::{CodeChallengeMethod, PkceChallenge};
 impl From<&PkceChallenge> for LegacyPkceChallenge {
     fn from(value: &PkceChallenge) -> Self {
         let method = match value.code_challenge_method {
-            CodeChallengeMethod::S256 => "S256",
+            CodeChallengeMethod::S256 => reallyme_ssi_proto::generated::legacy_oauth::CodeChallengeMethod::CODE_CHALLENGE_METHOD_S256_JSON_NAME,
         };
         Self::default()
             .with_code_challenge(value.code_challenge.clone())

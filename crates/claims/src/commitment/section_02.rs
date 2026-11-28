@@ -408,9 +408,9 @@ pub fn validate_public_key_ref(key: &PublicKeyRef) -> Result<(), ClaimsError> {
     validate_public_key_representation(key.alg, &key.public_key)?;
     if let KeyReference::X509Certificate(certificate_der) = &key.reference {
         let certificate_public_key =
-            certificate_subject_public_key_info(certificate_der).map_err(|_| {
+            certificate_subject_public_key_info(certificate_der).map_err(|source| ClaimsError::from_component(source, {
                 ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentMaterial)
-            })?;
+            }))?;
         let public_key = decode_public_key_bytes(&key.public_key)?;
         if !subject_public_key_algorithm_matches(key.alg, certificate_public_key.algorithm)
             || certificate_public_key.public_key.as_slice() != public_key.as_slice()

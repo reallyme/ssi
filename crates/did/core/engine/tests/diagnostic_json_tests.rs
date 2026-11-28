@@ -55,3 +55,12 @@ fn diagnostics_reject_invalid_labels_and_indices() {
         ));
     }
 }
+
+#[test]
+fn malformed_index_errors_never_echo_untrusted_numbers() {
+    let input = r#"{"code":"identifier_invalid","location":"id","index":12345678901234567890}"#;
+    assert!(
+        matches!(serde_json::from_str::<DidValidationIssue>(input), Err(error)
+        if !error.to_string().contains("12345678901234567890"))
+    );
+}

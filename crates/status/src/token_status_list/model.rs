@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -69,7 +68,7 @@ pub enum TokenStatusListProfile {
 }
 
 /// Number of bits allocated to one status value.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u8)]
 #[non_exhaustive]
 pub enum TokenStatusBits {
@@ -218,6 +217,10 @@ pub enum TokenStatusListInvalidReason {
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 #[non_exhaustive]
 pub enum TokenStatusListError {
+    /// Component-owned failure with an explicit SSI interpretation.
+    #[error("upstream component failure")]
+    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
+
     /// Claims or status values violate the profile.
     #[error("invalid token status list input")]
     InvalidInput(TokenStatusListInvalidReason),
@@ -251,4 +254,81 @@ pub enum TokenStatusListError {
     /// The authenticated leaf certificate did not contain a valid P-256 key.
     #[error("invalid token status list certificate key")]
     InvalidCertificateKey,
+}
+
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for TokenStatusListError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        match self {
+            Self::Upstream(failure) => Some(*failure),
+            Self::InvalidInput(..)
+            | Self::Encoding
+            | Self::Authentication
+            | Self::Expired
+            | Self::Stale
+            | Self::RetrievalUnavailable
+            | Self::NotYetValid
+            | Self::SubjectMismatch
+            | Self::InvalidCertificateChain
+            | Self::CertificatePathRejected
+            | Self::InvalidCertificateKey => None,
+        }
+    }
+}
+
+impl TokenStatusListError {
+    /// Reinterprets a local operation without discarding component provenance.
+    pub fn from_component(
+        source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
+        context: Self,
+    ) -> Self {
+        match source.upstream_failure() {
+            Some(failure) => Self::Upstream(failure.with_context(reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(context))),
+            None => context,
+        }
+    }
+}
+
+impl From<TokenStatusListError>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: TokenStatusListError) -> Self {
+        if let Some(failure) =
+            reallyme_ssi_proto::upstream_failure::StackErrorSource::upstream_failure(&error)
+        {
+            return failure.into();
+        }
+        reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(error).into()
+    }
+}
+
+// Keep the semantic enum independent of the schema's legacy wire spelling.
+impl serde::Serialize for TokenStatusBits {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let value = match self {
+            Self::One => reallyme_ssi_proto::generated::legacy_token_status::TokenStatusBits::TOKEN_STATUS_BITS_ONE,
+            Self::Two => reallyme_ssi_proto::generated::legacy_token_status::TokenStatusBits::TOKEN_STATUS_BITS_TWO,
+            Self::Four => reallyme_ssi_proto::generated::legacy_token_status::TokenStatusBits::TOKEN_STATUS_BITS_FOUR,
+            Self::Eight => reallyme_ssi_proto::generated::legacy_token_status::TokenStatusBits::TOKEN_STATUS_BITS_EIGHT,
+        };
+        value.serialize_legacy(serializer)
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("unsupported legacy value")]
+enum TokenStatusBitsJsonErrorReason {
+    Unsupported,
+}
+
+impl<'de> serde::Deserialize<'de> for TokenStatusBits {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = reallyme_ssi_proto::generated::legacy_token_status::TokenStatusBits::deserialize_legacy(deserializer)?;
+        match value {
+            reallyme_ssi_proto::generated::legacy_token_status::TokenStatusBits::TOKEN_STATUS_BITS_ONE => Ok(Self::One),
+            reallyme_ssi_proto::generated::legacy_token_status::TokenStatusBits::TOKEN_STATUS_BITS_TWO => Ok(Self::Two),
+            reallyme_ssi_proto::generated::legacy_token_status::TokenStatusBits::TOKEN_STATUS_BITS_FOUR => Ok(Self::Four),
+            reallyme_ssi_proto::generated::legacy_token_status::TokenStatusBits::TOKEN_STATUS_BITS_EIGHT => Ok(Self::Eight),
+            _ => Err(serde::de::Error::custom(TokenStatusBitsJsonErrorReason::Unsupported)),
+        }
+    }
 }

@@ -110,8 +110,10 @@ fn build_payload(
     subject_id: &str,
     vc_proto_bytes: Option<&[u8]>,
 ) -> Result<GuardedVcJwtClaims, VcJwtError> {
-    let se_bytes =
-        Zeroizing::new(encode_signed_envelope_cbor(envelope).map_err(|_| VcJwtError::VcCore)?);
+    let se_bytes = Zeroizing::new(
+        encode_signed_envelope_cbor(envelope)
+            .map_err(|source| VcJwtError::from_component(source, VcJwtError::VcCore))?,
+    );
     Ok(GuardedVcJwtClaims {
         iss: issuer_did.to_owned().into(),
         sub: subject_id.to_owned().into(),
@@ -138,7 +140,12 @@ pub fn encode_vc_jwt(
     vc_proto_bytes: Option<&[u8]>,
 ) -> Result<String, VcJwtError> {
     let payload = build_payload(envelope, issuer_did, subject_id, vc_proto_bytes)?;
-    encode_signed_jwt(&payload, issuer_jwk, issuer_private_key).map_err(|_| VcJwtError::Jwt)
+    encode_signed_jwt(&payload, issuer_jwk, issuer_private_key).map_err(|error| {
+        VcJwtError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            VcJwtError::Jwt.into(),
+        ))
+    })
 }
 
 /// Encodes a VC-JWT through an external signing provider.
@@ -151,7 +158,12 @@ pub fn encode_vc_jwt_with_signer(
     vc_proto_bytes: Option<&[u8]>,
 ) -> Result<String, VcJwtError> {
     let payload = build_payload(envelope, issuer_did, subject_id, vc_proto_bytes)?;
-    encode_signed_jwt_with_signer(&payload, issuer_jwk, signer).map_err(|_| VcJwtError::Jwt)
+    encode_signed_jwt_with_signer(&payload, issuer_jwk, signer).map_err(|error| {
+        VcJwtError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            VcJwtError::Jwt.into(),
+        ))
+    })
 }
 
 /// Verifies and decodes a VC-JWT into its payload and canonical credential bytes.
@@ -170,8 +182,12 @@ pub fn decode_verify_vc_jwt(
     validate_verification_options(options)?;
 
     let payload: GuardedVcJwtClaims =
-        decode_verify_jwt_signature_only(jwt, issuer_jwk, issuer_public_key)
-            .map_err(|_| VcJwtError::Jwt)?;
+        decode_verify_jwt_signature_only(jwt, issuer_jwk, issuer_public_key).map_err(|error| {
+            VcJwtError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                error.reason(),
+                VcJwtError::Jwt.into(),
+            ))
+        })?;
 
     validate_vc_jwt_temporal_claims(&payload, options)?;
 
@@ -179,8 +195,12 @@ pub fn decode_verify_vc_jwt(
         return Err(VcJwtError::MissingField);
     }
 
-    let se_bytes =
-        GuardedBytes::from(base64url_to_bytes(&payload.vc_se).map_err(|_| VcJwtError::Base64Url)?);
+    let se_bytes = GuardedBytes::from(base64url_to_bytes(&payload.vc_se).map_err(|error| {
+        VcJwtError::Upstream(identity_core_primitives::map_codec_error::base64url(
+            error,
+            (VcJwtError::Base64Url).into(),
+        ))
+    })?);
 
     Ok((payload, se_bytes))
 }

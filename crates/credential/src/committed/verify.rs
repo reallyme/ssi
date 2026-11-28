@@ -48,7 +48,8 @@ pub fn verify_credential(
     subject_bundle: Option<&SubjectPrivateBundle>,
 ) -> Result<VerifyResult, VcError> {
     // 1) Canonical CBOR bytes
-    let canonical = canonical_credential_bytes(envelope).map_err(|_| VcError::Canonicalization)?;
+    let canonical = canonical_credential_bytes(envelope)
+        .map_err(|source| VcError::from_component(source, VcError::Canonicalization))?;
 
     let envelope_hash = sha256(&canonical);
 
@@ -58,16 +59,21 @@ pub fn verify_credential(
     if sig.verification_key.alg != issuer_credential_algorithm(issuer_crypto_alg)? {
         return Err(VcError::InvalidCredential);
     }
-    let embedded_public_key =
-        public_key_bytes(&sig.verification_key).map_err(|_| VcError::InvalidCredential)?;
+    let embedded_public_key = public_key_bytes(&sig.verification_key)
+        .map_err(|source| VcError::from_component(source, VcError::InvalidCredential))?;
     if embedded_public_key.as_slice() != issuer_public_key {
         return Err(VcError::InvalidCredential);
     }
 
     let normalized_signature = match issuer_crypto_alg {
-        CryptoAlg::P256 => {
-            p256_ecdsa_jose_signature_to_der(&sig.raw_rs).map_err(|_| VcError::InvalidCredential)?
-        }
+        CryptoAlg::P256 => p256_ecdsa_jose_signature_to_der(&sig.raw_rs).map_err(|error| {
+            VcError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    (VcError::InvalidCredential).into(),
+                ),
+            )
+        })?,
         _ => sig.raw_rs.clone(),
     };
     dispatch_verify(

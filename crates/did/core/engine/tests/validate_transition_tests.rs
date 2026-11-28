@@ -8,6 +8,7 @@
 #![allow(clippy::expect_used)]
 #![allow(clippy::indexing_slicing)]
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::cell::Cell;
 use std::collections::HashMap;
 
@@ -440,7 +441,10 @@ fn p256_update_authority_is_rejected_at_signing() {
 
     let result = sign_core(&core, &keys, &["#p256".into()], |_| Some(secret.to_vec()));
 
-    assert_eq!(result.err(), Some(DidCoreError::PolicyViolation));
+    assert_eq!(
+        (result.err()).map(IdentityReason::from),
+        Some(IdentityReason::from(DidCoreError::PolicyViolation))
+    );
 }
 
 fn genesis_core_for_signing() -> DidCore {

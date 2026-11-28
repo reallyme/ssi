@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
 const root = new URL("../", import.meta.url);
@@ -100,7 +102,46 @@ test("the existing public components do not gain a dependency on the additions",
   }
 });
 
-test("preflight uploads archives only for its certified release version", () => {
-  const workflow = readFileSync(new URL(".github/workflows/crates-package-preflight.yml", root), "utf8");
-  assert.ok(workflow.includes("target/package/*-${{ needs.verify-source-sha.outputs.release_version }}.crate"));
+test("preflight stages only the complete certified release version", async (t) => {
+  const coreUrl = process.env.RELEASE_READINESS_CORE_URL ??
+    new URL("../.release-readiness/core.mjs", import.meta.url).href;
+  const { createReleaseReadinessContext } = await import(coreUrl);
+  const context = createReleaseReadinessContext({
+    scriptUrl: new URL("./check_release_readiness.mjs", import.meta.url).href,
+  });
+  const steps = context.extractWorkflowSteps(".github/workflows/crates-package-preflight.yml");
+  const lines = context.readText(".github/workflows/crates-package-preflight.yml").split(/\r?\n/u);
+  const stage = steps.find((step) => step.name === "Stage reviewed crate archives");
+  assert.equal(typeof stage?.run, "string");
+  assert.ok(lines.slice(stage.index, stage.end).join("\n").includes(
+    "REVIEWED_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}",
+  ));
+  const upload = steps.find((step) => step.name === "Upload reviewed crate archives");
+  assert.ok(lines.slice(upload.index, upload.end).join("\n").includes(
+    "path: ${{ runner.temp }}/ssi-crate-archives",
+  ));
+
+  for (const count of [publicPackages.length, publicPackages.length - 1]) {
+    const directory = mkdtempSync(join(tmpdir(), "release-archive-selection-"));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const archives = join(directory, "target/package");
+    mkdirSync(archives, { recursive: true });
+    const expected = publicPackages.slice(0, count).map((pkg) => `${pkg.name}-0.8.0.crate`);
+    for (const name of expected) writeFileSync(join(archives, name), "reviewed archive fixture\n");
+    for (const pkg of publicPackages) {
+      writeFileSync(join(archives, `${pkg.name}-0.7.0.crate`), "different release fixture\n");
+    }
+    // Execute only the staging step with synthetic files; no upload or Cargo
+    // publication command is involved in this workflow contract test.
+    const result = spawnSync("bash", ["--noprofile", "--norc", "-c", stage.run], {
+      cwd: directory,
+      env: { ...process.env, RUNNER_TEMP: directory, REVIEWED_VERSION: "0.8.0" },
+      encoding: "utf8",
+    });
+    assert.equal(result.status, count === publicPackages.length ? 0 : 1);
+    assert.deepEqual(
+      readdirSync(join(directory, "ssi-crate-archives")).sort(),
+      count === publicPackages.length ? expected.sort() : [],
+    );
+  }
 });

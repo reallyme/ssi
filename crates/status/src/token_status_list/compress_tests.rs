@@ -6,6 +6,7 @@
 
 use super::{pack_token_status_values, token_status_value};
 use crate::{TokenStatusBits, TokenStatusListError, TokenStatusListInvalidReason};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[test]
 fn extracts_each_supported_packed_value_width() {
@@ -24,9 +25,11 @@ fn extracts_each_supported_packed_value_width() {
         }
     }
     assert_eq!(
-        token_status_value(&[0], TokenStatusBits::Eight, 1),
-        Err(TokenStatusListError::InvalidInput(
+        (token_status_value(&[0], TokenStatusBits::Eight, 1))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(TokenStatusListError::InvalidInput(
             TokenStatusListInvalidReason::InvalidIndex
-        ))
+        )))
     );
 }

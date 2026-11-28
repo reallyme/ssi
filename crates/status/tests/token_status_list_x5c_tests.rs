@@ -5,6 +5,7 @@
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 #![allow(missing_docs)]
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::cell::Cell;
 
 use reallyme_codec::{
@@ -116,10 +117,10 @@ fn authenticates_exact_chain_time_and_p256_signature() {
     assert_eq!(verified.status(0), Ok(TokenStatusValue::Invalid));
     assert_eq!(verified.status(1), Ok(TokenStatusValue::Suspended));
     assert_eq!(
-        verified.status(2),
-        Err(TokenStatusListError::InvalidInput(
+        (verified.status(2)).err().map(IdentityReason::from),
+        Some(IdentityReason::from(TokenStatusListError::InvalidInput(
             TokenStatusListInvalidReason::UnsupportedStatusValue
-        ))
+        )))
     );
 }
 
@@ -138,7 +139,10 @@ fn rejects_untrusted_and_tampered_chains() {
         TokenStatusListFreshnessPolicy::default(),
     )
     .expect_err("an untrusted path must fail closed");
-    assert_eq!(untrusted, TokenStatusListError::CertificatePathRejected);
+    assert_eq!(
+        IdentityReason::from(untrusted),
+        IdentityReason::from(TokenStatusListError::CertificatePathRejected)
+    );
 
     let malformed_der = vec![vec![0x30, 0x01, 0xff]];
     let malformed_token = sign_x5c_jwt(&claims(), &private_key, &malformed_der);
@@ -153,7 +157,10 @@ fn rejects_untrusted_and_tampered_chains() {
         TokenStatusListFreshnessPolicy::default(),
     )
     .expect_err("the path resolver must reject malformed certificate DER");
-    assert_eq!(malformed, TokenStatusListError::CertificatePathRejected);
+    assert_eq!(
+        IdentityReason::from(malformed),
+        IdentityReason::from(TokenStatusListError::CertificatePathRejected)
+    );
 
     let mut parts = token.split('.');
     let original_header = parts.next().expect("header");
@@ -174,7 +181,10 @@ fn rejects_untrusted_and_tampered_chains() {
         TokenStatusListFreshnessPolicy::default(),
     )
     .expect_err("x5c is authenticated by the signature");
-    assert_eq!(tampered, TokenStatusListError::Authentication);
+    assert_eq!(
+        IdentityReason::from(tampered),
+        IdentityReason::from(TokenStatusListError::Authentication)
+    );
 }
 
 #[test]
@@ -272,7 +282,10 @@ fn raw_key_verifier_continues_to_reject_embedded_x5c() {
         TokenStatusListFreshnessPolicy::default(),
     )
     .expect_err("the raw-key API must continue to reject embedded key material");
-    assert_eq!(error, TokenStatusListError::Authentication);
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(TokenStatusListError::Authentication)
+    );
 }
 
 #[test]
@@ -290,7 +303,10 @@ fn rejects_signature_key_mismatch_and_invalid_leaf_key() {
         TokenStatusListFreshnessPolicy::default(),
     )
     .expect_err("the authenticated leaf key must verify the JWS");
-    assert_eq!(mismatch, TokenStatusListError::Authentication);
+    assert_eq!(
+        IdentityReason::from(mismatch),
+        IdentityReason::from(TokenStatusListError::Authentication)
+    );
 
     let invalid_key = verify_token_status_list_jwt_with_x5c(
         &token,
@@ -300,7 +316,10 @@ fn rejects_signature_key_mismatch_and_invalid_leaf_key() {
         TokenStatusListFreshnessPolicy::default(),
     )
     .expect_err("an invalid P-256 point must fail closed");
-    assert_eq!(invalid_key, TokenStatusListError::InvalidCertificateKey);
+    assert_eq!(
+        IdentityReason::from(invalid_key),
+        IdentityReason::from(TokenStatusListError::InvalidCertificateKey)
+    );
 }
 
 #[test]
@@ -318,7 +337,10 @@ fn retains_subject_expiration_and_freshness_checks() {
         TokenStatusListFreshnessPolicy::default(),
     )
     .expect_err("subject mismatch must fail closed");
-    assert_eq!(wrong_subject, TokenStatusListError::SubjectMismatch);
+    assert_eq!(
+        IdentityReason::from(wrong_subject),
+        IdentityReason::from(TokenStatusListError::SubjectMismatch)
+    );
 
     let expired = verify_x5c_fixture(
         &token,
@@ -328,7 +350,10 @@ fn retains_subject_expiration_and_freshness_checks() {
         TokenStatusListFreshnessPolicy::default(),
     )
     .expect_err("expiration boundary must fail closed");
-    assert_eq!(expired, TokenStatusListError::Expired);
+    assert_eq!(
+        IdentityReason::from(expired),
+        IdentityReason::from(TokenStatusListError::Expired)
+    );
 
     let mut open_ended = claims();
     open_ended.exp = None;
@@ -342,7 +367,10 @@ fn retains_subject_expiration_and_freshness_checks() {
         TokenStatusListFreshnessPolicy { max_age_secs: 300 },
     )
     .expect_err("local freshness boundary must fail closed");
-    assert_eq!(stale, TokenStatusListError::Expired);
+    assert_eq!(
+        IdentityReason::from(stale),
+        IdentityReason::from(TokenStatusListError::Expired)
+    );
 }
 
 fn assert_invalid_header_before_resolution(token: &str) {
@@ -358,6 +386,9 @@ fn assert_invalid_header_before_resolution(token: &str) {
         TokenStatusListFreshnessPolicy::default(),
     )
     .expect_err("invalid x5c protected header must fail closed");
-    assert_eq!(error, TokenStatusListError::InvalidCertificateChain);
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(TokenStatusListError::InvalidCertificateChain)
+    );
     assert!(!resolver_called.get());
 }

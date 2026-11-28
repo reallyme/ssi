@@ -8,6 +8,7 @@
 
 use envelopes_jwt_vc::{validate_jwt_vc_claims, JwtVcEnvelopeError, JwtVcPayload};
 use reallyme_ssi_proto::generated::legacy_credential::LegacyJwtVcPayload;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 #[test]
@@ -55,7 +56,11 @@ fn invalid_protobuf_is_rejected_after_valid_cbor() {
         serde_json::from_str(r#"{"iss":"issuer","sub":"private","vc_cbor":"oA","vc_proto":"*"}"#)
             .unwrap();
     assert_eq!(
-        validate_jwt_vc_claims(&payload),
-        Err(JwtVcEnvelopeError::InvalidCredentialEncoding)
+        (validate_jwt_vc_claims(&payload))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(
+            JwtVcEnvelopeError::InvalidCredentialEncoding
+        ))
     );
 }

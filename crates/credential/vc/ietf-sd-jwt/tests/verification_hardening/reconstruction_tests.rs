@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use identity_vc_ietf_sd_jwt::{verify_rfc9901_sd_jwt, IetfSdJwtTemporalPolicy, IetfSdJwtVcError};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde_json::json;
 
 use super::{encode_disclosure, issuer, legacy_error, signed_artifact, verify_error, NOW, SALT};
@@ -57,14 +58,14 @@ fn signed_disclosures_preserve_array_slots_and_reject_collisions_in_revealed_obj
             disclosures.push(right.clone());
         }
         let artifact = signed_artifact(&issuer, &json!({"_sd": [container_digest]}), disclosures);
-        assert!(matches!(
-            verify_error(&issuer, &artifact, NOW),
-            IetfSdJwtVcError::DuplicateClaimKey
-        ));
-        assert!(matches!(
-            legacy_error(&issuer, &artifact, NOW),
-            IetfSdJwtVcError::DuplicateClaimKey
-        ));
+        assert!(
+            (IdentityReason::from(verify_error(&issuer, &artifact, NOW))
+                == IdentityReason::from(IetfSdJwtVcError::DuplicateClaimKey))
+        );
+        assert!(
+            (IdentityReason::from(legacy_error(&issuer, &artifact, NOW))
+                == IdentityReason::from(IetfSdJwtVcError::DuplicateClaimKey))
+        );
     }
 }
 
@@ -77,13 +78,13 @@ fn signed_disclosures_reject_duplicate_digests_between_revealed_parents() {
     let payload = json!({"_sd": [first_digest, second_digest]});
     for disclosures in [vec![first.clone(), second.clone()], vec![second, first]] {
         let artifact = signed_artifact(&issuer, &payload, disclosures);
-        assert!(matches!(
-            verify_error(&issuer, &artifact, NOW),
-            IetfSdJwtVcError::InvalidSdClaim
-        ));
-        assert!(matches!(
-            legacy_error(&issuer, &artifact, NOW),
-            IetfSdJwtVcError::InvalidSdClaim
-        ));
+        assert!(
+            (IdentityReason::from(verify_error(&issuer, &artifact, NOW))
+                == IdentityReason::from(IetfSdJwtVcError::InvalidSdClaim))
+        );
+        assert!(
+            (IdentityReason::from(legacy_error(&issuer, &artifact, NOW))
+                == IdentityReason::from(IetfSdJwtVcError::InvalidSdClaim))
+        );
     }
 }

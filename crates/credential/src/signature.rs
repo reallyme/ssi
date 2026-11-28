@@ -78,8 +78,14 @@ impl CredentialIssuerSigner for DispatchCredentialIssuerSigner<'_> {
 
     fn sign_credential_payload(&self, payload: &[u8]) -> Result<Vec<u8>, CredentialError> {
         let algorithm = credential_algorithm_to_crypto_algorithm(self.verification_key.alg)?;
-        dispatch::sign(algorithm, self.private_key, payload)
-            .map_err(|_| CredentialError::Signature(CredentialSignatureReason::SigningFailed))
+        dispatch::sign(algorithm, self.private_key, payload).map_err(|error| {
+            CredentialError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    CredentialSignatureReason::SigningFailed.into(),
+                ),
+            )
+        })
     }
 }
 
@@ -106,8 +112,14 @@ impl CredentialIssuerVerifier for DispatchCredentialIssuerVerifier<'_> {
             ));
         }
         let algorithm = credential_algorithm_to_crypto_algorithm(verification_key.alg)?;
-        dispatch::verify(algorithm, self.public_key, payload, signature)
-            .map_err(|_| CredentialError::Signature(CredentialSignatureReason::VerificationFailed))
+        dispatch::verify(algorithm, self.public_key, payload, signature).map_err(|error| {
+            CredentialError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    CredentialSignatureReason::VerificationFailed.into(),
+                ),
+            )
+        })
     }
 }
 

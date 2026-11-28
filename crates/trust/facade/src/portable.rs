@@ -2,9 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use envelopes_x509::{
-    verify_chain_signatures_pure_rust, X509Chain, X509Error, X509SignatureFailure,
-};
+use envelopes_x509::{verify_chain_signatures_pure_rust, X509Chain};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use reallyme_trust_core::{SignatureVerifier, SignatureVerifyError};
 use time::OffsetDateTime;
 use x509_parser::{
@@ -69,18 +68,12 @@ impl SignatureVerifier for PortableSignatureVerifier {
                 }
             }
         }
-        verify_chain_signatures_pure_rust(chain).map_err(|error| match error {
-            X509Error::SignatureFailed(X509SignatureFailure::InvalidSignature)
-            | X509Error::SignatureFailed(X509SignatureFailure::AlgorithmIdentifierMismatch)
-            | X509Error::SignatureFailed(X509SignatureFailure::ChainIssuerMismatch) => {
-                SignatureVerifyError::InvalidSignature
-            }
-            // An unsupported algorithm or path constraint leaves trust unknown;
-            // reporting an invalid signature would imply evidence we do not have.
-            X509Error::SignatureFailed(X509SignatureFailure::UnsupportedAlgorithm)
-            | X509Error::SignatureFailed(X509SignatureFailure::UnsupportedPathConstraint) => {
-                SignatureVerifyError::UnsupportedAlgorithm
-            }
+        // Trust decisions interpret the SSI context. The original component
+        // reason remains available from the X.509 operation's stack envelope.
+        verify_chain_signatures_pure_rust(chain).map_err(|error| match IdentityCoreErrorReason::from(error) {
+            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_X509_SIGNATURE_INVALID_SIGNATURE
+            | IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_X509_SIGNATURE_CHAIN_ISSUER_MISMATCH => SignatureVerifyError::InvalidSignature,
+            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_X509_SIGNATURE_UNSUPPORTED_ALGORITHM => SignatureVerifyError::UnsupportedAlgorithm,
             _ => SignatureVerifyError::BackendFailure,
         })
     }

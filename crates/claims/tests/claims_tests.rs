@@ -5,6 +5,7 @@
 #![allow(missing_docs, clippy::unwrap_used)]
 //! Test coverage for this crate.
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::collections::BTreeMap;
 
 use reallyme_credential_claims::{
@@ -145,34 +146,44 @@ fn nested_claim_paths_support_escaping_and_array_selectors() {
 #[test]
 fn claim_paths_reject_wildcards_and_ambiguous_segments() {
     assert_eq!(
-        parse_claim_path("/claims/address/*"),
-        Err(ClaimsError::InvalidInput(
+        ((parse_claim_path("/claims/address/*"))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::WildcardClaimPathNotAllowed
-        ))
+        )))
     );
     assert_eq!(
-        parse_claim_path("/claims/0/name"),
-        Err(ClaimsError::InvalidInput(
+        ((parse_claim_path("/claims/0/name"))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidClaimPathSegment
-        ))
+        )))
     );
     assert_eq!(
-        parse_claim_path("/claims/address/01"),
-        Err(ClaimsError::InvalidInput(
+        ((parse_claim_path("/claims/address/01"))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidClaimPathSegment
-        ))
+        )))
     );
     assert_eq!(
-        parse_claim_path("/claims/address/bad~2escape"),
-        Err(ClaimsError::InvalidInput(
+        ((parse_claim_path("/claims/address/bad~2escape"))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidClaimPathSegment
-        ))
+        )))
     );
     assert_eq!(
-        parse_claim_path("/claims/address/~2"),
-        Err(ClaimsError::InvalidInput(
+        ((parse_claim_path("/claims/address/~2"))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidClaimPathSegment
-        ))
+        )))
     );
 }
 
@@ -182,13 +193,17 @@ fn disclosure_reveal_and_predicate_rules_are_enforced() {
 
     assert!(validate_disclosure(&registry, "/claims/country", DisclosureMode::Reveal).is_ok());
     assert_eq!(
-        validate_disclosure(&registry, "/claims/age", DisclosureMode::Reveal),
-        Err(ClaimsError::DisclosureNotAllowed)
+        ((validate_disclosure(&registry, "/claims/age", DisclosureMode::Reveal))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::DisclosureNotAllowed))
     );
     assert!(validate_disclosure(&registry, "/claims/age", DisclosureMode::Gte).is_ok());
     assert_eq!(
-        validate_disclosure(&registry, "/claims/country", DisclosureMode::Gte),
-        Err(ClaimsError::PredicateNotAllowed)
+        ((validate_disclosure(&registry, "/claims/country", DisclosureMode::Gte))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::PredicateNotAllowed))
     );
 }
 
@@ -197,16 +212,20 @@ fn invalid_disclosure_modes_are_rejected() {
     let registry = sample_registry();
 
     assert_eq!(
-        validate_disclosure(&registry, "/claims/country", DisclosureMode::Unspecified),
-        Err(ClaimsError::InvalidInput(
+        ((validate_disclosure(&registry, "/claims/country", DisclosureMode::Unspecified))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidDisclosureMode
-        ))
+        )))
     );
     assert_eq!(
-        validate_disclosure(&registry, "/claims/country", DisclosureMode::Hidden),
-        Err(ClaimsError::InvalidInput(
+        ((validate_disclosure(&registry, "/claims/country", DisclosureMode::Hidden))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidDisclosureMode
-        ))
+        )))
     );
 }
 
@@ -215,8 +234,10 @@ fn disclosure_rejects_unknown_claim_path() {
     let registry = sample_registry();
 
     assert_eq!(
-        validate_disclosure(&registry, "/claims/unknown", DisclosureMode::Reveal),
-        Err(ClaimsError::UnknownClaim)
+        ((validate_disclosure(&registry, "/claims/unknown", DisclosureMode::Reveal))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::UnknownClaim))
     );
 }
 
@@ -228,10 +249,12 @@ fn registry_rejects_key_mismatch() {
     registry.claims.insert("age".to_owned(), age);
 
     assert_eq!(
-        validate_registry(&registry),
-        Err(ClaimsError::InvalidInput(
+        ((validate_registry(&registry))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ClaimKeyMismatch
-        ))
+        )))
     );
 }
 
@@ -247,10 +270,12 @@ fn registry_rejects_bad_predicate_entries() {
         .push(DisclosureMode::Reveal);
 
     assert_eq!(
-        validate_registry(&registry),
-        Err(ClaimsError::InvalidInput(
+        ((validate_registry(&registry))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidDisclosureMode
-        ))
+        )))
     );
 }
 
@@ -272,10 +297,12 @@ fn registry_rejects_parent_child_claim_conflicts() {
     };
 
     assert_eq!(
-        validate_registry(&registry),
-        Err(ClaimsError::InvalidInput(
+        ((validate_registry(&registry))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ParentChildClaimPathConflict
-        ))
+        )))
     );
 }
 
@@ -303,10 +330,12 @@ fn registry_rejects_too_many_claims() {
     };
 
     assert_eq!(
-        validate_registry(&registry),
-        Err(ClaimsError::InvalidInput(
+        ((validate_registry(&registry))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::TooManyClaims
-        ))
+        )))
     );
 }
 
@@ -328,10 +357,12 @@ fn registry_rejects_oversized_claim_id() {
     );
 
     assert_eq!(
-        validate_registry(&registry),
-        Err(ClaimsError::InvalidInput(
+        ((validate_registry(&registry))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ClaimIdTooLong
-        ))
+        )))
     );
 }
 
@@ -346,10 +377,12 @@ fn registry_rejects_too_many_predicates() {
         .predicates = vec![DisclosureMode::Gte; MAX_DISCLOSURE_PREDICATES + 1];
 
     assert_eq!(
-        validate_registry(&registry),
-        Err(ClaimsError::InvalidInput(
+        ((validate_registry(&registry))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::TooManyPredicates
-        ))
+        )))
     );
 }
 
@@ -447,17 +480,21 @@ fn claim_payload_accepts_empty_containers_and_numeric_boundaries() {
 #[test]
 fn json_claim_normalization_rejects_duplicates_and_confusables() {
     assert_eq!(
-        claim_value_from_json_slice(br#"{"age":42,"age":43}"#),
-        Err(ClaimsError::InvalidInput(
+        ((claim_value_from_json_slice(br#"{"age":42,"age":43}"#))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::DuplicateClaimName
-        ))
+        )))
     );
 
     assert_eq!(
-        claim_value_from_json_slice("{\"nаme\":\"Alex\"}".as_bytes()),
-        Err(ClaimsError::InvalidInput(
+        ((claim_value_from_json_slice("{\"nаme\":\"Alex\"}".as_bytes()))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ConfusableClaimName
-        ))
+        )))
     );
 }
 
@@ -498,7 +535,7 @@ fn claim_path_resolution_handles_missing_and_out_of_range_selectors() {
 fn path_entry_normalization_rejects_duplicate_and_conflicting_paths() {
     let duplicate_path = parse_claim_path("/claims/age").unwrap();
     assert_eq!(
-        claim_value_from_path_entries([
+        ((claim_value_from_path_entries([
             ClaimPathEntry {
                 path: duplicate_path.clone(),
                 value: ClaimValue::Unsigned(42),
@@ -507,14 +544,16 @@ fn path_entry_normalization_rejects_duplicate_and_conflicting_paths() {
                 path: duplicate_path,
                 value: ClaimValue::Unsigned(43),
             },
-        ]),
-        Err(ClaimsError::InvalidInput(
+        ]))
+        .err()
+        .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::DuplicateClaimPath
-        ))
+        )))
     );
 
     assert_eq!(
-        claim_value_from_path_entries([
+        ((claim_value_from_path_entries([
             ClaimPathEntry {
                 path: parse_claim_path("/claims/address").unwrap(),
                 value: ClaimValue::String("not an object".to_owned()),
@@ -523,15 +562,17 @@ fn path_entry_normalization_rejects_duplicate_and_conflicting_paths() {
                 path: parse_claim_path("/claims/address/street").unwrap(),
                 value: ClaimValue::String("High Street".to_owned()),
             },
-        ]),
-        Err(ClaimsError::InvalidInput(
+        ]))
+        .err()
+        .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ParentChildClaimPathConflict
-        ))
+        )))
     );
 
     let array_path = parse_claim_path("/claims/values/0").unwrap();
     assert_eq!(
-        claim_value_from_path_entries([
+        ((claim_value_from_path_entries([
             ClaimPathEntry {
                 path: array_path.clone(),
                 value: ClaimValue::Null,
@@ -540,20 +581,24 @@ fn path_entry_normalization_rejects_duplicate_and_conflicting_paths() {
                 path: array_path,
                 value: ClaimValue::String("replacement".to_owned()),
             },
-        ]),
-        Err(ClaimsError::InvalidInput(
+        ]))
+        .err()
+        .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::DuplicateClaimPath
-        ))
+        )))
     );
 
     assert_eq!(
-        claim_value_from_path_entries([ClaimPathEntry {
+        ((claim_value_from_path_entries([ClaimPathEntry {
             path: parse_claim_path("/claims/nаme").unwrap(),
             value: ClaimValue::String("value".to_owned()),
-        }]),
-        Err(ClaimsError::InvalidInput(
+        }]))
+        .err()
+        .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ConfusableClaimName
-        ))
+        )))
     );
 }
 
@@ -564,17 +609,21 @@ fn claim_payload_rejects_type_mismatches_unknowns_and_bad_dates() {
     let mut wrong_type = BTreeMap::new();
     wrong_type.insert("age".to_owned(), ClaimValue::String("42".to_owned()));
     assert_eq!(
-        validate_claim_payload(&registry, &ClaimValue::Object(wrong_type)),
-        Err(ClaimsError::InvalidInput(
+        ((validate_claim_payload(&registry, &ClaimValue::Object(wrong_type)))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ClaimValueTypeMismatch
-        ))
+        )))
     );
 
     let mut unknown = BTreeMap::new();
     unknown.insert("unregistered".to_owned(), ClaimValue::Boolean(true));
     assert_eq!(
-        validate_claim_payload(&registry, &ClaimValue::Object(unknown)),
-        Err(ClaimsError::UnknownClaim)
+        ((validate_claim_payload(&registry, &ClaimValue::Object(unknown)))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::UnknownClaim))
     );
 
     let mut bad_date = BTreeMap::new();
@@ -583,8 +632,12 @@ fn claim_payload_rejects_type_mismatches_unknowns_and_bad_dates() {
         ClaimValue::String("2026-02-31".to_owned()),
     );
     assert_eq!(
-        validate_claim_payload(&registry, &ClaimValue::Object(bad_date)),
-        Err(ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidDate))
+        ((validate_claim_payload(&registry, &ClaimValue::Object(bad_date)))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
+            ClaimsInvalidReason::InvalidDate
+        )))
     );
 }
 
@@ -592,16 +645,18 @@ fn claim_payload_rejects_type_mismatches_unknowns_and_bad_dates() {
 fn claim_value_rejects_invalid_decimal_and_boundary_depth() {
     let definition = claim_definition("score", ClaimType::Decimal, true, Vec::new());
     assert_eq!(
-        validate_claim_value(&definition, &ClaimValue::String("1e9".to_owned())),
-        Err(ClaimsError::InvalidInput(
+        ((validate_claim_value(&definition, &ClaimValue::String("1e9".to_owned())))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ClaimValueTypeMismatch
-        ))
+        )))
     );
     assert_eq!(
-        ClaimDecimal::new("1e9"),
-        Err(ClaimsError::InvalidInput(
+        ((ClaimDecimal::new("1e9")).err().map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidDecimal
-        ))
+        )))
     );
 
     let mut value = ClaimValue::Null;
@@ -612,161 +667,13 @@ fn claim_value_rejects_invalid_decimal_and_boundary_depth() {
     root.insert("tags".to_owned(), value);
 
     assert_eq!(
-        validate_claim_payload(&nested_registry(), &ClaimValue::Object(root)),
-        Err(ClaimsError::InvalidInput(
+        ((validate_claim_payload(&nested_registry(), &ClaimValue::Object(root)))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ClaimValueLimitExceeded
-        ))
+        )))
     );
 }
 
-#[test]
-fn property_claim_paths_roundtrip_generated_segments() {
-    let field_segments = [
-        "alpha",
-        "street/name",
-        "tilde~field",
-        "field.with.dot",
-        "under_score",
-        "hyphen-field",
-    ];
-    let index_segments = [0u32, 1, 42, 255];
-
-    for first in field_segments {
-        let first_encoded = reallyme_credential_claims::escape_field_segment(first);
-        let path = claim_path(first_encoded.as_str()).unwrap();
-        let parsed = parse_claim_path(path.as_str()).unwrap();
-        assert_eq!(parsed.claim_id().as_deref(), Some(first_encoded.as_str()));
-
-        for second in field_segments {
-            let second_encoded = reallyme_credential_claims::escape_field_segment(second);
-            let claim_id = format!("{first_encoded}/{second_encoded}");
-            let path = claim_path(claim_id.as_str()).unwrap();
-            let parsed = parse_claim_path(path.as_str()).unwrap();
-            assert_eq!(parsed.claim_id().as_deref(), Some(claim_id.as_str()));
-        }
-
-        for index in index_segments {
-            let claim_id = format!("{first_encoded}/{index}/alpha");
-            let path = claim_path(claim_id.as_str()).unwrap();
-            let parsed = parse_claim_path(path.as_str()).unwrap();
-            assert_eq!(parsed.claim_id().as_deref(), Some(claim_id.as_str()));
-        }
-    }
-}
-
-#[test]
-fn property_claim_paths_reject_generated_ambiguous_segments() {
-    let oversized_segment = "a".repeat(MAX_CLAIM_PATH_SEGMENT_BYTES + 1);
-    for claim_id in [
-        "",
-        "*",
-        ".",
-        "..",
-        "0",
-        "01",
-        "123",
-        "alpha/",
-        "alpha//beta",
-        "alpha/*",
-        "alpha/01",
-        "alpha/bad~2escape",
-        "alpha/control\u{001f}",
-        oversized_segment.as_str(),
-    ] {
-        assert_eq!(claim_path(claim_id), None);
-    }
-
-    let mut deep_claim_id = String::from("root");
-    for _ in 0..MAX_CLAIM_PATH_DEPTH {
-        deep_claim_id.push_str("/child");
-    }
-    assert_eq!(claim_path(deep_claim_id.as_str()), None);
-}
-
-#[test]
-fn property_json_normalization_rejects_generated_duplicate_and_confusable_names() {
-    for name in ["age", "address", "street_name", "field.with.dot"] {
-        let payload = format!(r#"{{"{name}":1,"{name}":2}}"#);
-        assert_eq!(
-            claim_value_from_json_slice(payload.as_bytes()),
-            Err(ClaimsError::InvalidInput(
-                ClaimsInvalidReason::DuplicateClaimName
-            ))
-        );
-
-        let nested = format!(r#"{{"holder":{{"{name}":1,"{name}":2}}}}"#);
-        assert_eq!(
-            claim_value_from_json_slice(nested.as_bytes()),
-            Err(ClaimsError::InvalidInput(
-                ClaimsInvalidReason::DuplicateClaimName
-            ))
-        );
-    }
-
-    for payload in [
-        "{\"nаme\":\"Alex\"}",
-        "{\"holder\":{\"аge\":42}}",
-        "{\"emoji_😀\":true}",
-    ] {
-        assert_eq!(
-            claim_value_from_json_slice(payload.as_bytes()),
-            Err(ClaimsError::InvalidInput(
-                ClaimsInvalidReason::ConfusableClaimName
-            ))
-        );
-    }
-}
-
-#[test]
-fn property_claim_dates_and_decimals_enforce_canonical_boundaries() {
-    for value in ["0", "1", "-1", "0.1", "-0.1", "123456789.987654321"] {
-        assert!(ClaimDecimal::new(value).is_ok());
-    }
-
-    for value in [
-        "", "-", ".1", "1.", "01", "-0", "1.10", "1.0", "1e9", "NaN", "Infinity",
-    ] {
-        assert_eq!(
-            ClaimDecimal::new(value),
-            Err(ClaimsError::InvalidInput(
-                ClaimsInvalidReason::InvalidDecimal
-            ))
-        );
-    }
-
-    for value in ["1904-02-29", "2000-02-29", "2026-07-13"] {
-        assert!(ClaimDate::new(value).is_ok());
-    }
-
-    for value in ["1900-02-29", "2026-02-29", "2026-13-01", "2026-00-01"] {
-        assert_eq!(
-            ClaimDate::new(value),
-            Err(ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidDate))
-        );
-    }
-
-    for value in [
-        "2026-07-13T10:15:30Z",
-        "2026-07-13T11:15:30+01:00",
-        "2026-07-13T10:15:30.123Z",
-    ] {
-        assert!(ClaimDateTime::new(value).is_ok());
-    }
-
-    let offset = "2026-07-13T11:15:30+01:00";
-    assert_eq!(ClaimDateTime::new(offset).unwrap().as_str(), offset);
-
-    for value in [
-        "2026-07-13",
-        "2026-07-13T10:15:30",
-        "2026-07-13T25:15:30Z",
-        "2026-02-29T10:15:30Z",
-    ] {
-        assert_eq!(
-            ClaimDateTime::new(value),
-            Err(ClaimsError::InvalidInput(
-                ClaimsInvalidReason::InvalidDateTime
-            ))
-        );
-    }
-}
+include!("claims_tests/properties.rs");

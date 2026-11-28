@@ -11,6 +11,9 @@ use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityC
 /// Typed failures returned by credential issuance operations.
 #[derive(Debug, Error)]
 pub enum VcApiError {
+    /// Component-owned failure retained without backend diagnostics.
+    #[error("upstream component failure")]
+    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
     /// The requested credential profile is unknown or unsupported.
     #[error("unsupported or unknown profile")]
     UnsupportedProfile,
@@ -187,6 +190,7 @@ impl From<ClaimValueErrorReason> for IdentityCoreErrorReason {
 impl From<VcApiError> for IdentityCoreErrorReason {
     fn from(reason: VcApiError) -> Self {
         match reason {
+            VcApiError::Upstream(failure) => failure.context(),
             VcApiError::UnsupportedProfile => {
                 IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_VC_API_UNSUPPORTED_PROFILE
             }
@@ -236,3 +240,57 @@ impl From<VcApiError> for IdentityCoreErrorReason {
 #[cfg(test)]
 #[path = "error_proto_error_tests.rs"]
 mod proto_error_tests;
+
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for VcApiError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        match self {
+            Self::Upstream(failure) => Some(*failure),
+            Self::ClaimsRegistry(source) => {
+                reallyme_ssi_proto::upstream_failure::StackErrorSource::upstream_failure(source)
+            }
+            Self::VcCore(source) => {
+                reallyme_ssi_proto::upstream_failure::StackErrorSource::upstream_failure(source)
+            }
+            Self::UnsupportedProfile
+            | Self::InvalidIssuer
+            | Self::InvalidSubject
+            | Self::InvalidValidity
+            | Self::InvalidStatus
+            | Self::InvalidClaimValue(..)
+            | Self::MissingRequiredClaim
+            | Self::QeaaRequired
+            | Self::QeaaInvalid
+            | Self::IssuanceFailed
+            | Self::EncoderNotAvailable
+            | Self::EncodingFailed
+            | Self::ProtoCodec
+            | Self::Compression => None,
+        }
+    }
+}
+
+impl VcApiError {
+    /// Reinterprets a local operation without discarding component provenance.
+    pub fn from_component(
+        source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
+        context: Self,
+    ) -> Self {
+        match source.upstream_failure() {
+            Some(failure) => Self::Upstream(failure.with_context(reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(context))),
+            None => context,
+        }
+    }
+}
+
+impl From<VcApiError>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: VcApiError) -> Self {
+        if let Some(failure) =
+            reallyme_ssi_proto::upstream_failure::StackErrorSource::upstream_failure(&error)
+        {
+            return failure.into();
+        }
+        reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(error).into()
+    }
+}

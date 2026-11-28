@@ -42,6 +42,13 @@ fn invalid() -> MdocEnvelopeError {
     MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidDeviceAuthentication)
 }
 
+fn cose_failure(reason: reallyme_cose::CoseMac0ErrorReason) -> MdocEnvelopeError {
+    MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+        reason,
+        invalid().into(),
+    ))
+}
+
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn independent_device_mac_vector_binds_exact_expected_bytes_and_mechanism() {
@@ -78,13 +85,17 @@ fn device_mac_rejects_altered_authentication_key_and_missing_context() {
     let good = key(0x0b);
     assert_eq!(
         verify_exact_device_authentication_with_mac_key(&input(MAC), &key(0x0c)),
-        Err(invalid())
+        Err(cose_failure(
+            reallyme_cose::CoseMac0ErrorReason::AuthenticationFailed
+        ))
     );
     let mut altered = MAC.to_vec();
     *altered.last_mut().unwrap() ^= 1;
     assert_eq!(
         verify_exact_device_authentication_with_mac_key(&input(&altered), &good),
-        Err(invalid())
+        Err(cose_failure(
+            reallyme_cose::CoseMac0ErrorReason::AuthenticationFailed
+        ))
     );
     let mut request = input(MAC);
     request.expected_authentication_cbor = request
@@ -123,20 +134,42 @@ fn device_mac_rejects_altered_authentication_key_and_missing_context() {
 fn device_mac_rejects_forbidden_headers_envelopes_and_resource_excess() {
     let key = key(0x0b);
     let tag = MAC.get(MAC.len().checked_sub(32).unwrap()..).unwrap();
-    for prefix in [
-        &[0xd1, 0x84, 0x43, 0xa1, 1, 5, 0xa0, 0xf6, 0x58, 32][..], // Tagged.
-        &[0x84, 0x43, 0xa1, 1, 5, 0xa0, 0x40, 0x58, 32][..],       // Attached.
-        &[0x84, 0x43, 0xa1, 1, 6, 0xa0, 0xf6, 0x58, 32][..],       // Other HMAC.
-        &[0x84, 0x45, 0xa2, 1, 5, 1, 5, 0xa0, 0xf6, 0x58, 32][..], // Duplicate.
-        &[0x84, 0x43, 0xa1, 1, 5, 0xa1, 1, 5, 0xf6, 0x58, 32][..], // Shadowed.
-        &[0x84, 0x45, 0xa2, 1, 5, 4, 0x40, 0xa0, 0xf6, 0x58, 32][..], // Outside subset.
-        &[0x84, 0x44, 0xa1, 1, 0x18, 5, 0xa0, 0xf6, 0x58, 32][..], // Nonminimum.
+    use reallyme_cose::CoseMac0ErrorReason as Reason;
+    for (prefix, reason) in [
+        (
+            &[0xd1, 0x84, 0x43, 0xa1, 1, 5, 0xa0, 0xf6, 0x58, 32][..],
+            None,
+        ), // Tagged.
+        (
+            &[0x84, 0x43, 0xa1, 1, 5, 0xa0, 0x40, 0x58, 32][..],
+            Some(Reason::DetachedPayloadRequired),
+        ),
+        (
+            &[0x84, 0x43, 0xa1, 1, 6, 0xa0, 0xf6, 0x58, 32][..],
+            Some(Reason::UnsupportedAlgorithm),
+        ),
+        (
+            &[0x84, 0x45, 0xa2, 1, 5, 1, 5, 0xa0, 0xf6, 0x58, 32][..],
+            None,
+        ), // Duplicate.
+        (
+            &[0x84, 0x43, 0xa1, 1, 5, 0xa1, 1, 5, 0xf6, 0x58, 32][..],
+            None,
+        ), // Shadowed.
+        (
+            &[0x84, 0x45, 0xa2, 1, 5, 4, 0x40, 0xa0, 0xf6, 0x58, 32][..],
+            None,
+        ), // Outside subset.
+        (
+            &[0x84, 0x44, 0xa1, 1, 0x18, 5, 0xa0, 0xf6, 0x58, 32][..],
+            None,
+        ), // Nonminimum.
     ] {
         let mut mac = prefix.to_vec();
         mac.extend_from_slice(tag);
         assert_eq!(
             verify_exact_device_authentication_with_mac_key(&input(&mac), &key),
-            Err(invalid())
+            Err(reason.map_or_else(invalid, cose_failure))
         );
     }
     let mut trailing = MAC.to_vec();

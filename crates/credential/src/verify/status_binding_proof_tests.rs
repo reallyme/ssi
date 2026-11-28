@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use core::cell::Cell;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 use reallyme_credential_status::{
     StatusList, StatusListAlgorithm, StatusListSignature, StatusPurpose,
@@ -76,20 +77,20 @@ fn status_list_binding_preserves_pointer_and_authenticated_signer() {
     );
     if !pointer_matches {
         assert_eq!(stage.get(), 0);
-        assert!(matches!(
-            result,
-            Err(CredentialError::Status(
-                CredentialStatusReason::StatusPointerMismatch
-            ))
-        ));
+        assert!(
+            ((result).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(CredentialError::Status(
+                    CredentialStatusReason::StatusPointerMismatch
+                ))))
+        );
     } else if !signature_passes {
         assert_eq!(stage.get(), 1);
-        assert!(matches!(
-            result,
-            Err(CredentialError::Status(
-                CredentialStatusReason::InvalidSignature
-            ))
-        ));
+        assert!(
+            ((result).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(CredentialError::Status(
+                    CredentialStatusReason::InvalidSignature
+                ))))
+        );
     } else {
         assert_eq!(stage.get(), 2);
         assert_eq!(result.is_ok(), authenticated_signer_matches);

@@ -32,30 +32,24 @@ fn issuer_signed_transport_decodes_and_verifies_through_canonical_path() {
 #[test]
 fn issuer_signed_transport_rejects_malformed_oversized_and_deep_cbor() {
     let malformed = decode_mdoc_issuer_signed_cbor(&[0xff], "org.iso.18013.5.1.mDL");
-    assert!(matches!(malformed, Err(MdocEnvelopeError::Cbor)));
+    assert!(((malformed).err().map(IdentityReason::from) == Some(IdentityReason::from(MdocEnvelopeError::Cbor))));
 
     let oversized = vec![0_u8; MAX_MDOC_CBOR_INPUT_BYTES + 1];
-    assert_eq!(
-        decode_mdoc_issuer_signed_cbor(&oversized, "org.iso.18013.5.1.mDL").err(),
-        Some(MdocEnvelopeError::InvalidInput(
+    assert_eq!((decode_mdoc_issuer_signed_cbor(&oversized, "org.iso.18013.5.1.mDL").err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::CborInputTooLarge
-        ))
-    );
+        ))));
 
     let mut deep = CiboriumValue::Null;
     for _ in 0..=MAX_MDOC_CBOR_DEPTH {
         deep = CiboriumValue::Array(vec![deep]);
     }
-    assert_eq!(
-        decode_mdoc_issuer_signed_cbor(
+    assert_eq!((decode_mdoc_issuer_signed_cbor(
             &ciborium_bytes(&deep),
             "org.iso.18013.5.1.mDL"
         )
-        .err(),
-        Some(MdocEnvelopeError::InvalidInput(
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::CborDepthExceeded
-        ))
-    );
+        ))));
 }
 
 #[test]
@@ -73,16 +67,13 @@ fn issuer_signed_transport_rejects_duplicate_top_level_and_namespace_members() {
         ),
         (CiboriumValue::Text("issuerAuth".to_owned()), cose.clone()),
     ]);
-    assert_eq!(
-        decode_mdoc_issuer_signed_cbor(
+    assert_eq!((decode_mdoc_issuer_signed_cbor(
             &ciborium_bytes(&duplicate_top_level),
             "org.iso.18013.5.1.mDL"
         )
-        .err(),
-        Some(MdocEnvelopeError::InvalidInput(
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::DuplicateCborMapKey
-        ))
-    );
+        ))));
 
     let duplicate_namespace = CiboriumValue::Map(vec![
         (
@@ -100,16 +91,13 @@ fn issuer_signed_transport_rejects_duplicate_top_level_and_namespace_members() {
         ),
         (CiboriumValue::Text("issuerAuth".to_owned()), cose),
     ]);
-    assert_eq!(
-        decode_mdoc_issuer_signed_cbor(
+    assert_eq!((decode_mdoc_issuer_signed_cbor(
             &ciborium_bytes(&duplicate_namespace),
             "org.iso.18013.5.1.mDL"
         )
-        .err(),
-        Some(MdocEnvelopeError::InvalidInput(
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::DuplicateCborMapKey
-        ))
-    );
+        ))));
 }
 
 #[test]
@@ -135,29 +123,23 @@ fn issuer_signed_transport_rejects_malformed_namespace_item_tag_and_cose_body() 
             ]),
         ),
     ]);
-    assert_eq!(
-        decode_mdoc_issuer_signed_cbor(
+    assert_eq!((decode_mdoc_issuer_signed_cbor(
             &ciborium_bytes(&malformed_item),
             "org.iso.18013.5.1.mDL"
         )
-        .err(),
-        Some(MdocEnvelopeError::InvalidInput(
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::MalformedIssuerSignedDocument
-        ))
-    );
+        ))));
 
     let malformed_cose = CiboriumValue::Map(vec![(
         CiboriumValue::Text("issuerAuth".to_owned()),
         CiboriumValue::Array(vec![CiboriumValue::Null; 3]),
     )]);
-    assert_eq!(
-        decode_mdoc_issuer_signed_cbor(
+    assert_eq!((decode_mdoc_issuer_signed_cbor(
             &ciborium_bytes(&malformed_cose),
             "org.iso.18013.5.1.mDL"
         )
-        .err(),
-        Some(MdocEnvelopeError::InvalidInput(
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::MalformedIssuerSignedDocument
-        ))
-    );
+        ))));
 }

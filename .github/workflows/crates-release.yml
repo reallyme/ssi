@@ -172,6 +172,9 @@ jobs:
         run: node .release-readiness/scripts/run-consumer-check.mjs --check-release crates publish "$RELEASE_VERSION" "$RELEASE_TAG" "$SOURCE_SHA"
 
   publish:
+    defaults:
+      run:
+        working-directory: reallyme/ssi
     name: Publish ReallyMe SSI crates
     needs: verify-preflight
     runs-on: ubuntu-24.04
@@ -204,6 +207,14 @@ jobs:
         with:
           node-version: '26'
 
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: 16aab5287de498e858ff3b85d9e66d7c9f7ebb74
+          path: reallyme/ssi/.release-readiness
+          persist-credentials: false
+
       - name: Revalidate current main immediately before publication
         working-directory: reallyme/ssi
         run: node scripts/verify_release_source.mjs
@@ -235,22 +246,40 @@ jobs:
           node scripts/inspect_publishable_crates.mjs
           node scripts/publish_crates_in_order.mjs order
 
+      - name: Reject excluded tracked and historical paths
+        working-directory: reallyme/ssi
+        run: python3 scripts/check_repository_privacy.py --history HEAD
+
       - name: Publish crates in reviewed dependency order
+        id: publication
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
           PUBLICATION_LEDGER_PATH: ${{ runner.temp }}/crates-publication-ledger.json
           REVIEWED_CRATE_ARCHIVES_DIRECTORY: reviewed-crates
         working-directory: reallyme/ssi
-        run: node scripts/publish_crates_in_order.mjs publish
+        run: |
+          publication_status=0
+          node scripts/publish_crates_in_order.mjs publish || publication_status=$?
+          printf 'exit_code=%s\n' "$publication_status" >> "$GITHUB_OUTPUT"
+
+      - name: Verify publication privacy
+        shell: bash
+        env:
+          PUBLICATION_PATH: ${{ runner.temp }}/crates-publication-ledger.json
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
 
       - name: Preserve machine-readable publication ledger
-        if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reallyme-ssi-publication-ledger-${{ needs.verify-preflight.outputs.release_version }}-${{ needs.verify-preflight.outputs.release_sha }}
           path: ${{ runner.temp }}/crates-publication-ledger.json
           if-no-files-found: error
           retention-days: 90
+
+      - name: Require successful crate publication
+        env:
+          PUBLICATION_EXIT_CODE: ${{ steps.publication.outputs.exit_code }}
+        run: test "$PUBLICATION_EXIT_CODE" -eq 0
 
       - name: Summarize crates.io publication
         env:

@@ -200,8 +200,7 @@ pub fn update_engine(
         domain_verification: &merged_dv,
         eudi_level_of_assurance: next_eudi_level_of_assurance.as_deref(),
         eudi_schema_version: next_eudi_schema_version.as_deref(),
-    })
-    .map_err(|_| UpdateError::InvalidState)?;
+    }).map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?;
 
     // Now build DidCore
     let core = DidCore {
@@ -226,9 +225,8 @@ pub fn update_engine(
     // 6. Canonical CBOR + CID
     // ----------------------------------------------------
     let _core_cbor = core
-        .canonical_cbor()
-        .map_err(|_| UpdateError::InvalidState)?;
-    let core_cid = compute_core_cid(&core).map_err(|_| UpdateError::InvalidState)?;
+        .canonical_cbor().map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?;
+    let core_cid = compute_core_cid(&core).map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?;
 
     // ----------------------------------------------------
     // 7. Core attestations
@@ -240,9 +238,14 @@ pub fn update_engine(
         old_update_policy.threshold,
         |id| authorization_priv_lookup(id),
     )
-    .map_err(|error| match error {
-        DidCoreError::PolicyViolation => UpdateError::PolicyViolation,
-        _ => UpdateError::InvalidState,
+    .map_err(|error| {
+        let context = match &error {
+            DidCoreError::PolicyViolation => UpdateError::PolicyViolation,
+            DidCoreError::Upstream(_) | DidCoreError::InvalidCanonicalState(_)
+            | DidCoreError::HashingFailed | DidCoreError::InvalidCid
+            | DidCoreError::InternalInvariant | DidCoreError::MissingPrivateKey => UpdateError::InvalidState,
+        };
+        UpdateError::from_component(error, context)
     })?;
 
     let attestations: Vec<Attestation> = core_attestations
@@ -282,8 +285,7 @@ pub fn update_engine(
                 let proof =
                     reallyme_data_integrity::suites::es256_jws_cid_2025::sign_es256_jws_cid_2025(
                         &core_cid, &privkey, &vm_id, created,
-                    )
-                    .map_err(|_| UpdateError::InvalidState)?;
+                    ).map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?;
 
                 data_integrity_proof = Some(proof);
             }
@@ -296,8 +298,7 @@ pub fn update_engine(
             let proof =
                 reallyme_data_integrity::suites::es256_jws_cid_2025::sign_es256_jws_cid_2025(
                     &core_cid, &privkey, &vm_id, created,
-                )
-                .map_err(|_| UpdateError::InvalidState)?;
+                ).map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?;
 
             data_integrity_proof = Some(proof);
         }
@@ -324,6 +325,5 @@ pub fn update_engine(
         data_integrity_proof,
         eudi_level_of_assurance: next_eudi_level_of_assurance,
         eudi_schema_version: next_eudi_schema_version,
-    })
-    .map_err(|_| UpdateError::InvalidState)
+    }).map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))
 }

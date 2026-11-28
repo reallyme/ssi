@@ -103,7 +103,7 @@ pub fn build_contact_message_cbor(
     }
     limits
         .validate()
-        .map_err(|_| ContactApiError::InvalidInput)?;
+        .map_err(|error| ContactApiError::from_component(error, ContactApiError::InvalidInput))?;
 
     let transcript_hash = sha256_bytes(&input.session_transcript_cbor);
     let session_id = derive_contact_session_id(&input.session_transcript_cbor).to_vec();

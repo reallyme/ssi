@@ -2,64 +2,66 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use core::fmt;
-use core::marker::PhantomData;
-
-use buffa_types::sensitive::SecretString;
+use reallyme_codec::cbor::general::{encode, validate_exact, EncodedCbor, MapEntry, ValueRef};
 use reallyme_ssi_proto::generated::proto::identity::contact::v1 as pb;
-use reallyme_ssi_proto::GuardedBytes;
-use serde::de::{Deserialize, Deserializer, Error, MapAccess, SeqAccess, Visitor};
-use serde::ser::{Serialize, SerializeMap, Serializer};
-use zeroize::Zeroizing;
 
-use crate::{MAX_CONTACT_FRAME_CBOR_BYTES, MAX_CONTACT_MESSAGE_CBOR_BYTES};
+use super::fields::{limits, profile, read_octets, read_scalar, scalar, write_octets};
+use crate::{ContactDeliveryError, MAX_CONTACT_FRAME_CBOR_BYTES, MAX_CONTACT_MESSAGE_CBOR_BYTES};
 
-pub(super) struct WireRef<'a, T>(pub(super) &'a T);
-pub(super) struct Wire<T>(pub(super) T);
+pub(super) trait Projection: Default {
+    fn encode(
+        &self,
+        limit: usize,
+        limit_error: ContactDeliveryError,
+    ) -> Result<EncodedCbor, ContactDeliveryError>;
+    fn decode(bytes: &[u8], limit: usize) -> Result<Self, ContactDeliveryError>;
+}
 
-// The v1 CBOR binding follows the protobuf field names and tag order, with
-// byte fields represented as arrays of unsigned octets. The protobuf
-// descriptor generates the field list used in both directions.
+// The descriptor supplies names, presence and field order. Only projection
+// into the shared data model belongs here; Codec owns framing, preferred
+// widths, duplicate detection, resource budgets and wiping output.
 macro_rules! contact_projection {
     ($message:ty, $limit:expr, $( $field:ident : $format:ident ),+ $(,)?) => {
-        impl Serialize for WireRef<'_, $message> {
-            fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-                let fields = [$( field_present!(self.0.$field, $format), )+];
-                let mut map = serializer.serialize_map(Some(fields.into_iter().filter(|present| *present).count()))?;
-                $( write_field!(map, self.0, $field, $format); )+
-                map.end()
-            }
-        }
-
-        impl<'de> Deserialize<'de> for Wire<$message> {
-            fn deserialize<D: Deserializer<'de>>(decoder: D) -> Result<Self, D::Error> {
-                decoder.deserialize_map(ProjectionVisitor::<$message>(PhantomData)).map(Wire)
-            }
-        }
-
-        impl<'de> Visitor<'de> for ProjectionVisitor<$message> {
-            type Value = $message;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-                formatter.write_str("a contact CBOR map")
+        impl Projection for $message {
+            fn encode(&self, limit: usize, limit_error: ContactDeliveryError) -> Result<EncodedCbor, ContactDeliveryError> {
+                $( let $field = prepare_field!(self.$field, $format); )+
+                let count = [$(stringify!($field)),+].len();
+                let mut entries = Vec::new();
+                entries.try_reserve_exact(count).map_err(|_| ContactDeliveryError::Serialization)?;
+                $( write_field!(entries, self, $field, $format); )+
+                let encoded = encode(&ValueRef::Map(&entries), profile(), limits(limit)?)
+                    .map_err(|error| {
+                        if error.reason() == reallyme_codec::cbor::general::ErrorReason::OutputLimit {
+                            ContactDeliveryError::from_codec_with_context(error, limit_error)
+                        } else { ContactDeliveryError::from_codec(error) }
+                    });
+                encoded
             }
 
-            fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
-                // Populate guarded generated fields during deserialization so
-                // an error in any later field wipes the material read so far.
-                let mut result = <$message>::default();
+            fn decode(bytes: &[u8], limit: usize) -> Result<Self, ContactDeliveryError> {
+                let item = validate_exact(bytes, profile(), limits(limit)?)
+                    .map_err(ContactDeliveryError::from_codec)?;
+                if item.frame().header().major_type() != reallyme_codec::cbor::general::MajorType::Map {
+                    return Err(ContactDeliveryError::Serialization);
+                }
+                let mut result = Self::default();
                 $( let mut $field = false; )+
-                while let Some(key) = map.next_key::<SecretString>()? {
-                    match key.as_ref() {
+                let mut fields = item.children().map_err(ContactDeliveryError::from_codec)?;
+                while let Some(key) = fields.next() {
+                    let key = key.map_err(ContactDeliveryError::from_codec)?;
+                    let name = key.frame().as_text().map_err(ContactDeliveryError::from_codec)?;
+                    let value = fields.next().ok_or(ContactDeliveryError::Serialization)?
+                        .map_err(ContactDeliveryError::from_codec)?;
+                    match name {
                         $( stringify!($field) if !$field => {
-                            result.$field = read_field!(map, $limit, $format);
+                            result.$field = read_field!(&value, $limit, $format);
                             $field = true;
                         } )+
-                        _ => return Err(A::Error::custom("unexpected contact CBOR field")),
+                        _ => return Err(ContactDeliveryError::Serialization),
                     }
                 }
                 if $( missing_field!($field, $format) || )+ false {
-                    return Err(A::Error::custom("missing contact CBOR field"));
+                    return Err(ContactDeliveryError::Serialization);
                 }
                 Ok(result)
             }
@@ -67,38 +69,49 @@ macro_rules! contact_projection {
     };
 }
 
-macro_rules! field_present {
-    ($value:expr, optional) => {
-        $value.is_some()
+macro_rules! prepare_field {
+    ($value:expr, octets) => {
+        write_octets($value.as_slice())?
     };
     ($value:expr, $format:ident) => {
-        true
+        ()
     };
 }
-
 macro_rules! write_field {
-    ($map:ident, $value:expr, $field:ident, optional) => {
+    ($entries:ident, $value:expr, $field:ident, optional) => {
+        let _ = &$field;
         if let Some(value) = &$value.$field {
-            $map.serialize_entry(stringify!($field), value)?;
+            $entries.push(MapEntry::new(
+                ValueRef::Text(stringify!($field)),
+                scalar(value),
+            ));
         }
     };
-    ($map:ident, $value:expr, $field:ident, octets) => {
-        $map.serialize_entry(stringify!($field), $value.$field.as_slice())?;
+    ($entries:ident, $value:expr, $field:ident, octets) => {
+        $entries.push(MapEntry::new(
+            ValueRef::Text(stringify!($field)),
+            ValueRef::Array(&$field),
+        ));
     };
-    ($map:ident, $value:expr, $field:ident, scalar) => {
-        $map.serialize_entry(stringify!($field), &$value.$field)?;
+    ($entries:ident, $value:expr, $field:ident, scalar) => {
+        let _ = &$field;
+        $entries.push(MapEntry::new(
+            ValueRef::Text(stringify!($field)),
+            scalar(&$value.$field),
+        ));
     };
 }
-
 macro_rules! read_field {
-    ($map:ident, $limit:expr, octets) => {
-        $map.next_value::<Octets<$limit>>()?.0
+    ($value:expr, $limit:expr, octets) => {
+        read_octets($value, $limit)?
     };
-    ($map:ident, $limit:expr, $format:ident) => {
-        $map.next_value()?
+    ($value:expr, $limit:expr, optional) => {
+        Some(read_scalar($value)?)
+    };
+    ($value:expr, $limit:expr, scalar) => {
+        read_scalar($value)?
     };
 }
-
 macro_rules! missing_field {
     ($seen:ident, optional) => {
         false
@@ -107,44 +120,4 @@ macro_rules! missing_field {
         !$seen
     };
 }
-
-struct ProjectionVisitor<T>(PhantomData<T>);
-
 include!("contact_projection.rs");
-
-struct Octets<const LIMIT: usize>(GuardedBytes);
-
-impl<'de, const LIMIT: usize> Deserialize<'de> for Octets<LIMIT> {
-    fn deserialize<D: Deserializer<'de>>(decoder: D) -> Result<Self, D::Error> {
-        decoder.deserialize_seq(OctetVisitor::<LIMIT>).map(Self)
-    }
-}
-
-struct OctetVisitor<const LIMIT: usize>;
-
-impl<'de, const LIMIT: usize> Visitor<'de> for OctetVisitor<LIMIT> {
-    type Value = GuardedBytes;
-
-    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("a definite length array of octets")
-    }
-
-    fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<Self::Value, A::Error> {
-        let length = sequence
-            .size_hint()
-            .filter(|length| *length <= LIMIT)
-            .ok_or_else(|| A::Error::custom("invalid contact octet sequence length"))?;
-        let mut bytes = Zeroizing::new(Vec::new());
-        bytes
-            .try_reserve_exact(length)
-            .map_err(|_| A::Error::custom("contact octet allocation failed"))?;
-        for _ in 0..length {
-            bytes.push(
-                sequence
-                    .next_element()?
-                    .ok_or_else(|| A::Error::custom("truncated contact octet sequence"))?,
-            );
-        }
-        Ok(core::mem::take(&mut *bytes).into())
-    }
-}

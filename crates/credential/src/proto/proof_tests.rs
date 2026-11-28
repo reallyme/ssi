@@ -6,6 +6,7 @@ use buffa::{EnumValue, Enumeration};
 use buffa_types::sensitive::Timestamp;
 use reallyme_credential_status::StatusPurpose;
 use reallyme_ssi_proto::generated::proto::identity::credential::v1 as credential_pb;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 use super::{credential_status_from_proto, sha256_from_slice, timestamp_from_proto};
 use crate::{CredentialError, CredentialProtoField, CredentialProtoReason};
@@ -44,10 +45,10 @@ fn protobuf_status_preserves_identity_index_and_purpose() {
         Err(error) => {
             assert!(expected.is_none());
             assert_eq!(
-                error,
-                CredentialError::Proto(CredentialProtoReason::InvalidEnum(
+                IdentityReason::from(error),
+                IdentityReason::from(CredentialError::Proto(CredentialProtoReason::InvalidEnum(
                     CredentialProtoField::StatusPurpose
-                ))
+                )))
             );
             kani::cover!(purpose == 0);
             kani::cover!(purpose < 0);
@@ -64,10 +65,10 @@ fn protobuf_status_digest_length_must_match_exactly() {
     kani::assume(len <= bytes.len() && len != 32);
     let result = sha256_from_slice(&bytes[..len], CredentialProtoField::FixedBytes);
     assert_eq!(
-        result,
-        Err(CredentialError::Proto(
+        (result).err().map(IdentityReason::from),
+        Some(IdentityReason::from(CredentialError::Proto(
             CredentialProtoReason::InvalidFixedBytes(CredentialProtoField::FixedBytes)
-        ))
+        )))
     );
     kani::cover!(len == 0);
     kani::cover!(len == 31);
@@ -90,10 +91,10 @@ fn protobuf_timestamp_rejects_fractional_values_without_truncation() {
         assert_eq!(result, Ok(timestamp.seconds));
     } else {
         assert_eq!(
-            result,
-            Err(CredentialError::Proto(
+            (result).err().map(IdentityReason::from),
+            Some(IdentityReason::from(CredentialError::Proto(
                 CredentialProtoReason::InvalidTimestamp(field)
-            ))
+            )))
         );
     }
     kani::cover!(result == Ok(i64::MAX) && field == CredentialProtoField::ValidUntil);

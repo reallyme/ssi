@@ -94,6 +94,11 @@ childProcess.spawnSync = (command, args) => {
   calls.push([command, ...args]);
   writeFileSync(${JSON.stringify(callsPath)}, JSON.stringify(calls));
   const ok = { status: 0, stdout: "", stderr: "" };
+  if (command === "python3") {
+    return scenario === "privacy-failure"
+      ? { ...ok, status: 65, stderr: "repository privacy rejected an excluded member" }
+      : ok;
+  }
   if (command === "curl") {
     const output = args[args.indexOf("--output") + 1];
     writeFileSync(output, "reviewed archive");
@@ -101,6 +106,7 @@ childProcess.spawnSync = (command, args) => {
   }
   if (command !== "cargo") return { ...ok, status: 99 };
   if (args[0] === "metadata") return { ...ok, stdout: JSON.stringify({
+    workspace_root: ${JSON.stringify(directory)},
     target_directory: ${JSON.stringify(directory)},
     packages: [
       { name: "reallyme-ssi-proto-codec", version: ${JSON.stringify(version)}, publish: null,
@@ -199,7 +205,8 @@ childProcess.spawnSync = (command, args) => {
       { name: "reallyme-trust-jades", version: ${JSON.stringify(version)}, publish: null, dependencies: [{ name: "reallyme-trust-core", source: null, path: "crates/fixture", kind: null, req: ${JSON.stringify(requirement)} },{ name: "reallyme-trust-x509", source: null, path: "crates/fixture", kind: null, req: ${JSON.stringify(requirement)} },{ name: "reallyme-revocation", source: null, path: "crates/fixture", kind: null, req: ${JSON.stringify(requirement)} }] },
       { name: "reallyme-eudi-rp-registration", version: ${JSON.stringify(version)}, publish: null, dependencies: [{ name: "reallyme-trust-jades", source: null, path: "crates/fixture", kind: null, req: ${JSON.stringify(requirement)} }] },
       { name: "reallyme-ssi", version: ${JSON.stringify(version)}, publish: [], dependencies: [] },
-    ].filter((pkg) => scenario !== "missing-did-method" || pkg.name !== "reallyme-did-method-web"),
+    ].filter((pkg) => scenario !== "missing-did-method" || pkg.name !== "reallyme-did-method-web")
+      .map((pkg) => ({ ...pkg, manifest_path: join(${JSON.stringify(directory)}, "crates", pkg.name, "Cargo.toml") })),
   }) };
   if (args[0] === "package") {
     packageAttempts += 1;
@@ -309,6 +316,16 @@ test("publication stops when rebuilt bytes differ from the reviewed archive", ()
   assert.match(result.stderr, /package bytes differ from reviewed preflight/u);
   assert.equal(result.calls.filter((call) => call[1] === "publish").length, 0);
   assert.equal(result.calls.filter((call) => call[0] === "curl").length, 0);
+});
+
+test("excluded package members stop publication before any registry upload", () => {
+  const result = runFixture({ scenario: "privacy-failure" });
+  assert.equal(result.status, 65);
+  assert.equal(result.calls.filter((call) => call[1] === "publish").length, 0);
+  assert.equal(result.calls.filter((call) => call[0] === "curl").length, 0);
+  const guard = result.calls.find((call) => call[0] === "python3");
+  assert.ok(guard.includes("--archive"));
+  assert.ok(guard.includes("--source-prefix"));
 });
 
 test("rate-limit exhaustion fails without publishing dependent crates", () => {

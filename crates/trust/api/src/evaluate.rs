@@ -36,15 +36,16 @@ fn baseline_rfc5280_policy() -> envelopes_x509::policy::X509Policy {
 
 fn policy_for_authorization(
     purpose: Option<AuthorizationPurpose>,
-) -> envelopes_x509::policy::X509Policy {
-    match purpose {
+) -> TrustApiResult<envelopes_x509::policy::X509Policy> {
+    Ok(match purpose {
         Some(AuthorizationPurpose::QwacTlsServer) => eu_policy(EuPreset::Qwac),
         Some(AuthorizationPurpose::QsealSigner) => eu_policy(EuPreset::Qsealc),
         // QEAA issuer authorization is established by the authenticated trusted-list
         // service entry. There is no interchangeable QWAC/QSeal certificate profile
         // to apply to that purpose, so retain the explicit RFC 5280 baseline here.
         Some(AuthorizationPurpose::QeaaIssuer) | None => baseline_rfc5280_policy(),
-    }
+        Some(_) => return Err(TrustApiError::InvalidInput),
+    })
 }
 
 /// ---------------------------------------------------------------------------
@@ -86,7 +87,9 @@ pub fn evaluate_trust_configured_api(
     map_core_decision(decision)
 }
 
-fn core_context_for_authorization(purpose: AuthorizationPurpose) -> TrustEvaluationContext {
+fn core_context_for_authorization(
+    purpose: AuthorizationPurpose,
+) -> TrustApiResult<TrustEvaluationContext> {
     let (purpose, policy_id) = match purpose {
         AuthorizationPurpose::QeaaIssuer => {
             (CoreTrustPurpose::QeaaIssuer, CoreTrustPolicyId::EuQeaaV1)
@@ -97,12 +100,13 @@ fn core_context_for_authorization(purpose: AuthorizationPurpose) -> TrustEvaluat
         AuthorizationPurpose::QsealSigner => {
             (CoreTrustPurpose::QsealSigner, CoreTrustPolicyId::EuQsealV1)
         }
+        _ => return Err(TrustApiError::InvalidInput),
     };
     // EU qualified-service purposes require established revocation status
     // for the leaf and every intermediate (EN 319 411-1/-2 status service
     // obligations; TS 119 615 validation). The generic default leaves status
     // optional, which would let a missing checker silently skip revocation.
-    TrustEvaluationContext {
+    Ok(TrustEvaluationContext {
         purpose,
         policy_id,
         status_policy: CertificateStatusPolicy {
@@ -111,7 +115,7 @@ fn core_context_for_authorization(purpose: AuthorizationPurpose) -> TrustEvaluat
             trust_anchor: StatusRequirement::Exempt,
         },
         ..Default::default()
-    }
+    })
 }
 
 /// ---------------------------------------------------------------------------
@@ -140,10 +144,11 @@ pub fn verify_credential_trust_api(
     let cfg = TrustConfig {
         trust_roots,
         now,
-        policy: policy_for_authorization(purpose),
+        policy: policy_for_authorization(purpose)?,
         link_policy: ChainLinkPolicy::default(),
         evaluation: purpose
             .map(core_context_for_authorization)
+            .transpose()?
             .unwrap_or_default(),
         direct_trust: Vec::new(),
     };
@@ -276,22 +281,22 @@ fn map_core_decision(decision: CoreTrustDecision) -> TrustApiResult<TrustDecisio
         selected_path_certificate_sha256,
     };
 
-    Ok(TrustDecision {
-        accepted: decision.is_accepted(),
-        outcome: match decision.outcome() {
+    TrustDecision::from_parts(
+        match decision.outcome() {
             CoreTrustOutcome::Trusted => TrustDecisionOutcome::Trusted,
             CoreTrustOutcome::Rejected => TrustDecisionOutcome::Rejected,
             CoreTrustOutcome::Indeterminate => TrustDecisionOutcome::Indeterminate,
             _ => return Err(TrustApiError::BackendFailure),
         },
-        failures: decision
+        decision
             .failures()
             .iter()
             .copied()
             .map(map_trust_failure_reason)
             .collect(),
         evidence,
-    })
+    )
+    .map_err(|_| TrustApiError::BackendFailure)
 }
 
 fn map_core_purpose(purpose: CoreTrustPurpose) -> TrustApiResult<TrustPurpose> {

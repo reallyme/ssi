@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_crypto::key_identifier::subject_key_identifier_sha1;
 use reallyme_crypto::sha2::{digest, digest_sha2_384, digest_sha2_512};
-use sha1::{Digest, Sha1};
 use x509_parser::{prelude::FromDer, x509::SubjectPublicKeyInfo};
 
 use super::{X509Certificate, MAX_X509_CERTIFICATE_DER_BYTES};
@@ -98,17 +98,19 @@ fn computed_key_identifiers_for_spki(
     if public_key_bits.is_empty() {
         return None;
     }
-    Some(computed_key_identifiers(public_key_bits))
+    computed_key_identifiers(public_key_bits)
 }
 
-fn computed_key_identifiers(public_key_bits: &[u8]) -> [[u8; COMPUTED_KEY_IDENTIFIER_BYTES]; 4] {
-    let sha1: [u8; COMPUTED_KEY_IDENTIFIER_BYTES] = Sha1::digest(public_key_bits).into();
-    [
-        sha1,
+fn computed_key_identifiers(
+    public_key_bits: &[u8],
+) -> Option<[[u8; COMPUTED_KEY_IDENTIFIER_BYTES]; 4]> {
+    let sha1 = subject_key_identifier_sha1(public_key_bits).ok()?;
+    Some([
+        *sha1.as_bytes(),
         leftmost_160_bits(digest(public_key_bits).as_bytes()),
         leftmost_160_bits(digest_sha2_384(public_key_bits).as_bytes()),
         leftmost_160_bits(digest_sha2_512(public_key_bits).as_bytes()),
-    ]
+    ])
 }
 
 fn leftmost_160_bits(value: &[u8]) -> [u8; COMPUTED_KEY_IDENTIFIER_BYTES] {

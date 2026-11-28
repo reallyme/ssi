@@ -28,7 +28,7 @@ fn verify_sd_jwt_rejects_unaccepted_issuer_typ() {
     )
     .expect_err("wrong issuer typ must fail");
 
-    assert!(matches!(err, SdJwtEnvelopeError::InvalidIssuerJwt));
+    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtEnvelopeError::InvalidIssuerJwt)));
 }
 
 #[test]
@@ -88,10 +88,7 @@ fn verify_sd_jwt_validates_key_binding_jwt() {
         &SdJwtVerificationOptions::new(VERIFY_NOW_UNIX),
     )
     .expect_err("a supplied KB-JWT must never be returned without verification");
-    assert!(matches!(
-        unverified_error,
-        SdJwtEnvelopeError::InvalidKeyBindingJwt
-    ));
+    assert!((IdentityReason::from(unverified_error) == IdentityReason::from(SdJwtEnvelopeError::InvalidKeyBindingJwt)));
 
     let mut missing_iat_payload = kb_payload.clone();
     missing_iat_payload
@@ -125,10 +122,7 @@ fn verify_sd_jwt_validates_key_binding_jwt() {
         },
     )
     .expect_err("RFC 9901 requires KB-JWT iat");
-    assert!(matches!(
-        missing_iat_error,
-        SdJwtEnvelopeError::InvalidKeyBindingJwt
-    ));
+    assert!((IdentityReason::from(missing_iat_error) == IdentityReason::from(SdJwtEnvelopeError::InvalidKeyBindingJwt)));
 
     let mut epoch_iat_payload = kb_payload.clone();
     epoch_iat_payload["iat"] = json!(0u64);
@@ -153,10 +147,7 @@ fn verify_sd_jwt_validates_key_binding_jwt() {
         },
     )
     .expect_err("epoch-zero evaluation time must not disable freshness checks");
-    assert!(matches!(
-        epoch_evaluation_error,
-        SdJwtEnvelopeError::InvalidKeyBindingJwt
-    ));
+    assert!((IdentityReason::from(epoch_evaluation_error) == IdentityReason::from(SdJwtEnvelopeError::InvalidKeyBindingJwt)));
 
     let verified = verify_sd_jwt(
         &compact,
@@ -210,7 +201,7 @@ fn verify_sd_jwt_validates_key_binding_jwt() {
         },
     )
     .expect_err("KB-JWT older than the configured maximum must fail");
-    assert_eq!(stale_iat_error, SdJwtEnvelopeError::InvalidKeyBindingJwt);
+    assert_eq!(IdentityReason::from(stale_iat_error), IdentityReason::from(SdJwtEnvelopeError::InvalidKeyBindingJwt));
 
     let bearer_payload = json!({
         "iss": "https://example.com/issuer",
@@ -227,8 +218,7 @@ fn verify_sd_jwt_validates_key_binding_jwt() {
     .expect("bearer issuer JWT");
     let bearer_compact = serialize_sd_jwt_compact(&bearer_jwt, &[]).expect("bearer compact");
     let substituted = format!("{bearer_compact}{kb_jwt}");
-    assert_eq!(
-        verify_sd_jwt(
+    assert_eq!((verify_sd_jwt(
             &substituted,
             &issuer.jwk,
             &issuer.public,
@@ -246,9 +236,7 @@ fn verify_sd_jwt_validates_key_binding_jwt() {
                 ..SdJwtVerificationOptions::new(VERIFY_NOW_UNIX)
             },
         )
-        .err(),
-        Some(SdJwtEnvelopeError::InvalidKeyBindingJwt)
-    );
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidKeyBindingJwt)));
 }
 
 #[test]
@@ -280,10 +268,7 @@ fn verify_sd_jwt_enforces_issuer_confirmation_key_binding() {
         &SdJwtVerificationOptions::new(VERIFY_NOW_UNIX),
     )
     .expect_err("issuer-signed cnf must not be demoted to bearer verification");
-    assert!(matches!(
-        stripped_error,
-        SdJwtEnvelopeError::InvalidKeyBindingJwt
-    ));
+    assert!((IdentityReason::from(stripped_error) == IdentityReason::from(SdJwtEnvelopeError::InvalidKeyBindingJwt)));
 
     let holder_kb_jwt = build_key_binding_jwt(
         &issuer_signed_jwt,
@@ -318,8 +303,7 @@ fn verify_sd_jwt_enforces_issuer_confirmation_key_binding() {
     )
     .expect("matching issuer confirmation key must verify");
 
-    assert!(matches!(
-        verify_sd_jwt(
+    assert!(((verify_sd_jwt(
             &holder_bound,
             &issuer.jwk,
             &issuer.public,
@@ -336,9 +320,7 @@ fn verify_sd_jwt_enforces_issuer_confirmation_key_binding() {
                 }),
                 ..SdJwtVerificationOptions::new(VERIFY_NOW_UNIX)
             },
-        ),
-        Err(SdJwtEnvelopeError::InvalidKeyBindingJwt)
-    ));
+        )).err().map(IdentityReason::from) == Some(IdentityReason::from(SdJwtEnvelopeError::InvalidKeyBindingJwt))));
 
     let mut wrong_curve_payload = issuer_payload.clone();
     wrong_curve_payload["cnf"]["jwk"]["crv"] = Value::String("X25519".to_owned());
@@ -366,8 +348,7 @@ fn verify_sd_jwt_enforces_issuer_confirmation_key_binding() {
     )
     .expect("holder KB JWT fixture");
     let wrong_curve_bound = format!("{wrong_curve_compact}{wrong_curve_kb_jwt}");
-    assert!(matches!(
-        verify_sd_jwt(
+    assert!(((verify_sd_jwt(
             &wrong_curve_bound,
             &issuer.jwk,
             &issuer.public,
@@ -384,9 +365,7 @@ fn verify_sd_jwt_enforces_issuer_confirmation_key_binding() {
                 }),
                 ..SdJwtVerificationOptions::new(VERIFY_NOW_UNIX)
             },
-        ),
-        Err(SdJwtEnvelopeError::InvalidKeyBindingJwt)
-    ));
+        )).err().map(IdentityReason::from) == Some(IdentityReason::from(SdJwtEnvelopeError::InvalidKeyBindingJwt))));
 
     let attacker_kb_jwt = build_key_binding_jwt(
         &issuer_signed_jwt,
@@ -420,10 +399,7 @@ fn verify_sd_jwt_enforces_issuer_confirmation_key_binding() {
         },
     )
     .expect_err("KB-JWT key must match issuer-signed cnf.jwk");
-    assert!(matches!(
-        substituted_error,
-        SdJwtEnvelopeError::InvalidKeyBindingJwt
-    ));
+    assert!((IdentityReason::from(substituted_error) == IdentityReason::from(SdJwtEnvelopeError::InvalidKeyBindingJwt)));
 }
 
 #[test]
@@ -560,10 +536,7 @@ fn build_key_binding_jwt_builds_verifiable_kb_jwt() {
         },
     )
     .expect_err("future iat skew above the security ceiling must fail");
-    assert!(matches!(
-        excessive_future_skew,
-        SdJwtEnvelopeError::InvalidKeyBindingJwt
-    ));
+    assert!((IdentityReason::from(excessive_future_skew) == IdentityReason::from(SdJwtEnvelopeError::InvalidKeyBindingJwt)));
 }
 
 #[test]
@@ -651,7 +624,7 @@ fn verify_sd_jwt_rejects_wrong_key_binding_policy_claims() {
         .expect_err(case);
 
         assert!(
-            matches!(err, SdJwtEnvelopeError::InvalidKeyBindingJwt),
+            (IdentityReason::from(err) == IdentityReason::from(SdJwtEnvelopeError::InvalidKeyBindingJwt)),
             "unexpected error for {case}"
         );
     }
@@ -712,7 +685,7 @@ fn verify_sd_jwt_rejects_wrong_key_binding_sd_hash() {
     )
     .expect_err("wrong sd_hash must fail");
 
-    assert!(matches!(err, SdJwtEnvelopeError::InvalidKeyBindingJwt));
+    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtEnvelopeError::InvalidKeyBindingJwt)));
 }
 
 #[test]
@@ -744,7 +717,7 @@ fn verify_sd_jwt_rejects_missing_required_key_binding() {
     )
     .expect_err("missing required KB-JWT must fail");
 
-    assert!(matches!(err, SdJwtEnvelopeError::InvalidKeyBindingJwt));
+    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtEnvelopeError::InvalidKeyBindingJwt)));
 }
 
 #[test]
@@ -762,7 +735,7 @@ fn process_sd_jwt_payload_rejects_unmatched_disclosure() {
     )
     .expect_err("unmatched disclosure must fail");
 
-    assert!(matches!(err, SdJwtEnvelopeError::UnmatchedDisclosure));
+    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtEnvelopeError::UnmatchedDisclosure)));
 }
 
 #[test]
@@ -774,7 +747,7 @@ fn process_sd_jwt_payload_rejects_duplicate_digests() {
     )
     .expect_err("duplicate digests must fail closed");
 
-    assert!(matches!(err, SdJwtEnvelopeError::DuplicateDigest));
+    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtEnvelopeError::DuplicateDigest)));
 }
 
 #[test]
@@ -789,5 +762,5 @@ fn process_sd_jwt_payload_rejects_malicious_depth() {
     )
     .expect_err("oversized recursive payload must fail closed");
 
-    assert!(matches!(err, SdJwtEnvelopeError::ProcessingDepthExceeded));
+    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtEnvelopeError::ProcessingDepthExceeded)));
 }

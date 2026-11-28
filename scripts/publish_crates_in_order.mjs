@@ -438,6 +438,19 @@ function prepareExistingArchive(pkg) {
   }
 }
 
+function verifyArchivePrivacy(pkg) {
+  const sourcePrefix = path.relative(metadata.workspace_root, path.dirname(pkg.manifest_path));
+  const archive = path.join(packageDirectory, `${pkg.name}-${pkg.version}.crate`);
+  // Cargo include lists can package ignored, untracked local files. Inspect
+  // actual member paths before extraction, artifact upload, or publication.
+  const result = run("python3", [
+    "scripts/check_repository_privacy.py", "--archive", archive,
+    "--strip-prefix", `${pkg.name}-${pkg.version}`,
+    "--source-prefix", sourcePrefix.split(path.sep).join("/"),
+  ]);
+  if (result.status !== 0) process.exit(result.status ?? 1);
+}
+
 const unpackDirectory = path.join(packageDirectory, "release-preflight");
 const inspectionTargetDirectory = path.join(packageDirectory, "release-preflight-target");
 const inspectionEnvironment = {
@@ -478,6 +491,7 @@ if (mode === MODE_INSPECT) {
   fs.mkdirSync(unpackDirectory, { recursive: true });
   for (const pkg of ordered) {
     const archive = path.join(packageDirectory, `${pkg.name}-${pkg.version}.crate`);
+    verifyArchivePrivacy(pkg);
     const extractResult = run("tar", ["-xzf", archive, "-C", unpackDirectory]);
     if (extractResult.status !== 0) {
       process.exit(extractResult.status ?? 1);
@@ -684,6 +698,7 @@ function inspectPackage(pkg) {
 function publishPackage(pkg) {
   if (reusedArchives.has(pkg.name)) {
     prepareExistingArchive(pkg);
+    verifyArchivePrivacy(pkg);
     const checksum = verifyLocalPackageMatchesReviewed(pkg);
     if (checksum !== reusedArchives.get(pkg.name).sha256) {
       console.error("reviewed immutable archive differs from the registry pin");
@@ -697,6 +712,7 @@ function publishPackage(pkg) {
   // The release job receives only reviewed archives from preflight, and this
   // check proves the source checkout still reproduces those exact bytes.
   packageForPublishedComparison(pkg);
+  verifyArchivePrivacy(pkg);
   const reviewedChecksum = verifyLocalPackageMatchesReviewed(pkg);
   const args = ["publish", "-p", pkg.name, "--locked", "--no-verify"];
 

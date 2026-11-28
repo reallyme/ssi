@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use der::{asn1::AnyRef, Decode, Reader, SliceReader, Tag, TagNumber, Tagged};
+use super::read_crl_der::{CrlDerReader, CrlDerValue, Tag};
 
 use super::{CrlError, CrlIssuingDistributionPoint, CrlVerificationProfile};
 
@@ -29,30 +29,30 @@ pub(super) fn inspect_scope(
         return Err(CrlError::TooLarge);
     }
 
-    let idp = expect(AnyRef::from_der(encoded).map_err(invalid)?, Tag::Sequence)?;
-    let mut fields = SliceReader::new(idp).map_err(invalid)?;
-    let first: AnyRef<'_> = fields.decode().map_err(invalid)?;
+    let idp = expect(CrlDerValue::from_der(encoded)?, Tag::Sequence)?;
+    let mut fields = CrlDerReader::new(idp)?;
+    let first: CrlDerValue<'_> = fields.read()?;
     let name_field = distribution_point(first)?;
     if !fields.is_finished() {
-        let extra: AnyRef<'_> = fields.decode().map_err(invalid)?;
+        let extra: CrlDerValue<'_> = fields.read()?;
         // Only the name is supported. Presence of any reason or class flag
         // would require coverage rules beyond URI matching.
         return Err(forbidden_field(extra.tag()));
     }
 
-    let name = AnyRef::from_der(name_field).map_err(invalid)?;
+    let name = CrlDerValue::from_der(name_field)?;
     let names = match name.tag() {
         tag if tag == context(0, true) => name.value(),
         tag if tag == context(1, true) => return Err(CrlError::UnsupportedScope),
         _ => return Err(CrlError::InvalidCrl),
     };
-    let mut names = SliceReader::new(names).map_err(invalid)?;
+    let mut names = CrlDerReader::new(names)?;
     let mut scope = CrlIssuingDistributionPoint::default().with_critical(critical);
     while !names.is_finished() {
         if scope.uri.len() >= MAX_CRL_DISTRIBUTION_POINT_NAMES {
             return Err(CrlError::TooLarge);
         }
-        let name: AnyRef<'_> = names.decode().map_err(invalid)?;
+        let name: CrlDerValue<'_> = names.read()?;
         if name.tag() != context(6, false) {
             return Err(CrlError::UnsupportedScope);
         }
@@ -72,7 +72,7 @@ pub(super) fn inspect_scope(
     Ok(scope)
 }
 
-fn distribution_point(value: AnyRef<'_>) -> Result<&[u8], CrlError> {
+fn distribution_point(value: CrlDerValue<'_>) -> Result<&[u8], CrlError> {
     if value.tag() == context(0, true) {
         Ok(value.value())
     } else {
@@ -85,7 +85,7 @@ fn forbidden_field(tag: Tag) -> CrlError {
         tag,
         Tag::ContextSpecific {
             constructed: false,
-            number: TagNumber(1..=5),
+            number: 1..=5,
         }
     ) {
         CrlError::UnsupportedScope
@@ -94,20 +94,16 @@ fn forbidden_field(tag: Tag) -> CrlError {
     }
 }
 
-fn expect(value: AnyRef<'_>, tag: Tag) -> Result<&[u8], CrlError> {
+fn expect(value: CrlDerValue<'_>, tag: Tag) -> Result<&[u8], CrlError> {
     if value.tag() != tag {
         return Err(CrlError::InvalidCrl);
     }
     Ok(value.value())
 }
 
-pub(super) const fn context(number: u32, constructed: bool) -> Tag {
+pub(super) const fn context(number: u8, constructed: bool) -> Tag {
     Tag::ContextSpecific {
-        number: TagNumber(number),
+        number,
         constructed,
     }
-}
-
-pub(super) fn invalid(_: der::Error) -> CrlError {
-    CrlError::InvalidCrl
 }

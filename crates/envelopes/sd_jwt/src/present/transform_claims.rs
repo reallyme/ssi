@@ -195,7 +195,7 @@ fn random_insert_position(
     const POSITION_ENTROPY_BYTES: usize = 8;
     let entropy = Zeroizing::new(salt_source.next_decoy_digest()?);
     let decoded = Zeroizing::new(
-        base64url_to_bytes(&entropy).map_err(|_| SdJwtEnvelopeError::InvalidIssuanceInput)?,
+        base64url_to_bytes(&entropy).map_err(|error| SdJwtEnvelopeError::Upstream(identity_core_primitives::map_codec_error::base64url(error, (SdJwtEnvelopeError::InvalidIssuanceInput).into())))?,
     );
     let sample_bytes = decoded
         .len()

@@ -2,20 +2,16 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::io::{self, Write};
-
-use ciborium::de::from_reader_with_buffer;
-use ciborium::ser::into_writer;
 use reallyme_ssi_proto::generated::proto::identity::contact::v1 as pb;
 use reallyme_ssi_proto::GuardedBytes;
-use serde::de::DeserializeOwned;
-use serde::Serialize;
 use zeroize::Zeroizing;
 
 #[path = "cbor/projection.rs"]
 mod projection;
 
-use projection::{Wire, WireRef};
+use projection::Projection;
+#[path = "cbor/fields.rs"]
+mod fields;
 
 use crate::{
     contact_payload_kind_label, ContactDeliveryError, ContactFrame, ContactMessage,
@@ -25,7 +21,6 @@ use crate::{
 
 const MAX_CONTACT_VERSION_BYTES: usize = 16;
 const MAX_CONTACT_CONTENT_TYPE_BYTES: usize = 256;
-const CBOR_READER_SCRATCH_BYTES: usize = 4_096;
 
 /// Encode a complete contact message as deterministic CBOR bytes.
 pub fn encode_contact_message_cbor(msg: &ContactMessage) -> Result<Vec<u8>, ContactDeliveryError> {
@@ -42,7 +37,7 @@ pub fn encode_contact_message_cbor(msg: &ContactMessage) -> Result<Vec<u8>, Cont
         payload: msg.payload.clone().into(),
     };
     encode(
-        &WireRef(&proto),
+        &proto,
         MAX_CONTACT_MESSAGE_CBOR_BYTES,
         ContactDeliveryError::MessageTooLarge,
     )
@@ -51,12 +46,11 @@ pub fn encode_contact_message_cbor(msg: &ContactMessage) -> Result<Vec<u8>, Cont
 
 /// Decode a complete contact message from CBOR bytes.
 pub fn decode_contact_message_cbor(bytes: &[u8]) -> Result<ContactMessage, ContactDeliveryError> {
-    let mut proto = decode::<Wire<pb::ContactMessage>>(
+    let mut proto = decode::<pb::ContactMessage>(
         bytes,
         MAX_CONTACT_MESSAGE_CBOR_BYTES,
         ContactDeliveryError::MessageTooLarge,
-    )?
-    .0;
+    )?;
     let kind = [
         ContactPayloadKind::Engagement,
         ContactPayloadKind::Request,
@@ -96,7 +90,7 @@ pub fn encode_contact_frame_cbor(frame: &ContactFrame) -> Result<Vec<u8>, Contac
         chunk: frame.chunk.clone().into(),
     };
     encode(
-        &WireRef(&proto),
+        &proto,
         MAX_CONTACT_FRAME_CBOR_BYTES,
         ContactDeliveryError::FrameTooLarge,
     )
@@ -105,12 +99,11 @@ pub fn encode_contact_frame_cbor(frame: &ContactFrame) -> Result<Vec<u8>, Contac
 
 /// Decode a single contact transport frame from CBOR bytes.
 pub fn decode_contact_frame_cbor(bytes: &[u8]) -> Result<ContactFrame, ContactDeliveryError> {
-    let mut proto = decode::<Wire<pb::ContactFrame>>(
+    let mut proto = decode::<pb::ContactFrame>(
         bytes,
         MAX_CONTACT_FRAME_CBOR_BYTES,
         ContactDeliveryError::FrameTooLarge,
-    )?
-    .0;
+    )?;
     let seq = u16::try_from(proto.seq).map_err(|_| ContactDeliveryError::Serialization)?;
     let total = u16::try_from(proto.total).map_err(|_| ContactDeliveryError::Serialization)?;
     let frame = ContactFrame {
@@ -134,7 +127,7 @@ fn take_octets(field: &mut GuardedBytes) -> Vec<u8> {
     core::mem::take(&mut *bytes)
 }
 
-fn decode<T: DeserializeOwned>(
+fn decode<T: Projection>(
     bytes: &[u8],
     limit: usize,
     limit_error: ContactDeliveryError,
@@ -142,58 +135,20 @@ fn decode<T: DeserializeOwned>(
     if bytes.len() > limit {
         return Err(limit_error);
     }
-    let mut scratch = Zeroizing::new([0; CBOR_READER_SCRATCH_BYTES]);
-    from_reader_with_buffer(bytes, &mut *scratch).map_err(|_| ContactDeliveryError::Serialization)
+    T::decode(bytes, limit)
 }
-
-fn encode<T: Serialize>(
+fn encode<T: Projection>(
     value: &T,
     limit: usize,
     limit_error: ContactDeliveryError,
 ) -> Result<Zeroizing<Vec<u8>>, ContactDeliveryError> {
-    let mut writer = BoundedWriter {
-        output: Zeroizing::new(Vec::new()),
-        limit,
-        exhausted: false,
-    };
-    writer
-        .output
-        .try_reserve_exact(limit)
+    let encoded = value.encode(limit, limit_error)?;
+    let mut output = Zeroizing::new(Vec::new());
+    output
+        .try_reserve_exact(encoded.as_bytes().len())
         .map_err(|_| ContactDeliveryError::Serialization)?;
-    into_writer(value, &mut writer).map_err(|_| {
-        if writer.exhausted {
-            limit_error
-        } else {
-            ContactDeliveryError::Serialization
-        }
-    })?;
-    Ok(writer.output)
-}
-
-struct BoundedWriter {
-    output: Zeroizing<Vec<u8>>,
-    limit: usize,
-    exhausted: bool,
-}
-
-impl Write for BoundedWriter {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        if self
-            .output
-            .len()
-            .checked_add(bytes.len())
-            .is_none_or(|length| length > self.limit)
-        {
-            self.exhausted = true;
-            return Err(io::Error::other("contact CBOR output exceeds limit"));
-        }
-        self.output.extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
+    output.extend_from_slice(encoded.as_bytes());
+    Ok(output)
 }
 
 fn validate_message_shape(message: &ContactMessage) -> Result<(), ContactDeliveryError> {

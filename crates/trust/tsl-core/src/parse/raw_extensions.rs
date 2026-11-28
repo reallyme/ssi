@@ -29,7 +29,7 @@ struct RawTakenOverBy {
     #[serde(rename = "SchemeOperatorName")]
     scheme_operator_name: Option<RawInternationalNames>,
     #[serde(rename = "SchemeTerritory")]
-    scheme_territory: Option<GuardedJsonString>,
+    scheme_territory: Option<GuardedXmlText>,
     #[serde(rename = "OtherQualifier")]
     other_qualifier: Option<RawAny>,
 }
@@ -39,7 +39,7 @@ struct RawAdditionalServiceInformation {
     #[serde(rename = "URI")]
     uri: Option<RawLocalizedText>,
     #[serde(rename = "InformationValue")]
-    information_value: Option<GuardedJsonString>,
+    information_value: Option<GuardedXmlText>,
     #[serde(rename = "OtherInformation")]
     other_information: Option<RawAny>,
 }
@@ -47,7 +47,7 @@ struct RawAdditionalServiceInformation {
 #[derive(Debug, Deserialize)]
 struct RawAny {
     #[serde(rename = "$text")]
-    _text: Option<GuardedJsonString>,
+    _text: Option<GuardedXmlText>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -73,13 +73,13 @@ struct RawQualifiers {
 #[derive(Debug, Deserialize)]
 struct RawQualifier {
     #[serde(rename = "@uri")]
-    uri: Option<GuardedJsonString>,
+    uri: Option<GuardedXmlText>,
 }
 
 #[derive(Debug, Deserialize)]
 struct RawCriteriaList {
     #[serde(rename = "@assert")]
-    assertion: Option<GuardedJsonString>,
+    assertion: Option<GuardedXmlText>,
     #[serde(rename = "KeyUsage", default)]
     key_usage: Vec<RawKeyUsage>,
     #[serde(rename = "PolicySet", default)]
@@ -87,7 +87,7 @@ struct RawCriteriaList {
     #[serde(rename = "CriteriaList", default)]
     nested: Vec<RawCriteriaList>,
     #[serde(rename = "Description")]
-    description: Option<GuardedJsonString>,
+    description: Option<GuardedXmlText>,
     #[serde(rename = "otherCriteriaList")]
     other: Option<RawOtherCriteriaList>,
 }
@@ -101,7 +101,7 @@ struct RawKeyUsage {
 #[derive(Debug, Deserialize)]
 struct RawKeyUsageBit {
     #[serde(rename = "@name")]
-    name: Option<GuardedJsonString>,
+    name: Option<GuardedXmlText>,
     #[serde(rename = "$text")]
     expected: Option<bool>,
 }
@@ -117,7 +117,7 @@ struct RawPolicyIdentifier {
     #[serde(rename = "Identifier")]
     identifier: Option<RawXadesIdentifier>,
     #[serde(rename = "Description")]
-    description: Option<GuardedJsonString>,
+    description: Option<GuardedXmlText>,
     #[serde(rename = "DocumentationReferences")]
     documentation_references: Option<RawDocumentationReferences>,
 }
@@ -125,15 +125,15 @@ struct RawPolicyIdentifier {
 #[derive(Debug, Deserialize)]
 struct RawXadesIdentifier {
     #[serde(rename = "@Qualifier")]
-    qualifier: Option<GuardedJsonString>,
+    qualifier: Option<GuardedXmlText>,
     #[serde(rename = "$text")]
-    value: Option<GuardedJsonString>,
+    value: Option<GuardedXmlText>,
 }
 
 #[derive(Debug, Deserialize)]
 struct RawDocumentationReferences {
     #[serde(rename = "DocumentationReference", default)]
-    references: Vec<GuardedJsonString>,
+    references: Vec<GuardedXmlText>,
 }
 
 #[derive(Debug, Deserialize)]

@@ -76,7 +76,12 @@ pub fn verify_token_status_list_jwt(
         issuer_public_key,
         &JwtHeaderValidationOptions::new(false, false, ACCEPTED_TYPES),
     )
-    .map_err(|_| TokenStatusListError::Authentication)?;
+    .map_err(|error| {
+        TokenStatusListError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            TokenStatusListError::Authentication.into(),
+        ))
+    })?;
     finish_verification(claims, expected_status_list_uri, now_unix, freshness)
 }
 
@@ -114,24 +119,46 @@ pub fn verify_token_status_list_jwt_with_x5c(
                 kid: None,
             },
         )
-        .map_err(|_| TokenStatusListError::InvalidCertificateKey)?,
+        .map_err(|error| {
+            TokenStatusListError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    (TokenStatusListError::InvalidCertificateKey).into(),
+                ),
+            )
+        })?,
     ))
-    .map_err(|_| TokenStatusListError::InvalidCertificateKey)?;
+    .map_err(|error| {
+        TokenStatusListError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                (TokenStatusListError::InvalidCertificateKey).into(),
+            ),
+        )
+    })?;
     // Re-derive the bytes from the JWK. This validates the curve point and
     // gives JOSE one canonical compressed encoding for key/header binding.
-    let canonical_public_key = Zeroizing::new(
-        issuer_jwk
-            .as_jwk()
-            .public_key_bytes()
-            .map_err(|_| TokenStatusListError::InvalidCertificateKey)?,
-    );
+    let canonical_public_key =
+        Zeroizing::new(issuer_jwk.as_jwk().public_key_bytes().map_err(|error| {
+            TokenStatusListError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    (TokenStatusListError::InvalidCertificateKey).into(),
+                ),
+            )
+        })?);
     let claims: TokenStatusListClaims = decode_verify_jwt_signature_only_with_header_validation(
         jwt,
         issuer_jwk.as_jwk(),
         &canonical_public_key,
         &JwtHeaderValidationOptions::new(false, true, ACCEPTED_TYPES),
     )
-    .map_err(|_| TokenStatusListError::Authentication)?;
+    .map_err(|error| {
+        TokenStatusListError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            TokenStatusListError::Authentication.into(),
+        ))
+    })?;
     finish_verification(claims, expected_status_list_uri, now_unix, freshness)
 }
 
@@ -139,27 +166,46 @@ fn parse_x5c_protected_header(jwt: &str) -> Result<Zeroizing<Vec<Vec<u8>>>, Toke
     if jwt.is_empty() || jwt.len() > MAX_COMPACT_JWT_BYTES {
         return Err(TokenStatusListError::InvalidCertificateChain);
     }
-    let mut components = jwt.split('.');
-    let protected = components
-        .next()
-        .ok_or(TokenStatusListError::InvalidCertificateChain)?;
-    let payload = components
-        .next()
-        .ok_or(TokenStatusListError::InvalidCertificateChain)?;
-    let signature = components
-        .next()
-        .ok_or(TokenStatusListError::InvalidCertificateChain)?;
-    if protected.is_empty()
-        || payload.is_empty()
-        || signature.is_empty()
-        || protected.len() > MAX_X5C_PROTECTED_HEADER_ENCODED_BYTES
-        || components.next().is_some()
-    {
+    use reallyme_jose::api::contract::{
+        JoseJwsTransportCharacterPolicy as Characters, JoseJwsTransportFrameBudgets,
+        JoseJwsTransportMemberPolicy, JoseJwsTransportPolicy,
+    };
+    use reallyme_jose::jws::transport::{
+        frame_compact_jws_unauthenticated, FrameCompactJwsRequest,
+    };
+    let limit = u64::try_from(reallyme_jose::jws::MAX_COMPACT_JWS_BYTES)
+        .map_err(|_| TokenStatusListError::InvalidCertificateChain)?;
+    let member = || {
+        JoseJwsTransportMemberPolicy::default()
+            .with_characters(Characters::JOSE_JWS_TRANSPORT_CHARACTER_POLICY_OPAQUE_UTF8)
+            .with_allow_empty(false)
+    };
+    let policy = JoseJwsTransportPolicy::default()
+        .with_protected_header(member())
+        .with_payload(member())
+        .with_signature(member());
+    let budgets = JoseJwsTransportFrameBudgets::default().with_max_input_bytes(limit);
+    let parts = frame_compact_jws_unauthenticated(&FrameCompactJwsRequest {
+        compact: jwt,
+        policy: &policy,
+        budgets: &budgets,
+    })
+    .map_err(|error| {
+        TokenStatusListError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.stack_reason(),
+            TokenStatusListError::InvalidCertificateChain.into(),
+        ))
+    })?;
+    let protected = parts.protected_header();
+    if protected.len() > MAX_X5C_PROTECTED_HEADER_ENCODED_BYTES {
         return Err(TokenStatusListError::InvalidCertificateChain);
     }
-    let protected = Zeroizing::new(
-        base64url_to_bytes(protected).map_err(|_| TokenStatusListError::InvalidCertificateChain)?,
-    );
+    let protected = Zeroizing::new(base64url_to_bytes(protected).map_err(|error| {
+        TokenStatusListError::Upstream(identity_core_primitives::map_codec_error::base64url(
+            error,
+            (TokenStatusListError::InvalidCertificateChain).into(),
+        ))
+    })?);
     if protected.is_empty() || protected.len() > MAX_X5C_PROTECTED_HEADER_BYTES {
         return Err(TokenStatusListError::InvalidCertificateChain);
     }
@@ -181,10 +227,13 @@ fn parse_x5c_protected_header(jwt: &str) -> Result<Zeroizing<Vec<Vec<u8>>>, Toke
         {
             return Err(TokenStatusListError::InvalidCertificateChain);
         }
-        let mut certificate = Zeroizing::new(
-            base64_to_bytes(encoded_certificate)
-                .map_err(|_| TokenStatusListError::InvalidCertificateChain)?,
-        );
+        let mut certificate =
+            Zeroizing::new(base64_to_bytes(encoded_certificate).map_err(|error| {
+                TokenStatusListError::Upstream(identity_core_primitives::map_codec_error::base64(
+                    error,
+                    (TokenStatusListError::InvalidCertificateChain).into(),
+                ))
+            })?);
         if certificate.is_empty()
             || certificate.len() > MAX_TOKEN_STATUS_X5C_CERTIFICATE_BYTES
             || Zeroizing::new(bytes_to_base64(&certificate)).as_str()

@@ -130,7 +130,14 @@ pub fn sign_core_with_policy(
         // 4. Sign canonical core
         let sig = sign(crypto_alg, &secret, &signing_input)
             .map(Zeroizing::new)
-            .map_err(|_| DidCoreError::InternalInvariant)?;
+            .map_err(|error| {
+                DidCoreError::Upstream(
+                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                        error.reason(),
+                        DidCoreError::InternalInvariant.into(),
+                    ),
+                )
+            })?;
 
         // 5. Emit attestation in canonical verification-method order.
         out.push(CoreAttestation {

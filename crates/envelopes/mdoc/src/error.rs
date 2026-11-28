@@ -5,6 +5,8 @@
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 
+mod map_stack_error;
+
 /// Stable reason codes for invalid mdoc inputs and malformed signed content.
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 #[non_exhaustive]
@@ -255,6 +257,10 @@ pub enum MdocInvalidInputReason {
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 #[non_exhaustive]
 pub enum MdocEnvelopeError {
+    /// Component-owned failure retained with its local protocol interpretation.
+    #[error("upstream component failure")]
+    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
+
     /// Input or signed content was structurally invalid.
     #[error("invalid mdoc input")]
     InvalidInput(MdocInvalidInputReason),
@@ -432,6 +438,7 @@ impl From<MdocInvalidInputReason> for IdentityCoreErrorReason {
 impl From<MdocEnvelopeError> for IdentityCoreErrorReason {
     fn from(error: MdocEnvelopeError) -> Self {
         match error {
+            MdocEnvelopeError::Upstream(failure) => failure.context(),
             MdocEnvelopeError::InvalidInput(reason) => reason.into(),
             MdocEnvelopeError::InvalidSignature => {
                 Self::IDENTITY_CORE_ERROR_REASON_MDOC_INVALID_ISSUER_AUTH

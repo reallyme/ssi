@@ -1,0 +1,35 @@
+[
+  {
+    "id": "ERROR-MAPPING-MUST-001",
+    "source": "CONTRACT",
+    "section": "Protobuf Ownership",
+    "keyword": "MUST",
+    "feature": "schema_owned_public_failure_reasons",
+    "implementation": [
+      "crates/ssi",
+      "crates/proto",
+      "crates/status",
+      "crates/credential",
+      "crates/did/core/common",
+      "crates/trust/jades",
+      "crates/eudi/rp-registration",
+      "scripts/check-error-mapping-boundaries.mjs",
+      "crates/envelopes/mdoc"
+    ],
+    "positive_tests": [
+      "public_errors_match_the_language_neutral_contract",
+      "upstream_reason_codes_survive_context_changes",
+      "jose_transport_failures_match_language_neutral_wire_vectors",
+      "authenticator_preserves_component_failure_reasons",
+      "compact_verifier_retains_distinct_jose_reasons"
+    ],
+    "negative_tests": [
+      "native_base_errors_match_the_shared_codec_dispatcher",
+      "malformed_cwt_retains_the_cose_domain",
+      "dispatch_signing_keeps_the_same_crypto_reason_through_credential_context",
+      "cose_mac0_failures_match_language_neutral_wire_vectors"
+    ],
+    "applicable": true,
+    "exclusion_reason": null
+  }
+]

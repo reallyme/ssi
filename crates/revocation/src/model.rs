@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_trust_x509::X509Certificate;
-use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 
 use crate::{RevocationPolicyError, StatusCheckError};
@@ -14,24 +13,8 @@ pub const DEFAULT_MAX_OCSP_AGE_SECS: u64 = 86_400;
 /// Default clock-skew allowance for OCSP freshness checks.
 pub const DEFAULT_OCSP_ALLOWED_SKEW_SECS: u64 = 300;
 
-/// Behavior when a revocation source cannot produce a terminal answer.
-#[cfg_attr(kani, derive(kani::Arbitrary))]
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub enum SoftFailMode {
-    /// Treat unavailable/expired/invalid evidence as terminal failure.
-    Strict,
-
-    /// Try the next configured source only when the current source reports
-    /// [`StatusCheckError::Unavailable`] (no evidence could be obtained).
-    ///
-    /// Evidence that was obtained but is expired, not yet valid, malformed,
-    /// badly signed, or reported as unknown remains terminal.
-    FallbackOnUnavailable,
-
-    /// Try the next configured source when evidence is unavailable or invalid.
-    Fallback,
-}
+/// Schema-owned revocation value set.
+pub use reallyme_ssi_proto::generated::legacy_revocation::SoftFailMode;
 
 /// Portable OCSP policy knobs enforced after a backend parses/verifies OCSP.
 ///
@@ -104,19 +87,8 @@ impl CompositeRevocationPolicy {
     }
 }
 
-/// What kind of revocation evidence produced a cached result.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub enum RevocationSource {
-    /// OCSP evidence.
-    Ocsp,
-
-    /// CRL evidence.
-    Crl,
-
-    /// VC status-list evidence.
-    StatusList,
-}
+/// Schema-owned revocation value set.
+pub use reallyme_ssi_proto::generated::legacy_revocation::RevocationSource;
 
 /// Cached revocation evidence metadata.
 ///

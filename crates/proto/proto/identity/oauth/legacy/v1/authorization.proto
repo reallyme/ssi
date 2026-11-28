@@ -8,6 +8,8 @@ package identity.oauth.legacy.v1;
 
 import "identity/json/legacy/v1/value.proto";
 
+import "identity/json/legacy/v1/wire_options.proto";
+
 option java_multiple_files = true;
 option java_package = "me.really.identity.oauth.legacy.v1";
 option swift_prefix = "ReallyMeIdentityProto";
@@ -16,7 +18,7 @@ option swift_prefix = "ReallyMeIdentityProto";
 // form parameters and HTTP header names remain protocol adapter concerns.
 message LegacyPkceChallenge {
   string code_challenge = 1 [debug_redact = true];
-  string code_challenge_method = 2;
+  string code_challenge_method = 2 [(identity.json.legacy.v1.legacy_enum_domain) = "identity.oauth.legacy.v1.CodeChallengeMethod"];
 }
 
 message LegacyParRequest {
@@ -93,4 +95,22 @@ message LegacyClientAttestationBindingClaims {
 
 message LegacyClientAttestationConfirmation {
   identity.json.legacy.v1.LegacyJsonValue jwk = 1 [debug_redact = true];
+}
+
+// CodeChallengeMethod owns the established legacy JSON value domain.
+enum CodeChallengeMethod {
+  CODE_CHALLENGE_METHOD_UNSPECIFIED = 0;
+  // Legacy JSON value "S256".
+  CODE_CHALLENGE_METHOD_S256 = 1 [(identity.json.legacy.v1.legacy_json_name) = "S256", (identity.json.legacy.v1.legacy_serde_index) = 0];
+}
+
+// GrantType owns the established legacy JSON value domain.
+enum GrantType {
+  GRANT_TYPE_UNSPECIFIED = 0;
+  // Legacy JSON value "authorization_code".
+  GRANT_TYPE_AUTHORIZATION_CODE = 1 [(identity.json.legacy.v1.legacy_json_name) = "authorization_code", (identity.json.legacy.v1.legacy_serde_index) = 0];
+  // Legacy JSON value "refresh_token".
+  GRANT_TYPE_REFRESH_TOKEN = 2 [(identity.json.legacy.v1.legacy_json_name) = "refresh_token", (identity.json.legacy.v1.legacy_serde_index) = 1];
+  // Legacy JSON value "urn:ietf:params:oauth:grant-type:pre-authorized_code".
+  GRANT_TYPE_PRE_AUTHORIZED_CODE = 3 [(identity.json.legacy.v1.legacy_json_name) = "urn:ietf:params:oauth:grant-type:pre-authorized_code", (identity.json.legacy.v1.legacy_serde_index) = 2];
 }

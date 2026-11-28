@@ -4,7 +4,7 @@
 
 use codec_base64url::base64url_to_bytes;
 use envelopes_jwk::Jwk;
-use envelopes_jwt::jwt::{decode_verify_jwt_signature_only, JwtError};
+use reallyme_jose::jwt::{decode_verify_jwt_signature_only, JwtError};
 
 use identity_presentation_delivery_siop_core::{
     validate_siop_authentication_request, SiopAuthenticationRequest, SiopAuthenticationResponse,
@@ -103,10 +103,14 @@ fn validate_resolved_key(
     if jwk_key_id(jwk) != protected_kid {
         return Err(SiopVerifierError::InvalidInput);
     }
-    let jwk_public_key = Zeroizing::new(
-        jwk.public_key_bytes()
-            .map_err(|_| SiopVerifierError::InvalidInput)?,
-    );
+    let jwk_public_key = Zeroizing::new(jwk.public_key_bytes().map_err(|error| {
+        SiopVerifierError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                (SiopVerifierError::InvalidInput).into(),
+            ),
+        )
+    })?);
     if jwk_public_key.len() != public_key.len()
         || !constant_time_equal(jwk_public_key.as_slice(), public_key)
     {
@@ -121,9 +125,12 @@ fn extract_kid(jwt: &str) -> Result<Option<String>, SiopVerifierError> {
         return Err(SiopVerifierError::InvalidInput);
     }
 
-    let header_bytes = Zeroizing::new(
-        base64url_to_bytes(header_b64).map_err(|_| SiopVerifierError::InvalidInput)?,
-    );
+    let header_bytes = Zeroizing::new(base64url_to_bytes(header_b64).map_err(|error| {
+        SiopVerifierError::Upstream(identity_core_primitives::map_codec_error::base64url(
+            error,
+            (SiopVerifierError::InvalidInput).into(),
+        ))
+    })?);
     let header: JwtProtectedHeader =
         serde_json::from_slice(&header_bytes).map_err(|_| SiopVerifierError::InvalidInput)?;
     if header
@@ -142,15 +149,37 @@ fn compact_jwt_parts(jwt: &str) -> Result<(&str, &str, &str), SiopVerifierError>
         return Err(SiopVerifierError::InvalidInput);
     }
 
-    let mut parts = jwt.split('.');
-    let header = parts.next().ok_or(SiopVerifierError::InvalidInput)?;
-    let payload = parts.next().ok_or(SiopVerifierError::InvalidInput)?;
-    let signature = parts.next().ok_or(SiopVerifierError::InvalidInput)?;
-    if header.is_empty() || payload.is_empty() || signature.is_empty() || parts.next().is_some() {
-        return Err(SiopVerifierError::InvalidInput);
-    }
-
-    Ok((header, payload, signature))
+    use reallyme_jose::api::contract::{
+        JoseJwsTransportCharacterPolicy as Characters, JoseJwsTransportFrameBudgets,
+        JoseJwsTransportMemberPolicy, JoseJwsTransportPolicy,
+    };
+    use reallyme_jose::jws::transport::{
+        frame_compact_jws_unauthenticated, FrameCompactJwsRequest,
+    };
+    let limit =
+        u64::try_from(MAX_SIOP_ID_TOKEN_BYTES).map_err(|_| SiopVerifierError::InvalidInput)?;
+    let member = || {
+        JoseJwsTransportMemberPolicy::default()
+            .with_characters(Characters::JOSE_JWS_TRANSPORT_CHARACTER_POLICY_OPAQUE_UTF8)
+            .with_allow_empty(false)
+    };
+    let policy = JoseJwsTransportPolicy::default()
+        .with_protected_header(member())
+        .with_payload(member())
+        .with_signature(member());
+    let budgets = JoseJwsTransportFrameBudgets::default().with_max_input_bytes(limit);
+    let parts = frame_compact_jws_unauthenticated(&FrameCompactJwsRequest {
+        compact: jwt,
+        policy: &policy,
+        budgets: &budgets,
+    })
+    .map_err(|error| {
+        SiopVerifierError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.stack_reason(),
+            SiopVerifierError::InvalidInput.into(),
+        ))
+    })?;
+    Ok((parts.protected_header(), parts.payload(), parts.signature()))
 }
 
 fn validate_claims(
@@ -222,13 +251,18 @@ fn validate_claims(
 }
 
 fn map_jwt_err(e: JwtError) -> SiopVerifierError {
-    match e {
+    let origin = e.reason();
+    let context = match e {
         JwtError::InvalidSignature => SiopVerifierError::InvalidSignature,
         JwtError::InvalidJwtFormat => SiopVerifierError::InvalidInput,
         JwtError::Serialization => SiopVerifierError::InvalidInput,
         JwtError::UnsupportedAlgorithm => SiopVerifierError::InvalidInput,
         _ => SiopVerifierError::InvalidInput,
-    }
+    };
+    SiopVerifierError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+        origin,
+        context.into(),
+    ))
 }
 
 /// Verify a compact JWT SIOP ID token against expected audience and nonce.
@@ -255,8 +289,14 @@ fn verify_siop_id_token_jwt(
         .resolve(kid.as_deref())
         .ok_or(SiopVerifierError::InvalidInput)?;
     let public_key = Zeroizing::new(public_key);
-    let jwk = envelopes_jwk::proto_options::ProtectedJwk::try_from(jwk)
-        .map_err(|_| SiopVerifierError::InvalidInput)?;
+    let jwk = envelopes_jwk::proto_options::ProtectedJwk::try_from(jwk).map_err(|error| {
+        SiopVerifierError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                (SiopVerifierError::InvalidInput).into(),
+            ),
+        )
+    })?;
     validate_resolved_key(kid.as_deref(), jwk.as_jwk(), &public_key)?;
 
     let claims: SiopIdTokenClaims =

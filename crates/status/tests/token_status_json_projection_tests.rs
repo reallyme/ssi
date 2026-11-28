@@ -7,6 +7,7 @@
 #![allow(clippy::unwrap_used)]
 
 use reallyme_credential_status::{TokenStatusListClaims, TokenStatusListPayload};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[test]
 fn status_claims_preserve_field_order_optional_values_and_integer_width() {
@@ -90,10 +91,12 @@ fn certificate_header_rejects_arrays_nulls_duplicates_and_partial_chains_before_
             1,
             TokenStatusListFreshnessPolicy::default(),
         );
-        assert!(matches!(
-            result,
-            Err(TokenStatusListError::InvalidCertificateChain)
-        ));
+        assert!(
+            ((result).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(
+                    TokenStatusListError::InvalidCertificateChain
+                )))
+        );
         assert!(!resolved);
     }
 }

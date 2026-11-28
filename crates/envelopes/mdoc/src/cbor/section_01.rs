@@ -95,9 +95,9 @@ impl Drop for ZeroizingCborValue {
 pub(crate) fn encode_issuer_signed_item(
     item: &IssuerSignedItem,
 ) -> Result<IssuerSignedItemBytes, MdocEnvelopeError> {
-    let element_value = cbor_bytes_to_value(&item.element_value_cbor).map_err(|_| {
+    let element_value = cbor_bytes_to_value(&item.element_value_cbor).map_err(|source| MdocEnvelopeError::from_component(source, {
         MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedIssuerSignedItem)
-    })?;
+    }))?;
     let value = ZeroizingCborValue::new(Value::Map(vec![
         (
             Value::Text("digestID".to_owned()),
@@ -117,7 +117,7 @@ pub(crate) fn encode_issuer_signed_item(
         ),
     ]));
 
-    let encoded_item = cbor_value_to_bytes(&value)?;
+    let encoded_item = encode_value_to_bytes(&value)?;
     Ok(IssuerSignedItemBytes::new_tag24(encoded_item))
 }
 
@@ -132,8 +132,7 @@ pub fn decode_issuer_signed_item(
             MdocInvalidInputReason::InvalidTaggedItem,
         ));
     }
-    let value = cbor_bytes_to_value(&item_bytes.bstr)
-        .map_err(|_| MdocEnvelopeError::InvalidInput(reason))?;
+    let value = cbor_bytes_to_value(&item_bytes.bstr).map_err(|source| MdocEnvelopeError::from_component(source, MdocEnvelopeError::InvalidInput(reason)))?;
     let entries = expect_map(&value, reason)?;
     validate_exact_text_keys(entries, &ISSUER_SIGNED_ITEM_KEYS, reason)?;
 
@@ -157,7 +156,7 @@ pub fn decode_issuer_signed_item(
         reason,
     )?
     .to_owned();
-    let element_value_cbor = cbor_value_to_bytes(
+    let element_value_cbor = encode_value_to_bytes(
         map_get(entries, "elementValue").ok_or(MdocEnvelopeError::InvalidInput(reason))?,
     )?;
 
@@ -204,9 +203,9 @@ pub(crate) fn encode_mso_cbor(mso: &MobileSecurityObject) -> Result<Vec<u8>, Mdo
     }
     let validity = Value::Map(validity_entries);
     let device_key =
-        cbor_bytes_to_value(&mso.device_key_info.device_key_cose_key_cbor).map_err(|_| {
+        cbor_bytes_to_value(&mso.device_key_info.device_key_cose_key_cbor).map_err(|source| MdocEnvelopeError::from_component(source, {
             MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedMobileSecurityObject)
-        })?;
+        }))?;
     expect_map(
         &device_key,
         MdocInvalidInputReason::MalformedMobileSecurityObject,
@@ -222,9 +221,9 @@ pub(crate) fn encode_mso_cbor(mso: &MobileSecurityObject) -> Result<Vec<u8>, Mdo
         ));
     }
     if let Some(key_info_cbor) = &mso.device_key_info.key_info_cbor {
-        let key_info = cbor_bytes_to_value(key_info_cbor).map_err(|_| {
+        let key_info = cbor_bytes_to_value(key_info_cbor).map_err(|source| MdocEnvelopeError::from_component(source, {
             MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedMobileSecurityObject)
-        })?;
+        }))?;
         expect_map(
             &key_info,
             MdocInvalidInputReason::MalformedMobileSecurityObject,
@@ -264,7 +263,7 @@ pub(crate) fn encode_mso_cbor(mso: &MobileSecurityObject) -> Result<Vec<u8>, Mdo
     }
     let value = ZeroizingCborValue::new(Value::Map(entries));
 
-    cbor_value_to_bytes(&value)
+    encode_value_to_bytes(&value)
 }
 
 #[cfg(feature = "mdoc-crypto")]
@@ -272,14 +271,14 @@ pub(crate) fn decode_mso_cbor_with_profile(
     bytes: &[u8],
     profile: crate::MdocValidationProfile,
 ) -> Result<MobileSecurityObject, MdocEnvelopeError> {
-    crate::validate_iso_encoding::validate_tagged_encoding(bytes, profile).map_err(|_| {
+    crate::validate_iso_encoding::validate_tagged_encoding(bytes, profile).map_err(|source| MdocEnvelopeError::from_component(source, {
         MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedMobileSecurityObject)
-    })?;
+    }))?;
     let encoded_mso = decode_tagged_cbor_bytes(bytes)?;
     let known = project_mso_fields::project_mso_fields(&encoded_mso, profile)?;
-    let value = cbor_bytes_to_value(known.as_bytes()).map_err(|_| {
+    let value = cbor_bytes_to_value(known.as_bytes()).map_err(|source| MdocEnvelopeError::from_component(source, {
         MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedMobileSecurityObject)
-    })?;
+    }))?;
     mobile_security_object_from_cbor_with_profile(&value, profile)
 }
 
@@ -296,9 +295,9 @@ pub(crate) fn encode_tagged_cbor_bytes(bytes: &[u8]) -> Result<Vec<u8>, MdocEnve
 
 #[cfg(feature = "mdoc-crypto")]
 fn decode_tagged_cbor_bytes(bytes: &[u8]) -> Result<Zeroizing<Vec<u8>>, MdocEnvelopeError> {
-    let value = cbor_bytes_to_value(bytes).map_err(|_| {
+    let value = cbor_bytes_to_value(bytes).map_err(|source| MdocEnvelopeError::from_component(source, {
         MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedMobileSecurityObject)
-    })?;
+    }))?;
     match value.as_value() {
         Value::Tag(crate::ENCODED_CBOR_DATA_ITEM_TAG, inner) => match inner.as_ref() {
             Value::Bytes(encoded) => Ok(Zeroizing::new(encoded.clone())),
@@ -312,7 +311,7 @@ fn decode_tagged_cbor_bytes(bytes: &[u8]) -> Result<Zeroizing<Vec<u8>>, MdocEnve
     }
 }
 
-pub(crate) fn cbor_value_to_bytes(value: &Value) -> Result<Vec<u8>, MdocEnvelopeError> {
+pub(crate) fn encode_value_to_bytes(value: &Value) -> Result<Vec<u8>, MdocEnvelopeError> {
     let mut out = encode_bounded::encode_bounded(value)?;
     Ok(std::mem::take(&mut *out))
 }

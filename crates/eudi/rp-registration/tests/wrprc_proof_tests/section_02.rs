@@ -84,12 +84,13 @@ fn wrprc_proof_verifiers_reject_tampering_wrong_leaf_and_algorithm_substitution(
     );
 
     let mut tampered_compact = compact.clone();
-    let last = tampered_compact
-        .last_mut()
-        .ok_or(RegistrationError::Invalid(
-            RegistrationErrorReason::InvalidCompactJws,
-        ))?;
-    *last = if *last == b'A' { b'B' } else { b'A' };
+    let signature_start = tampered_compact.iter().rposition(|byte| *byte == b'.')
+        .and_then(|offset| offset.checked_add(1))
+        .ok_or(RegistrationError::Invalid(RegistrationErrorReason::InvalidCompactJws))?;
+    let first = tampered_compact.get_mut(signature_start).ok_or(
+        RegistrationError::Invalid(RegistrationErrorReason::InvalidCompactJws),
+    )?;
+    *first = if *first == b'A' { b'B' } else { b'A' };
     let tampered_jades =
         authenticate_wrprc_jades(RegistrationCertificateJadesAuthenticationInput {
             compact_jws: &tampered_compact,
@@ -102,6 +103,18 @@ fn wrprc_proof_verifiers_reject_tampering_wrong_leaf_and_algorithm_substitution(
         tampered_jades.map(RegistrationError::reason),
         Some(RegistrationErrorReason::SignatureVerificationFailed)
     );
+
+    use reallyme_ssi_proto::upstream_failure::{JoseErrorReason, StackErrorSource};
+    let failure = tampered_jades.and_then(|error| error.upstream_failure());
+    assert!(failure.is_some(), "JOSE origin must survive registration policy");
+    let stack = failure.map(
+        reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError::from,
+    );
+    let expected = reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+        JoseErrorReason::JOSE_ERROR_REASON_JWS_INVALID_SIGNATURE,
+        reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_SIGNATURE,
+    ).into();
+    assert_eq!(stack, Some(expected));
 
     let wrong_leaf = authenticate_wrprc_jades(RegistrationCertificateJadesAuthenticationInput {
         compact_jws: &compact,

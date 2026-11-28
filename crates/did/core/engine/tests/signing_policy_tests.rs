@@ -10,6 +10,7 @@
 
 use identity_core_primitives::Algorithm;
 use reallyme_did_core::{sign_core, CoreVerificationMethod, DidCoreError};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::collections::HashMap;
 
 // bring in helper
@@ -195,13 +196,15 @@ fn duplicate_controller_key_ids_cannot_produce_multiple_attestations() {
         },
     ];
 
-    assert!(matches!(
-        sign_core(
+    assert!(
+        ((sign_core(
             &core,
             &keys,
             &core.update_policy.allowed_verification_methods,
             |_| Some(vec![1_u8; 32]),
-        ),
-        Err(DidCoreError::PolicyViolation)
-    ));
+        ))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(DidCoreError::PolicyViolation)))
+    );
 }

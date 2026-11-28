@@ -16,7 +16,12 @@
         {
           "id": "did-me-tampered-checksum",
           "did": "did:me:me1072e0a7myhee5da50wt3tu2a9sds44xu",
-          "reason": "InvalidChecksum"
+          "error": {
+            "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+            "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+            "reason": "IDENTITY_CORE_ERROR_REASON_DID_INVALID_CHECKSUM",
+            "reason_code": 313
+          }
         }
       ]
     },
@@ -53,7 +58,12 @@
         {
           "id": "did-key-unsupported-multibase",
           "did": "did:key:mabc",
-          "reason": "UnsupportedMultibase"
+          "error": {
+            "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+            "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+            "reason": "IDENTITY_CORE_ERROR_REASON_DID_UNSUPPORTED_MULTIBASE",
+            "reason_code": 319
+          }
         }
       ]
     },
@@ -76,7 +86,12 @@
         {
           "id": "did-jwk-private-material",
           "jwk_json": "{\"crv\":\"Ed25519\",\"kty\":\"OKP\",\"x\":\"11qYAYdkYOC5VYxRjAtUjR5_bVG7pR3v-d-TG3L_6Xk\",\"d\":\"nWGxne_9WmC6Sff6YQ2M-fcXhQWdAyd2R2zVdu7VcMc\"}",
-          "reason": "PrivateKeyMaterial"
+          "error": {
+            "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+            "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+            "reason": "IDENTITY_CORE_ERROR_REASON_DID_PRIVATE_KEY_MATERIAL",
+            "reason_code": 326
+          }
         }
       ]
     },
@@ -104,7 +119,12 @@
         {
           "id": "did-web-ip-address",
           "did": "did:web:192.0.2.1",
-          "reason": "InvalidDomain"
+          "error": {
+            "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+            "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+            "reason": "IDENTITY_CORE_ERROR_REASON_DID_INVALID_DOMAIN",
+            "reason_code": 328
+          }
         }
       ]
     },
@@ -129,7 +149,12 @@
         {
           "id": "did-ebsi-missing-multibase",
           "did": "did:ebsi:ub5ZZUfHLLptCduwEy8xRj",
-          "reason": "MissingMultibasePrefix"
+          "error": {
+            "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+            "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+            "reason": "IDENTITY_CORE_ERROR_REASON_DID_UNSUPPORTED_MULTIBASE",
+            "reason_code": 319
+          }
         }
       ]
     },
@@ -170,7 +195,12 @@
         {
           "id": "did-cheqd-invalid-namespace",
           "did": "did:cheqd:test-net:TAwT8WVt3dz2DBAifwuSkn",
-          "reason": "InvalidNamespace"
+          "error": {
+            "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+            "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+            "reason": "IDENTITY_CORE_ERROR_REASON_DID_INVALID_NAMESPACE",
+            "reason_code": 333
+          }
         }
       ]
     },
@@ -197,7 +227,12 @@
         {
           "id": "did-ion-padded-suffix",
           "did": "did:ion:EiD0x0JeWXQbVIpBpyeyF5FDdZN1U7enAfHnd13Qk_CYpQ=",
-          "reason": "InvalidSuffix"
+          "error": {
+            "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+            "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+            "reason": "IDENTITY_CORE_ERROR_REASON_DID_INVALID_BASE64URL",
+            "reason_code": 321
+          }
         }
       ]
     }

@@ -45,18 +45,15 @@ fn wrpac_preset_accepts_policy_unions_and_requires_every_subject_family() {
         .profile
         .certificate_policies
         .push(CertificatePolicyId::WrpacQcpLegal);
-    assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+    assert_eq!((screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![incomplete_subject, provider_anchor()]
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
+        )).err().map(IdentityReason::from), Some(IdentityReason::from(X509Error::PolicyFailed(
             X509PolicyFailure::LeafSubjectNameProfile
-        ))
-    );
+        ))));
 }
 
 #[test]
@@ -66,84 +63,69 @@ fn wrpac_preset_rejects_missing_policy_qc_and_forbidden_extensions() {
 
     let mut missing_policy = wrpac_leaf(CertificatePolicyId::WrpacNcpNatural);
     missing_policy.profile.certificate_policies.clear();
-    assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+    assert_eq!((screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![missing_policy, provider_anchor()]
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
+        )).err().map(IdentityReason::from), Some(IdentityReason::from(X509Error::PolicyFailed(
             X509PolicyFailure::WrpacPolicyAmbiguous
-        ))
-    );
+        ))));
 
     let mut missing_qc_sscd = wrpac_leaf(CertificatePolicyId::WrpacQcpNatural);
     missing_qc_sscd
         .profile
         .qc_statement_ids
         .retain(|statement| *statement != QcStatementId::QcSscd);
-    assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+    assert_eq!((screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![missing_qc_sscd, provider_anchor()]
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
+        )).err().map(IdentityReason::from), Some(IdentityReason::from(X509Error::PolicyFailed(
             X509PolicyFailure::WrpacQcStatements
-        ))
-    );
+        ))));
 
     let mut wrong_qc = wrpac_leaf(CertificatePolicyId::WrpacQcpLegal);
     wrong_qc.profile.qc_types = vec![QcType::ElectronicSignature];
-    assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+    assert_eq!((screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![wrong_qc, provider_anchor()]
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
+        )).err().map(IdentityReason::from), Some(IdentityReason::from(X509Error::PolicyFailed(
             X509PolicyFailure::WrpacQcStatements
-        ))
-    );
+        ))));
 
     let mut short_term = wrpac_leaf(CertificatePolicyId::WrpacNcpLegal);
     short_term.profile.extensions.push(extension(
         CertificateExtensionKind::Other(ObjectIdentifier::parse("0.4.0.194121.2.1").unwrap()),
         false,
     ));
-    assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+    assert_eq!((screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![short_term, provider_anchor()]
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
+        )).err().map(IdentityReason::from), Some(IdentityReason::from(X509Error::PolicyFailed(
             X509PolicyFailure::WrpacValidityAssuredShortTerm
-        ))
-    );
+        ))));
 
     let mut no_rev_avail = wrpac_leaf(CertificatePolicyId::WrpacNcpLegal);
     no_rev_avail.profile.no_rev_avail = true;
-    assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+    assert_eq!((screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![no_rev_avail, provider_anchor()]
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
+        )).err().map(IdentityReason::from), Some(IdentityReason::from(X509Error::PolicyFailed(
             X509PolicyFailure::LeafForbiddenNoRevAvail
-        ))
-    );
+        ))));
 }
 
 #[test]
@@ -165,14 +147,11 @@ fn eudi_leaf_profiles_require_positive_serial_numbers() {
     ];
     for (mut leaf, profile) in cases {
         leaf.serial = vec![0];
-        assert_eq!(
-            screen_chain_policy_only_no_path_validation(
+        assert_eq!((screen_chain_policy_only_no_path_validation(
                 &X509Chain { certs: vec![leaf] },
                 now,
                 &eudi_policy(profile),
-            ),
-            Err(X509Error::InvalidSerialNumber)
-        );
+            )).err().map(IdentityReason::from), Some(IdentityReason::from(X509Error::InvalidSerialNumber)));
     }
 }
 
@@ -212,17 +191,14 @@ fn eudi_end_entity_criticality_allows_only_basic_constraints_and_key_usage() {
             .get_mut(index)
             .expect("index comes from the baseline extension list")
             .critical = true;
-        assert_eq!(
-            screen_chain_policy_only_no_path_validation(
+        assert_eq!((screen_chain_policy_only_no_path_validation(
                 &X509Chain {
                     certs: vec![rejected, provider_anchor()]
                 },
                 now,
                 &policy,
-            ),
-            Err(X509Error::PolicyFailed(
+            )).err().map(IdentityReason::from), Some(IdentityReason::from(X509Error::PolicyFailed(
                 X509PolicyFailure::ExtensionCriticality
-            ))
-        );
+            ))));
     }
 }

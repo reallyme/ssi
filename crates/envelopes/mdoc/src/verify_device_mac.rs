@@ -63,11 +63,26 @@ pub(crate) fn verify(
             external_aad: &[],
             allowed_algorithms: &[CoseMacAlgorithm::Hmac256_256],
             limits: CoseMac0Limits::default(),
+            // Use the existing ISO edition selector; the shared generated
+            // profile controls encoding admission, never device trust.
+            profile: match profile {
+                MdocValidationProfile::Iso18013_5_2021 => {
+                    reallyme_cose::containers::ContainerProfile::Iso2021
+                }
+                MdocValidationProfile::Edition2Draft => {
+                    reallyme_cose::containers::ContainerProfile::IsoEdition2Dis
+                }
+            },
         },
         key,
     )
     .map(drop)
-    .map_err(|_| invalid())
+    .map_err(|error| {
+        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            invalid().into(),
+        ))
+    })
 }
 
 const fn invalid() -> MdocEnvelopeError {

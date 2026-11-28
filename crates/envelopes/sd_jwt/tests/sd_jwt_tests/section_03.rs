@@ -64,10 +64,7 @@ fn credential_status_claim_requires_an_injected_verifier() {
     .expect("status credential issuance");
 
     let policy = credential_policy(&holder, RECEIPT_NOW);
-    assert_eq!(
-        verify_sd_jwt_credential(&issued.compact, &issuer.jwk, &issuer.public, &policy).err(),
-        Some(SdJwtEnvelopeError::CredentialStatusNotVerified)
-    );
+    assert_eq!((verify_sd_jwt_credential(&issued.compact, &issuer.jwk, &issuer.public, &policy).err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::CredentialStatusNotVerified)));
 
     let verifier = AcceptCredentialStatus;
     let mut policy = credential_policy(&holder, RECEIPT_NOW);
@@ -188,16 +185,13 @@ fn receipt_policy_enforces_the_shared_expected_claim_bound() {
         verify_sd_jwt_receipt(&issued.compact, &issuer.jwk, &issuer.public, &exact_policy).err(),
         Some(SdJwtEnvelopeError::InvalidReceiptPolicy)
     );
-    assert_eq!(
-        verify_sd_jwt_receipt(
+    assert_eq!((verify_sd_jwt_receipt(
             &issued.compact,
             &issuer.jwk,
             &issuer.public,
             &oversized_policy,
         )
-        .err(),
-        Some(SdJwtEnvelopeError::InvalidReceiptPolicy)
-    );
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidReceiptPolicy)));
 }
 
 #[test]
@@ -243,16 +237,13 @@ fn stored_credential_verifier_accepts_old_but_unexpired_credentials() {
         Some(json!(RECEIPT_NOW + 600)),
     );
 
-    assert_eq!(
-        verify_sd_jwt_receipt(
+    assert_eq!((verify_sd_jwt_receipt(
             &issued.compact,
             &issuer.jwk,
             &issuer.public,
             &receipt_policy(&holder, RECEIPT_NOW),
         )
-        .err(),
-        Some(SdJwtEnvelopeError::InvalidReceiptTemporalClaim)
-    );
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidReceiptTemporalClaim)));
     let verified = verify_sd_jwt_credential(
         &issued.compact,
         &issuer.jwk,
@@ -282,16 +273,13 @@ fn stored_credential_verifier_accepts_missing_iat_but_receipt_verifier_does_not(
         Some(json!(RECEIPT_NOW + 600)),
     );
 
-    assert_eq!(
-        verify_sd_jwt_receipt(
+    assert_eq!((verify_sd_jwt_receipt(
             &issued.compact,
             &issuer.jwk,
             &issuer.public,
             &receipt_policy(&holder, RECEIPT_NOW),
         )
-        .err(),
-        Some(SdJwtEnvelopeError::InvalidReceiptTemporalClaim)
-    );
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidReceiptTemporalClaim)));
     verify_sd_jwt_credential(
         &issued.compact,
         &issuer.jwk,
@@ -332,16 +320,13 @@ fn stored_credential_verifier_validates_selectively_disclosed_iat() {
         &credential_policy(&holder, RECEIPT_NOW),
     )
     .expect("valid selectively disclosed iat");
-    assert_eq!(
-        verify_sd_jwt_credential(
+    assert_eq!((verify_sd_jwt_credential(
             &future.compact,
             &issuer.jwk,
             &issuer.public,
             &credential_policy(&holder, RECEIPT_NOW),
         )
-        .err(),
-        Some(SdJwtEnvelopeError::InvalidReceiptTemporalClaim)
-    );
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidReceiptTemporalClaim)));
 }
 
 #[test]
@@ -364,26 +349,20 @@ fn stored_credential_verifier_rejects_future_and_expired_credentials() {
         Some(json!(RECEIPT_NOW - 61)),
     );
 
-    assert_eq!(
-        verify_sd_jwt_credential(
+    assert_eq!((verify_sd_jwt_credential(
             &future.compact,
             &issuer.jwk,
             &issuer.public,
             &credential_policy(&holder, RECEIPT_NOW),
         )
-        .err(),
-        Some(SdJwtEnvelopeError::InvalidReceiptTemporalClaim)
-    );
-    assert_eq!(
-        verify_sd_jwt_credential(
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidReceiptTemporalClaim)));
+    assert_eq!((verify_sd_jwt_credential(
             &expired.compact,
             &issuer.jwk,
             &issuer.public,
             &credential_policy(&holder, RECEIPT_NOW),
         )
-        .err(),
-        Some(SdJwtEnvelopeError::ReceiptExpired)
-    );
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::ReceiptExpired)));
 }
 
 #[test]
@@ -398,16 +377,13 @@ fn receipt_verifier_rejects_future_nbf_with_current_iat() {
         Some(json!(RECEIPT_NOW + 600)),
     );
 
-    assert_eq!(
-        verify_sd_jwt_receipt(
+    assert_eq!((verify_sd_jwt_receipt(
             &issued.compact,
             &issuer.jwk,
             &issuer.public,
             &receipt_policy(&holder, RECEIPT_NOW),
         )
-        .err(),
-        Some(SdJwtEnvelopeError::CredentialNotYetValid)
-    );
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::CredentialNotYetValid)));
 }
 
 #[test]
@@ -430,7 +406,7 @@ fn invalid_x5c_policy_is_rejected_before_resolver_work() {
         Some(Vec::new())
     });
     assert!(!resolver_called);
-    assert_eq!(result.err(), Some(SdJwtEnvelopeError::InvalidReceiptPolicy));
+    assert_eq!((result.err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidReceiptPolicy)));
 }
 
 #[test]
@@ -520,28 +496,22 @@ fn x5c_credential_allows_missing_issuer_only_by_explicit_policy() {
         );
 
         if issuer_claim.is_none() {
-            assert_eq!(
-                verify_sd_jwt_credential_with_x5c(
+            assert_eq!((verify_sd_jwt_credential_with_x5c(
                     &compact,
                     &credential_policy(&holder, RECEIPT_NOW),
                     |_| Some(x509_subject_public_key.clone()),
                 )
-                .err(),
-                Some(SdJwtEnvelopeError::ReceiptClaimMismatch)
-            );
+                .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::ReceiptClaimMismatch)));
             let mut policy = credential_policy(&holder, RECEIPT_NOW);
             policy.x5c_allow_missing_issuer_claim = true;
             policy.issuer_allow_embedded_key_header = true;
-            assert_eq!(
-                verify_sd_jwt_credential(
+            assert_eq!((verify_sd_jwt_credential(
                     &compact,
                     &issuer.jwk,
                     &issuer.public,
                     &policy,
                 )
-                .err(),
-                Some(SdJwtEnvelopeError::ReceiptClaimMismatch)
-            );
+                .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::ReceiptClaimMismatch)));
             let credential = verify_sd_jwt_credential_with_x5c(
                 &compact,
                 &policy,
@@ -552,13 +522,10 @@ fn x5c_credential_allows_missing_issuer_only_by_explicit_policy() {
         } else {
             let mut policy = credential_policy(&holder, RECEIPT_NOW);
             policy.x5c_allow_missing_issuer_claim = true;
-            assert_eq!(
-                verify_sd_jwt_credential_with_x5c(&compact, &policy, |_| {
+            assert_eq!((verify_sd_jwt_credential_with_x5c(&compact, &policy, |_| {
                     Some(x509_subject_public_key.clone())
                 })
-                .err(),
-                Some(SdJwtEnvelopeError::ReceiptClaimMismatch)
-            );
+                .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::ReceiptClaimMismatch)));
         }
     }
 }
@@ -616,17 +583,11 @@ fn receipt_verifier_rejects_malformed_or_untrusted_x5c_headers() {
     let duplicate =
         bytes_to_base64url(br#"{"alg":"ES256","typ":"dc+sd-jwt","x5c":["AQ=="],"x5c":["Ag=="]}"#);
     let malformed = format!("{duplicate}.e30.signature~");
-    assert_eq!(
-        verify_sd_jwt_receipt_with_x5c(&malformed, &policy, |_| Some(vec![4_u8; 65])).err(),
-        Some(SdJwtEnvelopeError::InvalidIssuerJwt)
-    );
+    assert_eq!((verify_sd_jwt_receipt_with_x5c(&malformed, &policy, |_| Some(vec![4_u8; 65])).err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidIssuerJwt)));
 
     let header = bytes_to_base64url(br#"{"alg":"ES256","typ":"dc+sd-jwt","x5c":["AQ=="]}"#);
     let untrusted = format!("{header}.e30.signature~");
-    assert_eq!(
-        verify_sd_jwt_receipt_with_x5c(&untrusted, &policy, |_| None).err(),
-        Some(SdJwtEnvelopeError::InvalidIssuerJwt)
-    );
+    assert_eq!((verify_sd_jwt_receipt_with_x5c(&untrusted, &policy, |_| None).err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidIssuerJwt)));
 }
 
 #[test]
@@ -641,16 +602,13 @@ fn receipt_verifier_rejects_wrong_or_private_holder_key_and_appended_kb_jwt() {
         None,
         None,
     );
-    assert_eq!(
-        verify_sd_jwt_receipt(
+    assert_eq!((verify_sd_jwt_receipt(
             &issued.compact,
             &issuer.jwk,
             &issuer.public,
             &receipt_policy(&other_holder, RECEIPT_NOW),
         )
-        .err(),
-        Some(SdJwtEnvelopeError::ReceiptHolderBindingMismatch)
-    );
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::ReceiptHolderBindingMismatch)));
 
     let mut private_jwk = serde_json::to_value(&holder.jwk)
         .expect("holder JWK JSON")
@@ -665,28 +623,22 @@ fn receipt_verifier_rejects_wrong_or_private_holder_key_and_appended_kb_jwt() {
         None,
         None,
     );
-    assert_eq!(
-        verify_sd_jwt_receipt(
+    assert_eq!((verify_sd_jwt_receipt(
             &private.compact,
             &issuer.jwk,
             &issuer.public,
             &receipt_policy(&holder, RECEIPT_NOW),
         )
-        .err(),
-        Some(SdJwtEnvelopeError::InvalidReceiptHolderBinding)
-    );
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidReceiptHolderBinding)));
 
     let with_kb = format!("{}invalid.invalid.invalid", issued.compact);
-    assert_eq!(
-        verify_sd_jwt_receipt(
+    assert_eq!((verify_sd_jwt_receipt(
             &with_kb,
             &issuer.jwk,
             &issuer.public,
             &receipt_policy(&holder, RECEIPT_NOW),
         )
-        .err(),
-        Some(SdJwtEnvelopeError::UnexpectedReceiptKeyBindingJwt)
-    );
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::UnexpectedReceiptKeyBindingJwt)));
 }
 
 #[test]
@@ -745,16 +697,13 @@ fn receipt_verifier_rejects_stale_future_expired_and_malformed_time_claims() {
     malformed_payload["iat"] = Value::String("not-a-numeric-date".to_owned());
     let malformed_jwt = sign_unvalidated_ed25519_jwt(&malformed_payload, &issuer, "dc+sd-jwt");
     let malformed_compact = format!("{malformed_jwt}~{suffix}");
-    assert_eq!(
-        verify_sd_jwt_receipt(
+    assert_eq!((verify_sd_jwt_receipt(
             &malformed_compact,
             &issuer.jwk,
             &issuer.public,
             &receipt_policy(&holder, RECEIPT_NOW),
         )
-        .err(),
-        Some(SdJwtEnvelopeError::InvalidReceiptTemporalClaim)
-    );
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidReceiptTemporalClaim)));
 }
 
 #[test]
@@ -775,14 +724,11 @@ fn receipt_verifier_rejects_tampered_disclosure_hash() {
         )],
     )
     .expect("tampered compact");
-    assert_eq!(
-        verify_sd_jwt_receipt(
+    assert_eq!((verify_sd_jwt_receipt(
             &tampered,
             &issuer.jwk,
             &issuer.public,
             &receipt_policy(&holder, RECEIPT_NOW),
         )
-        .err(),
-        Some(SdJwtEnvelopeError::UnmatchedDisclosure)
-    );
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::UnmatchedDisclosure)));
 }

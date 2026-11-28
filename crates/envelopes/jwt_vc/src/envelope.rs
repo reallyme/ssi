@@ -35,6 +35,10 @@ pub enum JwtVcEnvelopeStatus {
 /// Error for JWT-VC envelope operations.
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 pub enum JwtVcEnvelopeError {
+    /// Component-owned failure with an explicit SSI interpretation.
+    #[error("upstream component failure")]
+    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
+
     /// Required JWT-VC input was absent or empty.
     #[error("invalid JWT-VC input")]
     InvalidInput,
@@ -81,6 +85,7 @@ pub enum JwtVcEnvelopeError {
 impl From<JwtVcEnvelopeError> for IdentityCoreErrorReason {
     fn from(reason: JwtVcEnvelopeError) -> Self {
         match reason {
+            JwtVcEnvelopeError::Upstream(failure) => failure.context(),
             JwtVcEnvelopeError::InvalidInput | JwtVcEnvelopeError::InvalidVerificationTime => {
                 IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_JWT_VC_ENVELOPE_INVALID_INPUT
             }
@@ -112,17 +117,67 @@ pub const fn jwt_vc_envelope_status() -> JwtVcEnvelopeStatus {
 }
 
 impl From<reallyme_codec::base64url::Base64UrlError> for JwtVcEnvelopeError {
-    fn from(_: reallyme_codec::base64url::Base64UrlError) -> Self {
-        JwtVcEnvelopeError::InvalidCredentialEncoding
+    fn from(error: reallyme_codec::base64url::Base64UrlError) -> Self {
+        Self::Upstream(identity_core_primitives::map_codec_error::base64url(
+            error,
+            Self::InvalidCredentialEncoding.into(),
+        ))
     }
 }
 
 impl From<reallyme_jose::jwt::JwtError> for JwtVcEnvelopeError {
-    fn from(_: reallyme_jose::jwt::JwtError) -> Self {
-        JwtVcEnvelopeError::Jwt
+    fn from(error: reallyme_jose::jwt::JwtError) -> Self {
+        Self::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            Self::Jwt.into(),
+        ))
     }
 }
 
 #[cfg(test)]
 #[path = "lib_proto_error_tests.rs"]
 mod proto_error_tests;
+
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for JwtVcEnvelopeError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        match self {
+            Self::Upstream(failure) => Some(*failure),
+            Self::InvalidInput
+            | Self::InvalidPayload
+            | Self::InvalidCredentialEncoding
+            | Self::InvalidCredentialCbor
+            | Self::ResourceLimit
+            | Self::Jwt
+            | Self::InvalidVerificationTime
+            | Self::InvalidTemporalClaim
+            | Self::CredentialExpired
+            | Self::CredentialNotYetValid => None,
+        }
+    }
+}
+
+impl JwtVcEnvelopeError {
+    /// Reinterprets a local operation without discarding component provenance.
+    pub fn from_component(
+        source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
+        context: Self,
+    ) -> Self {
+        match source.upstream_failure() {
+            Some(failure) => Self::Upstream(failure.with_context(reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(context))),
+            None => context,
+        }
+    }
+}
+
+impl From<JwtVcEnvelopeError>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: JwtVcEnvelopeError) -> Self {
+        if let Some(failure) =
+            reallyme_ssi_proto::upstream_failure::StackErrorSource::upstream_failure(&error)
+        {
+            return failure.into();
+        }
+        reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(error).into()
+    }
+}

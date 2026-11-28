@@ -14,6 +14,9 @@
 //! Non-goals:
 //! - Trusted-list fetching, path discovery, or final application trust decisions.
 
+mod map_general_name_error;
+mod map_projection_error;
+
 /// Strict DER validation and SubjectPublicKeyInfo extraction.
 pub mod der;
 mod general_name_syntax;

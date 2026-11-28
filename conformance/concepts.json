@@ -17,7 +17,8 @@
       ],
       "conformance_files": [
         "conformance/requirements/identity-boundaries.json",
-        "conformance/requirements/resource-limits.json"
+        "conformance/requirements/resource-limits.json",
+        "conformance/requirements/error-mapping.json"
       ],
       "mapping_status": "section_by_section",
       "publishing": {

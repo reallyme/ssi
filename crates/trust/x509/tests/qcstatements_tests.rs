@@ -11,6 +11,7 @@
 //! Test coverage for this crate.
 
 use reallyme_codec::base64::base64_to_bytes;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use reallyme_trust_x509::qcstatements::{
     parse_qc_statements, OID_ETSI_QCS_QC_COMPLIANCE, OID_ETSI_QCS_QC_SSCD, OID_ETSI_QCS_QC_TYPE,
     OID_ETSI_QCT_WEB,
@@ -68,8 +69,10 @@ fn rejects_malformed_qcstatements_der() {
 fn rejects_non_oid_statement_identifier() {
     let der = [0x30, 0x05, 0x30, 0x03, 0x02, 0x01, 0x01];
     assert_eq!(
-        parse_qc_statements(&der),
-        Err(reallyme_trust_x509::X509Error::ParseError)
+        (parse_qc_statements(&der)).err().map(IdentityReason::from),
+        Some(IdentityReason::from(
+            reallyme_trust_x509::X509Error::ParseError
+        ))
     );
 }
 
@@ -93,8 +96,12 @@ fn rejects_qctype_without_exactly_one_inner_oid() {
     ] {
         let statement = qc_type_statement(QC_TYPE_OID_CONTENT, malformed_info.as_deref());
         assert_eq!(
-            parse_qc_statements(&statement),
-            Err(reallyme_trust_x509::X509Error::ParseError)
+            (parse_qc_statements(&statement))
+                .err()
+                .map(IdentityReason::from),
+            Some(IdentityReason::from(
+                reallyme_trust_x509::X509Error::ParseError
+            ))
         );
     }
 }

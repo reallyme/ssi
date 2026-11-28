@@ -7,6 +7,7 @@
 
 //! Cross-runtime DER vectors for X.509 ECDSA signatures.
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use reallyme_trust_x509::{
     parse_cert_der, verify_chain_signatures_pure_rust, PublicKeyProfile, X509Chain, X509Error,
     X509SignatureFailure,
@@ -151,10 +152,12 @@ fn requires_exact_issuer_spki_algorithm_and_named_curve() {
 fn rejects_a_different_key_on_the_correct_curve() {
     for fixture in [&P384, &P521] {
         assert_eq!(
-            verify(fixture.signer, fixture.alternate_iaca),
-            Err(X509Error::SignatureFailed(
+            (verify(fixture.signer, fixture.alternate_iaca))
+                .err()
+                .map(IdentityReason::from),
+            Some(IdentityReason::from(X509Error::SignatureFailed(
                 X509SignatureFailure::InvalidSignature
-            ))
+            )))
         );
     }
 }
@@ -164,10 +167,12 @@ fn rejects_a_different_key_on_the_correct_curve() {
 fn requires_matching_and_parameterless_ecdsa_signature_identifiers() {
     for (fixture, other_curve) in [(&P384, &P521), (&P521, &P384)] {
         assert_eq!(
-            verify(fixture.signer_with_null_parameters, fixture.iaca),
-            Err(X509Error::SignatureFailed(
+            (verify(fixture.signer_with_null_parameters, fixture.iaca))
+                .err()
+                .map(IdentityReason::from),
+            Some(IdentityReason::from(X509Error::SignatureFailed(
                 X509SignatureFailure::UnsupportedAlgorithm
-            ))
+            )))
         );
         let mismatched = replace_last(
             fixture.signer,
@@ -175,10 +180,12 @@ fn requires_matching_and_parameterless_ecdsa_signature_identifiers() {
             other_curve.signature_oid_der,
         );
         assert_eq!(
-            verify(&mismatched, fixture.iaca),
-            Err(X509Error::SignatureFailed(
+            (verify(&mismatched, fixture.iaca))
+                .err()
+                .map(IdentityReason::from),
+            Some(IdentityReason::from(X509Error::SignatureFailed(
                 X509SignatureFailure::AlgorithmIdentifierMismatch
-            ))
+            )))
         );
     }
 }
@@ -186,15 +193,21 @@ fn requires_matching_and_parameterless_ecdsa_signature_identifiers() {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn rejects_altered_link_and_anchor_signatures() {
-    let invalid = Err(X509Error::SignatureFailed(
-        X509SignatureFailure::InvalidSignature,
+    let invalid: Result<(), IdentityReason> = Err(IdentityReason::from(
+        X509Error::SignatureFailed(X509SignatureFailure::InvalidSignature),
     ));
     for fixture in [&P384, &P521] {
         let mut altered_signer = fixture.signer.to_vec();
         let mut altered_iaca = fixture.iaca.to_vec();
         *altered_signer.last_mut().unwrap() ^= 1;
         *altered_iaca.last_mut().unwrap() ^= 1;
-        assert_eq!(verify(&altered_signer, fixture.iaca), invalid);
-        assert_eq!(verify(fixture.signer, &altered_iaca), invalid);
+        assert_eq!(
+            (verify(&altered_signer, fixture.iaca)).map_err(IdentityReason::from),
+            invalid
+        );
+        assert_eq!(
+            (verify(fixture.signer, &altered_iaca)).map_err(IdentityReason::from),
+            invalid
+        );
     }
 }

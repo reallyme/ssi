@@ -15,16 +15,7 @@ const MAX_X5C_CERTIFICATES: usize = 10;
 const MAX_X5C_CERTIFICATE_BASE64_BYTES: usize = 87_384;
 
 pub(super) fn validate_wrprc_jades_header(compact: &str) -> Result<(), RegistrationError> {
-    let protected_segment = compact
-        .split('.')
-        .next()
-        .ok_or_else(|| invalid(RegistrationErrorReason::InvalidCompactJws))?;
-    let protected_header = Zeroizing::new(
-        reallyme_codec::base64url::base64url_to_bytes(protected_segment)
-            .map_err(|_error| invalid(RegistrationErrorReason::InvalidCompactJws))?,
-    );
-    let header: WrprcJadesHeader = serde_json::from_slice(protected_header.as_slice())
-        .map_err(|_error| invalid(RegistrationErrorReason::InvalidCompactJws))?;
+    let header = parse_wrprc_header(compact)?;
     // ETSI TS 119 475 V1.2.1 GEN-5.2.2-01 and Table 5 make both
     // explicit typing and the embedded x5c chain mandatory for WRPRC JWTs.
     match header.typ.as_deref() {
@@ -49,16 +40,7 @@ pub(super) fn presented_signer_certificate(
         return Err(invalid(RegistrationErrorReason::InputTooLarge));
     }
     validate_wrprc_jades_header(compact)?;
-    let protected_segment = compact
-        .split('.')
-        .next()
-        .ok_or_else(|| invalid(RegistrationErrorReason::InvalidCompactJws))?;
-    let protected_header = Zeroizing::new(
-        reallyme_codec::base64url::base64url_to_bytes(protected_segment)
-            .map_err(|_| invalid(RegistrationErrorReason::InvalidCompactJws))?,
-    );
-    let header: WrprcJadesHeader = serde_json::from_slice(&protected_header)
-        .map_err(|_| invalid(RegistrationErrorReason::InvalidCompactJws))?;
+    let header = parse_wrprc_header(compact)?;
     let chain = header
         .x5c
         .as_option()
@@ -85,6 +67,45 @@ pub(super) fn presented_signer_certificate(
         return Err(invalid(RegistrationErrorReason::InvalidCertificate));
     }
     Ok(der)
+}
+
+fn parse_wrprc_header(compact: &str) -> Result<WrprcJadesHeader, RegistrationError> {
+    use reallyme_jose::api::contract::{
+        JoseJwsTransportCharacterPolicy as Characters, JoseJwsTransportFrameBudgets,
+        JoseJwsTransportMemberPolicy, JoseJwsTransportPolicy,
+    };
+    use reallyme_jose::jws::transport::{
+        frame_compact_jws_unauthenticated, FrameCompactJwsRequest,
+    };
+    let limit = u64::try_from(reallyme_jose::jws::MAX_COMPACT_JWS_BYTES)
+        .map_err(|_| invalid(RegistrationErrorReason::InvalidCompactJws))?;
+    let member = || {
+        JoseJwsTransportMemberPolicy::default()
+            .with_characters(Characters::JOSE_JWS_TRANSPORT_CHARACTER_POLICY_OPAQUE_UTF8)
+            .with_allow_empty(false)
+    };
+    let policy = JoseJwsTransportPolicy::default()
+        .with_protected_header(member())
+        .with_payload(member())
+        .with_signature(member());
+    let budgets = JoseJwsTransportFrameBudgets::default().with_max_input_bytes(limit);
+    let parts = frame_compact_jws_unauthenticated(&FrameCompactJwsRequest {
+        compact, policy: &policy, budgets: &budgets,
+    })
+    .map_err(|error| RegistrationError::Component {
+        reason: RegistrationErrorReason::InvalidCompactJws,
+        failure: reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.stack_reason(),
+            reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_ENCODING,
+        ),
+    })?;
+    let protected = parts.protected_header();
+    let protected = Zeroizing::new(
+        reallyme_codec::base64url::base64url_to_bytes(protected)
+            .map_err(|_| invalid(RegistrationErrorReason::InvalidCompactJws))?,
+    );
+    serde_json::from_slice(&protected)
+        .map_err(|_| invalid(RegistrationErrorReason::InvalidCompactJws))
 }
 
 const fn invalid(reason: RegistrationErrorReason) -> RegistrationError {

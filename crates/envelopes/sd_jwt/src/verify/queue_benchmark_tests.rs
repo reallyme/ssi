@@ -8,6 +8,7 @@
     reason = "allocation tracking is enabled explicitly in the benchmark build"
 )]
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 #[cfg(sd_jwt_benchmark_allocations)]
 use stats_alloc::{Region, StatsAlloc, INSTRUMENTED_SYSTEM};
 #[cfg(sd_jwt_benchmark_allocations)]
@@ -126,8 +127,8 @@ fn compare_costs<'a>(
     assert_eq!(baseline, queue());
     if stalled {
         assert_eq!(
-            baseline.expect_err("stalled benchmark fixture"),
-            SdJwtEnvelopeError::UnmatchedDisclosure
+            IdentityReason::from(baseline.expect_err("stalled benchmark fixture")),
+            IdentityReason::from(SdJwtEnvelopeError::UnmatchedDisclosure)
         );
     } else {
         assert!(baseline.is_ok());

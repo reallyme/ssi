@@ -58,7 +58,7 @@ fn clear_value(value: &mut Value) {
     }
 }
 
-pub(super) fn encode_json(value: &Value) -> Result<Zeroizing<Vec<u8>>, DidJwkError> {
+pub(super) fn encode_json(value: &Value) -> Result<reallyme_ssi_proto::GuardedBytes, DidJwkError> {
     let generated = LegacyJsonValue::from_json_value(value);
     identity_core_primitives::encode_json::encode_guarded_json(&generated)
         .map_err(|_| DidJwkError::new(DidJwkErrorReason::SerializationFailed))

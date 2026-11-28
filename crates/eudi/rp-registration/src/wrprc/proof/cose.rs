@@ -18,7 +18,6 @@ const MAX_PROTECTED_HEADER_BYTES: usize = 786_432;
 const MAX_HEADER_PARAMETERS: usize = 3;
 const MAX_CERTIFICATE_CHAIN_LENGTH: usize = 10;
 const WRPRC_CWT_TYPE: &str = "rc-wrp+cwt";
-const SIGNATURE_CONTEXT: &str = "Signature1";
 const ES256_COSE_ALGORITHM: i64 = -7;
 const EDDSA_COSE_ALGORITHM: i64 = -8;
 const ES256_SIGNATURE_BYTES: usize = 64;
@@ -44,11 +43,9 @@ pub(super) fn authenticate_attached_cose_sign1<'a>(
     if !allowed_algorithms.contains(&parsed.algorithm) {
         return Err(invalid(RegistrationErrorReason::UnsupportedProfile));
     }
-    // The published COSE Sign1 verifier caps the complete envelope at 64 KiB;
-    // this registration boundary permits larger bounded credential payloads
-    // and certificate paths. Keep TS 119 475 header and key-binding policy in
-    // this adapter, delegating byte mechanics to Codec and verification to the
-    // shared cryptographic providers without lowering the accepted size limit.
+    // Keep TS 119 475 header and key-binding policy in this adapter. Shared
+    // COSE constructs the exact signing structure, Codec owns CBOR mechanics,
+    // and the shared providers authenticate the selected signature suite.
     let signing_input = build_signature_structure(parsed.protected, parsed.payload)?;
     match (parsed.algorithm, subject_public_key.algorithm) {
         (
@@ -65,7 +62,13 @@ pub(super) fn authenticate_attached_cose_sign1<'a>(
                 signing_input.as_slice(),
                 subject_public_key.public_key.as_slice(),
             )
-            .map_err(|_error| invalid(RegistrationErrorReason::SignatureVerificationFailed))?;
+            .map_err(|error| RegistrationError::Component {
+                reason: RegistrationErrorReason::SignatureVerificationFailed,
+                failure: reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                    error.reason(),
+                    reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_SIGNATURE,
+                ),
+            })?;
         }
         (
             RegistrationCertificateCoseAlgorithm::Ed25519,
@@ -81,7 +84,13 @@ pub(super) fn authenticate_attached_cose_sign1<'a>(
                 signing_input.as_slice(),
                 parsed.signature,
             )
-            .map_err(|_error| invalid(RegistrationErrorReason::SignatureVerificationFailed))?;
+            .map_err(|error| RegistrationError::Component {
+                reason: RegistrationErrorReason::SignatureVerificationFailed,
+                failure: reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_SIGNATURE,
+                ),
+            })?;
         }
         _ => return Err(invalid(RegistrationErrorReason::UnsupportedProfile)),
     }
@@ -315,22 +324,21 @@ fn build_signature_structure(
     protected: &[u8],
     payload: &[u8],
 ) -> Result<Zeroizing<Vec<u8>>, RegistrationError> {
-    use reallyme_codec::cbor::general::{encode, Limits, Profile, ValueRef};
-    let fields = [
-        ValueRef::Text(SIGNATURE_CONTEXT),
-        ValueRef::Bytes(protected),
-        ValueRef::Bytes(&[]),
-        ValueRef::Bytes(payload),
-    ];
-    let encoded = encode(
-        &ValueRef::Array(&fields),
-        Profile::received(),
-        Limits::default(),
+    // The envelope already bounds protected headers and payload together. CBOR
+    // heads and the fixed context need only this small independent allowance.
+    const SIGNING_STRUCTURE_OVERHEAD_BYTES: usize = 32;
+    let maximum = super::super::MAX_REPRESENTATION_BYTES
+        .checked_add(SIGNING_STRUCTURE_OVERHEAD_BYTES)
+        .ok_or_else(|| invalid(RegistrationErrorReason::ResourceLimitExceeded))?;
+    reallyme_cose::sign1::build_sign1_signature_structure(protected, &[], payload, maximum).map_err(
+        |error| RegistrationError::from_cose(error, RegistrationErrorReason::SerializationFailed),
     )
-    .map_err(|_| invalid(RegistrationErrorReason::SerializationFailed))?;
-    Ok(Zeroizing::new(encoded.as_bytes().to_vec()))
 }
 
 const fn invalid(reason: RegistrationErrorReason) -> RegistrationError {
     RegistrationError::from_reason(reason)
 }
+
+#[cfg(test)]
+#[path = "cose_structure_tests.rs"]
+mod structure_tests;

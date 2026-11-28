@@ -21,6 +21,7 @@ mod commands;
 pub mod committed;
 mod error;
 mod issue_provider;
+mod map_provider_error;
 mod model;
 mod proto;
 mod signature;

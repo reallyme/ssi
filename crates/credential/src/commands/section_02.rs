@@ -374,6 +374,11 @@ fn derive_status_from_checks(
 fn code_from_error(error: &CredentialError) -> CredentialCheckCode {
     match error {
         CredentialError::Signature(_) => CredentialCheckCode::InvalidSignature,
+        CredentialError::Upstream(failure) => match failure.context() {
+            reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_CREDENTIAL_SIGNATURE_SIGNING_FAILED
+            | reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_CREDENTIAL_SIGNATURE_VERIFICATION_FAILED => CredentialCheckCode::InvalidSignature,
+            _ => CredentialCheckCode::InvalidCredential,
+        },
         CredentialError::Status(CredentialStatusReason::Revoked) => CredentialCheckCode::Revoked,
         CredentialError::Status(CredentialStatusReason::Suspended) => {
             CredentialCheckCode::Suspended

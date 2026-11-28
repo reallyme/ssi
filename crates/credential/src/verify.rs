@@ -250,8 +250,12 @@ fn validate_certificate_binding(
             issuer_name_der,
             serial_number,
         }) => {
-            let parsed = parse_cert_der(&certificate.der)
-                .map_err(|_| CredentialError::Status(CredentialStatusReason::InvalidEvidence))?;
+            let parsed = parse_cert_der(&certificate.der).map_err(|source| {
+                CredentialError::from_component(
+                    source,
+                    CredentialError::Status(CredentialStatusReason::InvalidEvidence),
+                )
+            })?;
             parsed.issuer_der == *issuer_name_der && parsed.serial == *serial_number
         }
         crate::PartyReference::X509Subject(

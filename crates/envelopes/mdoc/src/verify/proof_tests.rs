@@ -9,6 +9,7 @@ use crate::validate_presented_device_key_authorizations::{
 use crate::verify_issuer_items::{issuer_namespace_digests, verify_namespace_digest};
 use crate::{MdocEnvelopeError, MdocInvalidInputReason, ValidityInfo};
 use core::cell::Cell;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[kani::proof]
 #[kani::unwind(5)]
@@ -77,24 +78,32 @@ fn device_document_authenticates_the_issuer_key_transcript_and_claims_in_order()
     );
     let valid_time = (2..4).contains(&now);
     if !issuer_ok {
-        assert!(matches!(result, Err(MdocEnvelopeError::InvalidSignature)));
+        assert!(
+            ((result).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(MdocEnvelopeError::InvalidSignature)))
+        );
         assert_eq!(stage.get(), 1);
     } else if !valid_time {
-        assert!(matches!(result, Err(MdocEnvelopeError::Expired)));
+        assert!(
+            ((result).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(MdocEnvelopeError::Expired)))
+        );
         assert_eq!(stage.get(), 1);
     } else if !device_ok {
-        assert!(matches!(
-            result,
-            Err(MdocEnvelopeError::InvalidDeviceSignature)
-        ));
+        assert!(
+            ((result).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(
+                    MdocEnvelopeError::InvalidDeviceSignature
+                )))
+        );
         assert_eq!(stage.get(), 2);
     } else if !claims_ok {
-        assert!(matches!(
-            result,
-            Err(MdocEnvelopeError::InvalidInput(
-                MdocInvalidInputReason::InvalidDeviceAuthentication
-            ))
-        ));
+        assert!(
+            ((result).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
+                    MdocInvalidInputReason::InvalidDeviceAuthentication
+                ))))
+        );
         assert_eq!(stage.get(), 3);
     } else {
         assert!(result.is_ok());

@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use email_address::EmailAddress;
+use reallyme_codec::base64::{base64_to_bytes_with_limits, bytes_to_base64, Base64DecodeLimits};
+use zeroize::Zeroizing;
 
 use crate::{
     country::is_iso_3166_alpha_2, AttestationFormat, CalendarDate, ConformanceError, Result,
@@ -14,6 +16,9 @@ use crate::{
 
 const MAX_PID_TEXT_CHARACTERS: usize = 150;
 const MAX_NATIONALITIES: usize = 32;
+// These are local admission budgets, not image-size requirements from the PID
+// rulebook. The encoded budget is padded Base64 for a 10 MiB JPEG, without its
+// data-URL prefix; mdoc carries the JPEG directly as a CBOR byte string.
 const MAX_PORTRAIT_BYTES: usize = 10 * 1024 * 1024;
 const MAX_PORTRAIT_BASE64_BYTES: usize = 13_981_016;
 const JPEG_START: [u8; 2] = [0xff, 0xd8];
@@ -377,6 +382,11 @@ struct DecodedBase64Edges {
     last: [u8; 2],
 }
 
+// Keep portrait validation streaming within the shared decoder's resource
+// budget. Quartet-aligned chunks preserve the 10 MiB portrait admission limit
+// without retaining a second full decoded portrait in memory.
+const PORTRAIT_BASE64_CHUNK_BYTES: usize = 65_536;
+
 fn inspect_canonical_base64(encoded: &str) -> Option<DecodedBase64Edges> {
     if encoded.is_empty()
         || encoded.len() > MAX_PORTRAIT_BASE64_BYTES
@@ -384,73 +394,45 @@ fn inspect_canonical_base64(encoded: &str) -> Option<DecodedBase64Edges> {
     {
         return None;
     }
-
-    let mut decoded_length = 0_usize;
-    let mut first = [0_u8; 2];
-    let mut first_length = 0_usize;
-    let mut last = [0_u8; 2];
-    let chunk_count = encoded.len() / 4;
-
-    for (index, chunk) in encoded.as_bytes().as_chunks::<4>().0.iter().enumerate() {
-        let final_chunk = index.checked_add(1)? == chunk_count;
-        let padding = match (chunk[2], chunk[3]) {
-            (b'=', b'=') => 2,
-            (_, b'=') => 1,
-            (b'=', _) => return None,
-            _ => 0,
-        };
-        if padding != 0 && !final_chunk {
+    let mut length = 0_usize;
+    let mut first = [0; 2];
+    let mut last = [0; 2];
+    let mut consumed = 0_usize;
+    let mut limits = Base64DecodeLimits {
+        encoded_input_bytes: Some(u64::try_from(PORTRAIT_BASE64_CHUNK_BYTES).ok()?),
+        decoded_output_bytes: None,
+    };
+    for chunk in encoded.as_bytes().chunks(PORTRAIT_BASE64_CHUNK_BYTES) {
+        consumed = consumed.checked_add(chunk.len())?;
+        let text = core::str::from_utf8(chunk).ok()?;
+        if consumed != encoded.len() && text.contains('=') {
             return None;
         }
-
-        let a = base64_value(chunk[0])?;
-        let b = base64_value(chunk[1])?;
-        let c = if padding == 2 {
-            0
-        } else {
-            base64_value(chunk[2])?
-        };
-        let d = if padding == 0 {
-            base64_value(chunk[3])?
-        } else {
-            0
-        };
-        if (padding == 2 && b & 0x0f != 0) || (padding == 1 && c & 0x03 != 0) {
+        // Enforce the remaining whole-portrait output budget before allocating
+        // the next bounded chunk, including the final padded quantum.
+        limits.decoded_output_bytes =
+            Some(u64::try_from(MAX_PORTRAIT_BYTES.checked_sub(length)?).ok()?);
+        let decoded = base64_to_bytes_with_limits(text, &limits).ok()?;
+        let canonical = Zeroizing::new(bytes_to_base64(&decoded));
+        if canonical.as_str() != text {
             return None;
         }
-
-        let bytes = [(a << 2) | (b >> 4), (b << 4) | (c >> 2), (c << 6) | d];
-        let byte_count = 3_usize.checked_sub(padding)?;
-        decoded_length = decoded_length.checked_add(byte_count)?;
-        if decoded_length > MAX_PORTRAIT_BYTES {
-            return None;
-        }
-        for byte in bytes.iter().take(byte_count).copied() {
-            if first_length < first.len() {
-                *first.get_mut(first_length)? = byte;
-                first_length = first_length.checked_add(1)?;
+        for byte in decoded.iter().copied() {
+            if let Some(slot) = first.get_mut(length) {
+                *slot = byte;
             }
-            last[0] = last[1];
-            last[1] = byte;
+            last = [last[1], byte];
+            length = length.checked_add(1)?;
+            if length > MAX_PORTRAIT_BYTES {
+                return None;
+            }
         }
     }
-
     Some(DecodedBase64Edges {
-        length: decoded_length,
+        length,
         first,
         last,
     })
-}
-
-fn base64_value(byte: u8) -> Option<u8> {
-    match byte {
-        b'A'..=b'Z' => byte.checked_sub(b'A'),
-        b'a'..=b'z' => byte.checked_sub(b'a')?.checked_add(26),
-        b'0'..=b'9' => byte.checked_sub(b'0')?.checked_add(52),
-        b'+' => Some(62),
-        b'/' => Some(63),
-        _ => None,
-    }
 }
 
 fn set_when_present(mask: &mut u16, bit: u16, value: Option<&str>) {
@@ -458,3 +440,7 @@ fn set_when_present(mask: &mut u16, bit: u16, value: Option<&str>) {
         *mask |= bit;
     }
 }
+
+#[cfg(test)]
+#[path = "pid_portrait_tests.rs"]
+mod portrait_tests;

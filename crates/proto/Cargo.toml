@@ -23,6 +23,7 @@ include = [
     "/tools/generate_legacy_mdoc.rs",
     "/tools/generate_legacy_sd_jwt.rs",
     "/tools/generate_legacy_did.rs",
+    "/tools/generate_legacy_values.rs",
     "/tools/generate_contact_projection.rs",
     "/tools/generate_signed_transport_fields.rs",
     "/Cargo.toml",
@@ -67,6 +68,7 @@ serde_json = { workspace = true, features = ["raw_value"], optional = true }
 zeroize = { workspace = true, optional = true }
 
 [dev-dependencies]
+reallyme-crypto-proto = { workspace = true, features = ["generated"] }
 buffa = { workspace = true }
 buffa-build = { package = "reallyme-buffa-build", version = "=0.1.3" }
 buffa-descriptor = { package = "reallyme-buffa-descriptor", version = "=0.1.3" }

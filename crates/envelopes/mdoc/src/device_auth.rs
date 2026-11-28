@@ -79,7 +79,14 @@ impl DeviceAuthSigner for CoseDeviceAuthSigner<'_> {
             self.kid,
         )
         .map(|signed| signed.to_vec())
-        .map_err(|_| MdocEnvelopeError::Signing)
+        .map_err(|error| {
+            MdocEnvelopeError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+                    error.reason(),
+                    (MdocEnvelopeError::Signing).into(),
+                ),
+            )
+        })
     }
 }
 
@@ -173,11 +180,18 @@ pub fn validate_device_auth(
 
     let public_key = Zeroizing::new(legacy_device_public_key(input.device_key_cose_key_cbor)?);
     let device_key_algorithm = resolve_device_key_algorithm(input.device_key_cose_key_cbor)?;
-    let key = cose_key_from_slice(input.device_key_cose_key_cbor)
-        .map_err(|_| iso_device_auth::invalid_device_key())?;
-    let registration = match cose_key_signature_algorithm(&key)
-        .map_err(|_| iso_device_auth::invalid_device_key())?
-    {
+    let key = cose_key_from_slice(input.device_key_cose_key_cbor).map_err(|error| {
+        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            iso_device_auth::invalid_device_key().into(),
+        ))
+    })?;
+    let registration = match cose_key_signature_algorithm(&key).map_err(|error| {
+        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            iso_device_auth::invalid_device_key().into(),
+        ))
+    })? {
         Some(registration) => registration,
         None => match device_key_algorithm {
             Algorithm::Ed25519 => CoseSignatureAlgorithm::Ed25519,
@@ -231,7 +245,14 @@ pub fn device_public_key_from_cose_key_cbor(
 fn legacy_device_public_key(encoded: &[u8]) -> Result<Vec<u8>, MdocEnvelopeError> {
     cose_key_from_slice(encoded)
         .and_then(|key| cose_key_to_public_bytes(&key))
-        .map_err(|_| iso_device_auth::invalid_device_key())
+        .map_err(|error| {
+            MdocEnvelopeError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+                    error.reason(),
+                    iso_device_auth::invalid_device_key().into(),
+                ),
+            )
+        })
 }
 
 pub(super) fn iso_device_key_suite(

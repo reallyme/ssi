@@ -4,9 +4,7 @@
 
 use reallyme_credential_claims::{
     validate_disclosure, validate_registry, ClaimsError, ClaimsRegistry,
-    DisclosureMode as ClaimDisclosureMode,
 };
-use reallyme_vp_core::DisclosureMode;
 
 use crate::{VpPolicy, VpPolicyError};
 
@@ -25,12 +23,8 @@ pub fn validate_policy_claims_against_registry(
     validate_claimset_allow_list(policy, registry)?;
 
     for required in &policy.required_claims {
-        validate_disclosure(
-            registry,
-            required.claim_path.as_str(),
-            disclosure_mode_for_claims(required.mode),
-        )
-        .map_err(map_required_claim_error)?;
+        validate_disclosure(registry, required.claim_path.as_str(), required.mode)
+            .map_err(map_required_claim_error)?;
     }
 
     Ok(())
@@ -50,20 +44,6 @@ fn validate_claimset_allow_list(
     }
 
     Ok(())
-}
-
-fn disclosure_mode_for_claims(mode: DisclosureMode) -> ClaimDisclosureMode {
-    match mode {
-        DisclosureMode::Unspecified => ClaimDisclosureMode::Unspecified,
-        DisclosureMode::Hidden => ClaimDisclosureMode::Hidden,
-        DisclosureMode::Reveal => ClaimDisclosureMode::Reveal,
-        DisclosureMode::Eq => ClaimDisclosureMode::Eq,
-        DisclosureMode::Gte => ClaimDisclosureMode::Gte,
-        DisclosureMode::Lte => ClaimDisclosureMode::Lte,
-        DisclosureMode::Range => ClaimDisclosureMode::Range,
-        DisclosureMode::MemberOfSet => ClaimDisclosureMode::MemberOfSet,
-        _ => ClaimDisclosureMode::Unspecified,
-    }
 }
 
 fn map_registry_error(_error: ClaimsError) -> VpPolicyError {

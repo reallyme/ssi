@@ -13,8 +13,8 @@ use envelopes_jwt::jwt::{
     decode_verify_jwt_signature_only_with_header_validation, encode_signed_jwt_with_header_options,
     JwtHeaderEncodeOptions, JwtHeaderValidationOptions,
 };
-use reallyme_crypto::{core::RngOutputKind, operations::random::fill_bytes as fill_secure_random};
 use reallyme_crypto::operations::constant_time::equal as constant_time_equal;
+use reallyme_crypto::{core::RngOutputKind, operations::random::fill_bytes as fill_secure_random};
 use serde_json::{Map, Value};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -23,13 +23,13 @@ use crate::process_disclosures::process_sd_jwt_disclosures;
 use crate::registered_claims::{
     is_issuer_owned_claim, is_non_selectively_disclosable_claim, SD_JWT_STRUCTURAL_CLAIMS,
 };
-use crate::validate_temporal_claims::{
-    validate_credential_temporal_claims, IetfSdJwtTemporalPolicy,
-};
 use crate::sensitive::{
     compact_capacity, json_value_within_limits, zeroize_json_value, zeroize_strings,
     MAX_COMPACT_SD_JWT_BYTES, MAX_SD_JWT_DISCLOSURES, MAX_SD_JWT_DISCLOSURE_BYTES,
     MAX_SD_JWT_ISSUER_BYTES, MAX_SD_JWT_JSON_BYTES, MAX_SD_JWT_STRING_BYTES,
+};
+use crate::validate_temporal_claims::{
+    validate_credential_temporal_claims, IetfSdJwtTemporalPolicy,
 };
 
 /// Selects which claims become issuer-bound disclosures.
@@ -218,8 +218,7 @@ impl SdJwtArtifact {
             &self.issuer_signed_jwt,
             &self.disclosures,
             self.kb_jwt.as_deref(),
-        )
-        .ok_or(IetfSdJwtVcError::InvalidCompactFormat)?;
+        )?;
         let mut out = Zeroizing::new(String::with_capacity(capacity));
         out.push_str(&self.issuer_signed_jwt);
         out.push('~');
@@ -237,8 +236,7 @@ impl SdJwtArtifact {
     pub fn to_json_string(&self) -> Result<Zeroizing<String>, IetfSdJwtVcError> {
         validate_artifact(self, IetfSdJwtVcError::Serialization)?;
         let mut writer = BoundedJsonWriter::new(MAX_SD_JWT_JSON_BYTES);
-        serde_json::to_writer(&mut writer, self)
-            .map_err(|_| IetfSdJwtVcError::Serialization)?;
+        serde_json::to_writer(&mut writer, self).map_err(|_| IetfSdJwtVcError::Serialization)?;
         writer.into_string()
     }
 
@@ -271,10 +269,16 @@ impl SdJwtArtifact {
         let (last, middle) = remainder
             .split_last()
             .ok_or(IetfSdJwtVcError::InvalidCompactFormat)?;
-        if issuer.split('.').count() != 3 || (!last.is_empty() && parts.len() < 3)
+        crate::frame_compact_jwt::frame_compact_jwt(issuer)?;
+        if !last.is_empty() {
+            crate::frame_compact_jwt::frame_compact_jwt(last)?;
+        }
+        if (!last.is_empty() && parts.len() < 3)
             || middle.len() > MAX_SD_JWT_DISCLOSURES
-            || middle.iter().any(|value| value.is_empty() || value.len() > MAX_SD_JWT_DISCLOSURE_BYTES)
-            || (!last.is_empty() && last.split('.').count() != 3) {
+            || middle
+                .iter()
+                .any(|value| value.is_empty() || value.len() > MAX_SD_JWT_DISCLOSURE_BYTES)
+        {
             return Err(IetfSdJwtVcError::InvalidCompactFormat);
         }
         let issuer_signed_jwt = (*issuer).to_owned();
@@ -328,25 +332,32 @@ impl SdJwtArtifact {
             let compact_without_kb = Zeroizing::new(out.to_compact()?);
             let hash_algorithm = issuer_declared_hash_algorithm(&out.issuer_signed_jwt)?;
             let sd_hash_b64u = hash_algorithm.digest_b64url(&compact_without_kb);
-            let claims =
-                reallyme_ssi_proto::generated::legacy_credential::SdJwtKeyBindingClaims {
-                    sd_hash: sd_hash_b64u.into(),
-                    aud: params.audience.to_owned().into(),
-                    nonce: params.nonce.to_owned().into(),
-                    iat: params.iat_unix,
-                };
-            let payload = crate::guard_json::JsonValueOwner::new(serde_json::to_value(&claims)
-                .map_err(|_| IetfSdJwtVcError::Signature)?);
+            let claims = reallyme_ssi_proto::generated::legacy_credential::SdJwtKeyBindingClaims {
+                sd_hash: sd_hash_b64u.into(),
+                aud: params.audience.to_owned().into(),
+                nonce: params.nonce.to_owned().into(),
+                iat: params.iat_unix,
+            };
+            let payload = crate::guard_json::JsonValueOwner::new(
+                serde_json::to_value(&claims).map_err(|_| IetfSdJwtVcError::Signature)?,
+            );
             let json = crate::disclosure_json::encode_value(&payload)?;
-            let raw: &serde_json::value::RawValue = serde_json::from_slice(&json)
-                .map_err(|_| IetfSdJwtVcError::Serialization)?;
+            let raw: &serde_json::value::RawValue =
+                serde_json::from_slice(&json).map_err(|_| IetfSdJwtVcError::Serialization)?;
             let kb = encode_signed_jwt_with_header_options(
                 &raw,
                 params.holder_jwk,
                 params.holder_private_key,
                 &JwtHeaderEncodeOptions::new(Some("kb+jwt".to_string())),
             )
-            .map_err(|_| IetfSdJwtVcError::Signature);
+            .map_err(|error| {
+                IetfSdJwtVcError::Upstream(
+                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                        error.reason(),
+                        (IetfSdJwtVcError::Signature).into(),
+                    ),
+                )
+            });
             out.kb_jwt = Some(kb?);
         }
 
@@ -401,21 +412,22 @@ impl Write for BoundedJsonWriter {
 fn issuer_declared_hash_algorithm(
     issuer_signed_jwt: &str,
 ) -> Result<crate::IetfSdJwtHashAlgorithm, IetfSdJwtVcError> {
-    let mut parts = issuer_signed_jwt.split('.');
-    let _protected = parts.next().ok_or(IetfSdJwtVcError::InvalidCompactFormat)?;
-    let encoded_payload = parts.next().ok_or(IetfSdJwtVcError::InvalidCompactFormat)?;
-    let _signature = parts.next().ok_or(IetfSdJwtVcError::InvalidCompactFormat)?;
-    if parts.next().is_some() || encoded_payload.len() > MAX_COMPACT_SD_JWT_BYTES {
+    let parts = crate::frame_compact_jwt::frame_compact_jwt(issuer_signed_jwt)?;
+    let encoded_payload = parts.payload();
+    if encoded_payload.len() > MAX_COMPACT_SD_JWT_BYTES {
         return Err(IetfSdJwtVcError::InvalidCompactFormat);
     }
-    let payload_bytes = Zeroizing::new(
-        base64url_to_bytes(encoded_payload).map_err(|_| IetfSdJwtVcError::InvalidCompactFormat)?,
-    );
+    let payload_bytes = Zeroizing::new(base64url_to_bytes(encoded_payload).map_err(|error| {
+        IetfSdJwtVcError::Upstream(identity_core_primitives::map_codec_error::base64url(
+            error,
+            (IetfSdJwtVcError::InvalidCompactFormat).into(),
+        ))
+    })?);
     if payload_bytes.len() > MAX_SD_JWT_JSON_BYTES {
         return Err(IetfSdJwtVcError::InvalidCompactFormat);
     }
-    let guarded: LegacyJsonValue = serde_json::from_slice(&payload_bytes)
-        .map_err(|_| IetfSdJwtVcError::InvalidInput)?;
+    let guarded: LegacyJsonValue =
+        serde_json::from_slice(&payload_bytes).map_err(|_| IetfSdJwtVcError::InvalidInput)?;
     let payload = crate::guard_json::JsonValueOwner::new(guarded.to_json_value());
     let result = payload
         .as_object()
@@ -428,12 +440,13 @@ fn validate_artifact(
     artifact: &SdJwtArtifact,
     error: IetfSdJwtVcError,
 ) -> Result<(), IetfSdJwtVcError> {
-    let compact_is_valid = compact_capacity(
+    if let Err(source) = compact_capacity(
         &artifact.issuer_signed_jwt,
         &artifact.disclosures,
         artifact.kb_jwt.as_deref(),
-    )
-    .is_some();
+    ) {
+        return Err(IetfSdJwtVcError::from_component(source, error));
+    }
     let records_are_valid = artifact.records.len() <= MAX_SD_JWT_DISCLOSURES
         && artifact.records.iter().all(|record| {
             !record.path.is_empty()
@@ -444,7 +457,7 @@ fn validate_artifact(
                 && record.digest.len() <= MAX_SD_JWT_DISCLOSURE_BYTES
         });
 
-    if compact_is_valid && records_are_valid {
+    if records_are_valid {
         Ok(())
     } else {
         Err(error)

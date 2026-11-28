@@ -48,7 +48,8 @@ fn validate_nonempty_bounded_length(value: &[u8], maximum: usize) -> Result<(), 
 /// Verification is: verify(sig, vc_canon).
 pub fn encode_signed_envelope_cbor(envelope: &CredentialEnvelope) -> Result<Vec<u8>, VcError> {
     let vc_canon = GuardedBytes::from(
-        canonical_credential_bytes(envelope).map_err(|_| VcError::Canonicalization)?,
+        canonical_credential_bytes(envelope)
+            .map_err(|source| VcError::from_component(source, VcError::Canonicalization))?,
     );
     validate_nonempty_bounded_length(vc_canon.as_slice(), MAX_CANONICAL_CREDENTIAL_BYTES)?;
 
@@ -117,7 +118,7 @@ pub fn decode_signed_envelope_cbor(bytes: &[u8]) -> Result<(Vec<u8>, Signature),
         .decode_from_slice::<credential_pb::PublicKeyRef>(key.as_slice())
         .map_err(|_| VcError::InvalidCredential)?;
     let verification_key = public_key_ref_from_proto(&verification_key_proto)
-        .map_err(|_| VcError::InvalidCredential)?;
+        .map_err(|source| VcError::from_component(source, VcError::InvalidCredential))?;
 
     let payload = required_bytes(transport.vc_canon.take())?;
     let signature = required_bytes(transport.sig.take())?;

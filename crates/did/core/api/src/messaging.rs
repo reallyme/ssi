@@ -226,7 +226,9 @@ pub fn designate_messaging_pre_keys(
     if !validate_did_transition(old_doc, &doc, no_domain_env()).ok {
         return Err(DidApiError::MessagingPreKeyDesignationInvalid);
     }
-    extract_messaging_pre_keys(&doc).map_err(|_| DidApiError::MessagingPreKeyDesignationInvalid)?;
+    extract_messaging_pre_keys(&doc).map_err(|source| {
+        DidApiError::from_component(source, DidApiError::MessagingPreKeyDesignationInvalid)
+    })?;
 
     Ok((doc, new_ks))
 }

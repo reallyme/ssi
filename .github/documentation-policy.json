@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "documents": [
+    {
+      "path": "crates/claims/PREDEFINED_CREDENTIALS.md",
+      "kind": "reference",
+      "purpose": "Define supported predefined credential profiles and their public claim contracts."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/array_data_types/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_data_types conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/array_full_sd/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_full_sd conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/array_in_sd/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_in_sd conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/array_nested_in_plain/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_nested_in_plain conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/array_none_disclosed/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_none_disclosed conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/array_of_nulls/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_of_nulls conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/array_of_objects/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_of_objects conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/array_of_scalars/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_of_scalars conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/array_recursive_sd/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_recursive_sd conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/array_recursive_sd_some_disclosed/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_recursive_sd_some_disclosed conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/header_mod/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the header_mod conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/json_serialization_flattened/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the json_serialization_flattened conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/json_serialization_general/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the json_serialization_general conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/key_binding/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the key_binding conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/no_sd/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the no_sd conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/object_data_types/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the object_data_types conformance fixture."
+    },
+    {
+      "path": "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt/recursions/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the recursions conformance fixture."
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "kind": "architecture",
+      "purpose": "Describe crate ownership, protocol boundaries, and the supported identity architecture."
+    },
+    {
+      "path": "docs/CRATES_RELEASE.md",
+      "kind": "guide",
+      "purpose": "Explain the supported crate release procedure, package set, and provenance verification."
+    },
+    {
+      "path": "docs/FORMAL_VERIFICATION.md",
+      "kind": "guide",
+      "purpose": "Describe the formal verification models, covered invariants, and reproducible verification commands."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/array_data_types/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_data_types conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/array_full_sd/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_full_sd conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/array_in_sd/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_in_sd conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/array_nested_in_plain/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_nested_in_plain conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/array_none_disclosed/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_none_disclosed conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/array_of_nulls/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_of_nulls conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/array_of_objects/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_of_objects conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/array_of_scalars/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_of_scalars conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/array_recursive_sd/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_recursive_sd conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/array_recursive_sd_some_disclosed/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the array_recursive_sd_some_disclosed conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/header_mod/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the header_mod conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/json_serialization_flattened/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the json_serialization_flattened conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/json_serialization_general/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the json_serialization_general conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/key_binding/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the key_binding conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/no_sd/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the no_sd conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/object_data_types/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the object_data_types conformance fixture."
+    },
+    {
+      "path": "vectors/ietf-sd-jwt/recursions/disclosures.md",
+      "kind": "contract",
+      "purpose": "Preserve the exact upstream SD-JWT reference disclosures for the recursions conformance fixture."
+    }
+  ]
+}

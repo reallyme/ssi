@@ -104,3 +104,12 @@ fn invalid_revocation_settings_fail_closed() {
         ));
     }
 }
+
+#[test]
+fn malformed_revocation_records_do_not_echo_untrusted_text() {
+    let input = r#"{"fetched_at_unix":"untrusted-private-value","source":"Ocsp"}"#;
+    assert!(
+        matches!(serde_json::from_str::<RevocationEvidenceMeta>(input), Err(error)
+        if !error.to_string().contains("untrusted-private-value"))
+    );
+}

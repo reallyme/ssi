@@ -4,13 +4,14 @@
 
 //! IETF OAuth Token Status List draft-21 JWT and CWT claim profile.
 
-#[cfg(any(feature = "native", feature = "wasm"))]
+#[cfg(any(feature = "native", feature = "wasm", kani))]
 mod check_freshness;
 mod compress;
 #[cfg(any(feature = "native", feature = "wasm"))]
 mod cwt;
 #[cfg(any(feature = "native", feature = "wasm"))]
 mod issue_jwt;
+mod map_error;
 mod model;
 mod redact_list_diagnostics;
 #[cfg(any(feature = "native", feature = "wasm"))]

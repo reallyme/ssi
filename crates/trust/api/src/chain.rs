@@ -94,11 +94,10 @@ pub fn validate_certificate_chain_der(
         // Structural linkage is not cryptographic closure. Returning Trusted
         // here would accept a forged child whose issuer fields reuse a trusted
         // anchor's Subject DN (CVE-2026-75522).
-        return Ok(TrustDecision {
-            accepted: false,
-            outcome: TrustDecisionOutcome::Indeterminate,
-            failures: vec![TrustDecisionFailure::SignatureIndeterminate],
-            evidence: TrustDecisionEvidence {
+        return TrustDecision::from_parts(
+            TrustDecisionOutcome::Indeterminate,
+            vec![TrustDecisionFailure::SignatureIndeterminate],
+            TrustDecisionEvidence {
                 purpose: TrustPurpose::Generic,
                 policy_id: TrustPolicyId::GenericX509V1,
                 evaluated_at_unix: now_unix,
@@ -107,15 +106,15 @@ pub fn validate_certificate_chain_der(
                 certificate_status: Vec::new(),
                 selected_path_certificate_sha256: Vec::new(),
             },
-        });
+        )
+        .map_err(|_| TrustApiError::BackendFailure);
     }
 
     // No root worked
-    Ok(TrustDecision {
-        accepted: false,
-        outcome: TrustDecisionOutcome::Rejected,
-        failures: vec![TrustDecisionFailure::NoValidPath],
-        evidence: TrustDecisionEvidence {
+    TrustDecision::from_parts(
+        TrustDecisionOutcome::Rejected,
+        vec![TrustDecisionFailure::NoValidPath],
+        TrustDecisionEvidence {
             purpose: TrustPurpose::Generic,
             policy_id: TrustPolicyId::GenericX509V1,
             evaluated_at_unix: now_unix,
@@ -124,7 +123,8 @@ pub fn validate_certificate_chain_der(
             certificate_status: Vec::new(),
             selected_path_certificate_sha256: Vec::new(),
         },
-    })
+    )
+    .map_err(|_| TrustApiError::BackendFailure)
 }
 
 /// “Just check trust anchor” (NO chain building, NO crypto):

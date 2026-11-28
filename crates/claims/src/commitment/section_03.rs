@@ -9,9 +9,9 @@ fn decode_public_key_bytes(
         PublicKeyRepresentation::JwkJson(value) => {
             let parsed = parse_public_jwk(value)?;
             let jwk = protected_public_jwk(&parsed)?;
-            jwk.as_jwk().public_key_bytes().map(Zeroizing::new).map_err(|_| {
+            jwk.as_jwk().public_key_bytes().map(Zeroizing::new).map_err(|error| ClaimsError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(error.reason(), ({
                 ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentMaterial)
-            })
+            }).into())))
         }
         PublicKeyRepresentation::CoseKey(value) => {
             let key = cose_key_from_slice(value).map_err(|_| {
@@ -26,10 +26,9 @@ fn decode_public_key_bytes(
             .map_err(|_| ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentMaterial)),
         PublicKeyRepresentation::SubjectPublicKeyInfoDer(value) => {
             parse_subject_public_key_info_der(value)
-                .map(|spki| spki.public_key.into_zeroizing())
-                .map_err(|_| {
+                .map(|spki| spki.public_key.into_zeroizing()).map_err(|source| ClaimsError::from_component(source, {
                     ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentMaterial)
-                })
+                }))
         }
         PublicKeyRepresentation::Raw { bytes, .. } => Ok(Zeroizing::new(bytes.clone())),
     }

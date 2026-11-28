@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Repository privacy
+
+on:
+  pull_request:
+  push:
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  excluded-paths:
+    name: Reject excluded repository paths
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout complete candidate history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+
+      - name: Test source-inventory privacy boundaries
+        run: node --test scripts/privacy/tests/repository_files.test.mjs
+
+      - name: Test privacy safeguards against invalid inputs
+        run: python3 -m unittest discover -s scripts/privacy/tests -p 'test_*.py'
+
+      - name: Reject ignored tracked and historical paths
+        run: python3 scripts/check_repository_privacy.py --history HEAD
+
+      - name: Verify source-archive exclusion policy
+        run: python3 scripts/update_archive_exclusions.py --check

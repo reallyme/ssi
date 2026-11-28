@@ -2,37 +2,16 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::io::{Cursor, Error, ErrorKind, Write};
-
 use ciborium::value::Value;
+use reallyme_codec::cbor::general::{encode_value, CborError, ErrorReason, Limits, Profile};
 use zeroize::Zeroizing;
 
+use super::project_encoding::project;
 use crate::MdocEnvelopeError;
 
-struct EncodedLength {
-    bytes: usize,
-    maximum: usize,
-    exceeded: bool,
-}
-
-impl Write for EncodedLength {
-    fn write(&mut self, bytes: &[u8]) -> Result<usize, Error> {
-        let Some(length) = self
-            .bytes
-            .checked_add(bytes.len())
-            .filter(|length| *length <= self.maximum)
-        else {
-            self.exceeded = true;
-            return Err(Error::from(ErrorKind::WriteZero));
-        };
-        self.bytes = length;
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> Result<(), Error> {
-        Ok(())
-    }
-}
+#[cfg(test)]
+#[path = "encoding_compatibility_tests.rs"]
+mod encoding_compatibility_tests;
 
 pub(super) fn encode_bounded(value: &Value) -> Result<Zeroizing<Vec<u8>>, MdocEnvelopeError> {
     encode_bounded_with_limit(
@@ -47,26 +26,30 @@ pub(super) fn encode_bounded_with_limit(
     maximum: usize,
     limit_error: MdocEnvelopeError,
 ) -> Result<Zeroizing<Vec<u8>>, MdocEnvelopeError> {
-    // Measure without retaining any content. Serializing once into a growing
-    // Vec could release earlier identifying bytes when that Vec reallocates.
-    let mut length = EncodedLength {
-        bytes: 0,
-        maximum,
-        exceeded: false,
-    };
-    if ciborium::ser::into_writer(value, &mut length).is_err() {
-        return Err(if length.exceeded {
+    let projected = project(value, maximum, limit_error)?;
+    let limits = Limits::default()
+        .with_output_bytes(maximum)
+        .and_then(|limits| limits.with_entries(reallyme_codec::cbor::general::MAX_ENTRIES))
+        .map_err(|error| codec_error(error, MdocEnvelopeError::Cbor))?;
+    // The projection has already selected the legacy float encodings. Received
+    // serialization retains them and ordered maps. Codec measures before
+    // allocating and wipes partial output on every failure.
+    let encoded = encode_value(&projected, Profile::received(), limits).map_err(|error| {
+        let context = if error.reason() == ErrorReason::OutputLimit {
             limit_error
         } else {
             MdocEnvelopeError::Cbor
-        });
-    }
-    let mut output = Zeroizing::new(vec![0; length.bytes]);
-    let mut writer = Cursor::new(output.as_mut_slice());
-    ciborium::ser::into_writer(value, &mut writer).map_err(|_| MdocEnvelopeError::Cbor)?;
-    let written = usize::try_from(writer.position()).map_err(|_| MdocEnvelopeError::Cbor)?;
-    if written != length.bytes {
-        return Err(MdocEnvelopeError::Cbor);
-    }
-    Ok(output)
+        };
+        codec_error(error, context)
+    })?;
+    Ok(Zeroizing::new(encoded.as_bytes().to_vec()))
+}
+
+pub(super) fn codec_error(error: CborError, context: MdocEnvelopeError) -> MdocEnvelopeError {
+    MdocEnvelopeError::Upstream(
+        reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+            error.reason(),
+            context.into(),
+        ),
+    )
 }

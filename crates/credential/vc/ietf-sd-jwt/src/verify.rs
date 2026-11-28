@@ -184,13 +184,15 @@ fn parse_compact_sd_jwt(compact: &str) -> Result<ParsedCompactSdJwt, IetfSdJwtVc
         .split_last()
         .ok_or(IetfSdJwtVcError::InvalidCompactFormat)?;
 
-    if issuer.split('.').count() != 3
-        || (!last.is_empty() && parts.len() < 3)
+    crate::frame_compact_jwt::frame_compact_jwt(issuer)?;
+    if !last.is_empty() {
+        crate::frame_compact_jwt::frame_compact_jwt(last)?;
+    }
+    if (!last.is_empty() && parts.len() < 3)
         || middle.len() > MAX_SD_JWT_DISCLOSURES
         || middle
             .iter()
             .any(|value| value.is_empty() || value.len() > MAX_SD_JWT_DISCLOSURE_BYTES)
-        || (!last.is_empty() && last.split('.').count() != 3)
     {
         return Err(IetfSdJwtVcError::InvalidCompactFormat);
     }
@@ -224,7 +226,8 @@ fn verify_issuer_signed_jwt(
 }
 
 fn map_jwt_error(err: envelopes_jwt::jwt::JwtError) -> IetfSdJwtVcError {
-    match err {
+    let origin = err.reason();
+    let context = match err {
         envelopes_jwt::jwt::JwtError::InvalidHeader => IetfSdJwtVcError::InvalidJwtHeader,
         envelopes_jwt::jwt::JwtError::InvalidSignature
         | envelopes_jwt::jwt::JwtError::KeyIdMismatch
@@ -237,5 +240,9 @@ fn map_jwt_error(err: envelopes_jwt::jwt::JwtError) -> IetfSdJwtVcError {
         envelopes_jwt::jwt::JwtError::MissingAlgorithm => IetfSdJwtVcError::MissingAlgorithm,
         envelopes_jwt::jwt::JwtError::InvalidJwtFormat => IetfSdJwtVcError::InvalidCompactFormat,
         _ => IetfSdJwtVcError::InvalidInput,
-    }
+    };
+    IetfSdJwtVcError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+        origin,
+        context.into(),
+    ))
 }

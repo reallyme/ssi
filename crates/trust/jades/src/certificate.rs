@@ -242,10 +242,18 @@ fn digest_reference_matches(
 ) -> Result<bool, JadesError> {
     let algorithm = parse_digest_algorithm(&reference.algorithm, allow_sha256)?;
     let expected = decode_reference_value(&reference.value)?;
-    let actual = Zeroizing::new(
-        digest(algorithm, certificate.der.as_slice())
-            .map_err(|_| JadesError::new(JadesErrorReason::UnsupportedDigestAlgorithm))?,
-    );
+    let actual = Zeroizing::new(digest(algorithm, certificate.der.as_slice()).map_err(
+        |error| {
+            let context = JadesError::new(JadesErrorReason::UnsupportedDigestAlgorithm);
+            JadesError::with_upstream(
+                context.reason(),
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    context.into(),
+                ),
+            )
+        },
+    )?);
     Ok(expected.as_slice() == actual.as_slice())
 }
 

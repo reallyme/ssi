@@ -2,74 +2,63 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::Serialize;
 use zeroize::Zeroize;
 
 use crate::{RegistrationError, RegistrationErrorReason};
 
 /// Closed ETSI TS 119 475 Annex A.2 WRP entitlement registry.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Zeroize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Zeroize)]
 #[non_exhaustive]
 pub enum WrpEntitlement {
     /// General service provider.
-    #[serde(rename = "https://uri.etsi.org/19475/Entitlement/Service_Provider")]
     ServiceProvider,
     /// Qualified EAA provider.
-    #[serde(rename = "https://uri.etsi.org/19475/Entitlement/QEAA_Provider")]
     QualifiedEaaProvider,
     /// Non-qualified EAA provider.
-    #[serde(rename = "https://uri.etsi.org/19475/Entitlement/Non_Q_EAA_Provider")]
     NonQualifiedEaaProvider,
     /// Public-sector EAA provider.
-    #[serde(rename = "https://uri.etsi.org/19475/Entitlement/PUB_EAA_Provider")]
     PublicSectorEaaProvider,
     /// Person-identification-data provider.
-    #[serde(rename = "https://uri.etsi.org/19475/Entitlement/PID_Provider")]
     PidProvider,
     /// Qualified electronic-seal certificate provider.
-    #[serde(rename = "https://uri.etsi.org/19475/Entitlement/QCert_for_ESeal_Provider")]
     QualifiedEsealCertificateProvider,
     /// Qualified electronic-signature certificate provider.
-    #[serde(rename = "https://uri.etsi.org/19475/Entitlement/QCert_for_ESig_Provider")]
     QualifiedEsignatureCertificateProvider,
     /// Remote qualified electronic-seal creation-device provider.
-    #[serde(rename = "https://uri.etsi.org/19475/Entitlement/rQSealCDs_Provider")]
     RemoteQualifiedEsealDeviceProvider,
     /// Remote qualified electronic-signature creation-device provider.
-    #[serde(rename = "https://uri.etsi.org/19475/Entitlement/rQSigCDs_Provider")]
     RemoteQualifiedEsignatureDeviceProvider,
     /// Non-qualified remote electronic-signature or seal creation provider.
-    #[serde(rename = "https://uri.etsi.org/19475/Entitlement/ESig_ESeal_Creation_Provider")]
     EsignatureEsealCreationProvider,
 }
 
 impl WrpEntitlement {
     pub(crate) fn parse(value: &str) -> Result<Self, RegistrationError> {
         match value {
-            "https://uri.etsi.org/19475/Entitlement/Service_Provider" => Ok(Self::ServiceProvider),
-            "https://uri.etsi.org/19475/Entitlement/QEAA_Provider" => {
+            reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_SERVICE_PROVIDER_JSON_NAME => Ok(Self::ServiceProvider),
+            reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_QUALIFIED_EAA_PROVIDER_JSON_NAME => {
                 Ok(Self::QualifiedEaaProvider)
             }
-            "https://uri.etsi.org/19475/Entitlement/Non_Q_EAA_Provider" => {
+            reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_NON_QUALIFIED_EAA_PROVIDER_JSON_NAME => {
                 Ok(Self::NonQualifiedEaaProvider)
             }
-            "https://uri.etsi.org/19475/Entitlement/PUB_EAA_Provider" => {
+            reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_PUBLIC_SECTOR_EAA_PROVIDER_JSON_NAME => {
                 Ok(Self::PublicSectorEaaProvider)
             }
-            "https://uri.etsi.org/19475/Entitlement/PID_Provider" => Ok(Self::PidProvider),
-            "https://uri.etsi.org/19475/Entitlement/QCert_for_ESeal_Provider" => {
+            reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_PID_PROVIDER_JSON_NAME => Ok(Self::PidProvider),
+            reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_QUALIFIED_ESEAL_CERTIFICATE_PROVIDER_JSON_NAME => {
                 Ok(Self::QualifiedEsealCertificateProvider)
             }
-            "https://uri.etsi.org/19475/Entitlement/QCert_for_ESig_Provider" => {
+            reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_QUALIFIED_ESIGNATURE_CERTIFICATE_PROVIDER_JSON_NAME => {
                 Ok(Self::QualifiedEsignatureCertificateProvider)
             }
-            "https://uri.etsi.org/19475/Entitlement/rQSealCDs_Provider" => {
+            reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_REMOTE_QUALIFIED_ESEAL_DEVICE_PROVIDER_JSON_NAME => {
                 Ok(Self::RemoteQualifiedEsealDeviceProvider)
             }
-            "https://uri.etsi.org/19475/Entitlement/rQSigCDs_Provider" => {
+            reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_REMOTE_QUALIFIED_ESIGNATURE_DEVICE_PROVIDER_JSON_NAME => {
                 Ok(Self::RemoteQualifiedEsignatureDeviceProvider)
             }
-            "https://uri.etsi.org/19475/Entitlement/ESig_ESeal_Creation_Provider" => {
+            reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_ESIGNATURE_ESEAL_CREATION_PROVIDER_JSON_NAME => {
                 Ok(Self::EsignatureEsealCreationProvider)
             }
             _ => Err(RegistrationError::from_reason(
@@ -90,7 +79,7 @@ impl WrpEntitlement {
 }
 
 /// Pinned registration protocol profile.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Zeroize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Zeroize)]
 #[non_exhaustive]
 pub enum ProtocolProfile {
     /// EUDI TS5 registrar API v1.5.
@@ -121,4 +110,35 @@ pub enum RegistryPayloadShape {
     /// binding. Authentication parses it strictly and then always fails closed
     /// with [`crate::RegistrationErrorReason::UnboundLegacyAnswer`].
     LegacyRawBoolean,
+}
+
+// Keep the semantic enum independent of the schema's legacy wire spelling.
+impl serde::Serialize for ProtocolProfile {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let value = match self {
+            Self::Ts5V1_5 => reallyme_ssi_proto::generated::legacy_registration::ProtocolProfile::PROTOCOL_PROFILE_TS5_V1_5,
+            Self::Ts5V1_6 => reallyme_ssi_proto::generated::legacy_registration::ProtocolProfile::PROTOCOL_PROFILE_TS5_V1_6,
+            Self::EuReferenceLegacyV0_2_2 => reallyme_ssi_proto::generated::legacy_registration::ProtocolProfile::PROTOCOL_PROFILE_EU_REFERENCE_LEGACY_V0_2_2,
+        };
+        value.serialize_legacy(serializer)
+    }
+}
+
+// Keep the semantic enum independent of the schema's legacy wire spelling.
+impl serde::Serialize for WrpEntitlement {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let value = match self {
+            Self::ServiceProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_SERVICE_PROVIDER,
+            Self::QualifiedEaaProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_QUALIFIED_EAA_PROVIDER,
+            Self::NonQualifiedEaaProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_NON_QUALIFIED_EAA_PROVIDER,
+            Self::PublicSectorEaaProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_PUBLIC_SECTOR_EAA_PROVIDER,
+            Self::PidProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_PID_PROVIDER,
+            Self::QualifiedEsealCertificateProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_QUALIFIED_ESEAL_CERTIFICATE_PROVIDER,
+            Self::QualifiedEsignatureCertificateProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_QUALIFIED_ESIGNATURE_CERTIFICATE_PROVIDER,
+            Self::RemoteQualifiedEsealDeviceProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_REMOTE_QUALIFIED_ESEAL_DEVICE_PROVIDER,
+            Self::RemoteQualifiedEsignatureDeviceProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_REMOTE_QUALIFIED_ESIGNATURE_DEVICE_PROVIDER,
+            Self::EsignatureEsealCreationProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_ESIGNATURE_ESEAL_CREATION_PROVIDER,
+        };
+        value.serialize_legacy(serializer)
+    }
 }

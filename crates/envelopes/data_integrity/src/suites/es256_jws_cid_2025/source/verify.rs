@@ -2,16 +2,17 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use reallyme_codec::base64url::base64url_bytes_to_bytes;
 use reallyme_codec::multikey::parse_multikey;
-use reallyme_crypto::core::Algorithm as CryptoAlgorithm;
-use reallyme_crypto::dispatch::verify as dispatch_verify;
-use reallyme_crypto::p256::p256_ecdsa_jose_signature_to_der;
 use reallyme_did_types::{DIDDocument, VerificationMethod};
+use reallyme_jose::{
+    api::contract::{JoseErrorReason, JoseJwsInspectRequest},
+    jws::suites::es256::{verify_es256_jws, JwsEs256Error},
+    jws::{inspect_compact_jws, MAX_COMPACT_JWS_BYTES},
+};
 use reallyme_ssi_proto::generated::legacy_did_attestation::LegacyDataIntegrityHeader;
 use zeroize::Zeroizing;
 
-use super::suite::{join_segments, proof_payload};
+use super::suite::proof_payload;
 use super::{Es256JwsCid2025Error, CRYPTOSUITE};
 
 /// Verify an es256-jws-cid-2025 DataIntegrityProof on a DIDDocument.
@@ -54,17 +55,30 @@ pub fn verify_es256_jws_cid_2025(doc: &DIDDocument) -> Result<(), Es256JwsCid202
         return Err(Es256JwsCid2025Error::WrongAlgorithm);
     }
 
-    let mut parts = jws.split('.');
-    let (Some(h), Some(p), Some(s), None) =
-        (parts.next(), parts.next(), parts.next(), parts.next())
-    else {
+    if jws.len() > MAX_COMPACT_JWS_BYTES {
         return Err(Es256JwsCid2025Error::MalformedJws);
-    };
-
-    let header_bytes = Zeroizing::new(
-        base64url_bytes_to_bytes(h.as_bytes()).map_err(|_| Es256JwsCid2025Error::BadJwsHeader)?,
-    );
-    identity_core_primitives::validate_json::validate_json(&header_bytes)
+    }
+    let inspected =
+        inspect_compact_jws(&JoseJwsInspectRequest::default().with_compact(jws.to_owned()))
+            .map_err(|error| {
+                let context = match error.reason() {
+                    JoseErrorReason::JwsBadHeaderBase64 | JoseErrorReason::JwsBadPayloadBase64 => {
+                        Es256JwsCid2025Error::BadJwsHeader
+                    }
+                    JoseErrorReason::JwsBadSignatureBase64 => {
+                        Es256JwsCid2025Error::BadSignatureEncoding
+                    }
+                    _ => Es256JwsCid2025Error::MalformedJws,
+                };
+                Es256JwsCid2025Error::Upstream(
+                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                        error.reason(),
+                        context.into(),
+                    ),
+                )
+            })?;
+    let header_bytes = inspected.protected_header_json.as_slice();
+    identity_core_primitives::validate_json::validate_json(header_bytes)
         .map_err(|_| Es256JwsCid2025Error::BadJwsHeader)?;
     // The old verifier requires an object; Serde structs also admit positional
     // arrays, so retain object admission before the generated field decoder.
@@ -77,37 +91,34 @@ pub fn verify_es256_jws_cid_2025(doc: &DIDDocument) -> Result<(), Es256JwsCid202
         return Err(Es256JwsCid2025Error::BadJwsHeader);
     }
     let header: LegacyDataIntegrityHeader =
-        serde_json::from_slice(&header_bytes).map_err(|_| Es256JwsCid2025Error::BadJwsHeader)?;
-    if header.alg != "ES256" {
+        serde_json::from_slice(header_bytes).map_err(|_| Es256JwsCid2025Error::BadJwsHeader)?;
+    if header.alg != reallyme_ssi_proto::generated::legacy_did_attestation::DataIntegrityAlgorithm::DATA_INTEGRITY_ALGORITHM_ES256_JSON_NAME {
         return Err(Es256JwsCid2025Error::BadJwsHeader);
     }
 
-    let payload_bytes = Zeroizing::new(
-        base64url_bytes_to_bytes(p.as_bytes()).map_err(|_| Es256JwsCid2025Error::BadJwsHeader)?,
-    );
     let expected_payload = Zeroizing::new(proof_payload(&doc.current_core, created)?);
-    if payload_bytes != expected_payload {
+    if inspected.payload.as_slice() != expected_payload.as_slice() {
         return Err(Es256JwsCid2025Error::PayloadMismatch);
     }
-
-    let raw_sig = Zeroizing::new(
-        base64url_bytes_to_bytes(s.as_bytes())
-            .map_err(|_| Es256JwsCid2025Error::BadSignatureEncoding)?,
-    );
-    let der_sig = Zeroizing::new(
-        p256_ecdsa_jose_signature_to_der(&raw_sig)
-            .map_err(|_| Es256JwsCid2025Error::BadSignatureEncoding)?,
-    );
-
-    let signing_input = join_segments(&[h, p])?;
-
-    dispatch_verify(
-        CryptoAlgorithm::P256,
-        parsed.public_key(),
-        signing_input.as_bytes(),
-        &der_sig,
-    )
-    .map_err(|_| Es256JwsCid2025Error::VerifyFailed)?;
+    verify_es256_jws(jws, parsed.public_key()).map_err(|error| {
+        let context = match error {
+            JwsEs256Error::BadHeaderBase64
+            | JwsEs256Error::BadHeaderUtf8
+            | JwsEs256Error::BadPayloadBase64
+            | JwsEs256Error::HeaderMismatch => Es256JwsCid2025Error::BadJwsHeader,
+            JwsEs256Error::BadSignatureBase64 | JwsEs256Error::BadRawSignature => {
+                Es256JwsCid2025Error::BadSignatureEncoding
+            }
+            JwsEs256Error::InvalidCompactEncoding
+            | JwsEs256Error::LengthOverflow
+            | JwsEs256Error::InputTooLarge => Es256JwsCid2025Error::MalformedJws,
+            _ => Es256JwsCid2025Error::VerifyFailed,
+        };
+        Es256JwsCid2025Error::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            context.into(),
+        ))
+    })?;
 
     Ok(())
 }

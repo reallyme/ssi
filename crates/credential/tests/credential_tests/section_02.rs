@@ -260,10 +260,7 @@ fn credential_status_revocation_is_terminal_before_certificate_fallback() {
         },
     )
     .unwrap_err();
-    assert_eq!(
-        error,
-        CredentialError::Status(CredentialStatusReason::Revoked)
-    );
+    assert_eq!(IdentityReason::from(error), IdentityReason::from(CredentialError::Status(CredentialStatusReason::Revoked)));
 
     let mut certificate_only_policy = eu_qtsp_x509(instant(2)).unwrap();
     certificate_only_policy.now_unix = 1_750_000_000;
@@ -279,10 +276,7 @@ fn credential_status_revocation_is_terminal_before_certificate_fallback() {
         },
     )
     .unwrap_err();
-    assert_eq!(
-        error,
-        CredentialError::Status(CredentialStatusReason::InvalidEvidence)
-    );
+    assert_eq!(IdentityReason::from(error), IdentityReason::from(CredentialError::Status(CredentialStatusReason::InvalidEvidence)));
 }
 
 #[test]
@@ -305,10 +299,7 @@ fn credential_revocation_policy_maps_unavailable_sources() {
     )
     .unwrap_err();
 
-    assert_eq!(
-        err,
-        CredentialError::Status(CredentialStatusReason::Unavailable)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(CredentialError::Status(CredentialStatusReason::Unavailable)));
 }
 
 #[test]
@@ -328,10 +319,7 @@ fn credential_revocation_rejects_certificate_not_bound_to_issuer() {
     )
     .unwrap_err();
 
-    assert_eq!(
-        err,
-        CredentialError::Status(CredentialStatusReason::InvalidEvidence)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(CredentialError::Status(CredentialStatusReason::InvalidEvidence)));
 }
 
 #[test]
@@ -378,10 +366,7 @@ fn credential_revocation_rejects_revoked_credential_when_certificate_is_clean() 
     )
     .unwrap_err();
 
-    assert_eq!(
-        error,
-        CredentialError::Status(CredentialStatusReason::Revoked)
-    );
+    assert_eq!(IdentityReason::from(error), IdentityReason::from(CredentialError::Status(CredentialStatusReason::Revoked)));
 
     let composed_error = reallyme_credential::verify_credential_with_revocation(
         &CredentialRevocationVerificationInput {
@@ -397,10 +382,7 @@ fn credential_revocation_rejects_revoked_credential_when_certificate_is_clean() 
         },
     )
     .unwrap_err();
-    assert_eq!(
-        composed_error,
-        CredentialError::Status(CredentialStatusReason::Revoked)
-    );
+    assert_eq!(IdentityReason::from(composed_error), IdentityReason::from(CredentialError::Status(CredentialStatusReason::Revoked)));
 }
 
 #[test]
@@ -478,12 +460,9 @@ fn credential_proto_rejects_missing_claims_commitment() {
 
     let err = credential_envelope_from_proto(&proto).unwrap_err();
 
-    assert_eq!(
-        err,
-        CredentialError::Proto(reallyme_credential::CredentialProtoReason::MissingField(
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(CredentialError::Proto(reallyme_credential::CredentialProtoReason::MissingField(
             reallyme_credential::CredentialProtoField::ClaimsCommitment,
-        ))
-    );
+        ))));
 }
 
 fn signed_sample_envelope() -> CredentialEnvelope {
@@ -515,21 +494,15 @@ fn verify_credential_at(
 #[test]
 fn verify_credential_rejects_not_yet_valid_credential() {
     let envelope = signed_sample_envelope();
-    assert_eq!(
-        verify_credential_at(&envelope, 1_749_999_999),
-        Err(CredentialError::Validity(
+    assert_eq!((verify_credential_at(&envelope, 1_749_999_999)).err().map(IdentityReason::from), Some(IdentityReason::from(CredentialError::Validity(
             CredentialValidityReason::NotYetValid
-        ))
-    );
+        ))));
 }
 
 #[test]
 fn verify_credential_rejects_expired_credential_at_exclusive_end() {
     let envelope = signed_sample_envelope();
-    assert_eq!(
-        verify_credential_at(&envelope, 1_760_000_000),
-        Err(CredentialError::Validity(CredentialValidityReason::Expired))
-    );
+    assert_eq!((verify_credential_at(&envelope, 1_760_000_000)).err().map(IdentityReason::from), Some(IdentityReason::from(CredentialError::Validity(CredentialValidityReason::Expired))));
     assert_eq!(verify_credential_at(&envelope, 1_759_999_999), Ok(()));
 }
 
@@ -537,12 +510,9 @@ fn verify_credential_rejects_expired_credential_at_exclusive_end() {
 fn verify_credential_checks_signature_before_validity_window() {
     let mut envelope = signed_sample_envelope();
     envelope.issuer_signature = sample_signature(9);
-    assert_eq!(
-        verify_credential_at(&envelope, 1_760_000_000),
-        Err(CredentialError::Signature(
+    assert_eq!((verify_credential_at(&envelope, 1_760_000_000)).err().map(IdentityReason::from), Some(IdentityReason::from(CredentialError::Signature(
             CredentialSignatureReason::VerificationFailed
-        ))
-    );
+        ))));
 }
 
 #[test]
@@ -567,16 +537,10 @@ fn verify_credential_with_revocation_rejects_credential_outside_window() {
         )
     };
 
-    assert_eq!(
-        verify_at(1_749_999_999),
-        Err(CredentialError::Validity(
+    assert_eq!((verify_at(1_749_999_999)).err().map(IdentityReason::from), Some(IdentityReason::from(CredentialError::Validity(
             CredentialValidityReason::NotYetValid
-        ))
-    );
-    assert_eq!(
-        verify_at(1_760_000_000),
-        Err(CredentialError::Validity(CredentialValidityReason::Expired))
-    );
+        ))));
+    assert_eq!((verify_at(1_760_000_000)).err().map(IdentityReason::from), Some(IdentityReason::from(CredentialError::Validity(CredentialValidityReason::Expired))));
 }
 
 #[test]
@@ -603,16 +567,10 @@ fn verify_credential_with_statuslist_policy_uses_policy_time_for_validity() {
         )
     };
 
-    assert_eq!(
-        verify_at(1_749_999_999),
-        Err(CredentialError::Validity(
+    assert_eq!((verify_at(1_749_999_999)).err().map(IdentityReason::from), Some(IdentityReason::from(CredentialError::Validity(
             CredentialValidityReason::NotYetValid
-        ))
-    );
-    assert_eq!(
-        verify_at(1_760_000_000),
-        Err(CredentialError::Validity(CredentialValidityReason::Expired))
-    );
+        ))));
+    assert_eq!((verify_at(1_760_000_000)).err().map(IdentityReason::from), Some(IdentityReason::from(CredentialError::Validity(CredentialValidityReason::Expired))));
 }
 
 fn permissive_local_policy() -> CredentialValidationPolicy {
@@ -745,4 +703,22 @@ fn unevaluated_policy_checks_are_reported_as_skipped() {
             && check.outcome == CredentialCheckOutcome::Indeterminate
             && check.mandatory
     }));
+}
+
+#[test]
+fn dispatch_signing_keeps_the_same_crypto_reason_through_credential_context() {
+    use reallyme_credential::DispatchCredentialIssuerSigner;
+    use reallyme_crypto::{core::Algorithm, dispatch};
+    use reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError;
+    use reallyme_ssi_proto::upstream_failure::UpstreamFailure;
+
+    let key = sample_key(1);
+    let signer = DispatchCredentialIssuerSigner { private_key: &[], verification_key: &key };
+    let payload = b"credential signing failure fixture";
+    let native = dispatch::sign(Algorithm::Ed25519, &[], payload).err().unwrap();
+    let credential = signer.sign_credential_payload(payload).err().unwrap();
+    let context = IdentityReason::from(CredentialError::Signature(CredentialSignatureReason::SigningFailed));
+    assert_eq!(IdentityReason::from(credential), context);
+    let expected: IdentityStackError = UpstreamFailure::crypto(native.reason(), context).into();
+    assert_eq!(IdentityStackError::from(credential), expected);
 }

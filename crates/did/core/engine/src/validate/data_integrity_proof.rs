@@ -91,21 +91,34 @@ fn is_fragment_ref(s: &str) -> bool {
 }
 
 fn is_compact_jws(s: &str) -> bool {
-    let parts: Vec<&str> = s.split('.').collect();
-    if parts.len() != 3 {
+    use reallyme_jose::api::contract::{
+        JoseJwsTransportCharacterPolicy as Characters, JoseJwsTransportFrameBudgets,
+        JoseJwsTransportMemberPolicy, JoseJwsTransportPolicy,
+    };
+    use reallyme_jose::jws::transport::{
+        frame_compact_jws_unauthenticated, FrameCompactJwsRequest,
+    };
+
+    let Ok(limit) = u64::try_from(s.len()) else {
         return false;
-    }
-    parts.iter().all(|p| !p.is_empty() && is_b64url_token(p))
+    };
+    let member = || {
+        JoseJwsTransportMemberPolicy::default()
+            .with_characters(Characters::JOSE_JWS_TRANSPORT_CHARACTER_POLICY_BASE64URL_ALPHABET)
+    };
+    let policy = JoseJwsTransportPolicy::default()
+        .with_protected_header(member())
+        .with_payload(member())
+        .with_signature(member());
+    let budgets = JoseJwsTransportFrameBudgets::default().with_max_input_bytes(limit);
+    frame_compact_jws_unauthenticated(&FrameCompactJwsRequest {
+        compact: s,
+        policy: &policy,
+        budgets: &budgets,
+    })
+    .is_ok()
 }
 
-fn is_b64url_token(s: &str) -> bool {
-    s.bytes().all(|b| {
-        matches!(b,
-            b'A'..=b'Z'
-            | b'a'..=b'z'
-            | b'0'..=b'9'
-            | b'-'
-            | b'_'
-        )
-    })
-}
+#[cfg(test)]
+#[path = "data_integrity_proof_tests.rs"]
+mod tests;

@@ -17,6 +17,7 @@ use openssl::{
         X509Builder, X509Extension, X509NameBuilder, X509,
     },
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use reallyme_trust_x509::{
     parse_cert_der, verify_chain_signatures_pure_rust, PureRustSignatureVerifier, X509Chain,
     X509Error, X509ResourceLimit, X509SignatureFailure, MAX_X509_CHAIN_CERTIFICATES,
@@ -153,8 +154,10 @@ fn pure_rust_signature_verifier_rejects_wrong_root() {
     let err = verify_chain_signatures_pure_rust(&chain).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::SignatureFailed(X509SignatureFailure::ChainIssuerMismatch)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::SignatureFailed(
+            X509SignatureFailure::ChainIssuerMismatch
+        ))
     );
 }
 
@@ -176,8 +179,10 @@ fn pure_rust_signature_verifier_rejects_wrong_root_with_same_subject_dn() {
     let err = verify_chain_signatures_pure_rust(&chain).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::SignatureFailed(X509SignatureFailure::InvalidSignature)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::SignatureFailed(
+            X509SignatureFailure::InvalidSignature
+        ))
     );
 }
 
@@ -192,8 +197,10 @@ fn pure_rust_signature_verifier_rejects_certificate_chain_over_limit() {
     let err = verify_chain_signatures_pure_rust(&chain).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::ResourceLimitExceeded(X509ResourceLimit::CertificateChainTooLong)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::ResourceLimitExceeded(
+            X509ResourceLimit::CertificateChainTooLong
+        ))
     );
 }
 
@@ -290,8 +297,10 @@ fn pure_rust_lane_rejects_unprocessed_path_constraints_critical_or_not() {
         let err = verify_chain_signatures_pure_rust(&chain).unwrap_err();
 
         assert_eq!(
-            err,
-            X509Error::SignatureFailed(X509SignatureFailure::UnsupportedPathConstraint),
+            IdentityReason::from(err),
+            IdentityReason::from(X509Error::SignatureFailed(
+                X509SignatureFailure::UnsupportedPathConstraint
+            )),
             "oid {oid} critical {critical}"
         );
     }
@@ -324,8 +333,10 @@ fn pure_rust_lane_rejects_mismatched_signature_algorithm_identifiers() {
     let err = verify_chain_signatures_pure_rust(&chain).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::SignatureFailed(X509SignatureFailure::AlgorithmIdentifierMismatch)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::SignatureFailed(
+            X509SignatureFailure::AlgorithmIdentifierMismatch
+        ))
     );
 }
 
@@ -374,18 +385,22 @@ fn pure_rust_lane_rejects_issuer_name_that_only_matches_by_display_string() {
     assert_ne!(leaf_cert.issuer_der, root_cert.subject_der);
 
     assert_eq!(
-        verify_chain_signatures_pure_rust(&chain),
-        Err(X509Error::SignatureFailed(
+        (verify_chain_signatures_pure_rust(&chain))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::SignatureFailed(
             X509SignatureFailure::ChainIssuerMismatch,
-        ))
+        )))
     );
     let mut chain = chain;
     chain.certs[0].issuer_der = chain.certs[1].subject_der.clone();
     let err = verify_chain_signatures_pure_rust(&chain).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::SignatureFailed(X509SignatureFailure::ChainIssuerMismatch)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::SignatureFailed(
+            X509SignatureFailure::ChainIssuerMismatch
+        ))
     );
 }
 
@@ -399,10 +414,12 @@ fn pure_rust_lane_checks_signed_unknown_critical_extensions() {
     let mut chain = parsed_chain(&[&leaf, &root]);
     chain.certs[1].profile.extensions.clear();
     assert_eq!(
-        verify_chain_signatures_pure_rust(&chain),
-        Err(X509Error::SignatureFailed(
+        (verify_chain_signatures_pure_rust(&chain))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::SignatureFailed(
             X509SignatureFailure::UnsupportedPathConstraint,
-        ))
+        )))
     );
 }
 
@@ -443,10 +460,12 @@ fn pure_rust_lane_checks_signed_certificate_authority() {
     chain.certs[1].basic_constraints = projected_ca.basic_constraints.clone();
     chain.certs[1].key_usage = projected_ca.key_usage.clone();
     assert_eq!(
-        verify_chain_signatures_pure_rust(&chain),
-        Err(X509Error::SignatureFailed(
+        (verify_chain_signatures_pure_rust(&chain))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::SignatureFailed(
             X509SignatureFailure::UnsupportedPathConstraint,
-        ))
+        )))
     );
 }
 

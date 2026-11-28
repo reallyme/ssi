@@ -8,6 +8,7 @@ use reallyme_cose::{
     cose_key_from_signature_public_bytes, cose_key_to_vec,
     cose_sign1_detached_with_signature_algorithm, Algorithm, CoseSignatureAlgorithm,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use super::{build_device_authentication_cbor, DeviceAuthenticationInput};
@@ -76,14 +77,23 @@ fn exact_verification_binds_received_bytes_and_selected_encoding_profile() {
     let mut input = request(&bytes);
     assert_eq!(verify_exact_device_authentication(&input), Ok(()));
     input.profile = MdocDeviceAuthenticationProfile::Edition2Draft.into();
-    assert_eq!(verify_exact_device_authentication(&input), Err(invalid()));
+    assert_eq!(
+        (verify_exact_device_authentication(&input))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(invalid()))
+    );
     input.profile = MdocDeviceAuthenticationProfile::Iso2021.into();
     input.expected_authentication_cbor = authentication(CANONICAL_TRANSCRIPT, WIDE_NAMESPACES)
         .to_vec()
         .into();
     assert_eq!(
-        verify_exact_device_authentication(&input),
-        Err(MdocEnvelopeError::InvalidDeviceSignature)
+        (verify_exact_device_authentication(&input))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(
+            MdocEnvelopeError::InvalidDeviceSignature
+        ))
     );
 }
 
@@ -98,7 +108,12 @@ fn exact_verification_requires_an_explicit_profile_and_protected_owners() {
     input.profile = MdocDeviceAuthenticationProfile::Edition2Draft.into();
     assert_eq!(verify_exact_device_authentication(&input), Ok(()));
     input.profile = MdocDeviceAuthenticationProfile::Unspecified.into();
-    assert_eq!(verify_exact_device_authentication(&input), Err(invalid()));
+    assert_eq!(
+        (verify_exact_device_authentication(&input))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(invalid()))
+    );
     input.zeroize();
     assert!(input.authentication.is_none());
     assert!(input.device_key_cose_key_cbor.is_empty());
@@ -116,14 +131,16 @@ fn rejects_malformed_namespace_wrappers_without_reconstruction() {
         &[0xa0, 0xa0][..],
     ] {
         assert_eq!(
-            build_device_authentication_cbor(&DeviceAuthenticationInput {
+            (build_device_authentication_cbor(&DeviceAuthenticationInput {
                 session_transcript_cbor: CANONICAL_TRANSCRIPT,
                 doc_type: "example.mdoc",
                 device_name_spaces_cbor: namespaces,
-            }),
-            Err(MdocEnvelopeError::InvalidInput(
+            }))
+            .err()
+            .map(IdentityReason::from),
+            Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
                 MdocInvalidInputReason::InvalidDeviceNameSpaces
-            ))
+            )))
         );
     }
 }
@@ -227,6 +244,11 @@ fn explicit_iso_api_supports_each_implemented_signature_curve() {
             ),
         ));
         input.device_key_cose_key_cbor = crate::cbor::cbor_value_to_bytes(&key).unwrap().into();
-        assert_eq!(verify_exact_device_authentication(&input), Err(invalid()));
+        assert_eq!(
+            (verify_exact_device_authentication(&input))
+                .err()
+                .map(IdentityReason::from),
+            Some(IdentityReason::from(invalid()))
+        );
     }
 }

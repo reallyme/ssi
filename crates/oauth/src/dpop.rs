@@ -11,10 +11,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::bind_attested_client_key::validate_public_signature_jwk;
 use crate::error::{OauthError, OauthResult, Reason};
-use crate::jwt::{
-    decode_compact_jwt, encode_bounded_json, sign_compact_jwt, verify_compact_jwt, CompactJwt,
-    JwtSigner,
-};
+use crate::jwt::{decode_compact_jwt, sign_compact_jwt, verify_compact_jwt, CompactJwt, JwtSigner};
 use crate::sensitive::{zeroize_json_value, zeroize_option};
 use crate::validation::{
     normalize_uri_without_query_or_fragment, validate_asymmetric_jose_alg, validate_token,
@@ -22,12 +19,6 @@ use crate::validation::{
 use reallyme_codec::base64url::bytes_to_base64url;
 use reallyme_crypto::operations::constant_time::equal as constant_time_equal;
 use reallyme_crypto::sha2::digest as digest_sha2_256;
-use reallyme_ssi_proto::generated::legacy_credential::JwkThumbprintProjection;
-use reallyme_ssi_proto::GuardedJsonString;
-
-const MAX_JWK_THUMBPRINT_MEMBER_BYTES: usize = 8_192;
-const MAX_JSON_ESCAPE_BYTES_PER_INPUT_BYTE: usize = 6;
-const MAX_JWK_THUMBPRINT_JSON_SYNTAX_BYTES: usize = 64;
 
 #[path = "dpop_json.rs"]
 mod json;
@@ -391,54 +382,16 @@ impl ZeroizeOnDrop for DpopValidationContext {}
 /// Computes the RFC 7638 JWK SHA-256 thumbprint (base64url, no padding) used as
 /// the DPoP `jkt` confirmation value.
 pub fn jwk_thumbprint(jwk: &Value) -> OauthResult<String> {
-    let invalid = OauthError::new(Reason::InvalidDpopProof);
-    let object = jwk.as_object().ok_or(invalid)?;
-    let kty = object.get("kty").and_then(Value::as_str).ok_or(invalid)?;
-    let required = |member| -> OauthResult<GuardedJsonString> {
-        object
-            .get(member)
-            .and_then(Value::as_str)
-            .filter(|value| !value.is_empty() && value.len() <= MAX_JWK_THUMBPRINT_MEMBER_BYTES)
-            .map(|value| value.to_owned().into())
-            .ok_or(invalid)
-    };
-    let mut projection = JwkThumbprintProjection::default().with_kty(kty.to_owned());
-    match kty {
-        "EC" | "OKP" => {
-            projection.crv = Some(required("crv")?);
-            projection.x = Some(required("x")?);
-            if kty == "EC" {
-                projection.y = Some(required("y")?);
-            }
-        }
-        "RSA" => {
-            projection.e = Some(required("e")?);
-            projection.n = Some(required("n")?);
-        }
-        "oct" => projection.k = Some(required("k")?),
-        _ => return Err(invalid),
-    }
-    // RFC 7638 orders the required members lexicographically. The generated
-    // projection owns their order. Bound escaping so an oct key never passes
-    // through a growing serialization allocation.
-    let capacity = [
-        projection.crv.as_deref(),
-        projection.e.as_deref(),
-        projection.k.as_deref(),
-        projection.n.as_deref(),
-        projection.x.as_deref(),
-        projection.y.as_deref(),
-    ]
-    .into_iter()
-    .flatten()
-    .try_fold(kty.len(), |total, part| total.checked_add(part.len()))
-    .and_then(|length| length.checked_mul(MAX_JSON_ESCAPE_BYTES_PER_INPUT_BYTE))
-    .and_then(|length| length.checked_add(MAX_JWK_THUMBPRINT_JSON_SYNTAX_BYTES))
-    .ok_or(invalid)?;
-    let canonical = encode_bounded_json(&projection, capacity).map_err(|_| invalid)?;
-    Ok(bytes_to_base64url(
-        digest_sha2_256(canonical.as_slice()).as_bytes(),
-    ))
+    let digest = reallyme_jose::jwk::thumbprint_sha256_from_json(jwk).map_err(|error| {
+        OauthError::with_upstream(
+            Reason::InvalidDpopProof,
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                error.reason(),
+                Reason::InvalidDpopProof.into(),
+            ),
+        )
+    })?;
+    Ok(bytes_to_base64url(digest.as_slice()))
 }
 
 /// DPoP verifier with signature and replay hooks.

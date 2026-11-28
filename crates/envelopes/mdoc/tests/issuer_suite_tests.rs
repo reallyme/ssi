@@ -21,6 +21,7 @@ use reallyme_mdoc::{
     MdocIssuerAuthenticationSuite, MdocIssuerCertificatePathValidation, MdocIssuerSignedDocument,
     MdocValidationProfile, ValidityInfo,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use zeroize::Zeroizing;
 
 const NOW: u64 = 1_800_000_200;
@@ -201,15 +202,19 @@ fn invalid_policy_and_esp_substitution_never_reach_the_trust_resolver() {
         unknown.allowed_suites.push(buffa::EnumValue::Unknown(999));
         invalid.push(unknown);
         for selected in invalid {
-            assert!(matches!(
-                validate_x5chain_issuer_auth_with_policy(
+            assert!(
+                ((validate_x5chain_issuer_auth_with_policy(
                     &fixture.document.issuer_signed.issuer_auth,
                     MdocValidationProfile::default(),
                     &selected,
                     |_, _, _| { panic!("invalid policy reached trust resolver") },
-                ),
-                Err(MdocEnvelopeError::UnsupportedOperation)
-            ));
+                ))
+                .err()
+                .map(IdentityReason::from)
+                    == Some(IdentityReason::from(
+                        MdocEnvelopeError::UnsupportedOperation
+                    )))
+            );
         }
         let payload = fixture.verify().unwrap();
         let esp = match fixture.registration {
@@ -226,15 +231,17 @@ fn invalid_policy_and_esp_substitution_never_reach_the_trust_resolver() {
         }
         .sign_issuer_auth(payload.signed_mso_cbor())
         .unwrap();
-        assert!(matches!(
-            validate_x5chain_issuer_auth_with_policy(
+        assert!(
+            ((validate_x5chain_issuer_auth_with_policy(
                 &fixture.document.issuer_signed.issuer_auth,
                 MdocValidationProfile::default(),
                 &policy(SUITES),
                 |_, _, _| { panic!("ESP substitution reached trust resolver") },
-            ),
-            Err(MdocEnvelopeError::InvalidSignature)
-        ));
+            ))
+            .err()
+            .map(IdentityReason::from)
+                == Some(IdentityReason::from(MdocEnvelopeError::InvalidSignature)))
+        );
     }
 }
 
@@ -261,7 +268,10 @@ fn resolver_suite_key_and_time_mismatches_fail_closed() {
                 },
                 NOW,
             );
-            assert!(matches!(result, Err(MdocEnvelopeError::InvalidSignature)));
+            assert!(
+                ((result).err().map(IdentityReason::from)
+                    == Some(IdentityReason::from(MdocEnvelopeError::InvalidSignature)))
+            );
         }
     }
 }
@@ -277,10 +287,10 @@ fn signed_document_and_disclosed_item_tampering_fails_for_each_suite() {
             .issuer_auth
             .last_mut()
             .unwrap() ^= 1;
-        assert!(matches!(
-            fixture.verify(),
-            Err(MdocEnvelopeError::InvalidSignature)
-        ));
+        assert!(
+            ((fixture.verify()).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(MdocEnvelopeError::InvalidSignature)))
+        );
         *fixture
             .document
             .issuer_signed
@@ -300,10 +310,10 @@ fn signed_document_and_disclosed_item_tampering_fails_for_each_suite() {
         let mut original = item.encoded_cbor().unwrap();
         *original.last_mut().unwrap() ^= 1;
         *item = reallyme_mdoc::IssuerSignedItemBytes::from_received_cbor(&original).unwrap();
-        assert!(matches!(
-            fixture.verify(),
-            Err(MdocEnvelopeError::InvalidDigest)
-        ));
+        assert!(
+            ((fixture.verify()).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(MdocEnvelopeError::InvalidDigest)))
+        );
     }
 }
 
@@ -358,7 +368,10 @@ fn original_leaf_curve_and_key_binding_survive_unprotected_chain_substitution() 
                     Some(fixture.resolve(requested, &fixture.certificates, signed))
                 },
             );
-            assert!(matches!(result, Err(MdocEnvelopeError::InvalidSignature)));
+            assert!(
+                ((result).err().map(IdentityReason::from)
+                    == Some(IdentityReason::from(MdocEnvelopeError::InvalidSignature)))
+            );
         }
     }
 }

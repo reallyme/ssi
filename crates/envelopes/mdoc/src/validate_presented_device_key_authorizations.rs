@@ -8,9 +8,12 @@ pub(crate) fn validate_presented_device_key_authorizations(
     authorizations: Option<&crate::DeviceKeyAuthorizations>,
     device_name_spaces_cbor: &[u8],
 ) -> Result<(), MdocEnvelopeError> {
-    let namespaces = crate::cbor::cbor_bytes_to_value(device_name_spaces_cbor).map_err(|_| {
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidDeviceNameSpaces)
-    })?;
+    let namespaces =
+        crate::cbor::cbor_bytes_to_value(device_name_spaces_cbor).map_err(|source| {
+            MdocEnvelopeError::from_component(source, {
+                MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidDeviceNameSpaces)
+            })
+        })?;
     let namespace_entries =
         crate::cbor::expect_map(&namespaces, MdocInvalidInputReason::InvalidDeviceNameSpaces)?;
     authorize_device_namespace_entries(authorizations, namespace_entries)

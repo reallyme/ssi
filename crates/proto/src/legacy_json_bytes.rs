@@ -37,3 +37,24 @@ pub(crate) fn serialize_optional_raw_json<S: Serializer>(
         .transpose()?
         .serialize(serializer)
 }
+
+#[derive(Debug, thiserror::Error)]
+#[error("invalid SHA-256 digest length")]
+enum DigestJsonErrorReason {
+    InvalidLength,
+}
+const SHA256_DIGEST_BYTES: usize = 32;
+pub(crate) fn serialize_sha256_octets<S: Serializer>(
+    value: &GuardedBytes,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    let digest = zeroize::Zeroizing::new(
+        <[u8; SHA256_DIGEST_BYTES]>::try_from(value.as_slice())
+            .map_err(|_| serde::ser::Error::custom(DigestJsonErrorReason::InvalidLength))?,
+    );
+    // Arrays preserve the fixed-tuple encoding of the original digest API.
+    serializer.serialize_newtype_struct(
+        <crate::generated::legacy_registration::ArtifactDigest as buffa::MessageName>::NAME,
+        &*digest,
+    )
+}

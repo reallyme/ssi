@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_codec::multibase::base58btc_decode;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 
@@ -12,7 +13,6 @@ const INDY_ID_MIN_LEN: usize = 21;
 const INDY_ID_MAX_LEN: usize = 22;
 const DEFAULT_NAMESPACE: &str = "mainnet";
 const INDY_IDENTIFIER_BYTES: usize = 16;
-const BASE58_ALPHABET: &[u8; 58] = b"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
 /// cheqd unique identifier family.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -254,45 +254,7 @@ fn is_indy_style_id(value: &str) -> bool {
     if value.len() < INDY_ID_MIN_LEN || value.len() > INDY_ID_MAX_LEN {
         return false;
     }
-    base58_decode(value).is_some_and(|decoded| decoded.len() == INDY_IDENTIFIER_BYTES)
-}
-
-fn base58_decode(input: &str) -> Option<Vec<u8>> {
-    if input.is_empty() {
-        return None;
-    }
-    let mut bytes = vec![0u8];
-    for character in input.bytes() {
-        let mut carry = u32::from(base58_value(character)?);
-        for byte in &mut bytes {
-            let value = u32::from(*byte).checked_mul(58)?.checked_add(carry)?;
-            *byte = u8::try_from(value & 0xff).ok()?;
-            carry = value >> 8;
-        }
-        while carry > 0 {
-            bytes.push(u8::try_from(carry & 0xff).ok()?);
-            carry >>= 8;
-        }
-    }
-
-    while bytes.last() == Some(&0) {
-        bytes.pop();
-    }
-    for character in input.bytes() {
-        if character != b'1' {
-            break;
-        }
-        bytes.push(0);
-    }
-    bytes.reverse();
-    Some(bytes)
-}
-
-fn base58_value(byte: u8) -> Option<u8> {
-    let index = BASE58_ALPHABET
-        .iter()
-        .position(|candidate| *candidate == byte)?;
-    u8::try_from(index).ok()
+    base58btc_decode(value).is_ok_and(|decoded| decoded.len() == INDY_IDENTIFIER_BYTES)
 }
 
 #[cfg(test)]

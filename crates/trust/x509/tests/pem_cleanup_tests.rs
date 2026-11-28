@@ -7,6 +7,7 @@
 #![cfg(not(target_arch = "wasm32"))]
 #![allow(unsafe_code, clippy::unwrap_used)]
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 
@@ -134,7 +135,10 @@ fn decoded_pem_blocks_are_cleared_on_all_ssi_exit_paths() {
         }),
         0
     );
-    assert_eq!(result, Some(X509Error::InvalidDer));
+    assert_eq!(
+        (result).map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::InvalidDer))
+    );
     let accepted = [ignored.as_slice(), good.as_slice(), good.as_slice()].concat();
     assert_eq!(
         releases(|| {

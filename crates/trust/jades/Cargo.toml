@@ -26,12 +26,14 @@ include = [
 [features]
 default = []
 native = [
+    "reallyme-jose/native",
     "reallyme-trust-core/native",
     "reallyme-crypto/native",
     "envelopes-x509/native",
     "identity-revocation-core/native",
 ]
 wasm = [
+    "reallyme-jose/wasm",
     "reallyme-trust-core/wasm",
     "reallyme-crypto/wasm",
     "envelopes-x509/wasm",
@@ -39,6 +41,7 @@ wasm = [
 ]
 
 [dependencies]
+reallyme-jose = { workspace = true }
 envelopes-x509 = { workspace = true }
 identity-revocation-core = { workspace = true }
 reallyme-trust-core = { path = "../core", version = "0.8.0", default-features = false }

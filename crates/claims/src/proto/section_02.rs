@@ -63,32 +63,8 @@ fn claim_type_from_proto(value: i32) -> Result<ClaimType, ClaimsError> {
     }
 }
 
-fn disclosure_mode_to_proto(mode: DisclosureMode) -> pb::DisclosureMode {
-    match mode {
-        DisclosureMode::Unspecified => pb::DisclosureMode::Unspecified,
-        DisclosureMode::Hidden => pb::DisclosureMode::Hidden,
-        DisclosureMode::Reveal => pb::DisclosureMode::Reveal,
-        DisclosureMode::Eq => pb::DisclosureMode::Eq,
-        DisclosureMode::Gte => pb::DisclosureMode::Gte,
-        DisclosureMode::Lte => pb::DisclosureMode::Lte,
-        DisclosureMode::Range => pb::DisclosureMode::Range,
-        DisclosureMode::MemberOfSet => pb::DisclosureMode::MemberOfSet,
-    }
-}
-
 fn disclosure_mode_from_proto(value: i32) -> Result<DisclosureMode, ClaimsError> {
-    match pb::DisclosureMode::from_i32(value).ok_or(ClaimsError::InvalidInput(
-        ClaimsInvalidReason::InvalidDisclosureMode,
-    ))? {
-        pb::DisclosureMode::Unspecified => Ok(DisclosureMode::Unspecified),
-        pb::DisclosureMode::Hidden => Ok(DisclosureMode::Hidden),
-        pb::DisclosureMode::Reveal => Ok(DisclosureMode::Reveal),
-        pb::DisclosureMode::Eq => Ok(DisclosureMode::Eq),
-        pb::DisclosureMode::Gte => Ok(DisclosureMode::Gte),
-        pb::DisclosureMode::Lte => Ok(DisclosureMode::Lte),
-        pb::DisclosureMode::Range => Ok(DisclosureMode::Range),
-        pb::DisclosureMode::MemberOfSet => Ok(DisclosureMode::MemberOfSet),
-    }
+    pb::DisclosureMode::from_i32(value).ok_or(ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidDisclosureMode))
 }
 
 fn algorithm_to_proto(algorithm: CredentialAlgorithm) -> pb::Algorithm {

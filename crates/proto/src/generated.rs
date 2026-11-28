@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Generated Buffa code boundary.
+//!
+//! Generated legacy enums use explicit numeric-default implementations. The
+//! derivable-impls allowance stays on those generated package modules only.
 
 /// Guarded compatibility projections for the existing mdoc JSON interface.
 #[doc(hidden)]
@@ -63,7 +66,8 @@ pub mod guarded_did;
 #[allow(
     missing_docs,
     clippy::arithmetic_side_effects,
-    clippy::indexing_slicing
+    clippy::indexing_slicing,
+    clippy::derivable_impls
 )]
 #[cfg(feature = "generated")]
 #[path = "generated/buffa/identity.credential.legacy.v1.mod.rs"]
@@ -96,7 +100,8 @@ pub mod legacy_siop;
 #[allow(
     missing_docs,
     clippy::arithmetic_side_effects,
-    clippy::indexing_slicing
+    clippy::indexing_slicing,
+    clippy::derivable_impls
 )]
 #[cfg(feature = "generated")]
 #[path = "generated/buffa/identity.status.legacy.v1.mod.rs"]
@@ -107,7 +112,8 @@ pub mod legacy_token_status;
 #[allow(
     missing_docs,
     clippy::arithmetic_side_effects,
-    clippy::indexing_slicing
+    clippy::indexing_slicing,
+    clippy::derivable_impls
 )]
 #[cfg(feature = "generated")]
 #[path = "generated/buffa/identity.oauth.legacy.v1.mod.rs"]
@@ -143,6 +149,8 @@ pub mod legacy_jades;
     clippy::indexing_slicing
 )]
 #[cfg(feature = "generated")]
+// Buffa emits explicit enum defaults; keep that mechanical output intact.
+#[allow(clippy::derivable_impls)]
 #[path = "generated/buffa/identity.did.validation.legacy.v1.mod.rs"]
 pub mod legacy_did_validation;
 
@@ -151,7 +159,8 @@ pub mod legacy_did_validation;
 #[allow(
     missing_docs,
     clippy::arithmetic_side_effects,
-    clippy::indexing_slicing
+    clippy::indexing_slicing,
+    clippy::derivable_impls
 )]
 #[cfg(feature = "generated")]
 #[path = "generated/buffa/identity.did.attestation.legacy.v1.mod.rs"]
@@ -184,7 +193,8 @@ pub mod legacy_did_projection;
 #[allow(
     missing_docs,
     clippy::arithmetic_side_effects,
-    clippy::indexing_slicing
+    clippy::indexing_slicing,
+    clippy::derivable_impls
 )]
 #[cfg(feature = "generated")]
 #[path = "generated/buffa/identity.presentation.policy.legacy.v1.mod.rs"]
@@ -206,7 +216,8 @@ pub mod legacy_profile;
 #[allow(
     missing_docs,
     clippy::arithmetic_side_effects,
-    clippy::indexing_slicing
+    clippy::indexing_slicing,
+    clippy::derivable_impls
 )]
 #[cfg(feature = "generated")]
 #[path = "generated/buffa/identity.eudi.registration.legacy.v1.mod.rs"]
@@ -220,6 +231,8 @@ pub mod legacy_registration;
     clippy::indexing_slicing
 )]
 #[cfg(feature = "generated")]
+// Buffa emits explicit enum defaults; keep that mechanical output intact.
+#[allow(clippy::derivable_impls)]
 #[path = "generated/buffa/identity.trust.revocation.legacy.v1.mod.rs"]
 pub mod legacy_revocation;
 

@@ -175,20 +175,12 @@ fn operand_from_zk_disclosure(
             .map(|set| PredicateOperand::Set(set.values.clone()))
             .ok_or(VpPolicyError::ProofInvalid),
         VpDisclosureMode::Unspecified => Err(VpPolicyError::ProofInvalid),
-        _ => Err(VpPolicyError::ProofInvalid),
     }
 }
 
 fn map_zk_disclosure_mode(mode: VpDisclosureMode) -> Result<DisclosureMode, VpPolicyError> {
-    match mode {
-        VpDisclosureMode::Unspecified => Err(VpPolicyError::ProofInvalid),
-        VpDisclosureMode::Hidden => Ok(DisclosureMode::Hidden),
-        VpDisclosureMode::Reveal => Ok(DisclosureMode::Reveal),
-        VpDisclosureMode::Eq => Ok(DisclosureMode::Eq),
-        VpDisclosureMode::Gte => Ok(DisclosureMode::Gte),
-        VpDisclosureMode::Lte => Ok(DisclosureMode::Lte),
-        VpDisclosureMode::Range => Ok(DisclosureMode::Range),
-        VpDisclosureMode::MemberOfSet => Ok(DisclosureMode::MemberOfSet),
-        _ => Err(VpPolicyError::ProofInvalid),
+    if mode == VpDisclosureMode::Unspecified {
+        return Err(VpPolicyError::ProofInvalid);
     }
+    Ok(mode)
 }

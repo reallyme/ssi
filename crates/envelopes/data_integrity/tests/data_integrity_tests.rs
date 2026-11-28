@@ -16,6 +16,7 @@ use reallyme_data_integrity::{
     DataIntegrityProofStatus, DataIntegritySignInput, DataIntegrityVerifyInput,
 };
 use reallyme_did_types::{Controller, DIDDocument, VerificationMethod};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 const CURRENT_CORE: &str = "bafyreib6examplecurrentcorecid";
 const VERIFICATION_METHOD: &str = "did:me:issuer#assertion-1";
@@ -68,16 +69,18 @@ fn generic_dispatch_signs_and_verifies_es256_jws_cid_2025() {
 fn generic_dispatch_rejects_empty_signing_input() {
     let keypair = generate_multikey_keypair(Algorithm::P256).expect("P-256 keypair");
 
-    assert!(matches!(
-        sign_data_integrity_proof(&DataIntegritySignInput {
+    assert!(
+        ((sign_data_integrity_proof(&DataIntegritySignInput {
             cryptosuite: DataIntegrityCryptosuite::Es256JwsCid2025,
             current_core: "",
             secret_key: keypair.secret_key.as_ref(),
             verification_method: VERIFICATION_METHOD,
             created: CREATED,
-        }),
-        Err(DataIntegrityProofError::InvalidInput)
-    ));
+        }))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(DataIntegrityProofError::InvalidInput)))
+    );
 }
 
 #[test]
@@ -95,11 +98,15 @@ fn generic_dispatch_rejects_tampered_current_core() {
     document.current_core = "bafyreib6tamperedcurrentcorecid".to_owned();
 
     assert_eq!(
-        verify_data_integrity_proof(&DataIntegrityVerifyInput {
+        (verify_data_integrity_proof(&DataIntegrityVerifyInput {
             cryptosuite: DataIntegrityCryptosuite::Es256JwsCid2025,
             document: &document,
-        }),
-        Err(DataIntegrityProofError::CryptosuiteFailed)
+        }))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(
+            DataIntegrityProofError::CryptosuiteFailed
+        ))
     );
 }
 
@@ -118,8 +125,10 @@ fn es256_jws_cid_2025_rejects_tampered_created_time() {
     let document = did_document(keypair.public_key_multikey, Some(proof));
 
     assert_eq!(
-        verify_es256_jws_cid_2025(&document),
-        Err(Es256JwsCid2025Error::PayloadMismatch)
+        (verify_es256_jws_cid_2025(&document))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(Es256JwsCid2025Error::PayloadMismatch))
     );
 }
 
@@ -148,8 +157,10 @@ fn es256_jws_cid_2025_rejects_extra_protected_header_members() {
     let document = did_document(keypair.public_key_multikey, Some(proof));
 
     assert_eq!(
-        verify_es256_jws_cid_2025(&document),
-        Err(Es256JwsCid2025Error::BadJwsHeader)
+        (verify_es256_jws_cid_2025(&document))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(Es256JwsCid2025Error::BadJwsHeader))
     );
 }
 

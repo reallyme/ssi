@@ -14,10 +14,8 @@ pub(crate) fn confirmation_claim(jwk: &Jwk) -> Result<Value, IetfSdJwtVcError> {
     let value =
         JsonValueOwner::new(serde_json::to_value(jwk).map_err(|_| IetfSdJwtVcError::InvalidInput)?);
     let generated = LegacyJsonValue::from_json_value(&value);
-    let mut bytes = identity_core_primitives::encode_json::encode_guarded_json(&generated)
+    let bytes = identity_core_primitives::encode_json::encode_guarded_json(&generated)
         .map_err(|_| IetfSdJwtVcError::InvalidInput)?;
-    let confirmation = SdJwtConfirmation {
-        jwk: core::mem::take(&mut *bytes).into(),
-    };
+    let confirmation = SdJwtConfirmation { jwk: bytes };
     serde_json::to_value(&confirmation).map_err(|_| IetfSdJwtVcError::InvalidInput)
 }

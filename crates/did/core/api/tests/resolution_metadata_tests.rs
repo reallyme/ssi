@@ -16,6 +16,7 @@ use reallyme_did_api::{
     CreateConfig,
 };
 use reallyme_did_types::DIDDocument;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 const CREATED: &str = "2025-01-01T00:00:00Z";
 const UPDATED: &str = "2025-06-01T00:00:00Z";
@@ -88,8 +89,10 @@ fn complete_result(doc: DIDDocument) -> DidResolutionResult {
 
 fn assert_invalid(request: &DidResolveRequest, result: &DidResolutionResult) {
     assert_eq!(
-        validate_resolution_result(request, result),
-        Err(DidApiError::ResolutionResultInvalid)
+        (validate_resolution_result(request, result))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(DidApiError::ResolutionResultInvalid))
     );
 }
 

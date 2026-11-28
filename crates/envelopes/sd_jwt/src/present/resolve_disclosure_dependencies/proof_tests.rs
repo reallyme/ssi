@@ -7,6 +7,7 @@ use super::{
     DisclosurePass, SdJwtEnvelopeError,
 };
 use crate::MAX_SD_JWT_DISCLOSURES;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct Disclosure {
@@ -112,7 +113,10 @@ fn a_duplicate_digest_error_stops_disclosure_processing() {
         }
         Ok(Some(first))
     });
-    assert_eq!(result, Err(SdJwtEnvelopeError::DuplicateDigest));
+    assert_eq!(
+        ((result).err().map(IdentityReason::from)),
+        Some(IdentityReason::from(SdJwtEnvelopeError::DuplicateDigest))
+    );
     assert!(visited_first);
     assert_eq!(visited_second, !duplicate_at_first);
     kani::cover!(duplicate_at_first && !visited_second && result.is_err());
@@ -180,10 +184,12 @@ fn disclosure_retry_requires_a_strict_decrease_in_pending_slots() {
     kani::cover!(before == 0 && matches!(result, Ok(DisclosurePass::Complete)));
     kani::cover!(before > 0 && matches!(result, Ok(DisclosurePass::Complete)));
     kani::cover!(matches!(result, Ok(DisclosurePass::Retry)));
-    kani::cover!(matches!(
-        result,
-        Err(SdJwtEnvelopeError::UnmatchedDisclosure)
-    ));
+    kani::cover!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                SdJwtEnvelopeError::UnmatchedDisclosure
+            )))
+    );
 }
 
 #[kani::proof]
@@ -243,10 +249,10 @@ fn disclosure_pass_schedule_caps_total_slot_visits() {
     let width: usize = kani::any();
     let result = disclosure_pass_schedule(width);
     if width > MAX_SD_JWT_DISCLOSURES {
-        assert!(matches!(
-            result,
-            Err(SdJwtEnvelopeError::TooManyDisclosures)
-        ));
+        assert!(
+            ((result).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(SdJwtEnvelopeError::TooManyDisclosures)))
+        );
         kani::cover!(width == MAX_SD_JWT_DISCLOSURES + 1 && result.is_err());
         return;
     }

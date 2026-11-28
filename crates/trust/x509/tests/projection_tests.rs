@@ -16,6 +16,7 @@ use openssl::{
     x509::{extension::BasicConstraints, X509Builder, X509NameBuilder},
 };
 use reallyme_codec::base64::base64_to_bytes;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use reallyme_trust_x509::{
     certificate_identity_facts, parse_cert_der, parse_cert_pem, parse_chain_pem,
     CertificateExtensionKind, CertificatePolicyId, CertificateVersion, NameAttributeKind,
@@ -67,7 +68,10 @@ fn rejects_trailing_der_data() {
     let mut der = base64_to_bytes(QWAC_CERTIFICATE_DER_BASE64.trim()).unwrap();
     der.push(0);
 
-    assert_eq!(parse_cert_der(&der), Err(X509Error::InvalidDer));
+    assert_eq!(
+        (parse_cert_der(&der)).err().map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::InvalidDer))
+    );
 }
 
 #[test]
@@ -87,16 +91,16 @@ fn trusted_list_identity_projection_rejects_trailing_and_oversized_der() {
     let mut trailing = base64_to_bytes(QWAC_CERTIFICATE_DER_BASE64.trim()).unwrap();
     trailing.push(0);
     assert_eq!(
-        certificate_identity_facts(&trailing).err(),
-        Some(X509Error::InvalidDer)
+        (certificate_identity_facts(&trailing).err()).map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::InvalidDer))
     );
 
     let oversized = vec![0_u8; MAX_X509_CERTIFICATE_DER_BYTES + 1];
     assert_eq!(
-        certificate_identity_facts(&oversized).err(),
-        Some(X509Error::ResourceLimitExceeded(
+        (certificate_identity_facts(&oversized).err()).map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::ResourceLimitExceeded(
             X509ResourceLimit::CertificateDerTooLarge
-        ))
+        )))
     );
 }
 
@@ -112,33 +116,42 @@ fn retains_zero_serial_number_for_legacy_anchor_policy_evaluation() {
 fn rejects_duplicate_extension_oids() {
     let der = certificate_with_extensions(true, false);
 
-    assert_eq!(parse_cert_der(&der), Err(X509Error::DuplicateExtension));
+    assert_eq!(
+        (parse_cert_der(&der)).err().map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::DuplicateExtension))
+    );
 }
 
 #[test]
 fn rejects_oversized_certificate_inputs_before_parsing() {
     let oversized_der = vec![0_u8; MAX_X509_CERTIFICATE_DER_BYTES + 1];
     assert_eq!(
-        parse_cert_der(&oversized_der),
-        Err(X509Error::ResourceLimitExceeded(
+        (parse_cert_der(&oversized_der))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::ResourceLimitExceeded(
             X509ResourceLimit::CertificateDerTooLarge
-        ))
+        )))
     );
 
     let oversized_pem = vec![b'A'; MAX_X509_CERTIFICATE_PEM_BYTES + 1];
     assert_eq!(
-        parse_cert_pem(&oversized_pem),
-        Err(X509Error::ResourceLimitExceeded(
+        (parse_cert_pem(&oversized_pem))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::ResourceLimitExceeded(
             X509ResourceLimit::CertificatePemTooLarge
-        ))
+        )))
     );
 
     let oversized_bundle = vec![b'A'; MAX_X509_CHAIN_PEM_BYTES + 1];
     assert_eq!(
-        parse_chain_pem(&oversized_bundle),
-        Err(X509Error::ResourceLimitExceeded(
+        (parse_chain_pem(&oversized_bundle))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::ResourceLimitExceeded(
             X509ResourceLimit::CertificatePemBundleTooLarge
-        ))
+        )))
     );
 }
 

@@ -4,13 +4,13 @@
 
 #![no_main]
 
+use libfuzzer_sys::fuzz_target;
+use reallyme_codec::base64url::bytes_to_base64url;
 use reallyme_trust_jades::{
     authenticate_compact_jades, AuthenticatedCompactJws, CompactJwsVerificationError,
     CompactJwsVerificationErrorReason, CompactJwsVerifier, JadesAuthenticationInput, JadesPolicy,
     JadesSignatureAlgorithm, JadesVerificationKey,
 };
-use libfuzzer_sys::fuzz_target;
-use reallyme_codec::base64url::bytes_to_base64url;
 
 struct RejectSignature;
 impl CompactJwsVerifier for RejectSignature {

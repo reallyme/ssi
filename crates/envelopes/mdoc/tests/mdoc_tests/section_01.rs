@@ -308,18 +308,15 @@ fn missing_device_key_authorizations_rejects_nonempty_device_namespaces() {
     )
     .unwrap();
 
-    assert_eq!(
-        verify_mdoc_device_response(
+    assert_eq!((verify_mdoc_device_response(
             &response,
             resolver_for_kid(kid, issuer_public_key),
             &session_transcript,
             1_700_000_001,
         )
-        .err(),
-        Some(MdocEnvelopeError::InvalidInput(
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::InvalidDeviceAuthentication
-        ))
-    );
+        ))));
 }
 
 #[test]
@@ -340,12 +337,9 @@ fn issuance_rejects_ambiguous_device_key_authorizations() {
         data_elements,
     });
 
-    assert_eq!(
-        build_mso_mdoc(&config, &sample_elements(), &issuer_signer).err(),
-        Some(MdocEnvelopeError::InvalidInput(
+    assert_eq!((build_mso_mdoc(&config, &sample_elements(), &issuer_signer).err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::InvalidDeviceAuthentication
-        ))
-    );
+        ))));
 }
 
 #[test]
@@ -482,12 +476,9 @@ fn device_response_rejects_noncanonical_device_namespaces_containers() {
         *text_map_value_mut(device_signed, "nameSpaces") = invalid_name_spaces;
 
         let error = decode_mdoc_device_response_cbor(&ciborium_bytes(&invalid)).err();
-        assert_eq!(
-            error,
-            Some(MdocEnvelopeError::InvalidInput(
+        assert_eq!((error).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
                 MdocInvalidInputReason::InvalidDeviceNameSpaces
-            ))
-        );
+            ))));
     }
 }
 
@@ -548,12 +539,9 @@ fn device_response_rejects_duplicate_device_signed_members() {
     ));
 
     let error = decode_mdoc_device_response_cbor(&ciborium_bytes(&response)).err();
-    assert_eq!(
-        error,
-        Some(MdocEnvelopeError::InvalidInput(
+    assert_eq!((error).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::DuplicateCborMapKey
-        ))
-    );
+        ))));
 }
 
 #[test]
@@ -681,7 +669,7 @@ fn verifies_x5chain_device_response_after_leaf_expiry() {
         Ok(_) => MdocEnvelopeError::UnsupportedOperation,
         Err(error) => error,
     };
-    assert_eq!(error, MdocEnvelopeError::InvalidSignature);
+    assert_eq!(IdentityReason::from(error), IdentityReason::from(MdocEnvelopeError::InvalidSignature));
 }
 
 #[test]
@@ -696,12 +684,9 @@ fn issuance_rejects_malformed_device_cose_key() {
     config.device_key_cose_key_cbor = vec![0xa0];
 
     let error = build_mso_mdoc(&config, &sample_elements(), &signer).err();
-    assert_eq!(
-        error,
-        Some(MdocEnvelopeError::InvalidInput(
+    assert_eq!((error).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::InvalidDeviceAuthentication
-        ))
-    );
+        ))));
 }
 
 #[test]
@@ -769,8 +754,5 @@ fn device_response_rejects_missing_device_signed_holder_authentication() {
         Err(error) => error,
     };
 
-    assert_eq!(
-        error,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedDeviceResponse)
-    );
+    assert_eq!(IdentityReason::from(error), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedDeviceResponse)));
 }

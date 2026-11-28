@@ -194,39 +194,55 @@ fn authenticate_compact_jades_inner(
 }
 
 fn compact_segments(compact: &str) -> Result<(&str, &str), JadesError> {
-    let mut segments = compact.split('.');
-    let protected = segments
-        .next()
-        .ok_or_else(|| JadesError::new(JadesErrorReason::InvalidCompactSerialization))?;
-    let payload = segments
-        .next()
-        .ok_or_else(|| JadesError::new(JadesErrorReason::InvalidCompactSerialization))?;
-    let signature = segments
-        .next()
-        .ok_or_else(|| JadesError::new(JadesErrorReason::InvalidCompactSerialization))?;
-    if protected.is_empty()
-        || payload.is_empty()
-        || signature.is_empty()
-        || segments.next().is_some()
-    {
-        return Err(JadesError::new(
+    use reallyme_jose::api::contract::{
+        JoseJwsTransportCharacterPolicy as Characters, JoseJwsTransportFrameBudgets,
+        JoseJwsTransportMemberPolicy, JoseJwsTransportPolicy,
+    };
+    use reallyme_jose::jws::transport::{
+        frame_compact_jws_unauthenticated, FrameCompactJwsRequest,
+    };
+    let limit = u64::try_from(reallyme_jose::jws::MAX_COMPACT_JWS_BYTES)
+        .map_err(|_| JadesError::new(JadesErrorReason::InvalidCompactSerialization))?;
+    let member = || {
+        JoseJwsTransportMemberPolicy::default()
+            .with_characters(Characters::JOSE_JWS_TRANSPORT_CHARACTER_POLICY_OPAQUE_UTF8)
+            .with_allow_empty(false)
+    };
+    let policy = JoseJwsTransportPolicy::default()
+        .with_protected_header(member())
+        .with_payload(member())
+        .with_signature(member());
+    let budgets = JoseJwsTransportFrameBudgets::default().with_max_input_bytes(limit);
+    let parts = frame_compact_jws_unauthenticated(&FrameCompactJwsRequest {
+        compact,
+        policy: &policy,
+        budgets: &budgets,
+    })
+    .map_err(|error| {
+        JadesError::with_upstream(
             JadesErrorReason::InvalidCompactSerialization,
-        ));
-    }
-    Ok((protected, payload))
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                error.stack_reason(),
+                JadesErrorReason::InvalidCompactSerialization.into(),
+            ),
+        )
+    })?;
+    Ok((parts.protected_header(), parts.payload()))
 }
 
-const fn map_jws_error(error: crate::CompactJwsVerificationError) -> JadesError {
-    match error.reason() {
+fn map_jws_error(error: crate::CompactJwsVerificationError) -> JadesError {
+    use reallyme_ssi_proto::upstream_failure::StackErrorSource;
+
+    let reason = match error.reason() {
         CompactJwsVerificationErrorReason::UnsupportedAlgorithm => {
-            JadesError::new(JadesErrorReason::UnsupportedSignatureAlgorithm)
+            JadesErrorReason::UnsupportedSignatureAlgorithm
         }
-        CompactJwsVerificationErrorReason::InvalidSignature => {
-            JadesError::new(JadesErrorReason::InvalidSignature)
-        }
+        CompactJwsVerificationErrorReason::InvalidSignature => JadesErrorReason::InvalidSignature,
         CompactJwsVerificationErrorReason::InvalidInput
-        | CompactJwsVerificationErrorReason::BackendFailure => {
-            JadesError::new(JadesErrorReason::InvalidSignature)
-        }
+        | CompactJwsVerificationErrorReason::BackendFailure => JadesErrorReason::InvalidSignature,
+    };
+    match error.upstream_failure() {
+        Some(upstream) => JadesError::with_upstream(reason, upstream.with_context(reason.into())),
+        None => JadesError::new(reason),
     }
 }

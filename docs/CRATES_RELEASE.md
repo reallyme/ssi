@@ -18,15 +18,15 @@ secret-scanning, and repository-security workflows for the release commit,
 then **Crates Package Preflight** with version `0.8.0` and the full commit SHA.
 Publish only after those gates pass.
 
-SSI requires ReallyMe Crypto 0.4.6, Codec 0.4.6, Buffa 0.1.3, JOSE 0.6.0, and
-COSE 0.3.1 from crates.io. Lockfiles and conformance evidence must match these
-releases before packaging.
+SSI requires ReallyMe Crypto 0.4.6, Codec 0.4.6, Buffa 0.1.3, JOSE 0.7.0, and
+COSE/COSE Proto 0.4.0. Production dependency declarations use crates.io
+versions. Lockfiles and conformance evidence must match these releases before
+packaging.
 
-Before packaging, adopt published dependency fixes for guarded JWK and PEM
-parsing and COSE's ISO 2021 received-MSO payload handling. Local changes in
-those dependency checkouts do not change the registry archives resolved here.
-The consumer must retain original signed MSO wrapper bytes; normalization is
-not a substitute for the COSE correction.
+Retain the original signed MSO wrapper bytes during ISO 2021 verification.
+Normalization changes authenticated content. The registry checksums and source
+commits recorded in the lockfiles and conformance inventory identify the
+component implementations used for verification.
 
 All 35 packages use normal fresh-version packaging for 0.8.0. The historical
 0.7.0 reuse policy does not apply to this version.

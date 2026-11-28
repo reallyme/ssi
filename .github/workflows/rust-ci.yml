@@ -353,7 +353,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/jose
-          ref: d3f05f6515d7114b2ce92aed97858fe62889c35f
+          ref: c9a73a4f4aabc7ac0759709b47de47a928848b22
           path: reallyme/jose
           persist-credentials: false
 
@@ -361,7 +361,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/cose
-          ref: 938199ec5578f88b3475c4c380f5cd5f57a0ef2a
+          ref: 577d44519b19f49246ceabe880d2ac84352382fd
           path: reallyme/cose
           persist-credentials: false
 
@@ -532,7 +532,7 @@ jobs:
 
       - name: Test repository scripts
         working-directory: reallyme/ssi
-        run: node --test scripts/*.test.mjs
+        run: node --test scripts/*.test.mjs scripts/architecture/tests/*.test.mjs
 
   dependency-review:
     name: Review locked Rust dependencies

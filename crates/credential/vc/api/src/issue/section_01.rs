@@ -148,8 +148,7 @@ pub fn issue_with_signer_with_rng<R: SaltRng>(
 ) -> Result<IssuedCredential, VcApiError> {
     let (core_in, claims) = prepare_issue_request(req, now_unix)?;
 
-    let issued = issue_credential_with_signer(core_in, &claims, signer, rng)
-        .map_err(|_| VcApiError::IssuanceFailed)?;
+    let issued = issue_credential_with_signer(core_in, &claims, signer, rng).map_err(|source| VcApiError::from_component(source, VcApiError::IssuanceFailed))?;
 
     Ok(IssuedCredential {
         envelope: issued.envelope,
@@ -217,8 +216,7 @@ pub fn issue_and_encode_with_rng<R: SaltRng>(
                     &cfg.issuer_jwk,
                     signing.private_key_bytes(),
                     None,
-                )
-                .map_err(|_| VcApiError::EncodingFailed)?;
+                ).map_err(|source| VcApiError::from_component(source, VcApiError::EncodingFailed))?;
                 Ok(jwt.into_bytes())
             }
             #[cfg(not(feature = "jwt"))]
@@ -243,8 +241,7 @@ pub fn issue_and_encode_with_rng<R: SaltRng>(
                     &input,
                     &cfg.issuer_jwk,
                     signing.private_key_bytes(),
-                )
-                .map_err(|_| VcApiError::EncodingFailed)?;
+                ).map_err(|source| VcApiError::from_component(source, VcApiError::EncodingFailed))?;
                 let mut compact = out.to_compact().map_err(|_| VcApiError::EncodingFailed)?;
                 Ok(core::mem::take(&mut *compact).into_bytes())
             }
@@ -282,8 +279,7 @@ pub fn issue_and_encode_with_signer_with_rng<R: SaltRng>(
     let _ = &encoder_cfgs.ietf_sd_jwt;
 
     let (core_in, issued_claims) = prepare_issue_request(req, now_unix)?;
-    let issued = issue_credential_with_signer(core_in, &issued_claims, signer, rng)
-        .map_err(|_| VcApiError::IssuanceFailed)?;
+    let issued = issue_credential_with_signer(core_in, &issued_claims, signer, rng).map_err(|source| VcApiError::from_component(source, VcApiError::IssuanceFailed))?;
     let public_bytes: Result<Vec<u8>, VcApiError> = match public_format {
         PublicFormat::JwtVc => {
             #[cfg(feature = "jwt")]
@@ -299,8 +295,7 @@ pub fn issue_and_encode_with_signer_with_rng<R: SaltRng>(
                     &cfg.issuer_jwk,
                     signer,
                     None,
-                )
-                .map_err(|_| VcApiError::EncodingFailed)?;
+                ).map_err(|source| VcApiError::from_component(source, VcApiError::EncodingFailed))?;
                 Ok(jwt.into_bytes())
             }
             #[cfg(not(feature = "jwt"))]
@@ -325,8 +320,7 @@ pub fn issue_and_encode_with_signer_with_rng<R: SaltRng>(
                     &input,
                     &cfg.issuer_jwk,
                     signer,
-                )
-                .map_err(|_| VcApiError::EncodingFailed)?;
+                ).map_err(|source| VcApiError::from_component(source, VcApiError::EncodingFailed))?;
                 let mut compact = out.to_compact().map_err(|_| VcApiError::EncodingFailed)?;
                 Ok(core::mem::take(&mut *compact).into_bytes())
             }

@@ -80,11 +80,12 @@ pub fn issue_credential_with_precomputed_commitment(
             raw_rs: Vec::new(),
         },
     };
-    validate_credential_unsigned_envelope(&envelope).map_err(|_| VcError::InvalidCredential)?;
+    validate_credential_unsigned_envelope(&envelope)
+        .map_err(|source| VcError::from_component(source, VcError::InvalidCredential))?;
 
     let normalized_signer = RawP256Signer { signer };
     sign_credential_envelope(&mut envelope, &normalized_signer)
-        .map_err(|_| VcError::ProofBindingSignatureInvalid)?;
+        .map_err(|source| VcError::from_component(source, VcError::ProofBindingSignatureInvalid))?;
     let proof_binding = issue_credential_proof_binding(&envelope, &normalized_signer)?;
 
     Ok(PrecomputedCommitmentIssueResult {
@@ -117,12 +118,23 @@ fn normalize_precomputed_p256_signature(signature: &[u8]) -> Result<Vec<u8>, Cre
             .try_into()
             .map_err(|_| CredentialError::Signature(CredentialSignatureReason::SigningFailed))
     } else {
-        p256_ecdsa_der_to_jose_signature(signature)
-            .map_err(|_| CredentialError::Signature(CredentialSignatureReason::SigningFailed))
+        p256_ecdsa_der_to_jose_signature(signature).map_err(|error| {
+            CredentialError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    (CredentialError::Signature(CredentialSignatureReason::SigningFailed)).into(),
+                ),
+            )
+        })
     }?;
     normalize_p256_zk_signature_low_s(raw)
         .map(|normalized| normalized.to_vec())
-        .map_err(|_| CredentialError::Signature(CredentialSignatureReason::SigningFailed))
+        .map_err(|source| {
+            CredentialError::from_component(
+                source,
+                CredentialError::Signature(CredentialSignatureReason::SigningFailed),
+            )
+        })
 }
 
 #[cfg(test)]

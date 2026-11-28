@@ -114,15 +114,15 @@ fn build_rotated_keyset(
             None => return Err(DidApiError::MissingVerificationMethodAlgorithm),
         };
 
-        let (public, secret) =
-            generate_keypair_for_algorithm(alg).map_err(|_| DidApiError::EngineFailure)?;
+        let (public, secret) = generate_keypair_for_algorithm(alg)
+            .map_err(|source| DidApiError::from_component(source, DidApiError::EngineFailure))?;
 
         let multikey = public_key_to_multikey_for_algorithm(alg, &public)
-            .map_err(|_| DidApiError::EngineFailure)?;
+            .map_err(|source| DidApiError::from_component(source, DidApiError::EngineFailure))?;
 
         new_ks
             .put_key_zeroizing(id, secret, multikey)
-            .map_err(|_| DidApiError::EngineFailure)?;
+            .map_err(|source| DidApiError::from_component(source, DidApiError::EngineFailure))?;
     }
 
     Ok(new_ks)

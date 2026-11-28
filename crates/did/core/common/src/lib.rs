@@ -7,6 +7,8 @@
 //! This crate owns semantic algorithm names, canonical-object boundaries, and the algorithm
 //! registry used by higher-level DID and credential code.
 
+mod map_json_error;
+
 /// Semantic algorithm identifiers.
 pub mod algorithm;
 /// Namespace-specific algorithm string mappings.
@@ -35,3 +37,6 @@ pub mod validate_json;
 
 /// Wipe-owning serialization of the generated JSON representation.
 pub mod encode_json;
+
+/// Shared promotion of legacy Codec errors to their generated reason contract.
+pub mod map_codec_error;

@@ -12,6 +12,7 @@ use crate::{
     MAX_MDOC_STATUS_EXTENSION_VALUE_BYTES, MAX_MDOC_STATUS_IDENTIFIER_BYTES,
     MAX_MDOC_STATUS_URI_BYTES,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 const STATUS_URI: &str = "https://issuer.example/status/1";
 const STATUS_CERTIFICATE_DER: &[u8] = include_bytes!("fixtures/ocsp-leaf.der");
@@ -90,10 +91,10 @@ fn parse_rejects_oversized_device_key_info() {
     ));
 
     assert_eq!(
-        mobile_security_object_from_cbor(&mso).err(),
-        Some(MdocEnvelopeError::InvalidInput(
+        (mobile_security_object_from_cbor(&mso).err()).map(IdentityReason::from),
+        Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::KeyInfoTooLarge
-        ))
+        )))
     );
 }
 
@@ -194,8 +195,10 @@ fn rejects_duplicate_mechanisms() {
         (text("status_list"), Value::Map(Vec::new())),
     ]);
     assert_eq!(
-        parse_error(duplicate),
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::DuplicateMsoStatusMember)
+        IdentityReason::from(parse_error(duplicate)),
+        IdentityReason::from(MdocEnvelopeError::InvalidInput(
+            MdocInvalidInputReason::DuplicateMsoStatusMember
+        ))
     );
 }
 
@@ -241,7 +244,10 @@ fn rejects_invalid_status_list_members() {
     ];
 
     for (status, reason) in invalid_cases {
-        assert_eq!(parse_error(status), MdocEnvelopeError::InvalidInput(reason));
+        assert_eq!(
+            IdentityReason::from(parse_error(status)),
+            IdentityReason::from(MdocEnvelopeError::InvalidInput(reason))
+        );
     }
 }
 
@@ -273,14 +279,17 @@ fn rejects_invalid_identifier_list_members() {
     ];
 
     for (status, reason) in invalid_cases {
-        assert_eq!(parse_error(status), MdocEnvelopeError::InvalidInput(reason));
+        assert_eq!(
+            IdentityReason::from(parse_error(status)),
+            IdentityReason::from(MdocEnvelopeError::InvalidInput(reason))
+        );
     }
 }
 
 #[test]
 fn rejects_oversized_status_values() {
     assert_eq!(
-        parse_error(status_list(vec![
+        IdentityReason::from(parse_error(status_list(vec![
             (text("idx"), Value::Integer(0_u64.into())),
             (
                 text("uri"),
@@ -289,40 +298,48 @@ fn rejects_oversized_status_values() {
                     "a".repeat(MAX_MDOC_STATUS_URI_BYTES)
                 ))
             ),
-        ])),
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MsoStatusUriTooLong)
+        ]))),
+        IdentityReason::from(MdocEnvelopeError::InvalidInput(
+            MdocInvalidInputReason::MsoStatusUriTooLong
+        ))
     );
     assert_eq!(
-        parse_error(identifier_list(vec![
+        IdentityReason::from(parse_error(identifier_list(vec![
             (
                 text("id"),
                 Value::Bytes(vec![0; MAX_MDOC_STATUS_IDENTIFIER_BYTES + 1])
             ),
             (text("uri"), text(STATUS_URI)),
-        ])),
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MsoStatusIdentifierTooLong)
+        ]))),
+        IdentityReason::from(MdocEnvelopeError::InvalidInput(
+            MdocInvalidInputReason::MsoStatusIdentifierTooLong
+        ))
     );
     assert_eq!(
-        parse_error(status_list(vec![
+        IdentityReason::from(parse_error(status_list(vec![
             (text("idx"), Value::Integer(0_u64.into())),
             (text("uri"), text(STATUS_URI)),
             (
                 text("certificate"),
                 Value::Bytes(vec![0; MAX_MDOC_STATUS_CERTIFICATE_BYTES + 1]),
             ),
-        ])),
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MsoStatusCertificateTooLong)
+        ]))),
+        IdentityReason::from(MdocEnvelopeError::InvalidInput(
+            MdocInvalidInputReason::MsoStatusCertificateTooLong
+        ))
     );
     assert_eq!(
-        parse_error(status_list(vec![
+        IdentityReason::from(parse_error(status_list(vec![
             (text("idx"), Value::Integer(0_u64.into())),
             (text("uri"), text(STATUS_URI)),
             (
                 text("future"),
                 Value::Bytes(vec![0; crate::MAX_MDOC_CBOR_INPUT_BYTES]),
             ),
-        ])),
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MsoStatusExtensionTooLong)
+        ]))),
+        IdentityReason::from(MdocEnvelopeError::InvalidInput(
+            MdocInvalidInputReason::MsoStatusExtensionTooLong
+        ))
     );
 }
 

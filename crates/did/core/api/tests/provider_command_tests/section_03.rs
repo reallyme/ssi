@@ -35,10 +35,7 @@ fn messaging_pre_key_rotation_rejects_malformed_or_incompatible_requests() {
         },
     ];
     for request in cases {
-        assert_eq!(
-            rotate_messaging_pre_keys_with_provider(&provider, request),
-            Err(DidApiError::MessagingPreKeyRotationInvalid)
-        );
+        assert_eq!((rotate_messaging_pre_keys_with_provider(&provider, request)).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::MessagingPreKeyRotationInvalid)));
     }
 }
 
@@ -73,10 +70,7 @@ fn messaging_pre_key_rotation_rejects_partial_rotation_and_provider_substitution
     let provider = SuccessfulRotateProvider {
         document: partial_rotation,
     };
-    assert_eq!(
-        rotate_messaging_pre_keys_with_provider(&provider, request),
-        Err(DidApiError::MessagingPreKeyRotationInvalid)
-    );
+    assert_eq!((rotate_messaging_pre_keys_with_provider(&provider, request)).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::MessagingPreKeyRotationInvalid)));
 
     let mut substituted = rotated_document;
     substituted
@@ -90,10 +84,7 @@ fn messaging_pre_key_rotation_rejects_partial_rotation_and_provider_substitution
         service_id: "#messaging".to_owned(),
         created: Some("2026-01-03T00:00:00Z".to_owned()),
     };
-    assert_eq!(
-        rotate_messaging_pre_keys_with_provider(&provider, request),
-        Err(DidApiError::MessagingPreKeyRotationInvalid)
-    );
+    assert_eq!((rotate_messaging_pre_keys_with_provider(&provider, request)).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::MessagingPreKeyRotationInvalid)));
 }
 
 #[test]
@@ -289,7 +280,7 @@ fn provider_update_rejects_a_non_transitioning_result() {
         },
     );
 
-    assert_eq!(result, Err(DidApiError::UpdateResultInvalid));
+    assert_eq!((result).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::UpdateResultInvalid)));
 }
 
 #[test]
@@ -341,5 +332,5 @@ fn provider_update_rejects_malformed_patch_before_result_validation() {
         },
     );
 
-    assert_eq!(result, Err(DidApiError::UpdateRequestInvalid));
+    assert_eq!((result).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::UpdateRequestInvalid)));
 }

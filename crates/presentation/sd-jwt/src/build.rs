@@ -19,7 +19,8 @@ use crate::error::SdJwtVpError;
 /// Transaction-binding inputs for the legacy ReallyMe Merkle envelope.
 ///
 /// These values are carried in the key binding JWT payload so verifiers can validate
-/// request/response binding (nonce, audience, and issue time).
+/// request/response binding (nonce, audience, and issue time). Cloning copies only
+/// borrowed references; their owner retains responsibility for cleanup.
 #[derive(Clone)]
 pub struct KbJwtBindingInput<'a> {
     /// OpenID4VP nonce (string as received in the authorization request).
@@ -52,11 +53,10 @@ pub fn build_sd_jwt_presentation(
     disclose_paths: &[String],
 ) -> Result<SdJwtVcPresentation, SdJwtVpError> {
     let mut issuer_sd_jwt = Zeroizing::new(issuer_sd_jwt);
-    let envelope_hash: [u8; 32] = bundle
-        .envelope_hash
-        .clone()
-        .try_into()
-        .map_err(|_| SdJwtVpError::InvalidBundle)?;
+    let envelope_hash = Zeroizing::new(
+        <[u8; 32]>::try_from(bundle.envelope_hash.as_slice())
+            .map_err(|_| SdJwtVpError::InvalidBundle)?,
+    );
 
     let mut disclosures = Zeroizing::new(Vec::<String>::new());
 
@@ -82,7 +82,7 @@ pub fn build_sd_jwt_presentation(
         disclosures: core::mem::take(&mut *disclosures),
         kb_jwt: None,
         vct: None,
-        envelope_hash: Some(envelope_hash),
+        envelope_hash: Some(*envelope_hash),
     })
 }
 
@@ -106,17 +106,16 @@ pub fn build_sd_jwt_presentation_with_kb_binding(
     if binding.aud.is_empty() || binding.nonce.is_empty() || binding.iat_unix == 0 {
         return Err(SdJwtVpError::Crypto);
     }
-    let envelope_hash: [u8; 32] = bundle
-        .envelope_hash
-        .clone()
-        .try_into()
-        .map_err(|_| SdJwtVpError::InvalidBundle)?;
+    let envelope_hash = Zeroizing::new(
+        <[u8; 32]>::try_from(bundle.envelope_hash.as_slice())
+            .map_err(|_| SdJwtVpError::InvalidBundle)?,
+    );
 
     let mut pres =
         build_sd_jwt_presentation(bundle, core::mem::take(&mut *issuer_sd_jwt), disclose_paths)?;
     let disclosure_set_hash = canonical_disclosure_set_hash(&pres.disclosures)?;
     let payload = crate::legacy_binding::key_binding_payload(
-        &envelope_hash,
+        envelope_hash.as_ref(),
         disclosure_set_hash.as_bytes(),
         binding.aud,
         binding.nonce,
@@ -133,7 +132,12 @@ pub fn build_sd_jwt_presentation_with_kb_binding(
         holder_private_key,
         &JwtHeaderEncodeOptions::new(Some("kb+jwt".to_owned())),
     )
-    .map_err(|_| SdJwtVpError::Crypto)?;
+    .map_err(|error| {
+        SdJwtVpError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            (SdJwtVpError::Crypto).into(),
+        ))
+    })?;
 
     pres.kb_jwt = Some(kb_jwt);
     Ok(pres)

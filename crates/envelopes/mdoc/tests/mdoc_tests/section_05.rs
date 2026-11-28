@@ -110,12 +110,9 @@ fn issuance_receipt_rejects_authenticated_malformed_validity_windows() {
         )
         .err();
 
-        assert_eq!(
-            error,
-            Some(MdocEnvelopeError::InvalidInput(
+        assert_eq!((error).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
                 MdocInvalidInputReason::InvalidValidityWindow
-            ))
-        );
+            ))));
     }
 }
 
@@ -163,11 +160,8 @@ fn device_response_rejects_authenticated_malformed_validity_windows() {
         )
         .err();
 
-        assert_eq!(
-            error,
-            Some(MdocEnvelopeError::InvalidInput(
+        assert_eq!((error).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
                 MdocInvalidInputReason::InvalidValidityWindow
-            ))
-        );
+            ))));
     }
 }

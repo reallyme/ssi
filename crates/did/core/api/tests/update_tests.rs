@@ -21,6 +21,7 @@ use reallyme_did_api::{
     },
     CreateConfig, KeySet,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[test]
 fn update_without_changes_produces_new_core_and_sequence() {
@@ -337,7 +338,10 @@ fn set_key_relationships_rejects_duplicate_relationship_refs() {
     )
     .unwrap_err();
 
-    assert_eq!(err, DidApiError::UpdateRejected);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(DidApiError::UpdateRejected)
+    );
 }
 
 #[test]
@@ -390,7 +394,10 @@ fn update_rejects_invocation_that_disagrees_with_allowed_policy() {
     )
     .unwrap_err();
 
-    assert_eq!(err, DidApiError::RelationshipAssignmentInvalid);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(DidApiError::RelationshipAssignmentInvalid)
+    );
 }
 
 #[test]

@@ -26,10 +26,7 @@ fn path_length_constraint_violation_has_a_stable_typed_reason() {
     )
     .expect_err("root pathLenConstraint=0 must reject an intermediate CA");
 
-    assert_eq!(
-        error,
-        X509Error::PolicyFailed(X509PolicyFailure::PathLengthConstraintExceeded)
-    );
+    assert_eq!(IdentityReason::from(error), IdentityReason::from(X509Error::PolicyFailed(X509PolicyFailure::PathLengthConstraintExceeded)));
 }
 
 #[test]
@@ -81,39 +78,32 @@ fn wrpac_preset_accepts_telephone_contact_and_rejects_incomplete_anchor() {
                 type_id: ObjectIdentifier::parse("2.5.4.20").unwrap(),
                 value_der: malformed_value,
             });
-        assert_eq!(
-            screen_chain_policy_only_no_path_validation(
+        assert_eq!((screen_chain_policy_only_no_path_validation(
                 &X509Chain {
                     certs: vec![malformed_contact, provider_anchor()]
                 },
                 now,
                 &policy,
-            ),
-            Err(X509Error::PolicyFailed(
+            )).err().map(IdentityReason::from), Some(IdentityReason::from(X509Error::PolicyFailed(
                 X509PolicyFailure::LeafNameRequirement
-            ))
-        );
+            ))));
     }
 
     let mut incomplete_anchor = provider_anchor();
     incomplete_anchor.profile.certificate_policies.clear();
-    assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+    assert_eq!((screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![telephone_contact, incomplete_anchor]
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
+        )).err().map(IdentityReason::from), Some(IdentityReason::from(X509Error::PolicyFailed(
             X509PolicyFailure::TrustAnchorMissingCertificatePolicy
-        ))
-    );
+        ))));
 
     let mut invalid_algorithm_anchor = provider_anchor();
     invalid_algorithm_anchor.profile.rsa_public_exponent = Some(vec![0x03]);
-    assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+    assert_eq!((screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![
                     wrpac_leaf(CertificatePolicyId::WrpacNcpLegal),
@@ -122,9 +112,7 @@ fn wrpac_preset_accepts_telephone_contact_and_rejects_incomplete_anchor() {
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
+        )).err().map(IdentityReason::from), Some(IdentityReason::from(X509Error::PolicyFailed(
             X509PolicyFailure::AlgorithmParametersNotAllowed
-        ))
-    );
+        ))));
 }

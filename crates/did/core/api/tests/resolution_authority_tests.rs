@@ -24,6 +24,7 @@ use reallyme_did_api::{
     CreateConfig, KeySet,
 };
 use reallyme_did_types::DIDDocument;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 /// 2026-02-01T00:00:00Z
 const RETRIEVED: &str = "2026-02-01T00:00:00Z";
@@ -135,8 +136,10 @@ fn updated_document_requires_verified_history() {
     let request = request(&doc2);
 
     assert_eq!(
-        validate_resolution_result(&request, &resolution(doc2.clone(), Vec::new())),
-        Err(DidApiError::ResolutionResultInvalid)
+        (validate_resolution_result(&request, &resolution(doc2.clone(), Vec::new())))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(DidApiError::ResolutionResultInvalid))
     );
 
     validate_resolution_result(&request, &resolution(doc2, vec![doc1]))
@@ -152,15 +155,19 @@ fn resolution_rejects_history_that_does_not_authorize_the_head() {
     let request = request(&doc2);
 
     assert_eq!(
-        validate_resolution_result(&request, &resolution(doc2.clone(), vec![other])),
-        Err(DidApiError::ResolutionResultInvalid)
+        (validate_resolution_result(&request, &resolution(doc2.clone(), vec![other])))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(DidApiError::ResolutionResultInvalid))
     );
 
     // A genesis result must not smuggle in extra history.
     let genesis_request = self::request(&doc1);
     assert_eq!(
-        validate_resolution_result(&genesis_request, &resolution(doc1.clone(), vec![doc1])),
-        Err(DidApiError::ResolutionResultInvalid)
+        (validate_resolution_result(&genesis_request, &resolution(doc1.clone(), vec![doc1])))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(DidApiError::ResolutionResultInvalid))
     );
 }
 
@@ -182,8 +189,10 @@ fn resolution_must_extend_the_callers_pinned_head() {
         sequence: doc1.sequence,
     });
     assert_eq!(
-        validate_resolution_result(&selected, &result),
-        Err(DidApiError::ResolutionResultInvalid)
+        (validate_resolution_result(&selected, &result))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(DidApiError::ResolutionResultInvalid))
     );
 }
 
@@ -257,15 +266,19 @@ fn freshness_rejects_stale_and_future_observations() {
 
     // Older than the staleness bound.
     assert_eq!(
-        validate_resolution_result(&with_now(RETRIEVED_UNIX_SECONDS + 61, 60), &result),
-        Err(DidApiError::ResolutionResultInvalid)
+        (validate_resolution_result(&with_now(RETRIEVED_UNIX_SECONDS + 61, 60), &result))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(DidApiError::ResolutionResultInvalid))
     );
 
     // Too far in the future of the trusted clock.
     let skew = i64::try_from(MAX_DID_RESOLUTION_CLOCK_SKEW_SECONDS).unwrap();
     assert_eq!(
-        validate_resolution_result(&with_now(RETRIEVED_UNIX_SECONDS - skew - 1, 60), &result),
-        Err(DidApiError::ResolutionResultInvalid)
+        (validate_resolution_result(&with_now(RETRIEVED_UNIX_SECONDS - skew - 1, 60), &result))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(DidApiError::ResolutionResultInvalid))
     );
     validate_resolution_result(&with_now(RETRIEVED_UNIX_SECONDS - skew, 60), &result)
         .expect("observation within clock skew must validate");
@@ -287,8 +300,10 @@ fn freshness_rejects_stale_and_future_observations() {
         },
     };
     assert_eq!(
-        validate_resolution_result(&with_now(RETRIEVED_UNIX_SECONDS + 3_600, 60), &absent),
-        Err(DidApiError::ResolutionResultInvalid)
+        (validate_resolution_result(&with_now(RETRIEVED_UNIX_SECONDS + 3_600, 60), &absent))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(DidApiError::ResolutionResultInvalid))
     );
 }
 
@@ -320,8 +335,10 @@ fn version_time_is_rejected_for_did_me() {
         "2026-01-01T00:00:00Z",
     ] {
         assert_eq!(
-            validate_resolution_result(&at(instant), &result),
-            Err(DidApiError::InvalidDid)
+            (validate_resolution_result(&at(instant), &result))
+                .err()
+                .map(IdentityReason::from),
+            Some(IdentityReason::from(DidApiError::InvalidDid))
         );
     }
 
@@ -330,8 +347,10 @@ fn version_time_is_rejected_for_did_me() {
         metadata.valid_until = Some("2025-09-01T00:00:00Z".into());
     }
     assert_eq!(
-        validate_resolution_result(&request(&doc), &result),
-        Err(DidApiError::ResolutionResultInvalid)
+        (validate_resolution_result(&request(&doc), &result))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(DidApiError::ResolutionResultInvalid))
     );
 }
 
@@ -343,8 +362,10 @@ fn exact_version_selector_cannot_return_a_different_history_member() {
     selected.version_id = Some(doc1.current_core.clone());
 
     assert_eq!(
-        validate_resolution_result(&selected, &resolution(doc2.clone(), vec![doc1.clone()])),
-        Err(DidApiError::ResolutionResultInvalid)
+        (validate_resolution_result(&selected, &resolution(doc2.clone(), vec![doc1.clone()])))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(DidApiError::ResolutionResultInvalid))
     );
 
     selected.version_id = Some(doc2.current_core.clone());
@@ -361,8 +382,10 @@ fn minimum_sequence_and_provider_sequence_metadata_are_enforced() {
     let valid_result = resolution(doc2.clone(), vec![doc1.clone()]);
 
     assert_eq!(
-        validate_resolution_result(&selected, &valid_result),
-        Err(DidApiError::ResolutionResultInvalid)
+        (validate_resolution_result(&selected, &valid_result))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(DidApiError::ResolutionResultInvalid))
     );
 
     selected.minimum_version_sequence = Some(doc2.sequence);
@@ -372,8 +395,10 @@ fn minimum_sequence_and_provider_sequence_metadata_are_enforced() {
     let mut mismatched_metadata = resolution(doc2, vec![doc1]);
     mismatched_metadata.resolution_metadata.sequence = Some(99);
     assert_eq!(
-        validate_resolution_result(&selected, &mismatched_metadata),
-        Err(DidApiError::ResolutionResultInvalid)
+        (validate_resolution_result(&selected, &mismatched_metadata))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(DidApiError::ResolutionResultInvalid))
     );
 }
 
@@ -409,8 +434,10 @@ fn generic_resolution_rejects_other_methods_as_unsupported() {
             freshness: None,
         };
         assert_eq!(
-            validate_resolution_result(&request, &absent),
-            Err(DidApiError::UnsupportedDidMethod)
+            (validate_resolution_result(&request, &absent))
+                .err()
+                .map(IdentityReason::from),
+            Some(IdentityReason::from(DidApiError::UnsupportedDidMethod))
         );
     }
 }

@@ -28,6 +28,7 @@ pub(crate) fn check_freshness(
     )
 }
 
+#[cfg(any(feature = "native", feature = "wasm"))]
 pub(crate) fn check_certificate_freshness(
     issued_at: u64,
     expires_at: u64,

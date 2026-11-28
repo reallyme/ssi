@@ -137,3 +137,69 @@ fn policy_rejects_malformed_operands_and_uses_fixed_label_errors() -> Result<(),
     assert!(serde_json::from_str::<VpPolicy>(&after_first_claim).is_err());
     Ok(())
 }
+
+#[test]
+fn policy_algorithm_lists_enforce_the_resource_limit_without_echoing_input(
+) -> Result<(), serde_json::Error> {
+    use reallyme_ssi_proto::MAX_LEGACY_POLICY_ALGORITHMS;
+    let algorithm = identity_core_primitives::Algorithm::Ed25519;
+    let mut policy = VpPolicy {
+        allowed_issuer_algorithms: vec![algorithm; MAX_LEGACY_POLICY_ALGORITHMS],
+        ..VpPolicy::default()
+    };
+    let accepted = serde_json::to_string(&policy)?;
+    assert_eq!(serde_json::from_str::<VpPolicy>(&accepted)?, policy);
+    policy.allowed_issuer_algorithms.push(algorithm);
+    assert!(serde_json::to_string(&policy).is_err());
+    let oversized = accepted.replacen(
+        r#""allowed_issuer_algorithms":["#,
+        r#""allowed_issuer_algorithms":["Ed25519","#,
+        1,
+    );
+    assert!(serde_json::from_str::<VpPolicy>(&oversized).is_err());
+    let sensitive = accepted.replacen(r#""Ed25519""#, r#""untrusted-private-label""#, 1);
+    let error = serde_json::from_str::<VpPolicy>(&sensitive).err();
+    assert!(error.is_some_and(|error| !error.to_string().contains("untrusted-private-label")));
+    Ok(())
+}
+
+#[test]
+fn all_policy_algorithm_labels_keep_their_legacy_meanings() -> Result<(), serde_json::Error> {
+    use identity_core_primitives::Algorithm;
+    let policy = VpPolicy {
+        allowed_issuer_algorithms: vec![
+            Algorithm::Ed25519,
+            Algorithm::X25519,
+            Algorithm::P256,
+            Algorithm::Secp256k1,
+            Algorithm::MlDsa87,
+            Algorithm::MlKem768,
+            Algorithm::MlKem1024,
+        ],
+        ..VpPolicy::default()
+    };
+    let json = serde_json::to_value(&policy)?;
+    assert_eq!(
+        json.get("allowed_issuer_algorithms"),
+        Some(&serde_json::json!([
+            "Ed25519",
+            "X25519",
+            "P256",
+            "Secp256k1",
+            "MlDsa87",
+            "MlKem768",
+            "MlKem1024"
+        ]))
+    );
+    assert_eq!(serde_json::from_value::<VpPolicy>(json)?, policy);
+    Ok(())
+}
+
+#[test]
+fn malformed_policy_fields_do_not_echo_untrusted_text() {
+    let input = r#"{"claim_path":"name","mode":"Reveal","operand":{"Threshold":"untrusted-private-value"}}"#;
+    assert!(
+        matches!(serde_json::from_str::<RequiredClaim>(input), Err(error)
+        if !error.to_string().contains("untrusted-private-value"))
+    );
+}

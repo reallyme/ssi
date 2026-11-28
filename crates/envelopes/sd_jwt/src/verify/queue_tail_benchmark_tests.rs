@@ -4,6 +4,7 @@
 
 #![allow(clippy::expect_used)]
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::hint::black_box;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
@@ -141,7 +142,10 @@ fn benchmark_isolated_scheduler() {
             ),
         };
         let valid = if case.stalled() {
-            matches!(&result, Err(SdJwtEnvelopeError::UnmatchedDisclosure))
+            result.as_ref().err().copied().map(IdentityReason::from)
+                == Some(IdentityReason::from(
+                    SdJwtEnvelopeError::UnmatchedDisclosure,
+                ))
         } else {
             result.is_ok()
         };
@@ -218,8 +222,12 @@ fn wallet_benchmark_corpus_requires_holder_binding() {
         let (prefix, _) = compact.rsplit_once('~').expect("key-binding separator");
         let stripped = format!("{prefix}~");
         assert_eq!(
-            verify_sd_jwt(&stripped, &issuer.jwk, &issuer.public, &options),
-            Err(SdJwtEnvelopeError::InvalidKeyBindingJwt)
+            ((verify_sd_jwt(&stripped, &issuer.jwk, &issuer.public, &options))
+                .err()
+                .map(IdentityReason::from)),
+            Some(IdentityReason::from(
+                SdJwtEnvelopeError::InvalidKeyBindingJwt
+            ))
         );
     }
 }

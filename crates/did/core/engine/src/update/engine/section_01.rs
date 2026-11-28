@@ -107,7 +107,7 @@ fn canonicalize_services(services: &[Service]) -> Result<Vec<CanonicalService>, 
     for s in services {
         let normalized = normalize_json_value(&s.service_endpoint);
         let service_endpoint =
-            json_to_cbor_value(&normalized).map_err(|_| UpdateError::InvalidState)?;
+            json_to_cbor_value(&normalized).map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?;
 
         out.push(CanonicalService {
             id: s.id.clone(),

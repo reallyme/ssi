@@ -203,11 +203,11 @@ fn process_sd_jwt_disclosures_with(
     let mut decoded = Vec::with_capacity(encoded_disclosures.len());
     let mut digest_index = crate::guard_json::StringIndexOwner::new();
     for (index, encoded) in encoded_disclosures.iter().enumerate() {
-        let digest = hash_algorithm.digest_b64url(encoded);
-        if digest_index.contains_key(&digest) {
+        let mut digest = Zeroizing::new(hash_algorithm.digest_b64url(encoded));
+        if digest_index.contains_key(digest.as_str()) {
             return Err(IetfSdJwtVcError::InvalidDisclosure);
         }
-        digest_index.insert(digest, index);
+        digest_index.insert(core::mem::take(&mut *digest), index);
         decoded.push(decode_disclosure(encoded)?);
     }
 
@@ -285,9 +285,12 @@ fn decode_disclosure(encoded: &str) -> Result<DecodedDisclosure, IetfSdJwtVcErro
     if encoded.is_empty() || encoded.len() > MAX_SD_JWT_DISCLOSURE_BYTES {
         return Err(IetfSdJwtVcError::InvalidDisclosure);
     }
-    let bytes = Zeroizing::new(
-        base64url_to_bytes(encoded).map_err(|_| IetfSdJwtVcError::InvalidDisclosure)?,
-    );
+    let bytes = Zeroizing::new(base64url_to_bytes(encoded).map_err(|error| {
+        IetfSdJwtVcError::Upstream(identity_core_primitives::map_codec_error::base64url(
+            error,
+            (IetfSdJwtVcError::InvalidDisclosure).into(),
+        ))
+    })?);
     use reallyme_ssi_proto::generated::legacy_json::{
         __buffa::oneof::legacy_json_value::Kind, LegacyJsonValue,
     };

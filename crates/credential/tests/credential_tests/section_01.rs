@@ -445,10 +445,7 @@ fn qeaa_credential_requires_compliance() {
 
     let err = validate_credential_envelope(&envelope).unwrap_err();
 
-    assert_eq!(
-        err,
-        CredentialError::InvalidInput(CredentialInvalidReason::MissingQeaaCompliance)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(CredentialError::InvalidInput(CredentialInvalidReason::MissingQeaaCompliance)));
 }
 
 #[test]
@@ -458,10 +455,7 @@ fn pid_rejects_qeaa_compliance() {
 
     let err = validate_credential_envelope(&envelope).unwrap_err();
 
-    assert_eq!(
-        err,
-        CredentialError::InvalidInput(CredentialInvalidReason::UnexpectedQeaaCompliance)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(CredentialError::InvalidInput(CredentialInvalidReason::UnexpectedQeaaCompliance)));
 }
 
 #[test]
@@ -471,10 +465,7 @@ fn rejects_invalid_validity_window() {
 
     let err = validate_credential_envelope(&envelope).unwrap_err();
 
-    assert_eq!(
-        err,
-        CredentialError::InvalidInput(CredentialInvalidReason::InvalidValidityWindow)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(CredentialError::InvalidInput(CredentialInvalidReason::InvalidValidityWindow)));
 }
 
 #[test]
@@ -484,10 +475,7 @@ fn rejects_profile_claimset_mismatch() {
 
     let err = validate_credential_envelope(&envelope).unwrap_err();
 
-    assert_eq!(
-        err,
-        CredentialError::InvalidInput(CredentialInvalidReason::ProfileClaimsetMismatch)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(CredentialError::InvalidInput(CredentialInvalidReason::ProfileClaimsetMismatch)));
 }
 
 #[test]
@@ -497,10 +485,7 @@ fn rejects_status_index_outside_canonical_integer_range() {
 
     let err = validate_credential_envelope(&envelope).unwrap_err();
 
-    assert_eq!(
-        err,
-        CredentialError::InvalidInput(CredentialInvalidReason::InvalidStatusListIndex)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(CredentialError::InvalidInput(CredentialInvalidReason::InvalidStatusListIndex)));
 }
 
 #[test]
@@ -510,10 +495,7 @@ fn rejects_private_bundle_key_mismatch() {
 
     let err = validate_credential_with_bundle(&envelope, &bundle).unwrap_err();
 
-    assert_eq!(
-        err,
-        CredentialError::InvalidInput(CredentialInvalidReason::PrivateBundleEnvelopeMismatch)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(CredentialError::InvalidInput(CredentialInvalidReason::PrivateBundleEnvelopeMismatch)));
 }
 
 #[test]
@@ -530,10 +512,7 @@ fn rejects_private_bundle_envelope_hash_mismatch() {
 
     let err = validate_credential_with_bundle(&envelope, &bundle).unwrap_err();
 
-    assert_eq!(
-        err,
-        CredentialError::InvalidInput(CredentialInvalidReason::PrivateBundleEnvelopeMismatch)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(CredentialError::InvalidInput(CredentialInvalidReason::PrivateBundleEnvelopeMismatch)));
 }
 
 #[test]
@@ -572,10 +551,7 @@ fn unsigned_envelope_can_derive_payload_before_signature_exists() {
 
     validate_credential_unsigned_envelope(&envelope).unwrap();
     assert!(!credential_signing_payload(&envelope).unwrap().is_empty());
-    assert_eq!(
-        validate_credential_envelope(&envelope).unwrap_err(),
-        CredentialError::InvalidInput(CredentialInvalidReason::InvalidIssuerSignature)
-    );
+    assert_eq!(IdentityReason::from(validate_credential_envelope(&envelope).unwrap_err()), IdentityReason::from(CredentialError::InvalidInput(CredentialInvalidReason::InvalidIssuerSignature)));
 }
 
 #[test]
@@ -606,10 +582,7 @@ fn verify_rejects_verification_method_mismatch() {
     )
     .unwrap_err();
 
-    assert_eq!(
-        err,
-        CredentialError::Signature(CredentialSignatureReason::VerificationMethodMismatch)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(CredentialError::Signature(CredentialSignatureReason::VerificationMethodMismatch)));
 }
 
 #[test]
@@ -639,10 +612,7 @@ fn credential_status_rejects_revoked_bit() {
     )
     .unwrap_err();
 
-    assert_eq!(
-        err,
-        CredentialError::Status(CredentialStatusReason::Revoked)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(CredentialError::Status(CredentialStatusReason::Revoked)));
 }
 
 #[test]
@@ -658,10 +628,7 @@ fn credential_status_rejects_expired_list() {
     )
     .unwrap_err();
 
-    assert_eq!(
-        err,
-        CredentialError::Status(CredentialStatusReason::Expired)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(CredentialError::Status(CredentialStatusReason::Expired)));
 }
 
 #[test]
@@ -677,10 +644,7 @@ fn credential_status_rejects_not_yet_valid_list() {
     )
     .unwrap_err();
 
-    assert_eq!(
-        err,
-        CredentialError::Status(CredentialStatusReason::NotYetValid)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(CredentialError::Status(CredentialStatusReason::NotYetValid)));
 }
 
 #[test]
@@ -697,10 +661,7 @@ fn credential_status_rejects_status_pointer_mismatch() {
     )
     .unwrap_err();
 
-    assert_eq!(
-        err,
-        CredentialError::Status(CredentialStatusReason::StatusPointerMismatch)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(CredentialError::Status(CredentialStatusReason::StatusPointerMismatch)));
 }
 
 #[test]

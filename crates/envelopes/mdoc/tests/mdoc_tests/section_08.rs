@@ -76,10 +76,7 @@ fn device_response_rejects_device_mac_instead_of_device_signature() {
         Err(error) => error,
     };
 
-    assert_eq!(
-        error,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedDeviceResponse)
-    );
+    assert_eq!(IdentityReason::from(error), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedDeviceResponse)));
 }
 
 #[test]
@@ -130,8 +127,5 @@ fn device_response_rejects_wrong_session_transcript() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidDeviceSignature
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidDeviceSignature));
 }

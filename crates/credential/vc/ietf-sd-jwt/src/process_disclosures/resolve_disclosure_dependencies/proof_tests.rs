@@ -6,6 +6,7 @@ use super::{
     apply_disclosure_pass, disclosure_pass_schedule, resolve_disclosure_dependencies,
     DisclosurePass, IetfSdJwtVcError, MAX_SD_JWT_DISCLOSURES,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[kani::proof]
 #[kani::unwind(6)]
@@ -60,10 +61,12 @@ fn disclosure_retry_requires_a_strict_decrease_in_pending_slots() {
     kani::cover!(before == 0 && matches!(result, Ok(DisclosurePass::Complete)));
     kani::cover!(before > 0 && matches!(result, Ok(DisclosurePass::Complete)));
     kani::cover!(matches!(result, Ok(DisclosurePass::Retry)));
-    kani::cover!(matches!(
-        result,
-        Err(IetfSdJwtVcError::DisclosureDigestMismatch)
-    ));
+    kani::cover!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                IetfSdJwtVcError::DisclosureDigestMismatch
+            )))
+    );
 }
 
 #[kani::proof]
@@ -122,10 +125,10 @@ fn disclosure_pass_schedule_caps_total_slot_visits() {
     let width: usize = kani::any();
     let result = disclosure_pass_schedule(width);
     if width > MAX_SD_JWT_DISCLOSURES {
-        assert!(matches!(
-            result,
-            Err(IetfSdJwtVcError::InvalidCompactFormat)
-        ));
+        assert!(
+            ((result).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(IetfSdJwtVcError::InvalidCompactFormat)))
+        );
         kani::cover!(width == MAX_SD_JWT_DISCLOSURES + 1 && result.is_err());
         return;
     }

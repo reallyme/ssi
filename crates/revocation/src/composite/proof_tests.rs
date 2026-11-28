@@ -24,7 +24,13 @@ fn composite_enforces_revocation_fallback_policy() {
         prefer_ocsp: kani::any(),
         prefer_crl: kani::any(),
         prefer_statuslist: kani::any(),
-        soft_fail: kani::any(),
+        soft_fail: if kani::any() {
+            SoftFailMode::Strict
+        } else if kani::any() {
+            SoftFailMode::FallbackOnUnavailable
+        } else {
+            SoftFailMode::Fallback
+        },
         now_unix: kani::any(),
         ocsp: OcspPolicy {
             require_next_update: kani::any(),

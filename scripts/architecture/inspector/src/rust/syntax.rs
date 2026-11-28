@@ -224,6 +224,52 @@ pub(super) fn catch_all(pattern: &syn::Pat) -> bool {
     }
 }
 
+// Resolve only visible call syntax. This is deliberately not type inference:
+// forwarding through named locals still needs compiler tests and review.
+pub(super) fn erased_error_origin(call: &syn::ExprMethodCall) -> Option<String> {
+    if call.method != "map_err" || call.args.len() != 1 {
+        return None;
+    }
+    let Expr::Closure(closure) = call.args.first()? else {
+        return None;
+    };
+    if closure.inputs.len() != 1 {
+        return None;
+    }
+    fn ignores(pattern: &syn::Pat, body: &Expr) -> bool {
+        match pattern {
+            syn::Pat::Wild(_) => true,
+            syn::Pat::Ident(binding) if binding.subpat.is_none() => {
+                !contains_ident(body.to_token_stream(), &binding.ident.to_string())
+            }
+            syn::Pat::Type(typed) => ignores(&typed.pat, body),
+            _ => false,
+        }
+    }
+    fn contains_ident(tokens: TokenStream, name: &str) -> bool {
+        tokens.into_iter().any(|token| match token {
+            TokenTree::Ident(ident) => ident == name,
+            TokenTree::Group(group) => contains_ident(group.stream(), name),
+            TokenTree::Punct(_) | TokenTree::Literal(_) => false,
+        })
+    }
+    fn origin(expression: &Expr) -> Option<String> {
+        match expression {
+            Expr::Call(call) => match call.func.as_ref() {
+                Expr::Path(value) => Some(path(&value.path)),
+                _ => None,
+            },
+            Expr::Paren(value) => origin(&value.expr),
+            Expr::Group(value) => origin(&value.expr),
+            Expr::MethodCall(value) => origin(&value.receiver),
+            _ => None,
+        }
+    }
+    ignores(closure.inputs.first()?, &closure.body)
+        .then(|| origin(&call.receiver))
+        .flatten()
+}
+
 pub(super) fn token_paths(stream: TokenStream) -> Vec<Vec<String>> {
     let tokens: Vec<_> = stream.into_iter().collect();
     let mut output = Vec::new();

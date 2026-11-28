@@ -138,7 +138,7 @@ pub fn parse_sd_jwt_json_serialization(
         .get(PAYLOAD_MEMBER)
         .and_then(Value::as_str)
         .ok_or(SdJwtEnvelopeError::InvalidJsonSerialization)?;
-    let payload = clean_compact_string(payload)?;
+    let payload = Zeroizing::new(clean_compact_string(payload)?);
 
     if let Some(signatures) = object.get(SIGNATURES_MEMBER) {
         let signatures = signatures
@@ -190,23 +190,24 @@ fn parse_signature_entry(
         .get(SIGNATURE_MEMBER)
         .and_then(Value::as_str)
         .ok_or(SdJwtEnvelopeError::InvalidJsonSerialization)?;
-    let protected = clean_compact_string(protected)?;
-    let signature = clean_compact_string(signature)?;
+    let protected = Zeroizing::new(clean_compact_string(protected)?);
+    let signature = Zeroizing::new(clean_compact_string(signature)?);
 
     let header = object.get(HEADER_MEMBER);
     validate_unprotected_header(header, allow_sd_header)?;
-    let disclosures = parse_disclosures(header)?;
-    let issuer_signed_jwt = format!("{protected}.{payload}.{signature}");
+    let mut disclosures = Zeroizing::new(parse_disclosures(header)?);
+    let mut issuer_signed_jwt =
+        Zeroizing::new(compose_issuer_jwt(&protected, payload, &signature)?);
 
     match parse_key_binding_jwt(header)? {
         Some(key_binding_jwt) => Ok(SdJwtJsonSerialization::SdJwtWithKb(SdJwtWithKbCompact {
-            issuer_signed_jwt,
-            disclosures,
+            issuer_signed_jwt: core::mem::take(&mut *issuer_signed_jwt),
+            disclosures: core::mem::take(&mut *disclosures),
             key_binding_jwt,
         })),
         None => Ok(SdJwtJsonSerialization::SdJwt(SdJwtCompact {
-            issuer_signed_jwt,
-            disclosures,
+            issuer_signed_jwt: core::mem::take(&mut *issuer_signed_jwt),
+            disclosures: core::mem::take(&mut *disclosures),
         })),
     }
 }
@@ -256,17 +257,17 @@ fn parse_disclosures(header: Option<&Value>) -> Result<Vec<String>, SdJwtEnvelop
         .ok_or(SdJwtEnvelopeError::InvalidJsonSerialization)?;
     validate_disclosure_count(disclosures.len())?;
 
-    let mut parsed = Vec::with_capacity(disclosures.len());
+    let mut parsed = Zeroizing::new(Vec::with_capacity(disclosures.len()));
     for disclosure in disclosures {
         let disclosure = disclosure
             .as_str()
             .ok_or(SdJwtEnvelopeError::InvalidJsonSerialization)?;
-        let disclosure = clean_compact_string(disclosure)?;
+        let mut disclosure = Zeroizing::new(clean_compact_string(disclosure)?);
         validate_disclosure(&disclosure)?;
-        parsed.push(disclosure);
+        parsed.push(core::mem::take(&mut *disclosure));
     }
 
-    Ok(parsed)
+    Ok(core::mem::take(&mut *parsed))
 }
 
 fn parse_key_binding_jwt(header: Option<&Value>) -> Result<Option<String>, SdJwtEnvelopeError> {
@@ -282,12 +283,65 @@ fn parse_key_binding_jwt(header: Option<&Value>) -> Result<Option<String>, SdJwt
     let kb_jwt = kb_jwt
         .as_str()
         .ok_or(SdJwtEnvelopeError::InvalidJsonSerialization)?;
-    let kb_jwt = clean_compact_string(kb_jwt)?;
-    if kb_jwt.split('.').count() != 3 {
-        return Err(SdJwtEnvelopeError::InvalidJsonSerialization);
-    }
+    let mut kb_jwt = Zeroizing::new(clean_compact_string(kb_jwt)?);
+    crate::frame_compact_jwt::frame_compact_jwt(
+        &kb_jwt,
+        reallyme_jose::api::contract::JoseJwsTransportCharacterPolicy::JOSE_JWS_TRANSPORT_CHARACTER_POLICY_ASCII_WITHOUT_WHITESPACE,
+        SdJwtEnvelopeError::InvalidJsonSerialization,
+    )?;
 
-    Ok(Some(kb_jwt))
+    Ok(Some(core::mem::take(&mut *kb_jwt)))
+}
+
+fn compose_issuer_jwt(
+    protected: &str,
+    payload: &str,
+    signature: &str,
+) -> Result<String, SdJwtEnvelopeError> {
+    use reallyme_jose::api::contract::{
+        JoseJwsTransportCharacterPolicy as Characters, JoseJwsTransportComposeBudgets,
+        JoseJwsTransportMemberPolicy, JoseJwsTransportPolicy,
+    };
+    use reallyme_jose::jws::transport::{
+        compose_compact_jws_unauthenticated, ComposeCompactJwsRequest,
+    };
+
+    // The enclosing JSON budget bounds all member text. Preserve the exact
+    // received bytes, including noncanonical or dotted opaque members; only
+    // the later selected verifier can establish JOSE validity.
+    // JSON member names, quotes and punctuation exceed the inserted separator
+    // bytes, so the enclosing JSON byte bound also bounds the composed result.
+    let limit =
+        u64::try_from(MAX_SD_JWT_JSON_BYTES).map_err(|_| SdJwtEnvelopeError::InputTooLarge)?;
+    let member = || {
+        JoseJwsTransportMemberPolicy::default().with_characters(
+            Characters::JOSE_JWS_TRANSPORT_CHARACTER_POLICY_ASCII_WITHOUT_WHITESPACE,
+        )
+    };
+    let policy = JoseJwsTransportPolicy::default()
+        .with_protected_header(member())
+        .with_payload(member())
+        .with_signature(member());
+    let budgets = JoseJwsTransportComposeBudgets::default()
+        .with_max_input_bytes(limit)
+        .with_max_output_bytes(limit);
+    let composed = compose_compact_jws_unauthenticated(&ComposeCompactJwsRequest {
+        protected_header: protected,
+        payload,
+        signature,
+        policy: &policy,
+        budgets: &budgets,
+    })
+    .map_err(|error| {
+        SdJwtEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.stack_reason(),
+            (SdJwtEnvelopeError::InvalidJsonSerialization).into(),
+        ))
+    })?;
+    // Transfer ownership to the existing public SD-JWT owner, which zeroizes
+    // this string on drop; no unguarded copy of encoded claims is introduced.
+    let mut compact = composed.into_zeroizing();
+    Ok(core::mem::take(&mut *compact))
 }
 
 fn clean_compact_string(value: &str) -> Result<String, SdJwtEnvelopeError> {

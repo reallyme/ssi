@@ -4,6 +4,7 @@
 
 #![allow(clippy::expect_used)]
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::hint::black_box;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
@@ -224,16 +225,18 @@ fn wallet_benchmark_corpus_requires_holder_binding() {
         assert_eq!(retry.resolved_payload(), queue.resolved_payload());
 
         assert!(artifact.kb_jwt.take().is_some());
-        assert!(matches!(
-            verify_rfc9901_sd_jwt(
+        assert!(
+            ((verify_rfc9901_sd_jwt(
                 &artifact,
                 &issuer.jwk,
                 &issuer.public,
                 &temporal,
                 Some(binding_options(&holder)),
-            ),
-            Err(IetfSdJwtVcError::MissingKeyBinding)
-        ));
+            ))
+            .err()
+            .map(IdentityReason::from)
+                == Some(IdentityReason::from(IetfSdJwtVcError::MissingKeyBinding)))
+        );
     }
 }
 

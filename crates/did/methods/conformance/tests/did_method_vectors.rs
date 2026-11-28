@@ -5,19 +5,15 @@
 #![allow(clippy::indexing_slicing)]
 //! DID method conformance-vector tests.
 
-use reallyme_did_method_cheqd::{
-    generate_did_cheqd, parse_did_cheqd, CheqdIdentifierKind, DidCheqdErrorReason,
-};
-use reallyme_did_method_ebsi::{
-    generate_did_ebsi, parse_did_ebsi, DidEbsiErrorReason, EbsiDidVersion,
-};
-use reallyme_did_method_ion::{parse_did_ion, short_form_did_ion, DidIonErrorReason, IonNetwork};
-use reallyme_did_method_jwk::{generate_did_jwk_from_json_bytes, parse_did_jwk, DidJwkErrorReason};
-use reallyme_did_method_key::{
-    generate_did_key, parse_did_key, DidKeyErrorReason, DidKeyMulticodec,
-};
-use reallyme_did_method_me::{parse_did_me, DidMeErrorReason};
-use reallyme_did_method_web::{did_web_document_url, parse_did_web, DidWebErrorReason};
+use buffa::Enumeration;
+use reallyme_did_method_cheqd::{generate_did_cheqd, parse_did_cheqd, CheqdIdentifierKind};
+use reallyme_did_method_ebsi::{generate_did_ebsi, parse_did_ebsi, EbsiDidVersion};
+use reallyme_did_method_ion::{parse_did_ion, short_form_did_ion, IonNetwork};
+use reallyme_did_method_jwk::{generate_did_jwk_from_json_bytes, parse_did_jwk};
+use reallyme_did_method_key::{generate_did_key, parse_did_key, DidKeyMulticodec};
+use reallyme_did_method_me::parse_did_me;
+use reallyme_did_method_web::{did_web_document_url, parse_did_web};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use serde_json::Value;
 use thiserror::Error;
 
@@ -123,8 +119,8 @@ fn verify_did_me_invalid_vectors(suite: &Value) -> Result<(), Box<dyn std::error
     for case in required_array(suite, "invalid")? {
         let reason = parse_did_me(required_str(case, "did")?)
             .err()
-            .map(|error| error.reason);
-        assert_eq!(reason, Some(did_me_reason(required_str(case, "reason")?)?));
+            .map(|error| IdentityCoreErrorReason::from(error.reason));
+        assert_proto_failure(reason, case)?;
     }
     Ok(())
 }
@@ -157,8 +153,8 @@ fn verify_did_key_invalid_vectors(suite: &Value) -> Result<(), Box<dyn std::erro
     for case in required_array(suite, "invalid")? {
         let reason = parse_did_key(required_str(case, "did")?)
             .err()
-            .map(|error| error.reason);
-        assert_eq!(reason, Some(did_key_reason(required_str(case, "reason")?)?));
+            .map(|error| IdentityCoreErrorReason::from(error.reason));
+        assert_proto_failure(reason, case)?;
     }
     Ok(())
 }
@@ -184,8 +180,8 @@ fn verify_did_jwk_invalid_vectors(suite: &Value) -> Result<(), Box<dyn std::erro
     for case in required_array(suite, "invalid")? {
         let reason = generate_did_jwk_from_json_bytes(required_str(case, "jwk_json")?.as_bytes())
             .err()
-            .map(|error| error.reason);
-        assert_eq!(reason, Some(did_jwk_reason(required_str(case, "reason")?)?));
+            .map(|error| IdentityCoreErrorReason::from(error.reason));
+        assert_proto_failure(reason, case)?;
     }
     Ok(())
 }
@@ -211,8 +207,8 @@ fn verify_did_web_invalid_vectors(suite: &Value) -> Result<(), Box<dyn std::erro
     for case in required_array(suite, "invalid")? {
         let reason = parse_did_web(required_str(case, "did")?)
             .err()
-            .map(|error| error.reason);
-        assert_eq!(reason, Some(did_web_reason(required_str(case, "reason")?)?));
+            .map(|error| IdentityCoreErrorReason::from(error.reason));
+        assert_proto_failure(reason, case)?;
     }
     Ok(())
 }
@@ -240,11 +236,8 @@ fn verify_did_ebsi_invalid_vectors(suite: &Value) -> Result<(), Box<dyn std::err
     for case in required_array(suite, "invalid")? {
         let reason = parse_did_ebsi(required_str(case, "did")?)
             .err()
-            .map(|error| error.reason);
-        assert_eq!(
-            reason,
-            Some(did_ebsi_reason(required_str(case, "reason")?)?)
-        );
+            .map(|error| IdentityCoreErrorReason::from(error.reason));
+        assert_proto_failure(reason, case)?;
     }
     Ok(())
 }
@@ -270,11 +263,8 @@ fn verify_did_cheqd_invalid_vectors(suite: &Value) -> Result<(), Box<dyn std::er
     for case in required_array(suite, "invalid")? {
         let reason = parse_did_cheqd(required_str(case, "did")?)
             .err()
-            .map(|error| error.reason);
-        assert_eq!(
-            reason,
-            Some(did_cheqd_reason(required_str(case, "reason")?)?)
-        );
+            .map(|error| IdentityCoreErrorReason::from(error.reason));
+        assert_proto_failure(reason, case)?;
     }
     Ok(())
 }
@@ -299,8 +289,8 @@ fn verify_did_ion_invalid_vectors(suite: &Value) -> Result<(), Box<dyn std::erro
     for case in required_array(suite, "invalid")? {
         let reason = parse_did_ion(required_str(case, "did")?)
             .err()
-            .map(|error| error.reason);
-        assert_eq!(reason, Some(did_ion_reason(required_str(case, "reason")?)?));
+            .map(|error| IdentityCoreErrorReason::from(error.reason));
+        assert_proto_failure(reason, case)?;
     }
     Ok(())
 }
@@ -340,13 +330,6 @@ fn required_usize(value: &Value, field: &str) -> Result<usize, VectorTestError> 
     usize::try_from(raw).map_err(|_| VectorTestError::WrongFieldType)
 }
 
-fn did_me_reason(value: &str) -> Result<DidMeErrorReason, VectorTestError> {
-    match value {
-        "InvalidChecksum" => Ok(DidMeErrorReason::InvalidChecksum),
-        _ => Err(VectorTestError::UnexpectedEnumValue),
-    }
-}
-
 fn did_key_multicodec(value: &str) -> Result<DidKeyMulticodec, VectorTestError> {
     match value {
         "Secp256k1" => Ok(DidKeyMulticodec::Secp256k1),
@@ -358,37 +341,9 @@ fn did_key_multicodec(value: &str) -> Result<DidKeyMulticodec, VectorTestError> 
     }
 }
 
-fn did_key_reason(value: &str) -> Result<DidKeyErrorReason, VectorTestError> {
-    match value {
-        "UnsupportedMultibase" => Ok(DidKeyErrorReason::UnsupportedMultibase),
-        _ => Err(VectorTestError::UnexpectedEnumValue),
-    }
-}
-
-fn did_jwk_reason(value: &str) -> Result<DidJwkErrorReason, VectorTestError> {
-    match value {
-        "PrivateKeyMaterial" => Ok(DidJwkErrorReason::PrivateKeyMaterial),
-        _ => Err(VectorTestError::UnexpectedEnumValue),
-    }
-}
-
-fn did_web_reason(value: &str) -> Result<DidWebErrorReason, VectorTestError> {
-    match value {
-        "InvalidDomain" => Ok(DidWebErrorReason::InvalidDomain),
-        _ => Err(VectorTestError::UnexpectedEnumValue),
-    }
-}
-
 fn ebsi_version(value: &str) -> Result<EbsiDidVersion, VectorTestError> {
     match value {
         "LegalEntity" => Ok(EbsiDidVersion::LegalEntity),
-        _ => Err(VectorTestError::UnexpectedEnumValue),
-    }
-}
-
-fn did_ebsi_reason(value: &str) -> Result<DidEbsiErrorReason, VectorTestError> {
-    match value {
-        "MissingMultibasePrefix" => Ok(DidEbsiErrorReason::MissingMultibasePrefix),
         _ => Err(VectorTestError::UnexpectedEnumValue),
     }
 }
@@ -401,24 +356,10 @@ fn cheqd_kind(value: &str) -> Result<CheqdIdentifierKind, VectorTestError> {
     }
 }
 
-fn did_cheqd_reason(value: &str) -> Result<DidCheqdErrorReason, VectorTestError> {
-    match value {
-        "InvalidNamespace" => Ok(DidCheqdErrorReason::InvalidNamespace),
-        _ => Err(VectorTestError::UnexpectedEnumValue),
-    }
-}
-
 fn ion_network(value: &str) -> Result<IonNetwork, VectorTestError> {
     match value {
         "Mainnet" => Ok(IonNetwork::Mainnet),
         "Testnet" => Ok(IonNetwork::Testnet),
-        _ => Err(VectorTestError::UnexpectedEnumValue),
-    }
-}
-
-fn did_ion_reason(value: &str) -> Result<DidIonErrorReason, VectorTestError> {
-    match value {
-        "InvalidSuffix" => Ok(DidIonErrorReason::InvalidSuffix),
         _ => Err(VectorTestError::UnexpectedEnumValue),
     }
 }
@@ -439,4 +380,26 @@ fn push_hex_byte(out: &mut String, byte: u8) {
     const HEX: &[u8; 16] = b"0123456789abcdef";
     out.push(char::from(HEX[usize::from(byte >> 4)]));
     out.push(char::from(HEX[usize::from(byte & 0x0f)]));
+}
+
+fn assert_proto_failure(
+    reason: Option<IdentityCoreErrorReason>,
+    case: &Value,
+) -> Result<(), VectorTestError> {
+    let reason = reason.ok_or(VectorTestError::UnexpectedEnumValue)?;
+    let expected = case.get("error").ok_or(VectorTestError::MissingField)?;
+    assert_eq!(
+        required_str(expected, "domain")?,
+        "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE"
+    );
+    assert_eq!(
+        required_str(expected, "reason_enum")?,
+        "reallyme.identity_core.v1.IdentityCoreErrorReason"
+    );
+    assert_eq!(reason.proto_name(), required_str(expected, "reason")?);
+    assert_eq!(
+        usize::try_from(reason.to_i32()).map_err(|_| VectorTestError::UnexpectedEnumValue)?,
+        required_usize(expected, "reason_code")?
+    );
+    Ok(())
 }

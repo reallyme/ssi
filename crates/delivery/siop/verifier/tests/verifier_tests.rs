@@ -15,7 +15,8 @@
 use crypto_core::Algorithm;
 use crypto_dispatch::generate_keypair;
 use envelopes_jwk::Jwk;
-use envelopes_jwt::jwt::encode_signed_jwt;
+use reallyme_jose::jwt::encode_signed_jwt;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 use identity_presentation_delivery_siop_core::{
     build_siop_authentication_request, BuildSiopAuthenticationRequestInput,
@@ -164,7 +165,10 @@ fn rejects_valid_signature_from_key_outside_authentication_relationship() {
 
     let result =
         verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 120);
-    assert!(matches!(result, Err(SiopVerifierError::SubjectMismatch)));
+    assert!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(SiopVerifierError::SubjectMismatch)))
+    );
 }
 
 #[test]
@@ -176,7 +180,10 @@ fn rejects_audience_that_is_not_the_client_id() {
 
     let result =
         verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 120);
-    assert!(matches!(result, Err(SiopVerifierError::AudienceMismatch)));
+    assert!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(SiopVerifierError::AudienceMismatch)))
+    );
 }
 
 #[test]
@@ -186,10 +193,12 @@ fn enforces_authorized_party_for_multiple_audiences() {
     claims.aud.push("did:example:other-rp".into());
 
     let (jwt, resolver) = signed_did_token(&claims, HOLDER_KID);
-    assert!(matches!(
-        verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 120,),
-        Err(SiopVerifierError::AudienceMismatch)
-    ));
+    assert!(
+        ((verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 120,))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(SiopVerifierError::AudienceMismatch)))
+    );
 
     claims.azp = Some(req.client_id.clone());
     let (jwt, resolver) = signed_did_token(&claims, HOLDER_KID);
@@ -197,10 +206,12 @@ fn enforces_authorized_party_for_multiple_audiences() {
 
     claims.azp = Some("did:example:other-rp".into());
     let (jwt, resolver) = signed_did_token(&claims, HOLDER_KID);
-    assert!(matches!(
-        verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 120,),
-        Err(SiopVerifierError::AudienceMismatch)
-    ));
+    assert!(
+        ((verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 120,))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(SiopVerifierError::AudienceMismatch)))
+    );
 }
 
 #[test]
@@ -217,10 +228,12 @@ fn resolver_is_queried_for_the_exact_protected_key_identifier() {
 
     let unknown_kid_jwk = ed25519_jwk(&pk, Some("did:example:holder#unknown"));
     let jwt = encode_signed_jwt(&claims, &unknown_kid_jwk, &sk).unwrap();
-    assert!(matches!(
-        verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 120,),
-        Err(SiopVerifierError::InvalidInput)
-    ));
+    assert!(
+        ((verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 120,))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(SiopVerifierError::InvalidInput)))
+    );
 }
 
 #[test]
@@ -235,10 +248,12 @@ fn rejects_a_resolver_key_whose_identifier_differs_from_the_header() {
         pk,
     };
 
-    assert!(matches!(
-        verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 120),
-        Err(SiopVerifierError::InvalidInput)
-    ));
+    assert!(
+        ((verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 120))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(SiopVerifierError::InvalidInput)))
+    );
 }
 
 #[test]
@@ -250,7 +265,10 @@ fn rejects_issuer_that_differs_from_subject() {
 
     let result =
         verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 120);
-    assert!(matches!(result, Err(SiopVerifierError::SubjectMismatch)));
+    assert!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(SiopVerifierError::SubjectMismatch)))
+    );
 }
 
 #[test]
@@ -266,7 +284,8 @@ fn rejects_did_subject_signed_by_another_did_key() {
         let result =
             verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 120);
         assert!(
-            matches!(result, Err(SiopVerifierError::SubjectMismatch)),
+            ((result).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(SiopVerifierError::SubjectMismatch))),
             "{kid}"
         );
     }
@@ -304,7 +323,10 @@ fn verifies_jwk_thumbprint_subject_and_rejects_foreign_signing_key() {
         &attacker_resolver,
         120,
     );
-    assert!(matches!(result, Err(SiopVerifierError::SubjectMismatch)));
+    assert!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(SiopVerifierError::SubjectMismatch)))
+    );
 
     // A thumbprint subject without `sub_jwk` is not bound to any key.
     let mut unbound = claims;
@@ -317,7 +339,10 @@ fn verifies_jwk_thumbprint_subject_and_rejects_foreign_signing_key() {
     };
     let result =
         verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 120);
-    assert!(matches!(result, Err(SiopVerifierError::SubjectMismatch)));
+    assert!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(SiopVerifierError::SubjectMismatch)))
+    );
 }
 
 #[test]
@@ -335,7 +360,10 @@ fn enforces_response_state_binding() {
     for received in ["state-2", ""] {
         let result =
             verify_siop_authentication_response(&req, &response(&jwt, received), &resolver, 120);
-        assert!(matches!(result, Err(SiopVerifierError::StateMismatch)));
+        assert!(
+            ((result).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(SiopVerifierError::StateMismatch)))
+        );
     }
 }
 
@@ -347,11 +375,17 @@ fn revalidates_the_originating_request() {
     // Verifier time before the request was created.
     let result =
         verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 99);
-    assert!(matches!(result, Err(SiopVerifierError::InvalidInput)));
+    assert!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(SiopVerifierError::InvalidInput)))
+    );
 
     let result =
         verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 160);
-    assert!(matches!(result, Err(SiopVerifierError::Expired)));
+    assert!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(SiopVerifierError::Expired)))
+    );
 }
 
 #[test]
@@ -361,7 +395,10 @@ fn rejects_oversized_token_before_key_resolution() {
     let token = "a".repeat(MAX_SIOP_ID_TOKEN_BYTES + 1);
     let result =
         verify_siop_authentication_response(&req, &response(&token, &req.state), &resolver, 120);
-    assert!(matches!(result, Err(SiopVerifierError::InvalidInput)));
+    assert!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(SiopVerifierError::InvalidInput)))
+    );
 }
 
 #[test]
@@ -394,7 +431,10 @@ fn rejects_invalid_claim_time_window_after_signature_verification() {
 
     let result =
         verify_siop_authentication_response(&req, &response(&jwt, &req.state), &resolver, 120);
-    assert!(matches!(result, Err(SiopVerifierError::InvalidInput)));
+    assert!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(SiopVerifierError::InvalidInput)))
+    );
 }
 
 struct RejectingResolver;

@@ -24,6 +24,7 @@ use identity_vc_ietf_sd_jwt::{
     verify_me_profile_merkle_binding, IetfSdJwtIssueInput, IetfSdJwtJwtType,
     IetfSdJwtTemporalPolicy, IetfSdJwtVcError, MeProfileMerkleBinding, ME_PROFILE_EXTENSION_CLAIM,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde_json::{json, Map, Value};
 use zeroize::Zeroize;
 
@@ -207,7 +208,9 @@ fn verify_rejects_tampered_disclosure() {
     let err = verify_ietf_sd_jwt_vc(&tampered, &issuer_jwk, &issuer_pub, &VERIFY_TEMPORAL_POLICY)
         .unwrap_err();
 
-    assert!(matches!(err, IetfSdJwtVcError::InvalidDisclosure));
+    assert!(
+        (IdentityReason::from(err) == IdentityReason::from(IetfSdJwtVcError::InvalidDisclosure))
+    );
 }
 
 #[test]
@@ -227,7 +230,7 @@ fn verify_rejects_wrong_issuer_key() {
 
     let err = verify_ietf_sd_jwt_vc(&compact, &issuer_jwk, &wrong_pub, &VERIFY_TEMPORAL_POLICY)
         .unwrap_err();
-    assert!(matches!(err, IetfSdJwtVcError::Verification));
+    assert!((IdentityReason::from(err) == IdentityReason::from(IetfSdJwtVcError::Verification)));
 }
 
 #[test]
@@ -241,7 +244,9 @@ fn issue_rejects_reserved_sd_claim_keys() {
     input.public_claims = public_claims;
 
     let err = issue_ietf_sd_jwt_vc(&input, &issuer_jwk, &issuer_priv).unwrap_err();
-    assert!(matches!(err, IetfSdJwtVcError::ReservedClaimKey));
+    assert!(
+        (IdentityReason::from(err) == IdentityReason::from(IetfSdJwtVcError::ReservedClaimKey))
+    );
 }
 
 #[test]
@@ -343,10 +348,12 @@ fn issue_rejects_oversized_and_excessively_nested_input() {
     let issuer_jwk = issuer_jwk_from_public_key(&issuer_pub);
 
     let oversized_issuer = IetfSdJwtIssueInput::new("i".repeat(4097));
-    assert!(matches!(
-        issue_ietf_sd_jwt_vc(&oversized_issuer, &issuer_jwk, &issuer_priv),
-        Err(IetfSdJwtVcError::InvalidInput)
-    ));
+    assert!(
+        ((issue_ietf_sd_jwt_vc(&oversized_issuer, &issuer_jwk, &issuer_priv))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(IetfSdJwtVcError::InvalidInput)))
+    );
 
     let mut nested = Value::Null;
     for _ in 0..40 {
@@ -356,10 +363,12 @@ fn issue_rejects_oversized_and_excessively_nested_input() {
     nested_input
         .selective_claims
         .insert("malicious".to_owned(), nested);
-    assert!(matches!(
-        issue_ietf_sd_jwt_vc(&nested_input, &issuer_jwk, &issuer_priv),
-        Err(IetfSdJwtVcError::InvalidInput)
-    ));
+    assert!(
+        ((issue_ietf_sd_jwt_vc(&nested_input, &issuer_jwk, &issuer_priv))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(IetfSdJwtVcError::InvalidInput)))
+    );
 }
 
 #[test]

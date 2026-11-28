@@ -17,6 +17,13 @@ repositories may import these messages into separately generated service
 schemas. Product bindings, FFI/JNI/Wasm adapters, Swift, Kotlin/Android, and
 TypeScript packaging remain owned by `reallyme/identity`.
 
+`upstream_failure` retains generated component reasons as fixed-size metadata.
+Its stack-envelope conversion preserves the Crypto, JOSE, COSE, or Codec domain
+and reason number. SSI protocol wrappers retain a separate
+`IdentityCoreErrorReason` interpretation; converting to that enum intentionally
+selects the protocol view. `StackErrorSource` propagates component ownership
+through wrappers without allocating diagnostic strings or storing inputs.
+
 `identity.did.v1.DidDocument.context` carries string context IRIs. Inline
 JSON-LD object contexts cannot be represented losslessly by that field and
 must be preserved outside the generated message or rejected through the
@@ -115,3 +122,28 @@ node scripts/check_proto_zeroize_coverage.mjs
 
 Licensed under either the [MIT License](LICENSE-MIT) or the
 [Apache License, Version 2.0](LICENSE-APACHE), at your option.
+
+## Shared value sets and receipt ownership
+
+`identity.credential.v1.DisclosureMode` is shared by claims and presentations.
+Generated consumers import it from the credential package; the presentation
+package no longer defines a separate disclosure enum. Existing numeric values
+and presentation protobuf bytes remain unchanged. Rust claims and presentation
+facades re-export the same generated type. Its direct Serde representation is
+ProtoJSON; the legacy policy adapter retains its original labels.
+
+Legacy diagnostic, revocation, and disclosure-policy fields retain their original
+string wire types and field numbers. The schema's `legacy_enum_domain` option
+binds each closed string vocabulary to an enum; `legacy_json_name` declares its
+exact spelling. Algorithm labels additionally reference the shared
+`CryptoAlgorithmIdentifier`, so their meaning is available to generated SDKs.
+Generated adapters retain existing JSON labels, Serde unit-variant ordinals,
+and the 64-entry algorithm-list limit. Existing protobuf records need no field
+migration.
+
+The compatibility trust API re-exports the validated public trust receipt types.
+Their single adapter enforces receipt semantics, fixed fingerprint sizes,
+collection bounds, and deterministic unknown-value rejection. Verification
+provenance is defined in `identity.audit.v1`; conversions validate required
+records, identifiers, resource limits, and time ordering. Generated text owners
+and native provenance owners clear their contents on drop.

@@ -120,8 +120,14 @@ impl RegistryJwsVerifier for JoseRegistryJwsVerifier {
             &public_key,
             &policy,
         )
-        .map_err(|_error| {
-            RegistrationError::from_reason(RegistrationErrorReason::SignatureVerificationFailed)
+        .map_err(|error| {
+            RegistrationError::Component {
+                reason: RegistrationErrorReason::SignatureVerificationFailed,
+                failure: reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                    error.reason(),
+                    reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_SIGNATURE,
+                ),
+            }
         })?;
         let mut certificates_der = certificate_chain.into_der_certificates();
         AuthenticatedJws::try_new(

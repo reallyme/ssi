@@ -55,34 +55,8 @@ pub enum ClaimType {
     Array,
 }
 
-/// Supported disclosure modes for a claim.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Zeroize)]
-#[non_exhaustive]
-pub enum DisclosureMode {
-    /// Mode has not been specified.
-    Unspecified,
-
-    /// Claim is hidden.
-    Hidden,
-
-    /// Exact value reveal.
-    Reveal,
-
-    /// Equality predicate.
-    Eq,
-
-    /// Greater-than-or-equal predicate.
-    Gte,
-
-    /// Less-than-or-equal predicate.
-    Lte,
-
-    /// Range predicate.
-    Range,
-
-    /// Set membership predicate.
-    MemberOfSet,
-}
+/// Shared schema-defined disclosure mode.
+pub use reallyme_ssi_proto::generated::proto::identity::credential::v1::DisclosureMode;
 
 /// Disclosure policy attached to a claim definition.
 #[derive(Eq, PartialEq, Zeroize, ZeroizeOnDrop)]

@@ -33,8 +33,13 @@ pub fn generate_keypair_for_algorithm(
     alg: IdentityAlgorithm,
 ) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), DidCoreError> {
     let crypto_alg = map_identity_to_crypto_alg(alg)?;
-    let (public_key, secret_key) = generate_keypair(crypto_alg).map_err(|_| {
-        DidCoreError::InvalidCanonicalState(CanonicalStateViolation::KeypairGeneration)
+    let (public_key, secret_key) = generate_keypair(crypto_alg).map_err(|error| {
+        DidCoreError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                (CanonicalStateViolation::KeypairGeneration).into(),
+            ),
+        )
     })?;
     Ok((public_key, secret_key))
 }
@@ -45,6 +50,12 @@ pub fn public_key_to_multikey_for_algorithm(
     public: &[u8],
 ) -> Result<String, DidCoreError> {
     let crypto_alg = map_identity_to_crypto_alg(alg)?;
-    public_key_to_multikey(crypto_alg, public)
-        .map_err(|_| DidCoreError::InvalidCanonicalState(CanonicalStateViolation::MultikeyEncoding))
+    public_key_to_multikey(crypto_alg, public).map_err(|error| {
+        DidCoreError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                (CanonicalStateViolation::MultikeyEncoding).into(),
+            ),
+        )
+    })
 }

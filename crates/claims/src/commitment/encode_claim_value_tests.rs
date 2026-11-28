@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::collections::BTreeMap;
 
 use crate::{ClaimDate, ClaimDateTime, ClaimDecimal, ClaimValue, ClaimsError, ClaimsInvalidReason};
@@ -72,11 +73,13 @@ fn preserves_recursive_member_order_and_exact_size_limit() -> Result<(), ClaimsE
         expected.as_bytes()
     );
     let below_exact = expected.len().saturating_sub(1);
-    assert!(matches!(
-        encode(&value, below_exact),
-        Err(ClaimsError::InvalidInput(
-            ClaimsInvalidReason::ClaimValueLimitExceeded
-        ))
-    ));
+    assert!(
+        ((encode(&value, below_exact))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(ClaimsError::InvalidInput(
+                ClaimsInvalidReason::ClaimValueLimitExceeded
+            ))))
+    );
     Ok(())
 }

@@ -225,9 +225,12 @@ pub(crate) fn validate_object_claim_name(claim_name: &str) -> Result<(), SdJwtEn
 }
 
 fn validate_salt(salt: &str) -> Result<(), SdJwtEnvelopeError> {
-    let decoded = Zeroizing::new(
-        base64url_to_bytes(salt).map_err(|_| SdJwtEnvelopeError::InvalidDisclosureFormat)?,
-    );
+    let decoded = Zeroizing::new(base64url_to_bytes(salt).map_err(|error| {
+        SdJwtEnvelopeError::Upstream(identity_core_primitives::map_codec_error::base64url(
+            error,
+            (SdJwtEnvelopeError::InvalidDisclosureFormat).into(),
+        ))
+    })?);
     if decoded.len() < 16 || decoded.len() > 64 {
         return Err(SdJwtEnvelopeError::InvalidDisclosureFormat);
     }

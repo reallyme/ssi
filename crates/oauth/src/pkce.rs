@@ -9,18 +9,16 @@ use core::fmt;
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
 use reallyme_crypto::sha2::digest as digest_sha2_256;
 use secrecy::{ExposeSecret, SecretString};
-use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::error::{OauthError, OauthResult, Reason};
 use crate::validation::validate_token;
 
 /// PKCE code challenge method.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum CodeChallengeMethod {
     /// S256 code challenge method.
-    #[serde(rename = "S256")]
     S256,
 }
 
@@ -133,4 +131,33 @@ fn validate_code_verifier(value: &str) -> OauthResult<()> {
         }
     }
     Ok(())
+}
+
+// Keep the semantic enum independent of the schema's legacy wire spelling.
+impl serde::Serialize for CodeChallengeMethod {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let value = match self {
+            Self::S256 => reallyme_ssi_proto::generated::legacy_oauth::CodeChallengeMethod::CODE_CHALLENGE_METHOD_S256,
+        };
+        value.serialize_legacy(serializer)
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("unsupported legacy value")]
+enum CodeChallengeMethodJsonErrorReason {
+    Unsupported,
+}
+
+impl<'de> serde::Deserialize<'de> for CodeChallengeMethod {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value =
+            reallyme_ssi_proto::generated::legacy_oauth::CodeChallengeMethod::deserialize_legacy(
+                deserializer,
+            )?;
+        match value {
+            reallyme_ssi_proto::generated::legacy_oauth::CodeChallengeMethod::CODE_CHALLENGE_METHOD_S256 => Ok(Self::S256),
+            _ => Err(serde::de::Error::custom(CodeChallengeMethodJsonErrorReason::Unsupported)),
+        }
+    }
 }

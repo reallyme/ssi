@@ -569,3 +569,20 @@ fn cache_does_not_collide_for_equal_display_names_without_aki() {
     second.issuer_der = vec![4];
     assert_eq!(cache.lookup(&second, 1_700_000_001), Ok(None));
 }
+
+#[test]
+fn unspecified_soft_fail_policy_cannot_accept_successful_status_evidence() {
+    let now = OffsetDateTime::from_unix_timestamp(1_800_000_000).unwrap();
+    let mut policy = hybrid_fallback(now).unwrap();
+    policy.soft_fail = SoftFailMode::Unspecified;
+    let checker = StaticChecker { result: Ok(()) };
+    let composite = CompositeStatusChecker {
+        policy,
+        ocsp: None,
+        crl: Some(&checker),
+    };
+    assert_eq!(
+        composite.check(&cert(), 1_800_000_000),
+        Err(StatusCheckError::InvalidList)
+    );
+}

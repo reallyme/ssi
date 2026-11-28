@@ -9,6 +9,7 @@
 
 use identity_core_primitives::Algorithm;
 use reallyme_did_api::{create::create_did, CreateConfig, DidApiError, DidProfile, KeySet};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 fn core_identity_config() -> CreateConfig {
     CreateConfig {
@@ -132,10 +133,12 @@ fn manual_relationships_without_verification_methods_are_rejected() {
 
     let outcome = create_did(cfg, "did:me:invalid-manual-configuration");
 
-    assert!(matches!(
-        outcome,
-        Err(DidApiError::MissingVerificationMethods)
-    ));
+    assert!(
+        ((outcome).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                DidApiError::MissingVerificationMethods
+            )))
+    );
 }
 
 #[test]
@@ -174,7 +177,9 @@ fn created_pq_did_keys_round_trip_through_reallyme_cose_profile() {
     )
     .unwrap();
     let verified = cose_verify1(&signed, |algorithm, candidate_kid| {
-        if algorithm == Algorithm::MlDsa87 && candidate_kid == signing_kid.as_slice() {
+        if algorithm == reallyme_cose::CoseSignatureAlgorithm::MlDsa87
+            && candidate_kid == signing_kid.as_slice()
+        {
             Some(signing_public_key.clone())
         } else {
             None

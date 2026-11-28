@@ -7,6 +7,7 @@
 #![cfg(any(feature = "native", feature = "wasm"))]
 #![allow(clippy::unwrap_used)]
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use reallyme_trust_x509::{
     parse_cert_der, verify_chain_signatures_pure_rust, X509Chain, X509Error, X509SignatureFailure,
 };
@@ -152,7 +153,10 @@ fn spki_helpers_identify_actual_curves_and_reject_non_octet_aligned_keys() {
             } else {
                 parse_subject_public_key_info_der(&changed)
             };
-            assert_eq!(result, Err(X509Error::InvalidDer));
+            assert_eq!(
+                (result).err().map(IdentityReason::from),
+                Some(IdentityReason::from(X509Error::InvalidDer))
+            );
         }
     }
 }
@@ -160,8 +164,8 @@ fn spki_helpers_identify_actual_curves_and_reject_non_octet_aligned_keys() {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn matrix_rejects_altered_tbs_keys_hashes_and_signatures() {
-    let invalid = Err(X509Error::SignatureFailed(
-        X509SignatureFailure::InvalidSignature,
+    let invalid: Result<(), IdentityReason> = Err(IdentityReason::from(
+        X509Error::SignatureFailed(X509SignatureFailure::InvalidSignature),
     ));
     for (index, fixture) in FIXTURES.iter().enumerate() {
         let changed_tbs = replace_once(
@@ -170,7 +174,7 @@ fn matrix_rejects_altered_tbs_keys_hashes_and_signatures() {
             b"Cross Hash document Signer",
         );
         assert_eq!(
-            verify(&changed_tbs, fixture.root_low),
+            (verify(&changed_tbs, fixture.root_low)).map_err(IdentityReason::from),
             invalid,
             "{}",
             fixture.name
@@ -186,7 +190,7 @@ fn matrix_rejects_altered_tbs_keys_hashes_and_signatures() {
         };
         let wrong_key = FIXTURES.get(wrong_key_index).unwrap();
         assert_eq!(
-            verify(fixture.child_low, wrong_key.root_low),
+            (verify(fixture.child_low, wrong_key.root_low)).map_err(IdentityReason::from),
             invalid,
             "{}",
             fixture.name
@@ -205,7 +209,12 @@ fn matrix_rejects_altered_tbs_keys_hashes_and_signatures() {
             } else {
                 verify(&tampered, fixture.root_low)
             };
-            assert_eq!(result, invalid, "{}", fixture.name);
+            assert_eq!(
+                (result).map_err(IdentityReason::from),
+                invalid,
+                "{}",
+                fixture.name
+            );
         }
 
         let (_, child) = X509Certificate::from_der(fixture.child_low).unwrap();
@@ -214,7 +223,7 @@ fn matrix_rejects_altered_tbs_keys_hashes_and_signatures() {
         *invalid_der.first_mut().unwrap() = 0x31;
         let malformed = replace_once(fixture.child_low, signature, &invalid_der);
         assert_eq!(
-            verify(&malformed, fixture.root_low),
+            (verify(&malformed, fixture.root_low)).map_err(IdentityReason::from),
             invalid,
             "{}",
             fixture.name
@@ -236,7 +245,7 @@ fn matrix_rejects_altered_tbs_keys_hashes_and_signatures() {
         zero_r.get_mut(first..end).unwrap().fill(0);
         let malformed = replace_once(fixture.child_low, signature, &zero_r);
         assert_eq!(
-            verify(&malformed, fixture.root_low),
+            (verify(&malformed, fixture.root_low)).map_err(IdentityReason::from),
             invalid,
             "{}",
             fixture.name
@@ -257,7 +266,7 @@ fn matrix_rejects_altered_tbs_keys_hashes_and_signatures() {
         // Inner and outer identifiers still agree; their newly declared hash
         // must be used rather than inferred from the actual issuer curve.
         assert_eq!(
-            verify(&wrong_hash, fixture.root_low),
+            (verify(&wrong_hash, fixture.root_low)).map_err(IdentityReason::from),
             invalid,
             "{}",
             fixture.name

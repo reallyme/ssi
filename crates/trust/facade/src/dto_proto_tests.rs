@@ -489,3 +489,28 @@ fn facade_trust_proto_repeated_fields_are_bounded_before_projection() {
         Err(TrustProtoError::ResourceLimit)
     );
 }
+
+#[test]
+fn facade_adapter_construction_uses_the_same_receipt_admission() {
+    let evidence = || TrustDecisionEvidence {
+        purpose: TrustPurpose::Generic,
+        policy_id: TrustPolicyId::GenericX509V1,
+        evaluated_at_unix: 1_800_000_000,
+        source: None,
+        trust_anchor: None,
+        certificate_status: Vec::new(),
+        selected_path_certificate_sha256: Vec::new(),
+    };
+    let decision = TrustDecision::from_parts(
+        TrustDecisionOutcome::Rejected,
+        vec![TrustDecisionFailure::NoValidPath],
+        evidence(),
+    ).unwrap();
+    assert!(!decision.is_accepted());
+    assert_eq!(TrustDecision::try_from(trust_pb::TrustDecision::from(&decision)).unwrap(), decision);
+    assert_eq!(TrustDecision::from_parts(TrustDecisionOutcome::Trusted, Vec::new(), evidence()), Err(TrustProtoError::InvalidDecisionEvidence));
+    assert_eq!(TrustDecision::from_parts(TrustDecisionOutcome::Rejected, vec![TrustDecisionFailure::NoValidPath; super::MAX_TRUST_DECISION_FAILURES.checked_add(1).unwrap()], evidence()), Err(TrustProtoError::ResourceLimit));
+    let mut oversized = evidence();
+    oversized.selected_path_certificate_sha256 = vec![[0; 32]; super::MAX_TRUST_DECISION_PATH_CERTIFICATES.checked_add(1).unwrap()];
+    assert_eq!(TrustDecision::from_parts(TrustDecisionOutcome::Rejected, vec![TrustDecisionFailure::NoValidPath], oversized), Err(TrustProtoError::ResourceLimit));
+}

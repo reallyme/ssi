@@ -23,6 +23,7 @@ use identity_vc_ietf_sd_jwt::{
     IetfSdJwtTemporalPolicy, IetfSdJwtVcError, KbJwtBuildParams, KbJwtVerifyParams,
     Rfc9901IssueInput, SdJwtArtifact, SelectiveDisclosureStrategy,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde_json::{json, Value};
 
 /// Verifier clock inside every fixture credential's validity window.
@@ -86,16 +87,18 @@ fn credential_verifiers_reject_missing_and_generic_issuer_types() {
             records: core::mem::take(&mut issued.records),
         };
 
-        assert!(matches!(
-            verify_rfc9901_sd_jwt(
+        assert!(
+            ((verify_rfc9901_sd_jwt(
                 &invalid,
                 &issuer_jwk,
                 &issuer_pub,
                 &VERIFY_TEMPORAL_POLICY,
                 None
-            ),
-            Err(IetfSdJwtVcError::Verification)
-        ));
+            ))
+            .err()
+            .map(IdentityReason::from)
+                == Some(IdentityReason::from(IetfSdJwtVcError::Verification)))
+        );
 
         let compact = invalid.to_compact().expect("compact serialization");
         assert!(
@@ -189,10 +192,12 @@ fn artifact_boundaries_reject_oversized_disclosure_fanout_and_values() {
         "records": []
     })
     .to_string();
-    assert!(matches!(
-        SdJwtArtifact::from_json_string(&fanout_json),
-        Err(IetfSdJwtVcError::Serialization)
-    ));
+    assert!(
+        ((SdJwtArtifact::from_json_string(&fanout_json))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(IetfSdJwtVcError::Serialization)))
+    );
 
     let oversized = SdJwtArtifact {
         issuer_signed_jwt: "a.b.c".to_owned(),
@@ -200,10 +205,10 @@ fn artifact_boundaries_reject_oversized_disclosure_fanout_and_values() {
         kb_jwt: None,
         records: Vec::new(),
     };
-    assert!(matches!(
-        oversized.to_compact(),
-        Err(IetfSdJwtVcError::InvalidCompactFormat)
-    ));
+    assert!(
+        ((oversized.to_compact()).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(IetfSdJwtVcError::InvalidCompactFormat)))
+    );
 }
 
 #[test]
@@ -343,10 +348,14 @@ fn json_paths_strategy_rejects_unmatched_path() {
     input.strategy = SelectiveDisclosureStrategy::JsonPaths;
     input.custom_json_paths = vec!["$.family_name".to_owned()];
 
-    assert!(matches!(
-        issue_rfc9901_sd_jwt(&input, &issuer_jwk, &issuer_priv),
-        Err(IetfSdJwtVcError::DisclosurePathNotFound)
-    ));
+    assert!(
+        ((issue_rfc9901_sd_jwt(&input, &issuer_jwk, &issuer_priv))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                IetfSdJwtVcError::DisclosurePathNotFound
+            )))
+    );
 }
 
 #[test]
@@ -445,7 +454,10 @@ fn holder_presentation_api_and_kb_jwt_binding_work() {
         &VERIFY_TEMPORAL_POLICY,
     )
     .expect_err("issuer-only verifier must reject holder-bound input");
-    assert!(matches!(legacy_error, IetfSdJwtVcError::MissingKeyBinding));
+    assert!(
+        (IdentityReason::from(legacy_error)
+            == IdentityReason::from(IetfSdJwtVcError::MissingKeyBinding))
+    );
 
     verify_rfc9901_sd_jwt(
         &presentation,
@@ -500,7 +512,7 @@ fn holder_presentation_api_and_kb_jwt_binding_work() {
         }),
     )
     .expect_err("cnf.jwk curve and algorithm profile must match the KB-JWT key");
-    assert!(matches!(error, IetfSdJwtVcError::Verification));
+    assert!((IdentityReason::from(error) == IdentityReason::from(IetfSdJwtVcError::Verification)));
 
     let future_iat = artifact
         .holder_presentation_by_paths(
@@ -530,7 +542,10 @@ fn holder_presentation_api_and_kb_jwt_binding_work() {
         }),
     )
     .expect_err("KB-JWT iat beyond allowed clock skew must fail");
-    assert!(matches!(future_error, IetfSdJwtVcError::Verification));
+    assert!(
+        (IdentityReason::from(future_error)
+            == IdentityReason::from(IetfSdJwtVcError::Verification))
+    );
 
     let stale_iat = artifact
         .holder_presentation_by_paths(
@@ -560,7 +575,9 @@ fn holder_presentation_api_and_kb_jwt_binding_work() {
         }),
     )
     .expect_err("KB-JWT older than the verifier freshness window must fail");
-    assert!(matches!(stale_error, IetfSdJwtVcError::Verification));
+    assert!(
+        (IdentityReason::from(stale_error) == IdentityReason::from(IetfSdJwtVcError::Verification))
+    );
 
     // RFC 9901 §§3.3 and 7.3: the issuer-signed `cnf` claim makes key
     // binding mandatory for this verification policy. Removing the KB-JWT
@@ -579,7 +596,9 @@ fn holder_presentation_api_and_kb_jwt_binding_work() {
         None,
     )
     .expect_err("cnf-bound presentation requires a KB-JWT");
-    assert!(matches!(error, IetfSdJwtVcError::MissingKeyBinding));
+    assert!(
+        (IdentityReason::from(error) == IdentityReason::from(IetfSdJwtVcError::MissingKeyBinding))
+    );
 
     let unbound_input =
         Rfc9901IssueInput::new("https://example.com/issuer", json!({"given_name": "Alice"}));
@@ -594,7 +613,9 @@ fn holder_presentation_api_and_kb_jwt_binding_work() {
         None,
     )
     .expect_err("an unconfigured KB-JWT must not be ignored");
-    assert!(matches!(error, IetfSdJwtVcError::MissingKeyBinding));
+    assert!(
+        (IdentityReason::from(error) == IdentityReason::from(IetfSdJwtVcError::MissingKeyBinding))
+    );
 
     let (attacker_public_key, attacker_private_key) =
         generate_keypair(Algorithm::Ed25519).expect("attacker fixture keygen");
@@ -627,7 +648,7 @@ fn holder_presentation_api_and_kb_jwt_binding_work() {
         }),
     )
     .expect_err("KB-JWT key must match issuer-signed cnf.jwk");
-    assert!(matches!(error, IetfSdJwtVcError::Verification));
+    assert!((IdentityReason::from(error) == IdentityReason::from(IetfSdJwtVcError::Verification)));
 }
 
 #[test]

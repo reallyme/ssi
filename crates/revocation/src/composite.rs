@@ -30,7 +30,10 @@ pub struct CompositeStatusChecker<'a> {
 
 impl StatusChecker for CompositeStatusChecker<'_> {
     fn check(&self, cert: &X509Certificate, now_unix: u64) -> Result<(), StatusCheckError> {
-        if now_unix == 0 || now_unix != self.policy.now_unix {
+        if now_unix == 0
+            || now_unix != self.policy.now_unix
+            || self.policy.soft_fail == SoftFailMode::Unspecified
+        {
             return Err(StatusCheckError::InvalidList);
         }
         let mut last_non_terminal_error = None;
@@ -86,7 +89,7 @@ fn handle_non_terminal(
     last_error: &mut Option<StatusCheckError>,
 ) -> Result<(), StatusCheckError> {
     match mode {
-        SoftFailMode::Strict => Err(error),
+        SoftFailMode::Strict | SoftFailMode::Unspecified => Err(error),
         SoftFailMode::FallbackOnUnavailable if error != StatusCheckError::Unavailable => Err(error),
         SoftFailMode::FallbackOnUnavailable | SoftFailMode::Fallback => {
             *last_error = Some(error);

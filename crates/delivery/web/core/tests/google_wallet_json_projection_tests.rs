@@ -10,6 +10,7 @@ use codec_base64url::base64url_to_bytes;
 use identity_presentation_delivery_web_core::{
     GoogleWalletJwtSigner, GoogleWalletJwtSignerImpl, GoogleWalletObject, WebDeliveryError,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde_json::{json, Value};
 
 #[path = "support.rs"]
@@ -53,8 +54,8 @@ fn wallet_signer_keeps_existing_payload_bytes() {
         base64url_to_bytes(part).unwrap(),
         serde_json::to_vec(&legacy).unwrap()
     );
-    assert!(matches!(
-        signer.sign_jwt(b"{"),
-        Err(WebDeliveryError::Serialization)
-    ));
+    assert!(
+        ((signer.sign_jwt(b"{")).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(WebDeliveryError::Serialization)))
+    );
 }

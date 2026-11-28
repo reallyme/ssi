@@ -20,6 +20,7 @@
 mod disclosure_json;
 /// Typed issuance, disclosure, temporal, and verification errors.
 pub mod error;
+mod frame_compact_jwt;
 mod guard_json;
 /// IETF SD-JWT VC issuance.
 pub mod issue;

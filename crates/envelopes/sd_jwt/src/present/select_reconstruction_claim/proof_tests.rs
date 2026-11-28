@@ -4,6 +4,7 @@
 
 use core::mem::ManuallyDrop;
 use core::ptr;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 use serde_json::Value;
 
@@ -185,14 +186,18 @@ fn object_reconstruction_preserves_members_and_protects_registered_root_claims()
         }
     }
     kani::cover!(registered && !at_root && matches!(result, Ok(Some(_))));
-    kani::cover!(matches!(
-        result,
-        Err(SdJwtEnvelopeError::NonSelectivelyDisclosableClaim)
-    ));
-    kani::cover!(matches!(
-        result,
-        Err(SdJwtEnvelopeError::ConflictingDisclosureClaim)
-    ));
+    kani::cover!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                SdJwtEnvelopeError::NonSelectivelyDisclosableClaim
+            )))
+    );
+    kani::cover!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                SdJwtEnvelopeError::ConflictingDisclosureClaim
+            )))
+    );
 }
 
 #[kani::proof]
@@ -220,7 +225,12 @@ fn only_a_matching_disclosure_kind_can_supply_a_reconstructed_value() {
     if !supplied {
         assert_eq!(result, Ok(None));
     } else if array_slot != array_disclosure {
-        assert_eq!(result, Err(SdJwtEnvelopeError::InvalidDisclosureFormat));
+        assert_eq!(
+            ((result).err().map(IdentityReason::from)),
+            Some(IdentityReason::from(
+                SdJwtEnvelopeError::InvalidDisclosureFormat
+            ))
+        );
     } else {
         let expected = match &*disclosure {
             DisclosureKind::ArrayElement { claim_value }

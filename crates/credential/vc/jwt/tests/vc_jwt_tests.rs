@@ -11,6 +11,7 @@
 )]
 //! Tests for JWT VC envelope helpers.
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::collections::BTreeMap;
 
 use envelopes_jwt::jwt::encode_signed_jwt;
@@ -225,7 +226,7 @@ fn vc_jwt_rejects_expired_credential() {
     )
     .unwrap_err();
 
-    assert!(matches!(error, VcJwtError::CredentialExpired));
+    assert!((IdentityReason::from(error) == IdentityReason::from(VcJwtError::CredentialExpired)));
 }
 
 #[test]
@@ -255,7 +256,9 @@ fn vc_jwt_rejects_not_yet_valid_credential() {
     )
     .unwrap_err();
 
-    assert!(matches!(error, VcJwtError::CredentialNotYetValid));
+    assert!(
+        (IdentityReason::from(error) == IdentityReason::from(VcJwtError::CredentialNotYetValid))
+    );
 }
 
 #[test]
@@ -270,7 +273,9 @@ fn vc_jwt_rejects_future_issued_at() {
     let error =
         decode_verify_vc_jwt(&jwt, &key.jwk, &key.public, &options_at(NOW_UNIX)).unwrap_err();
 
-    assert!(matches!(error, VcJwtError::InvalidTemporalClaim));
+    assert!(
+        (IdentityReason::from(error) == IdentityReason::from(VcJwtError::InvalidTemporalClaim))
+    );
 }
 
 #[test]
@@ -301,7 +306,9 @@ fn vc_jwt_rejects_negative_and_inverted_numeric_dates() {
         let jwt = sign_malformed_temporal_claims(&payload, &key);
         let error =
             decode_verify_vc_jwt(&jwt, &key.jwk, &key.public, &options_at(NOW_UNIX)).unwrap_err();
-        assert!(matches!(error, VcJwtError::InvalidTemporalClaim));
+        assert!(
+            (IdentityReason::from(error) == IdentityReason::from(VcJwtError::InvalidTemporalClaim))
+        );
     }
 }
 
@@ -326,6 +333,9 @@ fn vc_jwt_rejects_invalid_verification_options() {
 
     for case in cases {
         let error = decode_verify_vc_jwt(&jwt, &key.jwk, &key.public, &case).unwrap_err();
-        assert!(matches!(error, VcJwtError::InvalidVerificationTime));
+        assert!(
+            (IdentityReason::from(error)
+                == IdentityReason::from(VcJwtError::InvalidVerificationTime))
+        );
     }
 }

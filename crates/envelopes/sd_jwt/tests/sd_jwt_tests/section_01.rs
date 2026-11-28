@@ -382,7 +382,7 @@ fn compact_sd_jwt_rejects_too_many_disclosures() {
     let err =
         parse_sd_jwt_compact(&compact).expect_err("oversized disclosure count must be rejected");
 
-    assert!(matches!(err, SdJwtEnvelopeError::TooManyDisclosures));
+    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtEnvelopeError::TooManyDisclosures)));
 }
 
 #[test]
@@ -392,7 +392,7 @@ fn compact_sd_jwt_rejects_oversized_disclosure() {
 
     let err = parse_sd_jwt_compact(&compact).expect_err("oversized disclosure must be rejected");
 
-    assert!(matches!(err, SdJwtEnvelopeError::DisclosureTooLarge));
+    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtEnvelopeError::DisclosureTooLarge)));
 }
 
 #[test]
@@ -402,7 +402,7 @@ fn compact_sd_jwt_rejects_oversized_total_input_before_parsing() {
     let error = parse_sd_jwt_compact(&compact)
         .expect_err("oversized compact input must be rejected before component parsing");
 
-    assert!(matches!(error, SdJwtEnvelopeError::InputTooLarge));
+    assert!((IdentityReason::from(error) == IdentityReason::from(SdJwtEnvelopeError::InputTooLarge)));
 }
 
 #[test]
@@ -431,7 +431,7 @@ fn json_serialization_rejects_excessive_signature_fanout() {
     let error = parse_sd_jwt_json_serialization(&input)
         .expect_err("excessive signature fanout must fail closed");
 
-    assert!(matches!(error, SdJwtEnvelopeError::TooManySignatures));
+    assert!((IdentityReason::from(error) == IdentityReason::from(SdJwtEnvelopeError::TooManySignatures)));
 }
 
 #[test]
@@ -722,10 +722,7 @@ fn issue_sd_jwt_rejects_reserved_claim_names() {
     )
     .expect_err("reserved SD-JWT claims must fail issuance");
 
-    assert!(matches!(
-        err,
-        SdJwtEnvelopeError::InvalidReservedClaimPlacement
-    ));
+    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtEnvelopeError::InvalidReservedClaimPlacement)));
 }
 
 #[test]

@@ -70,5 +70,10 @@ pub(crate) fn decode_disclosure_set_hash(
         .disclosure_set_hash
         .as_ref()
         .ok_or(SdJwtVpError::DisclosureSetMismatch)?;
-    base64url_to_bytes(encoded.as_ref()).map_err(|_| SdJwtVpError::DisclosureSetMismatch)
+    base64url_to_bytes(encoded.as_ref()).map_err(|error| {
+        SdJwtVpError::Upstream(identity_core_primitives::map_codec_error::base64url(
+            error,
+            (SdJwtVpError::DisclosureSetMismatch).into(),
+        ))
+    })
 }

@@ -14,6 +14,10 @@ use thiserror::Error;
 #[derive(Debug, Clone, Copy, Eq, Error, PartialEq)]
 #[non_exhaustive]
 pub enum KeySetError {
+    /// Component-owned failure with an explicit SSI interpretation.
+    #[error("upstream component failure")]
+    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
+
     /// Verification method identifier was empty, oversized, or log-unsafe.
     #[error("invalid verification method id")]
     InvalidVerificationMethodId,
@@ -54,6 +58,7 @@ pub enum KeySetError {
 impl From<KeySetError> for IdentityCoreErrorReason {
     fn from(error: KeySetError) -> Self {
         match error {
+            KeySetError::Upstream(failure) => failure.context(),
             KeySetError::InvalidVerificationMethodId
             | KeySetError::InvalidPublicKeyMultibase
             | KeySetError::MissingPublicKey => {
@@ -68,5 +73,48 @@ impl From<KeySetError> for IdentityCoreErrorReason {
                 Self::IDENTITY_CORE_ERROR_REASON_DID_PRIVATE_KEY_MATERIAL
             }
         }
+    }
+}
+
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for KeySetError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        match self {
+            Self::Upstream(failure) => Some(*failure),
+            Self::InvalidVerificationMethodId
+            | Self::InvalidPrivateKeyMaterial
+            | Self::InvalidPrivateKeyEncoding
+            | Self::InvalidPublicKeyMultibase
+            | Self::KeyPairMismatch
+            | Self::UnsupportedKeyPairAlgorithm
+            | Self::SerializationFailed
+            | Self::MissingPrivateKey
+            | Self::MissingPublicKey => None,
+        }
+    }
+}
+
+impl KeySetError {
+    /// Reinterprets a local operation without discarding component provenance.
+    pub fn from_component(
+        source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
+        context: Self,
+    ) -> Self {
+        match source.upstream_failure() {
+            Some(failure) => Self::Upstream(failure.with_context(reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(context))),
+            None => context,
+        }
+    }
+}
+
+impl From<KeySetError>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: KeySetError) -> Self {
+        if let Some(failure) =
+            reallyme_ssi_proto::upstream_failure::StackErrorSource::upstream_failure(&error)
+        {
+            return failure.into();
+        }
+        reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(error).into()
     }
 }

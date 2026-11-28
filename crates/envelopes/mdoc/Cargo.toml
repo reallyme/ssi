@@ -43,6 +43,7 @@ mdoc-crypto = [
 buffa = { workspace = true }
 ciborium = { workspace = true }
 reallyme-cose = { workspace = true }
+reallyme-codec-proto = { workspace = true, features = ["generated"] }
 reallyme-codec = { workspace = true, features = ["base64url", "cbor"] }
 reallyme-crypto = { workspace = true, features = ["csprng"] }
 reallyme-ssi-proto = { workspace = true }

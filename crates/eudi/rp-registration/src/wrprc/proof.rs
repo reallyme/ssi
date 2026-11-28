@@ -26,6 +26,9 @@ mod cose;
 mod cwt;
 mod jades_profile;
 
+#[cfg(test)]
+mod jose_failure_tests;
+
 /// Tolerated forward clock skew between the WRPRC issuer and the evaluator
 /// when judging a signed `iat`, in seconds. Expiry is enforced without skew.
 const WRPRC_CLOCK_SKEW_SECONDS: u64 = 60;
@@ -252,67 +255,44 @@ impl CompactJwsVerifier for JoseJadesVerifier {
         algorithm: JadesSignatureAlgorithm,
         key: JadesVerificationKey<'_>,
     ) -> Result<AuthenticatedCompactJws, CompactJwsVerificationError> {
-        let mut segments = compact.split('.');
-        let protected_segment = segments.next().ok_or_else(invalid_jws_signature)?;
-        let payload_segment = segments.next().ok_or_else(invalid_jws_signature)?;
-        let signature_segment = segments.next().ok_or_else(invalid_jws_signature)?;
-        if segments.next().is_some() {
-            return Err(invalid_jws_signature());
-        }
-        let signing_input_length = protected_segment
-            .len()
-            .checked_add(1)
-            .and_then(|value| value.checked_add(payload_segment.len()))
-            .ok_or_else(invalid_jws_signature)?;
-        let signing_input = compact
-            .as_bytes()
-            .get(..signing_input_length)
-            .ok_or_else(invalid_jws_signature)?;
-        let signature = zeroize::Zeroizing::new(
-            reallyme_codec::base64url::base64url_to_bytes(signature_segment)
-                .map_err(|_error| invalid_jws_signature())?,
-        );
-        match (algorithm, key) {
+        let authenticated = match (algorithm, key) {
             (JadesSignatureAlgorithm::Es256, JadesVerificationKey::P256Sec1(public_key)) => {
-                reallyme_jose::jws::suites::es256::verify_p256_jose_prehash(
-                    signature.as_slice(),
-                    signing_input,
-                    public_key,
+                reallyme_jose::jws::suites::es256::verify_es256_jws_and_decode_authenticated_parts(
+                    compact, public_key,
                 )
-                .map_err(|_error| invalid_jws_signature())?;
+                .map_err(|error| invalid_jws_signature(error.reason()))?
             }
             (JadesSignatureAlgorithm::EdDsa, JadesVerificationKey::Ed25519(public_key)) => {
-                reallyme_crypto::ed25519::verify_ed25519(
-                    public_key,
-                    signing_input,
-                    signature.as_slice(),
+                reallyme_jose::jws::suites::eddsa::verify_eddsa_jws_and_decode_authenticated_parts(
+                    compact, public_key,
                 )
-                .map_err(|_error| invalid_jws_signature())?;
+                .map_err(|error| invalid_jws_signature(error.reason()))?
             }
             _ => {
                 return Err(CompactJwsVerificationError::new(
                     CompactJwsVerificationErrorReason::UnsupportedAlgorithm,
                 ));
             }
-        }
-        let protected_header = reallyme_codec::base64url::base64url_to_bytes(protected_segment)
-            .map_err(|_error| invalid_jws_signature())?;
-        let payload = zeroize::Zeroizing::new(
-            reallyme_codec::base64url::base64url_to_bytes(payload_segment)
-                .map_err(|_error| invalid_jws_signature())?,
-        );
-        Ok(AuthenticatedCompactJws::new(
-            zeroize::Zeroizing::new(protected_header),
-            payload,
-        ))
+        };
+        let (protected_header, payload) = authenticated.into_parts();
+        Ok(AuthenticatedCompactJws::new(protected_header, payload))
     }
 }
 
-const fn invalid_jws_signature() -> CompactJwsVerificationError {
-    CompactJwsVerificationError::new(CompactJwsVerificationErrorReason::InvalidSignature)
+fn invalid_jws_signature(
+    reason: reallyme_ssi_proto::upstream_failure::JoseErrorReason,
+) -> CompactJwsVerificationError {
+    CompactJwsVerificationError::with_upstream(
+        CompactJwsVerificationErrorReason::InvalidSignature,
+        reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            reason,
+            JadesErrorReason::InvalidSignature.into(),
+        ),
+    )
 }
 
-const fn map_jades_error(error: JadesError) -> RegistrationError {
+fn map_jades_error(error: JadesError) -> RegistrationError {
+    use reallyme_ssi_proto::upstream_failure::StackErrorSource;
     let reason = match error.reason() {
         JadesErrorReason::InvalidCompactSerialization
         | JadesErrorReason::InvalidProtectedHeader => RegistrationErrorReason::InvalidCompactJws,
@@ -340,5 +320,8 @@ const fn map_jades_error(error: JadesError) -> RegistrationError {
         // A future JAdES policy result cannot establish a supported profile.
         _ => RegistrationErrorReason::UnsupportedProfile,
     };
-    RegistrationError::from_reason(reason)
+    match error.upstream_failure() {
+        Some(failure) => RegistrationError::Component { reason, failure },
+        None => RegistrationError::from_reason(reason),
+    }
 }

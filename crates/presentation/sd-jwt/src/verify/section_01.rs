@@ -3,16 +3,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use codec_base64url::base64url_to_bytes;
-use zeroize::Zeroizing;
-use envelopes_jwk::{
-    ed25519_public_key_to_jwk, p256_public_key_to_jwk, secp256k1_public_key_to_jwk, Jwk, JwkOptions,
-};
-use envelopes_jwk::proto_options::ProtectedJwk;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use envelopes_jwk::Jwk;
 use envelopes_jwt::jwt::{
     decode_verify_jwt_signature_only, decode_verify_jwt_signature_only_with_header_validation,
     JwtHeaderValidationOptions, JwtTemporalValidationPolicy,
 };
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 
 use crypto_core::Algorithm as CryptoAlg;
 use identity_presentation_vp_core::model::SdJwtVcPresentation;
@@ -122,8 +118,14 @@ fn verify_sd_jwt_vp_inner(
 ) -> Result<Vec<VerifiedDisclosure>, SdJwtVpError> {
     // --- 1) Verify issuer SD-JWT VC signature ---
     let payload: LegacyJsonValue =
-        decode_verify_jwt_signature_only(&vp.sd_jwt, issuer_jwk, issuer_public_key)
-            .map_err(|_| SdJwtVpError::Crypto)?;
+        decode_verify_jwt_signature_only(&vp.sd_jwt, issuer_jwk, issuer_public_key).map_err(
+            |error| {
+                SdJwtVpError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                    error.reason(),
+                    (SdJwtVpError::Crypto).into(),
+                ))
+            },
+        )?;
     validate_temporal_claims(
         &payload,
         now_unix,
@@ -136,7 +138,12 @@ fn verify_sd_jwt_vp_inner(
         .and_then(|v| v.as_str())
         .ok_or(SdJwtVpError::InvalidDisclosure)?;
 
-    let sd_hash = base64url_to_bytes(sd_hash_b64).map_err(|_| SdJwtVpError::InvalidDisclosure)?;
+    let sd_hash = base64url_to_bytes(sd_hash_b64).map_err(|error| {
+        SdJwtVpError::Upstream(identity_core_primitives::map_codec_error::base64url(
+            error,
+            (SdJwtVpError::InvalidDisclosure).into(),
+        ))
+    })?;
 
     if sd_hash.len() != SD_HASH_BYTES {
         return Err(SdJwtVpError::InvalidDisclosure);
@@ -166,17 +173,20 @@ fn verify_sd_jwt_vp_inner(
         let holder_pk = holder_public_key.ok_or(SdJwtVpError::Crypto)?;
         let holder_algorithm = validate_envelope_holder_key(vc, holder_pk)?;
 
-        let holder_jwk =
-            jwk_for_public_key_for_jwt_alg(kb_jwt, holder_pk, holder_algorithm)?;
+        let holder_jwk = jwk_for_public_key_for_jwt_alg(kb_jwt, holder_pk, holder_algorithm)?;
 
-        let kb_payload: LegacyJsonValue =
-            decode_verify_jwt_signature_only_with_header_validation(
-                kb_jwt,
-                holder_jwk.as_jwk(),
-                holder_pk,
-                &JwtHeaderValidationOptions::new(false, false, &["kb+jwt"]),
-            )
-            .map_err(|_| SdJwtVpError::Crypto)?;
+        let kb_payload: LegacyJsonValue = decode_verify_jwt_signature_only_with_header_validation(
+            kb_jwt,
+            holder_jwk.as_jwk(),
+            holder_pk,
+            &JwtHeaderValidationOptions::new(false, false, &["kb+jwt"]),
+        )
+        .map_err(|error| {
+            SdJwtVpError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                error.reason(),
+                (SdJwtVpError::Crypto).into(),
+            ))
+        })?;
         validate_temporal_claims(
             &kb_payload,
             expected.now_unix,
@@ -194,17 +204,20 @@ fn verify_sd_jwt_vp_inner(
             .get("sd_hash")
             .and_then(|v| v.as_str())
             .ok_or(SdJwtVpError::InvalidDisclosure)?;
-        let kb_sd_hash_bytes =
-            base64url_to_bytes(kb_sd_hash).map_err(|_| SdJwtVpError::InvalidDisclosure)?;
+        let kb_sd_hash_bytes = base64url_to_bytes(kb_sd_hash).map_err(|error| {
+            SdJwtVpError::Upstream(identity_core_primitives::map_codec_error::base64url(
+                error,
+                (SdJwtVpError::InvalidDisclosure).into(),
+            ))
+        })?;
         if kb_sd_hash_bytes.len() != SD_HASH_BYTES
             || !constant_time_equal(kb_sd_hash_bytes.as_slice(), sd_hash.as_slice())
         {
             return Err(SdJwtVpError::InvalidDisclosure);
         }
 
-        let expected_disclosure_set_hash = crate::build::canonical_disclosure_set_hash(
-            &vp.disclosures,
-        )?;
+        let expected_disclosure_set_hash =
+            crate::build::canonical_disclosure_set_hash(&vp.disclosures)?;
         let disclosed_set_hash = crate::legacy_binding::decode_disclosure_set_hash(&kb_payload)?;
         if disclosed_set_hash.len() != SD_HASH_BYTES
             || !constant_time_equal(
@@ -293,9 +306,7 @@ fn issuer_algorithms_from_jwk(
         Jwk::Okp(value) if value.crv == "Ed25519" => {
             Ok((CredentialAlgorithm::Ed25519, CryptoAlg::Ed25519))
         }
-        Jwk::Ec(value) if value.crv == "P-256" => {
-            Ok((CredentialAlgorithm::P256, CryptoAlg::P256))
-        }
+        Jwk::Ec(value) if value.crv == "P-256" => Ok((CredentialAlgorithm::P256, CryptoAlg::P256)),
         Jwk::Ec(value) if value.crv == "secp256k1" => {
             Ok((CredentialAlgorithm::Secp256k1, CryptoAlg::Secp256k1))
         }
@@ -306,64 +317,6 @@ fn issuer_algorithms_from_jwk(
 // -----------------------------------------------------------------------------
 // Hash primitives (must match VC issue/verify)
 // -----------------------------------------------------------------------------
-
-fn jwk_for_public_key_for_jwt_alg(
-    jwt: &str,
-    public_key: &[u8],
-    expected_algorithm: CredentialAlgorithm,
-) -> Result<ProtectedJwk, SdJwtVpError> {
-    if jwt.len() > MAX_KB_JWT_BYTES {
-        return Err(SdJwtVpError::ResourceLimit);
-    }
-
-    // Decode header.alg without trusting the JWT (signature still verified by strict JWT verifier).
-    let mut it = jwt.split('.');
-    let h = it.next().ok_or(SdJwtVpError::Crypto)?;
-    let p = it.next().ok_or(SdJwtVpError::Crypto)?;
-    let s = it.next().ok_or(SdJwtVpError::Crypto)?;
-    if h.is_empty() || p.is_empty() || s.is_empty() || it.next().is_some() {
-        return Err(SdJwtVpError::Crypto);
-    }
-    if h.len() > MAX_KB_JWT_HEADER_ENCODED_BYTES {
-        return Err(SdJwtVpError::ResourceLimit);
-    }
-    let header_bytes = Zeroizing::new(base64url_to_bytes(h).map_err(|_| SdJwtVpError::Crypto)?);
-
-    let header: LegacyJsonValue =
-        serde_json::from_slice(&header_bytes).map_err(|_| SdJwtVpError::Crypto)?;
-    let alg = header
-        .get("alg")
-        .and_then(|v| v.as_str())
-        .ok_or(SdJwtVpError::Crypto)?;
-
-    // Build a matching JWK for algorithm/key-shape compatibility checks.
-    let options = JwkOptions {
-        alg: true,
-        use_sig: true,
-        use_enc: false,
-        // Install the correlating identifier only after key construction has
-        // transferred to its protected owner, including all failure paths.
-        kid: None,
-    };
-
-    let native = match (expected_algorithm, alg) {
-        (CredentialAlgorithm::Ed25519, "EdDSA") => Ok(Jwk::Okp(
-            ed25519_public_key_to_jwk(public_key, options)
-                .map_err(|_| SdJwtVpError::Crypto)?
-                .into(),
-        )),
-        (CredentialAlgorithm::P256, "ES256") => Ok(Jwk::Ec(
-            p256_public_key_to_jwk(public_key, options).map_err(|_| SdJwtVpError::Crypto)?,
-        )),
-        (CredentialAlgorithm::Secp256k1, "ES256K") => Ok(Jwk::Ec(
-            secp256k1_public_key_to_jwk(public_key, options).map_err(|_| SdJwtVpError::Crypto)?,
-        )),
-        _ => Err(SdJwtVpError::Crypto),
-    }?;
-    ProtectedJwk::try_from(native)
-        .and_then(|key| key.with_key_id(header.get("kid").and_then(LegacyJsonValue::as_str)))
-        .map_err(|_| SdJwtVpError::Crypto)
-}
 
 fn sha256_32(data: &[u8]) -> [u8; 32] {
     sha2_256_digest(data).into_bytes()
@@ -388,8 +341,11 @@ fn validate_kb_jwt_claims(
     // aud (string or array)
     let aud = payload.get("aud").ok_or(SdJwtVpError::Crypto)?;
     let aud_ok = aud.as_str() == Some(expected.expected_audience)
-        || aud.as_array().is_some_and(|array| array.iter()
-            .any(|value| value.as_str() == Some(expected.expected_audience)));
+        || aud.as_array().is_some_and(|array| {
+            array
+                .iter()
+                .any(|value| value.as_str() == Some(expected.expected_audience))
+        });
     if !aud_ok {
         return Err(SdJwtVpError::Crypto);
     }

@@ -4,7 +4,7 @@
 
 //! RFC 5280 Section 5.2 and 5.3 extension screening for complete CRLs.
 
-use der::{asn1::AnyRef, Decode, Reader, SliceReader, Tag, Tagged};
+use super::read_crl_der::{CrlDerReader, CrlDerValue, Tag};
 use x509_parser::der_parser::oid::Oid;
 use x509_parser::extensions::{ParsedExtension, X509Extension};
 use x509_parser::oid_registry::{
@@ -14,7 +14,7 @@ use x509_parser::oid_registry::{
     OID_X509_EXT_ISSUER_ALT_NAME, OID_X509_EXT_ISSUER_DISTRIBUTION_POINT, OID_X509_EXT_REASON_CODE,
 };
 
-use super::inspect_scope::{context, inspect_scope, invalid};
+use super::inspect_scope::{context, inspect_scope};
 use super::{CrlError, CrlIssuingDistributionPoint, CrlVerificationProfile};
 
 /// Maximum number of CRL-level extensions accepted.
@@ -55,7 +55,7 @@ pub(super) fn inspect_crl_extensions<'a>(
                 return Err(CrlError::UnsupportedScope);
             }
             if *oid == OID_X509_EXT_CRL_NUMBER {
-                let value = AnyRef::from_der(extension.value).map_err(invalid)?;
+                let value = CrlDerValue::from_der(extension.value)?;
                 if value.tag() != Tag::Integer {
                     return Err(CrlError::InvalidCrl);
                 }
@@ -90,19 +90,19 @@ pub(super) fn inspect_aki<'a>(extension: &X509Extension<'a>) -> Result<Option<&'
     ) {
         return Err(CrlError::InvalidCrl);
     }
-    let value = AnyRef::from_der(extension.value).map_err(invalid)?;
+    let value = CrlDerValue::from_der(extension.value)?;
     if value.tag() != Tag::Sequence || value.value().is_empty() {
         return Err(CrlError::InvalidCrl);
     }
-    let mut fields = SliceReader::new(value.value()).map_err(invalid)?;
+    let mut fields = CrlDerReader::new(value.value())?;
     let mut key_identifier = None;
     // Walk the original optional fields in DER order. This catches trailing
     // fields and duplicates that a projection may omit.
     for tag in [context(0, false), context(1, true), context(2, false)] {
-        if fields.is_finished() || Tag::peek(&fields).map_err(invalid)? != tag {
+        if fields.is_finished() || fields.peek()? != tag {
             continue;
         }
-        let value: AnyRef<'_> = fields.decode().map_err(invalid)?;
+        let value: CrlDerValue<'_> = fields.read()?;
         if value.value().is_empty() {
             return Err(CrlError::InvalidCrl);
         }
@@ -110,7 +110,7 @@ pub(super) fn inspect_aki<'a>(extension: &X509Extension<'a>) -> Result<Option<&'
             key_identifier = Some(value.value());
         }
     }
-    fields.finish().map_err(invalid)?;
+    fields.finish()?;
     Ok(key_identifier)
 }
 
@@ -151,7 +151,7 @@ pub(super) fn inspect_entry_extensions(extensions: &[X509Extension<'_>]) -> Resu
         if *oid == OID_X509_EXT_REASON_CODE {
             // The reason controls the status, and the backend's projection
             // can discard trailing bytes. Validate the complete DER value.
-            let reason = AnyRef::from_der(extension.value).map_err(invalid)?;
+            let reason = CrlDerValue::from_der(extension.value)?;
             if reason.tag() != Tag::Enumerated || !matches!(reason.value(), [0..=6] | [8..=10]) {
                 return Err(CrlError::InvalidCrl);
             }

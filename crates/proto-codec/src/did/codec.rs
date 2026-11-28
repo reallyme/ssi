@@ -164,7 +164,11 @@ impl From<DidProtoCodecError> for IdentityCoreErrorReason {
             DidProtoCodecError::InvalidServiceEndpoint => {
                 Self::IDENTITY_CORE_ERROR_REASON_DID_INVALID_SERVICE
             }
-            _ => Self::IDENTITY_CORE_ERROR_REASON_DID_INVALID_DOCUMENT,
+            DidProtoCodecError::MissingRequiredField
+            | DidProtoCodecError::InvalidController
+            | DidProtoCodecError::InvalidDomainVerification => {
+                Self::IDENTITY_CORE_ERROR_REASON_DID_INVALID_DOCUMENT
+            }
         }
     }
 }

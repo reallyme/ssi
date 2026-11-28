@@ -113,6 +113,10 @@ pub enum CanonicalStateViolation {
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[non_exhaustive]
 pub enum DidCoreError {
+    /// Component-owned failure retained with its local protocol interpretation.
+    #[error("upstream component failure")]
+    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
+
     /// Canonical DID core construction failed for a typed, non-secret reason.
     #[error("invalid canonical DID core state: {0}")]
     InvalidCanonicalState(CanonicalStateViolation),
@@ -161,7 +165,21 @@ impl From<CanonicalStateViolation> for IdentityCoreErrorReason {
             | CanonicalStateViolation::MissingInvocationMethod => {
                 Self::IDENTITY_CORE_ERROR_REASON_DID_INVALID_VERIFICATION_METHOD
             }
-            _ => Self::IDENTITY_CORE_ERROR_REASON_DID_INVALID_DOCUMENT,
+            CanonicalStateViolation::ServiceEndpointNumber
+            | CanonicalStateViolation::GenesisNonce
+            | CanonicalStateViolation::Bech32Hrp
+            | CanonicalStateViolation::Bech32DataValue
+            | CanonicalStateViolation::EmptyCoreCbor
+            | CanonicalStateViolation::CborEncoding
+            | CanonicalStateViolation::UnsupportedCborValue
+            | CanonicalStateViolation::InvalidCreatePreconditions
+            | CanonicalStateViolation::InvalidControllerDid
+            | CanonicalStateViolation::GenesisIdentifierMismatch
+            | CanonicalStateViolation::MissingProofCreated
+            | CanonicalStateViolation::KeypairGeneration
+            | CanonicalStateViolation::MultikeyEncoding => {
+                Self::IDENTITY_CORE_ERROR_REASON_DID_INVALID_DOCUMENT
+            }
         }
     }
 }
@@ -169,6 +187,7 @@ impl From<CanonicalStateViolation> for IdentityCoreErrorReason {
 impl From<DidCoreError> for IdentityCoreErrorReason {
     fn from(error: DidCoreError) -> Self {
         match error {
+            DidCoreError::Upstream(failure) => failure.context(),
             DidCoreError::InvalidCanonicalState(violation) => violation.into(),
             DidCoreError::HashingFailed => Self::IDENTITY_CORE_ERROR_REASON_CANONICALIZATION_FAILED,
             DidCoreError::InvalidCid => Self::IDENTITY_CORE_ERROR_REASON_DID_INVALID_DOCUMENT,
@@ -182,3 +201,43 @@ impl From<DidCoreError> for IdentityCoreErrorReason {
 #[cfg(test)]
 #[path = "error_proto_error_tests.rs"]
 mod proto_error_tests;
+
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for DidCoreError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        match self {
+            Self::Upstream(failure) => Some(*failure),
+            Self::InvalidCanonicalState(..)
+            | Self::HashingFailed
+            | Self::InvalidCid
+            | Self::InternalInvariant
+            | Self::MissingPrivateKey
+            | Self::PolicyViolation => None,
+        }
+    }
+}
+
+impl DidCoreError {
+    /// Reinterprets a local operation without discarding component provenance.
+    pub fn from_component(
+        source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
+        context: Self,
+    ) -> Self {
+        match source.upstream_failure() {
+            Some(failure) => Self::Upstream(failure.with_context(reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(context))),
+            None => context,
+        }
+    }
+}
+
+impl From<DidCoreError>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: DidCoreError) -> Self {
+        if let Some(failure) =
+            reallyme_ssi_proto::upstream_failure::StackErrorSource::upstream_failure(&error)
+        {
+            return failure.into();
+        }
+        reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(error).into()
+    }
+}

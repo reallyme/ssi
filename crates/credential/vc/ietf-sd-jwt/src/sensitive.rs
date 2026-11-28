@@ -22,27 +22,38 @@ pub(crate) fn compact_capacity(
     issuer_signed_jwt: &str,
     disclosures: &[String],
     kb_jwt: Option<&str>,
-) -> Option<usize> {
-    if issuer_signed_jwt.is_empty()
-        || issuer_signed_jwt.split('.').count() != 3
-        || disclosures.len() > MAX_SD_JWT_DISCLOSURES
+) -> Result<usize, crate::IetfSdJwtVcError> {
+    use crate::IetfSdJwtVcError;
+    crate::frame_compact_jwt::frame_compact_jwt(issuer_signed_jwt)?;
+    if let Some(value) = kb_jwt {
+        crate::frame_compact_jwt::frame_compact_jwt(value)?;
+    }
+    if disclosures.len() > MAX_SD_JWT_DISCLOSURES
         || disclosures
             .iter()
             .any(|value| value.is_empty() || value.len() > MAX_SD_JWT_DISCLOSURE_BYTES)
-        || kb_jwt.is_some_and(|value| value.is_empty() || value.split('.').count() != 3)
     {
-        return None;
+        return Err(IetfSdJwtVcError::InvalidCompactFormat);
     }
-
-    let mut total = issuer_signed_jwt.len().checked_add(1)?;
+    let mut total = issuer_signed_jwt
+        .len()
+        .checked_add(1)
+        .ok_or(IetfSdJwtVcError::InvalidCompactFormat)?;
     for disclosure in disclosures {
-        total = total.checked_add(disclosure.len())?.checked_add(1)?;
+        total = total
+            .checked_add(disclosure.len())
+            .and_then(|length| length.checked_add(1))
+            .ok_or(IetfSdJwtVcError::InvalidCompactFormat)?;
     }
     if let Some(value) = kb_jwt {
-        total = total.checked_add(value.len())?;
+        total = total
+            .checked_add(value.len())
+            .ok_or(IetfSdJwtVcError::InvalidCompactFormat)?;
     }
-
-    (total <= MAX_COMPACT_SD_JWT_BYTES).then_some(total)
+    if total > MAX_COMPACT_SD_JWT_BYTES {
+        return Err(IetfSdJwtVcError::InvalidCompactFormat);
+    }
+    Ok(total)
 }
 
 pub(crate) fn json_value_within_limits(value: &Value) -> bool {

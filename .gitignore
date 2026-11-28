@@ -63,6 +63,12 @@ proptest-regressions/
 **/*.protos.rs
 **/*.capnp.rs
 
+# Python tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
 # JavaScript tooling
 node_modules/
 npm-debug.log*
@@ -124,9 +130,10 @@ externalNativeBuild/
 
 # Local developer state
 AGENTS.md
-/.agents/
-/.claude/
-/.codex/
+.agents/
+.claude/
+.codex/
+.local/
 llms.txt
 LLMS.txt
 /.release-readiness/

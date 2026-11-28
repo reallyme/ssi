@@ -356,6 +356,9 @@ impl<'ast> Visit<'ast> for Inspector {
     }
 
     fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
+        if let Some(origin) = syntax::erased_error_origin(call) {
+            self.observation(Rule::UpstreamErrorErasure, call.span(), vec![origin]);
+        }
         let name = call.method.to_string();
         if [
             "serialize_map",

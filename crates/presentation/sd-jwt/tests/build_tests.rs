@@ -12,6 +12,7 @@
 //! Tests for SD-JWT VP construction helpers.
 
 use identity_presentation_vp_sd_jwt::{build_sd_jwt_presentation, SdJwtVpError};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 use reallyme_credential::committed::model::{
     ClaimOpening, CredentialAlgorithm, KeyAssurance, KeyReference, MerkleTreeInfo, PublicKeyRef,
@@ -91,5 +92,5 @@ fn rejects_missing_claim() {
     )
     .unwrap_err();
 
-    assert!(matches!(err, SdJwtVpError::ClaimNotFound));
+    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtVpError::ClaimNotFound)));
 }

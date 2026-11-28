@@ -22,6 +22,7 @@ use reallyme_crypto::{
     signer::DispatchSigner,
 };
 use reallyme_jose::jwt::{encode_signed_jwt_with_header_options, JwtHeaderEncodeOptions};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::io::Write;
 
 fn issuer_jwk(public_key: &[u8]) -> Jwk {
@@ -63,8 +64,10 @@ fn rejects_value_that_exceeds_bit_width() {
     let error = pack_token_status_values(&[2], TokenStatusBits::One)
         .expect_err("one bit cannot encode status two");
     assert_eq!(
-        error,
-        TokenStatusListError::InvalidInput(TokenStatusListInvalidReason::StatusValueOutOfRange)
+        IdentityReason::from(error),
+        IdentityReason::from(TokenStatusListError::InvalidInput(
+            TokenStatusListInvalidReason::StatusValueOutOfRange
+        ))
     );
 }
 
@@ -135,7 +138,10 @@ fn verifier_rejects_wrong_typ_even_with_valid_signature() {
         TokenStatusListFreshnessPolicy::default(),
     )
     .expect_err("wrong typ must fail closed");
-    assert_eq!(error, TokenStatusListError::Authentication);
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(TokenStatusListError::Authentication)
+    );
 }
 
 #[test]
@@ -184,7 +190,10 @@ fn verifier_rejects_expired_token() {
         TokenStatusListFreshnessPolicy::default(),
     )
     .expect_err("expiration boundary must fail closed");
-    assert_eq!(error, TokenStatusListError::Expired);
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(TokenStatusListError::Expired)
+    );
 }
 
 #[test]
@@ -194,15 +203,17 @@ fn verifier_rejects_exp_at_the_exact_boundary_without_a_ttl_shortcut() {
     expiring.exp = Some(expiring.iat + 600);
 
     assert_eq!(
-        verify_jwt_at(
-            &expiring,
-            expiring.exp.expect("fixture expiration"),
-            TokenStatusListFreshnessPolicy {
-                max_age_secs: 3_600
-            },
-        )
-        .unwrap_err(),
-        TokenStatusListError::Expired
+        IdentityReason::from(
+            verify_jwt_at(
+                &expiring,
+                expiring.exp.expect("fixture expiration"),
+                TokenStatusListFreshnessPolicy {
+                    max_age_secs: 3_600
+                },
+            )
+            .unwrap_err()
+        ),
+        IdentityReason::from(TokenStatusListError::Expired)
     );
 }
 
@@ -214,15 +225,17 @@ fn verifier_rejects_a_future_issued_at_even_when_expiration_is_future() {
     future.ttl = None;
 
     assert_eq!(
-        verify_jwt_at(
-            &future,
-            1_800_000_999,
-            TokenStatusListFreshnessPolicy {
-                max_age_secs: 3_600
-            },
-        )
-        .unwrap_err(),
-        TokenStatusListError::NotYetValid
+        IdentityReason::from(
+            verify_jwt_at(
+                &future,
+                1_800_000_999,
+                TokenStatusListFreshnessPolicy {
+                    max_age_secs: 3_600
+                },
+            )
+            .unwrap_err()
+        ),
+        IdentityReason::from(TokenStatusListError::NotYetValid)
     );
 }
 
@@ -260,7 +273,10 @@ fn verifier_enforces_exact_subject_uri_binding() {
         TokenStatusListFreshnessPolicy::default(),
     )
     .expect_err("subject mismatch must fail closed");
-    assert_eq!(error, TokenStatusListError::SubjectMismatch);
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(TokenStatusListError::SubjectMismatch)
+    );
 }
 
 #[test]
@@ -319,6 +335,40 @@ fn p256_cwt_round_trip_uses_cose_signature_encoding() {
 }
 
 #[test]
+fn modern_cwt_registrations_preserve_primitive_resolver_arguments() {
+    for (primitive, registration) in [
+        (Algorithm::P384, CoseSignatureAlgorithm::Esp384),
+        (Algorithm::P521, CoseSignatureAlgorithm::Esp512),
+    ] {
+        let (public_key, private_key) = generate_keypair(primitive).unwrap();
+        let cwt = reallyme_credential_status::issue_token_status_list_cwt(
+            &claims(),
+            registration,
+            &private_key,
+            Some(b"modern-status-key"),
+        )
+        .unwrap();
+        let calls = std::cell::Cell::new(0_usize);
+        let verified = reallyme_credential_status::verify_token_status_list_cwt(
+            &cwt,
+            registration,
+            |algorithm, kid| {
+                calls.set(calls.get().checked_add(1).unwrap());
+                assert_eq!(algorithm, primitive);
+                assert_eq!(kid, b"modern-status-key");
+                Some(public_key.clone())
+            },
+            "https://issuer.example/status/1",
+            1_800_000_100,
+            TokenStatusListFreshnessPolicy::default(),
+        )
+        .unwrap();
+        assert_eq!(verified.claims(), &claims());
+        assert_eq!(calls.get(), 1);
+    }
+}
+
+#[test]
 fn cwt_verifier_rejects_wrong_authenticated_type() {
     let (public_key, private_key) =
         generate_keypair(Algorithm::Ed25519).expect("fixture key generation");
@@ -351,7 +401,10 @@ fn cwt_verifier_rejects_wrong_authenticated_type() {
         TokenStatusListFreshnessPolicy::default(),
     )
     .expect_err("wrong authenticated type must fail closed");
-    assert_eq!(error, TokenStatusListError::Authentication);
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(TokenStatusListError::Authentication)
+    );
 }
 
 #[test]
@@ -387,7 +440,10 @@ fn cwt_verifier_rejects_untagged_sign1() {
         TokenStatusListFreshnessPolicy::default(),
     )
     .expect_err("missing outer tag must fail closed");
-    assert_eq!(error, TokenStatusListError::Authentication);
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(TokenStatusListError::Authentication)
+    );
 }
 
 #[test]
@@ -401,8 +457,10 @@ fn issuer_rejects_malformed_compressed_status_bytes() {
     let error = issue_token_status_list_jwt(&invalid, &jwk, &private_key)
         .expect_err("issuer must reject malformed compression");
     assert_eq!(
-        error,
-        TokenStatusListError::InvalidInput(TokenStatusListInvalidReason::InvalidCompressedList)
+        IdentityReason::from(error),
+        IdentityReason::from(TokenStatusListError::InvalidInput(
+            TokenStatusListInvalidReason::InvalidCompressedList
+        ))
     );
 }
 
@@ -436,8 +494,10 @@ fn verifier_rejects_a_one_bit_list_above_the_entry_limit() {
     )
     .expect_err("logical entry count above the profile limit must fail closed");
     assert_eq!(
-        error,
-        TokenStatusListError::InvalidInput(TokenStatusListInvalidReason::InvalidCompressedList)
+        IdentityReason::from(error),
+        IdentityReason::from(TokenStatusListError::InvalidInput(
+            TokenStatusListInvalidReason::InvalidCompressedList
+        ))
     );
 }
 
@@ -474,17 +534,19 @@ fn list_without_exp_is_bounded_by_local_max_age() {
 
     assert!(verify_jwt_at(&claims, claims.iat + 599, policy).is_ok());
     assert_eq!(
-        verify_jwt_at(&claims, claims.iat + 600, policy).unwrap_err(),
-        TokenStatusListError::Expired
+        IdentityReason::from(verify_jwt_at(&claims, claims.iat + 600, policy).unwrap_err()),
+        IdentityReason::from(TokenStatusListError::Expired)
     );
     assert_eq!(
-        verify_jwt_at(
-            &claims,
-            claims.iat + reallyme_credential_status::DEFAULT_TOKEN_STATUS_LIST_MAX_AGE_SECS,
-            TokenStatusListFreshnessPolicy::default(),
-        )
-        .unwrap_err(),
-        TokenStatusListError::Expired
+        IdentityReason::from(
+            verify_jwt_at(
+                &claims,
+                claims.iat + reallyme_credential_status::DEFAULT_TOKEN_STATUS_LIST_MAX_AGE_SECS,
+                TokenStatusListFreshnessPolicy::default(),
+            )
+            .unwrap_err()
+        ),
+        IdentityReason::from(TokenStatusListError::Expired)
     );
 }
 
@@ -495,8 +557,8 @@ fn shorter_ttl_tightens_freshness_window() {
 
     assert!(verify_jwt_at(&claims, claims.iat + 119, policy).is_ok());
     assert_eq!(
-        verify_jwt_at(&claims, claims.iat + 120, policy).unwrap_err(),
-        TokenStatusListError::Expired
+        IdentityReason::from(verify_jwt_at(&claims, claims.iat + 120, policy).unwrap_err()),
+        IdentityReason::from(TokenStatusListError::Expired)
     );
 }
 
@@ -506,8 +568,8 @@ fn longer_ttl_does_not_extend_local_ceiling() {
     let policy = TokenStatusListFreshnessPolicy { max_age_secs: 600 };
 
     assert_eq!(
-        verify_jwt_at(&claims, claims.iat + 600, policy).unwrap_err(),
-        TokenStatusListError::Expired
+        IdentityReason::from(verify_jwt_at(&claims, claims.iat + 600, policy).unwrap_err()),
+        IdentityReason::from(TokenStatusListError::Expired)
     );
 }
 
@@ -516,13 +578,17 @@ fn zero_freshness_ceiling_is_rejected() {
     let claims = open_ended_claims(None);
 
     assert_eq!(
-        verify_jwt_at(
-            &claims,
-            claims.iat,
-            TokenStatusListFreshnessPolicy { max_age_secs: 0 },
-        )
-        .unwrap_err(),
-        TokenStatusListError::InvalidInput(TokenStatusListInvalidReason::InvalidTimeClaims)
+        IdentityReason::from(
+            verify_jwt_at(
+                &claims,
+                claims.iat,
+                TokenStatusListFreshnessPolicy { max_age_secs: 0 },
+            )
+            .unwrap_err()
+        ),
+        IdentityReason::from(TokenStatusListError::InvalidInput(
+            TokenStatusListInvalidReason::InvalidTimeClaims
+        ))
     );
 }
 
@@ -551,8 +617,8 @@ fn cwt_list_without_exp_is_bounded_by_local_max_age() {
 
     assert!(verify(claims.iat + 599).is_ok());
     assert_eq!(
-        verify(claims.iat + 600).unwrap_err(),
-        TokenStatusListError::Expired
+        IdentityReason::from(verify(claims.iat + 600).unwrap_err()),
+        IdentityReason::from(TokenStatusListError::Expired)
     );
 }
 
@@ -568,18 +634,46 @@ fn verified_list_reads_status_with_signed_bit_width() {
     assert_eq!(verified.status(0), Ok(TokenStatusValue::Invalid));
     assert_eq!(verified.status(1), Ok(TokenStatusValue::Suspended));
     assert_eq!(
-        verified.status(2),
-        Err(TokenStatusListError::InvalidInput(
+        (verified.status(2)).err().map(IdentityReason::from),
+        Some(IdentityReason::from(TokenStatusListError::InvalidInput(
             TokenStatusListInvalidReason::UnsupportedStatusValue
-        ))
+        )))
     );
     assert_eq!(verified.status(3), Ok(TokenStatusValue::Valid));
     assert_eq!(
-        verified.status(8).unwrap_err(),
-        TokenStatusListError::InvalidInput(TokenStatusListInvalidReason::InvalidIndex)
+        IdentityReason::from(verified.status(8).unwrap_err()),
+        IdentityReason::from(TokenStatusListError::InvalidInput(
+            TokenStatusListInvalidReason::InvalidIndex
+        ))
     );
     assert_eq!(
-        verified.status(usize::MAX).unwrap_err(),
-        TokenStatusListError::InvalidInput(TokenStatusListInvalidReason::InvalidIndex)
+        IdentityReason::from(verified.status(usize::MAX).unwrap_err()),
+        IdentityReason::from(TokenStatusListError::InvalidInput(
+            TokenStatusListInvalidReason::InvalidIndex
+        ))
     );
+}
+
+#[test]
+fn malformed_cwt_retains_the_cose_domain() {
+    use reallyme_credential_status::verify_token_status_list_cwt;
+    use reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError;
+    use reallyme_ssi_proto::upstream_failure::{CoseErrorReason, UpstreamFailure};
+
+    let error = verify_token_status_list_cwt(
+        &[],
+        CoseSignatureAlgorithm::Es256,
+        |_, _| None,
+        "https://issuer.example/status/1",
+        1_800_000_000,
+        TokenStatusListFreshnessPolicy::default(),
+    )
+    .err()
+    .unwrap();
+    let expected: IdentityStackError = UpstreamFailure::cose(
+        CoseErrorReason::COSE_ERROR_REASON_COMMON_CBOR,
+        IdentityReason::from(TokenStatusListError::Authentication),
+    )
+    .into();
+    assert_eq!(IdentityStackError::from(error), expected);
 }

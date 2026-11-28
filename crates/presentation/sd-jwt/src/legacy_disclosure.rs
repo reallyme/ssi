@@ -73,8 +73,12 @@ pub(crate) fn decode_opening(
     max_claim_path_bytes: usize,
     max_merkle_depth: usize,
 ) -> Result<ClaimOpening, SdJwtVpError> {
-    let bytes =
-        Zeroizing::new(base64url_to_bytes(encoded).map_err(|_| SdJwtVpError::InvalidDisclosure)?);
+    let bytes = Zeroizing::new(base64url_to_bytes(encoded).map_err(|error| {
+        SdJwtVpError::Upstream(identity_core_primitives::map_codec_error::base64url(
+            error,
+            (SdJwtVpError::InvalidDisclosure).into(),
+        ))
+    })?);
     let (JsonText(salt), JsonText(claim_path), JsonText(value), index, path): EncodedOpening<
         JsonText,
     > = serde_json::from_slice(&bytes).map_err(|_| SdJwtVpError::InvalidDisclosure)?;
@@ -85,13 +89,25 @@ pub(crate) fn decode_opening(
     let mut opening = ClaimOpening::default()
         .with_claim_path(claim_path)
         .with_index(index)
-        .with_salt(base64url_to_bytes(salt.as_ref()).map_err(|_| SdJwtVpError::InvalidDisclosure)?)
-        .with_value(
-            base64url_to_bytes(value.as_ref()).map_err(|_| SdJwtVpError::InvalidDisclosure)?,
-        );
+        .with_salt(base64url_to_bytes(salt.as_ref()).map_err(|error| {
+            SdJwtVpError::Upstream(identity_core_primitives::map_codec_error::base64url(
+                error,
+                (SdJwtVpError::InvalidDisclosure).into(),
+            ))
+        })?)
+        .with_value(base64url_to_bytes(value.as_ref()).map_err(|error| {
+            SdJwtVpError::Upstream(identity_core_primitives::map_codec_error::base64url(
+                error,
+                (SdJwtVpError::InvalidDisclosure).into(),
+            ))
+        })?);
     for JsonText(sibling) in path {
-        let digest =
-            base64url_to_bytes(sibling.as_ref()).map_err(|_| SdJwtVpError::InvalidDisclosure)?;
+        let digest = base64url_to_bytes(sibling.as_ref()).map_err(|error| {
+            SdJwtVpError::Upstream(identity_core_primitives::map_codec_error::base64url(
+                error,
+                (SdJwtVpError::InvalidDisclosure).into(),
+            ))
+        })?;
         opening.merkle_path.push(digest.into());
     }
     Ok(opening)

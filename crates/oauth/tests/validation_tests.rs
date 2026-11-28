@@ -4,12 +4,27 @@
 
 //! URL and PKCE challenge validation tests.
 
-use reallyme_openid_oauth::validation::{validate_https_url, validate_issuer_identifier};
+use reallyme_openid_oauth::validation::{
+    validate_asymmetric_jose_alg, validate_https_url, validate_issuer_identifier,
+};
 use reallyme_openid_oauth::{CodeChallengeMethod, OauthError, PkceChallenge, PkceVerifier, Reason};
 use secrecy::SecretString;
 
 fn reason<T>(result: Result<T, OauthError>) -> Option<Reason> {
     result.err().map(|error| error.reason())
+}
+
+#[test]
+fn asymmetric_proof_boundaries_reject_mac_and_unsecured_algorithms() {
+    for algorithm in ["ES256", "ES384", "ES512", "EdDSA", "PS256", "RS256"] {
+        assert!(validate_asymmetric_jose_alg(algorithm).is_ok());
+    }
+    for algorithm in ["HS256", "HS384", "HS512", "none", "hs256"] {
+        assert_eq!(
+            reason(validate_asymmetric_jose_alg(algorithm)),
+            Some(Reason::InvalidString)
+        );
+    }
 }
 
 #[test]

@@ -8,6 +8,7 @@ use super::{
     rsa_pss_parameters, AlgorithmIdentifier, FromDer, RsaPssHashAlgorithm,
     RsaPssMaskGenerationAlgorithm, RsaPssParameters, X509Error,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 const RSA_PSS_SHA256_DER: &[u8] = &[
     0x30, 0x41, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x0a, 0x30, 0x34, 0xa0,
@@ -42,7 +43,9 @@ fn projects_rsa_pss_parameters_and_rejects_missing_parameter_sequence() {
             .expect("valid parameterless AlgorithmIdentifier fixture");
     assert!(remaining.is_empty());
     assert_eq!(
-        rsa_pss_parameters(&missing_parameters),
-        Err(X509Error::ParseError)
+        (rsa_pss_parameters(&missing_parameters))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::ParseError))
     );
 }

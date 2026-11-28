@@ -4,6 +4,7 @@
 
 use super::super::resolve_disclosure_dependencies;
 use super::{visit_ready, IetfSdJwtVcError, ReadyDisclosure};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 const NODES: usize = 4;
 const ALL: u8 = 0b1111;
@@ -96,20 +97,20 @@ fn authenticated_queue_preserves_validation_order_on_branching_dags() {
         .is_some_and(|edges| edges.count_ones() >= 2);
     kani::cover!(fork && roots == 1 && queue_result.is_ok());
     kani::cover!(fork && roots == 1 && order.first() == Some(&1) && queue_result.is_ok());
-    kani::cover!(matches!(
-        queue_result,
-        Err(IetfSdJwtVcError::InvalidSdClaim)
-    ));
-    kani::cover!(matches!(
-        queue_result,
-        Err(IetfSdJwtVcError::ReservedClaimKey)
-    ));
+    kani::cover!(
+        ((queue_result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(IetfSdJwtVcError::InvalidSdClaim)))
+    );
+    kani::cover!(
+        ((queue_result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(IetfSdJwtVcError::ReservedClaimKey)))
+    );
     kani::cover!(
         queue_graph.validated != 0
-            && matches!(
-                queue_result,
-                Err(IetfSdJwtVcError::DisclosureDigestMismatch)
-            )
+            && ((queue_result).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(
+                    IetfSdJwtVcError::DisclosureDigestMismatch
+                )))
     );
 }
 

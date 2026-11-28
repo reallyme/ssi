@@ -229,9 +229,12 @@ impl From<X509ResourceLimit> for IdentityCoreErrorReason {
     }
 }
 
+
+
 impl From<X509Error> for IdentityCoreErrorReason {
     fn from(reason: X509Error) -> Self {
         match reason {
+            X509Error::Upstream(failure) => failure.context(),
             X509Error::InvalidDer => {
                 IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_X509_INVALID_DER
             }

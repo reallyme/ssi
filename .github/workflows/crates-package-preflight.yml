@@ -30,6 +30,9 @@ permissions:
 
 jobs:
   verify-source-sha:
+    defaults:
+      run:
+        working-directory: reallyme/ssi
     name: Verify release source
     runs-on: ubuntu-24.04
     outputs:
@@ -88,6 +91,12 @@ jobs:
         working-directory: reallyme/ssi
         run: node .release-readiness/scripts/run-consumer-check.mjs --check-release crates preflight "$RELEASE_VERSION" "$RELEASE_TAG" "$SOURCE_SHA"
 
+      - name: Verify publication privacy
+        shell: bash
+        env:
+          PUBLICATION_PATH: ${{ runner.temp }}/release-readiness-ci.json
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
+
       - name: Record verified CI
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -96,6 +105,9 @@ jobs:
           if-no-files-found: error
 
   crates-package:
+    defaults:
+      run:
+        working-directory: reallyme/ssi
     name: Review crates.io packages
     needs: verify-source-sha
     runs-on: ubuntu-24.04
@@ -151,6 +163,10 @@ jobs:
         working-directory: reallyme/ssi
         run: scripts/run_gitleaks.sh
 
+      - name: Reject excluded tracked and historical paths
+        working-directory: reallyme/ssi
+        run: python3 scripts/check_repository_privacy.py --history HEAD
+
       - name: Checkout release-readiness runner
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -201,6 +217,12 @@ jobs:
           --output-dir "${RUNNER_TEMP}/ssi-conformance"
           --upstream-results ../../upstream-conformance/upstream-conformance.json
 
+      - name: Verify publication privacy
+        shell: bash
+        env:
+          PUBLICATION_PATH: ${{ runner.temp }}/ssi-conformance
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
+
       - name: Upload SSI conformance evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -217,19 +239,46 @@ jobs:
         working-directory: reallyme/ssi
         run: node scripts/write_release_attestation.mjs
 
+      - name: Verify publication privacy
+        shell: bash
+        env:
+          PUBLICATION_PATH: ${{ github.workspace }}/reallyme/ssi/release-attestation/crates-preflight.json
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
+
       - name: Upload reviewed package attestation
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reallyme-ssi-crates-preflight-${{ inputs.version }}-${{ github.sha }}
-          path: reallyme/ssi/release-attestation/crates-preflight.json
+          path: ${{ github.workspace }}/reallyme/ssi/release-attestation/crates-preflight.json
           if-no-files-found: error
           retention-days: 30
+
+      - name: Stage reviewed crate archives
+        shell: bash
+        env:
+          REVIEWED_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}
+        run: |
+          set -euo pipefail
+          stage="${RUNNER_TEMP}/ssi-crate-archives"
+          mkdir -p "$stage"
+          archives=(target/package/*-"${REVIEWED_VERSION}".crate)
+          test "${#archives[@]}" -eq 35
+          for archive in "${archives[@]}"; do
+            test -f "$archive"
+            cp -- "$archive" "$stage/"
+          done
+
+      - name: Verify publication privacy
+        shell: bash
+        env:
+          PUBLICATION_PATH: ${{ runner.temp }}/ssi-crate-archives
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
 
       - name: Upload reviewed crate archives
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reallyme-ssi-crate-archives-${{ inputs.version }}-${{ github.sha }}
-          path: reallyme/ssi/target/package/*-${{ needs.verify-source-sha.outputs.release_version }}.crate
+          path: ${{ runner.temp }}/ssi-crate-archives
           if-no-files-found: error
           retention-days: 30
 

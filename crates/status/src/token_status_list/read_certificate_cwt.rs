@@ -26,12 +26,33 @@ pub(super) fn payload(bytes: &[u8]) -> Result<Frame<'_>, TokenStatusListError> {
     let limits = Limits::default()
         .with_input_bytes(MAX_TOKEN_STATUS_CWT_BYTES)
         .and_then(|limits| limits.with_depth(MAX_LIST_DEPTH))
-        .map_err(|_| invalid())?;
-    let item = validate_exact(bytes, Profile::received(), limits).map_err(|_| invalid())?;
+        .map_err(|error| {
+            TokenStatusListError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+                    error.reason(),
+                    invalid().into(),
+                ),
+            )
+        })?;
+    let item = validate_exact(bytes, Profile::received(), limits).map_err(|error| {
+        TokenStatusListError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+                error.reason(),
+                invalid().into(),
+            ),
+        )
+    })?;
     // Return a fresh borrowed frame, keeping all validity work in the shared codec.
     let frame =
         reallyme_codec::cbor::general::frame_exact(bytes, limits, Profile::received().lengths())
-            .map_err(|_| invalid())?;
+            .map_err(|error| {
+                TokenStatusListError::Upstream(
+                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+                        error.reason(),
+                        invalid().into(),
+                    ),
+                )
+            })?;
     if item.frame().header().major_type() != MajorType::Map {
         return Err(invalid());
     }
@@ -46,7 +67,18 @@ pub(super) fn integer_member<'a>(
         if key.header().major_type() != MajorType::Unsigned {
             return Ok(false);
         }
-        Ok(key.integer().map_err(|_| invalid())?.argument() == label)
+        Ok(key
+            .integer()
+            .map_err(|error| {
+                TokenStatusListError::Upstream(
+                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+                        error.reason(),
+                        invalid().into(),
+                    ),
+                )
+            })?
+            .argument()
+            == label)
     })
 }
 
@@ -67,14 +99,35 @@ pub(super) fn text_members_only(
     if map.header().major_type() != MajorType::Map {
         return Err(invalid());
     }
-    let mut fields = map.children().map_err(|_| invalid())?;
+    let mut fields = map.children().map_err(|error| {
+        TokenStatusListError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+                error.reason(),
+                invalid().into(),
+            ),
+        )
+    })?;
     while let Some(key) = fields.next() {
-        let key = key.map_err(|_| invalid())?;
+        let key = key.map_err(|error| {
+            TokenStatusListError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+                    error.reason(),
+                    invalid().into(),
+                ),
+            )
+        })?;
         let key = text(&key, MAX_STATUS_URI_BYTES)?;
         if !allowed.contains(&key.as_str()) {
             return Err(invalid());
         }
-        let _ = fields.next().ok_or_else(invalid)?.map_err(|_| invalid())?;
+        let _ = fields.next().ok_or_else(invalid)?.map_err(|error| {
+            TokenStatusListError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+                    error.reason(),
+                    invalid().into(),
+                ),
+            )
+        })?;
     }
     Ok(())
 }
@@ -86,11 +139,32 @@ fn member<'a>(
     if map.header().major_type() != MajorType::Map {
         return Err(invalid());
     }
-    let mut fields = map.children().map_err(|_| invalid())?;
+    let mut fields = map.children().map_err(|error| {
+        TokenStatusListError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+                error.reason(),
+                invalid().into(),
+            ),
+        )
+    })?;
     let mut found = None;
     while let Some(key) = fields.next() {
-        let key = key.map_err(|_| invalid())?;
-        let value = fields.next().ok_or_else(invalid)?.map_err(|_| invalid())?;
+        let key = key.map_err(|error| {
+            TokenStatusListError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+                    error.reason(),
+                    invalid().into(),
+                ),
+            )
+        })?;
+        let value = fields.next().ok_or_else(invalid)?.map_err(|error| {
+            TokenStatusListError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+                    error.reason(),
+                    invalid().into(),
+                ),
+            )
+        })?;
         if matches(&key)? {
             if found.is_some() {
                 return Err(invalid());
@@ -105,7 +179,17 @@ pub(super) fn unsigned(value: &Frame<'_>) -> Result<u64, TokenStatusListError> {
     if value.header().major_type() != MajorType::Unsigned {
         return Err(invalid());
     }
-    Ok(value.integer().map_err(|_| invalid())?.argument())
+    Ok(value
+        .integer()
+        .map_err(|error| {
+            TokenStatusListError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+                    error.reason(),
+                    invalid().into(),
+                ),
+            )
+        })?
+        .argument())
 }
 
 pub(super) fn text(
@@ -116,8 +200,22 @@ pub(super) fn text(
         return Err(invalid());
     }
     let mut output = Zeroizing::new(String::with_capacity(frame.received_bytes().len()));
-    for chunk in frame.string_chunks().map_err(|_| invalid())? {
-        let bytes = chunk.map_err(|_| invalid())?;
+    for chunk in frame.string_chunks().map_err(|error| {
+        TokenStatusListError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+                error.reason(),
+                invalid().into(),
+            ),
+        )
+    })? {
+        let bytes = chunk.map_err(|error| {
+            TokenStatusListError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+                    error.reason(),
+                    invalid().into(),
+                ),
+            )
+        })?;
         let length = output.len().checked_add(bytes.len()).ok_or_else(invalid)?;
         if length > maximum {
             return Err(invalid());
@@ -135,8 +233,22 @@ pub(super) fn bytes(
         return Err(invalid());
     }
     let mut output = Zeroizing::new(Vec::with_capacity(frame.received_bytes().len()));
-    for chunk in frame.string_chunks().map_err(|_| invalid())? {
-        let chunk = chunk.map_err(|_| invalid())?;
+    for chunk in frame.string_chunks().map_err(|error| {
+        TokenStatusListError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+                error.reason(),
+                invalid().into(),
+            ),
+        )
+    })? {
+        let chunk = chunk.map_err(|error| {
+            TokenStatusListError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::codec_general_cbor(
+                    error.reason(),
+                    invalid().into(),
+                ),
+            )
+        })?;
         let length = output.len().checked_add(chunk.len()).ok_or_else(invalid)?;
         if length > maximum {
             return Err(invalid());

@@ -45,8 +45,7 @@ pub fn credential_envelope_hash(
     envelope: &CredentialEnvelope,
 ) -> Result<[u8; 32], CredentialError> {
     let payload = Zeroizing::new(credential_signing_payload(envelope)?);
-    let digest = hash_digest(HashAlgorithm::Sha2_256, payload.as_slice())
-        .map_err(|_| CredentialError::Canonical(CredentialCanonicalReason::Hash))?;
+    let digest = hash_digest(HashAlgorithm::Sha2_256, payload.as_slice()).map_err(|error| { CredentialError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(error.reason(), (CredentialError::Canonical(CredentialCanonicalReason::Hash)).into())) })?;
     <[u8; 32]>::try_from(digest.as_slice())
         .map_err(|_| CredentialError::Canonical(CredentialCanonicalReason::Hash))
 }

@@ -8,7 +8,7 @@
 use reallyme_crypto::dispatch::generate_keypair;
 use reallyme_crypto::Algorithm as CryptoAlgorithm;
 use reallyme_ssi::compression::brotli::{brotli_compress, brotli_decompress};
-use reallyme_ssi::cose::{cose_sign1, cose_verify1, Algorithm};
+use reallyme_ssi::cose::{cose_sign1, cose_verify1, Algorithm, CoseSignatureAlgorithm};
 use reallyme_ssi::jose::jws::suites::es256::{sign_es256_jws, verify_es256_jws};
 
 #[test]
@@ -19,7 +19,7 @@ fn reallyme_cose_facade_roundtrips_sign1() {
     let cose = cose_sign1(Algorithm::Ed25519, payload, &private, Some(kid)).unwrap();
 
     let verified = cose_verify1(&cose, |algorithm, requested| {
-        if algorithm == Algorithm::Ed25519 && requested == kid {
+        if algorithm == CoseSignatureAlgorithm::Ed25519 && requested == kid {
             Some(public.clone())
         } else {
             None

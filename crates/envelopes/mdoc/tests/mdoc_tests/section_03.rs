@@ -49,10 +49,7 @@ fn device_response_rejects_too_many_documents() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::TooManyDocuments)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::TooManyDocuments)));
 }
 #[test]
 fn device_response_rejects_unsupported_version() {
@@ -100,10 +97,7 @@ fn device_response_rejects_unsupported_version() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::UnsupportedDeviceResponseVersion)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::UnsupportedDeviceResponseVersion)));
 }
 
 #[test]
@@ -152,10 +146,7 @@ fn device_response_rejects_error_status() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidDeviceResponseStatus)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidDeviceResponseStatus)));
 }
 
 #[test]
@@ -185,10 +176,7 @@ fn device_response_rejects_empty_documents() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedDeviceResponse)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedDeviceResponse)));
 }
 
 struct VectorRandom(u64);
@@ -278,17 +266,14 @@ fn explicit_draft_profile_accepts_known_major_future_minor_device_response() {
     let mut response = decode_mdoc_device_response_cbor(&encoded).unwrap();
     response.version = "1.77".into();
     let encoded = encode_mdoc_device_response_cbor(&response).unwrap();
-    assert!(matches!(
-        verify_mdoc_device_response(
+    assert!(((verify_mdoc_device_response(
             &encoded,
             resolver_for_kid(kid.clone(), issuer_public.clone()),
             &transcript,
             1_700_000_001
-        ),
-        Err(MdocEnvelopeError::InvalidInput(
+        )).err().map(IdentityReason::from) == Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::UnsupportedDeviceResponseVersion
-        ))
-    ));
+        )))));
     reallyme_mdoc::verify_mdoc_device_response_with_profile(
         &encoded,
         reallyme_mdoc::MdocValidationProfile::Edition2Draft,
@@ -299,16 +284,13 @@ fn explicit_draft_profile_accepts_known_major_future_minor_device_response() {
     .unwrap();
     response.version = "2.0".into();
     let encoded = encode_mdoc_device_response_cbor(&response).unwrap();
-    assert!(matches!(
-        reallyme_mdoc::verify_mdoc_device_response_with_profile(
+    assert!(((reallyme_mdoc::verify_mdoc_device_response_with_profile(
             &encoded,
             reallyme_mdoc::MdocValidationProfile::Edition2Draft,
             resolver_for_kid(kid, issuer_public),
             &transcript,
             1_700_000_001
-        ),
-        Err(MdocEnvelopeError::InvalidInput(
+        )).err().map(IdentityReason::from) == Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::UnsupportedDeviceResponseVersion
-        ))
-    ));
+        )))));
 }

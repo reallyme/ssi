@@ -5,7 +5,7 @@
 //! Bounded certificate identity projection for trusted-list consumers.
 
 use asn1_rs::FromDer;
-use sha1::{Digest, Sha1};
+use reallyme_crypto::key_identifier::subject_key_identifier_sha1;
 use x509_parser::extensions::ParsedExtension;
 use x509_parser::nom::Parser;
 use x509_parser::prelude::X509CertificateParser;
@@ -111,7 +111,16 @@ pub fn certificate_identity_facts(
     // RFC 5280 method-1 SHA-1 over subjectPublicKey bits when the extension is
     // absent. This compatibility identifier never authorizes a signature.
     let derived_subject_key_identifier =
-        Sha1::digest(certificate.public_key().subject_public_key.data.as_ref()).into();
+        *subject_key_identifier_sha1(certificate.public_key().subject_public_key.data.as_ref())
+            .map_err(|error| {
+                X509Error::Upstream(
+                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                        error.reason(),
+                        (X509Error::InvalidDer).into(),
+                    ),
+                )
+            })?
+            .as_bytes();
     let (rsa_modulus, rsa_exponent, dsa_p, dsa_q, dsa_g, dsa_y, ec_curve_oid, ec_public_key) =
         match certificate.public_key().parsed() {
             Ok(PublicKey::RSA(key)) => (

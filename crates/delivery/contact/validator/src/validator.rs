@@ -50,15 +50,16 @@ pub fn validate_contact_message_cbor(
     now_unix: u64,
     limits: &ContactLimits,
 ) -> Result<ValidatedContactEnvelope, ContactValidationError> {
-    limits
-        .validate()
-        .map_err(|_| ContactValidationError::InvalidInput)?;
+    limits.validate().map_err(|error| {
+        ContactValidationError::from_component(error, ContactValidationError::InvalidInput)
+    })?;
     if message_cbor.len() > limits.max_message_bytes {
         return Err(ContactValidationError::InvalidInput);
     }
 
-    let msg = decode_contact_message_cbor(message_cbor)
-        .map_err(|_| ContactValidationError::Serialization)?;
+    let msg = decode_contact_message_cbor(message_cbor).map_err(|error| {
+        ContactValidationError::from_component(error, ContactValidationError::Serialization)
+    })?;
 
     if msg.version != "1.0" {
         return Err(ContactValidationError::InvalidInput);
@@ -84,7 +85,9 @@ pub fn validate_contact_message_cbor(
     }
     let expected_message_id =
         derive_contact_message_id(expected_session_transcript_cbor, &msg.payload, msg.kind)
-            .map_err(|_| ContactValidationError::InvalidInput)?;
+            .map_err(|error| {
+                ContactValidationError::from_component(error, ContactValidationError::InvalidInput)
+            })?;
     if msg.message_id != expected_message_id {
         return Err(ContactValidationError::InvalidInput);
     }
@@ -114,8 +117,9 @@ pub fn validate_contact_frames_cbor(
     now_unix: u64,
     limits: &ContactLimits,
 ) -> Result<ValidatedContactEnvelope, ContactValidationError> {
-    let message_cbor =
-        reassemble_frames(frames_cbor, limits).map_err(|_| ContactValidationError::InvalidInput)?;
+    let message_cbor = reassemble_frames(frames_cbor, limits).map_err(|error| {
+        ContactValidationError::from_component(error, ContactValidationError::InvalidInput)
+    })?;
 
     let verified = validate_contact_message_cbor(
         &message_cbor,
@@ -129,8 +133,9 @@ pub fn validate_contact_frames_cbor(
     let first_frame = frames_cbor
         .first()
         .ok_or(ContactValidationError::InvalidInput)?;
-    let frame = decode_contact_frame_cbor(first_frame)
-        .map_err(|_| ContactValidationError::Serialization)?;
+    let frame = decode_contact_frame_cbor(first_frame).map_err(|error| {
+        ContactValidationError::from_component(error, ContactValidationError::Serialization)
+    })?;
     if frame.session_id != verified.message().session_id
         || frame.message_id != verified.message().message_id
     {

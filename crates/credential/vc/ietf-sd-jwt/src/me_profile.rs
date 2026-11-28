@@ -130,8 +130,14 @@ pub fn verify_me_profile_merkle_binding(
     }
 
     let root = Zeroizing::new(
-        codec_base64url::base64url_to_bytes(binding.merkle_root_b64u.as_str())
-            .map_err(|_| IetfSdJwtVcError::InvalidInput)?,
+        codec_base64url::base64url_to_bytes(binding.merkle_root_b64u.as_str()).map_err(
+            |error| {
+                IetfSdJwtVcError::Upstream(identity_core_primitives::map_codec_error::base64url(
+                    error,
+                    (IetfSdJwtVcError::InvalidInput).into(),
+                ))
+            },
+        )?,
     );
     if root.as_slice() != expected_merkle_root {
         return Err(IetfSdJwtVcError::Verification);
@@ -143,8 +149,14 @@ pub fn verify_me_profile_merkle_binding(
 fn validate_merkle_binding(binding: &MeProfileMerkleBinding) -> Result<(), IetfSdJwtVcError> {
     validate_merkle_binding_values(&binding.merkle_root_b64u, &binding.commitment_alg)?;
     let root = Zeroizing::new(
-        codec_base64url::base64url_to_bytes(binding.merkle_root_b64u.as_str())
-            .map_err(|_| IetfSdJwtVcError::InvalidInput)?,
+        codec_base64url::base64url_to_bytes(binding.merkle_root_b64u.as_str()).map_err(
+            |error| {
+                IetfSdJwtVcError::Upstream(identity_core_primitives::map_codec_error::base64url(
+                    error,
+                    (IetfSdJwtVcError::InvalidInput).into(),
+                ))
+            },
+        )?,
     );
     if root.len() != MERKLE_ROOT_LEN {
         return Err(IetfSdJwtVcError::InvalidInput);

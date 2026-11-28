@@ -44,8 +44,7 @@ fn validate_updated_document(
             &old.id,
             &old.domain_verification,
             request.domain_verification.as_deref(),
-        )
-        .map_err(|_| DidApiError::UpdateResultInvalid)?,
+        ).map_err(|source| DidApiError::from_component(source, DidApiError::UpdateResultInvalid))?,
     );
 
     if document.sequence != expected_sequence

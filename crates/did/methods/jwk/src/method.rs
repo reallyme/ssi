@@ -67,11 +67,17 @@ pub enum DidJwkErrorReason {
 pub struct DidJwkError {
     /// Audit-safe reason for the failure.
     pub reason: DidJwkErrorReason,
+    upstream: Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure>,
 }
 
 impl DidJwkError {
-    const fn new(reason: DidJwkErrorReason) -> Self {
-        Self { reason }
+    /// Constructs a local method rejection without component provenance.
+    #[must_use]
+    pub const fn new(reason: DidJwkErrorReason) -> Self {
+        Self {
+            reason,
+            upstream: None,
+        }
     }
 }
 
@@ -159,10 +165,15 @@ pub fn parse_did_jwk(did: &str) -> Result<DidJwkIdentifier, DidJwkError> {
     if encoded.len() > MAX_ENCODED_JWK_BYTES {
         return Err(DidJwkError::new(DidJwkErrorReason::InvalidJson));
     }
-    let decoded = Zeroizing::new(
-        base64url_to_bytes(encoded)
-            .map_err(|_| DidJwkError::new(DidJwkErrorReason::InvalidBase64Url))?,
-    );
+    let decoded = Zeroizing::new(base64url_to_bytes(encoded).map_err(|error| {
+        DidJwkError::with_upstream(
+            DidJwkErrorReason::InvalidBase64Url,
+            identity_core_primitives::map_codec_error::base64url(
+                error,
+                DidJwkErrorReason::InvalidBase64Url.into(),
+            ),
+        )
+    })?);
     decode_identifier(&decoded)
 }
 
@@ -329,3 +340,39 @@ fn is_base64url_byte(byte: u8) -> bool {
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;
+
+impl DidJwkError {
+    pub(crate) fn with_upstream(
+        reason: DidJwkErrorReason,
+        upstream: reallyme_ssi_proto::upstream_failure::UpstreamFailure,
+    ) -> Self {
+        Self {
+            reason,
+            upstream: Some(upstream),
+        }
+    }
+    pub(crate) fn from_component(
+        source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
+        reason: DidJwkErrorReason,
+    ) -> Self {
+        match source.upstream_failure() {
+            Some(failure) => Self::with_upstream(reason, failure.with_context(reason.into())),
+            None => Self::new(reason),
+        }
+    }
+}
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for DidJwkError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        self.upstream
+    }
+}
+impl From<DidJwkError>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: DidJwkError) -> Self {
+        match error.upstream {
+            Some(failure) => failure.into(),
+            None => IdentityCoreErrorReason::from(error).into(),
+        }
+    }
+}

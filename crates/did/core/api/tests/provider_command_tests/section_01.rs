@@ -351,7 +351,7 @@ fn provider_mutation_commands_fail_closed_by_default() {
     let provider = ResolveOnlyProvider;
 
     let create_err = create_did_with_provider(&provider, DidCreateRequest::did_me()).unwrap_err();
-    assert_eq!(create_err, DidApiError::ProviderCapabilityUnsupported);
+    assert_eq!(IdentityReason::from(create_err), IdentityReason::from(DidApiError::ProviderCapabilityUnsupported));
 
     let Some((document, key_set)) = active_document("did:me:provider-closed-deactivate") else {
         panic!("required test fixture was not produced");
@@ -364,7 +364,7 @@ fn provider_mutation_commands_fail_closed_by_default() {
         },
     )
     .unwrap_err();
-    assert_eq!(deactivate_err, DidApiError::ProviderCapabilityUnsupported);
+    assert_eq!(IdentityReason::from(deactivate_err), IdentityReason::from(DidApiError::ProviderCapabilityUnsupported));
 
     let rotate_err = rotate_did_keys_with_provider(
         &provider,
@@ -375,7 +375,7 @@ fn provider_mutation_commands_fail_closed_by_default() {
         },
     )
     .unwrap_err();
-    assert_eq!(rotate_err, DidApiError::ProviderCapabilityUnsupported);
+    assert_eq!(IdentityReason::from(rotate_err), IdentityReason::from(DidApiError::ProviderCapabilityUnsupported));
 
     let relationship_err = rotate_did_relationship_keys_with_provider(
         &provider,
@@ -386,7 +386,7 @@ fn provider_mutation_commands_fail_closed_by_default() {
         },
     )
     .unwrap_err();
-    assert_eq!(relationship_err, DidApiError::ProviderCapabilityUnsupported);
+    assert_eq!(IdentityReason::from(relationship_err), IdentityReason::from(DidApiError::ProviderCapabilityUnsupported));
 
     let compromised_err = replace_compromised_did_keys_with_provider(
         &provider,
@@ -397,7 +397,7 @@ fn provider_mutation_commands_fail_closed_by_default() {
         },
     )
     .unwrap_err();
-    assert_eq!(compromised_err, DidApiError::ProviderCapabilityUnsupported);
+    assert_eq!(IdentityReason::from(compromised_err), IdentityReason::from(DidApiError::ProviderCapabilityUnsupported));
 
     let rotate_all_err = rotate_all_did_keys_with_provider(
         &provider,
@@ -407,7 +407,7 @@ fn provider_mutation_commands_fail_closed_by_default() {
         },
     )
     .unwrap_err();
-    assert_eq!(rotate_all_err, DidApiError::ProviderCapabilityUnsupported);
+    assert_eq!(IdentityReason::from(rotate_all_err), IdentityReason::from(DidApiError::ProviderCapabilityUnsupported));
 
     let relationships_err = set_did_key_relationships_with_provider(
         &provider,
@@ -422,10 +422,7 @@ fn provider_mutation_commands_fail_closed_by_default() {
         },
     )
     .unwrap_err();
-    assert_eq!(
-        relationships_err,
-        DidApiError::ProviderCapabilityUnsupported
-    );
+    assert_eq!(IdentityReason::from(relationships_err), IdentityReason::from(DidApiError::ProviderCapabilityUnsupported));
 
     let Some((document, _)) =
         messaging_designation_documents("did:me:provider-closed-messaging-designation")
@@ -443,7 +440,7 @@ fn provider_mutation_commands_fail_closed_by_default() {
         },
     )
     .unwrap_err();
-    assert_eq!(designation_err, DidApiError::ProviderCapabilityUnsupported);
+    assert_eq!(IdentityReason::from(designation_err), IdentityReason::from(DidApiError::ProviderCapabilityUnsupported));
 
     let Some((document, _)) =
         messaging_rotation_documents("did:me:provider-closed-messaging-rotation")
@@ -459,7 +456,7 @@ fn provider_mutation_commands_fail_closed_by_default() {
         },
     )
     .unwrap_err();
-    assert_eq!(rotation_err, DidApiError::ProviderCapabilityUnsupported);
+    assert_eq!(IdentityReason::from(rotation_err), IdentityReason::from(DidApiError::ProviderCapabilityUnsupported));
 }
 
 #[test]
@@ -525,7 +522,7 @@ fn provider_deactivation_rejects_active_or_mutated_terminal_results() {
             document: old_document.clone(),
         },
     );
-    assert_eq!(active_result, Err(DidApiError::DeactivationResultInvalid));
+    assert_eq!((active_result).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::DeactivationResultInvalid)));
 
     terminal_document.id = "did:me:provider-swapped-subject".into();
     let mutated_provider = SuccessfulDeactivateProvider {
@@ -537,7 +534,7 @@ fn provider_deactivation_rejects_active_or_mutated_terminal_results() {
             document: old_document,
         },
     );
-    assert_eq!(mutated_result, Err(DidApiError::DeactivationResultInvalid));
+    assert_eq!((mutated_result).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::DeactivationResultInvalid)));
 }
 
 #[test]
@@ -564,7 +561,7 @@ fn provider_deactivation_rejects_terminal_input_before_provider_dispatch() {
             document: terminal_document,
         },
     );
-    assert_eq!(result, Err(DidApiError::DeactivationRequestInvalid));
+    assert_eq!((result).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::DeactivationRequestInvalid)));
 }
 
 #[test]
@@ -585,7 +582,7 @@ fn explicit_key_command_rejects_empty_selection_before_provider_dispatch() {
     )
     .unwrap_err();
 
-    assert_eq!(err, DidApiError::KeyRotationRequestInvalid);
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(DidApiError::KeyRotationRequestInvalid));
 }
 
 #[test]
@@ -649,7 +646,7 @@ fn selected_key_rotation_rejects_malformed_selection_before_provider_dispatch() 
                 created,
             },
         );
-        assert_eq!(result, Err(DidApiError::KeyRotationRequestInvalid));
+        assert_eq!((result).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::KeyRotationRequestInvalid)));
     }
 }
 
@@ -672,7 +669,7 @@ fn selected_key_rotation_rejects_wrong_key_or_projection_changes() {
             created: Some("2026-01-02T00:00:00Z".to_owned()),
         },
     );
-    assert_eq!(unchanged, Err(DidApiError::KeyRotationResultInvalid));
+    assert_eq!((unchanged).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::KeyRotationResultInvalid)));
 
     let mut mutated = rotated_document;
     mutated
@@ -687,7 +684,7 @@ fn selected_key_rotation_rejects_wrong_key_or_projection_changes() {
             created: Some("2026-01-02T00:00:00Z".to_owned()),
         },
     );
-    assert_eq!(mutated, Err(DidApiError::KeyRotationResultInvalid));
+    assert_eq!((mutated).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::KeyRotationResultInvalid)));
 }
 
 #[test]

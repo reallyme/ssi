@@ -19,7 +19,7 @@ pub(crate) fn cbor_bytes_to_value(bytes: &[u8]) -> Result<ZeroizingCborValue, Md
 }
 
 pub(crate) fn empty_cbor_map() -> Result<Vec<u8>, MdocEnvelopeError> {
-    cbor_value_to_bytes(&Value::Map(Vec::new()))
+    encode_value_to_bytes(&Value::Map(Vec::new()))
 }
 
 pub(crate) fn encode_device_response_cbor(
@@ -223,7 +223,7 @@ fn embedded_cose_sign1_to_bytes(
     reason: MdocInvalidInputReason,
 ) -> Result<Vec<u8>, MdocEnvelopeError> {
     validate_embedded_cose_sign1(value, MdocEnvelopeError::InvalidInput(reason))?;
-    cbor_value_to_bytes(value)
+    encode_value_to_bytes(value)
 }
 
 fn value_to_issuer_signed(value: &Value) -> Result<IssuerSigned, MdocEnvelopeError> {
@@ -363,9 +363,9 @@ fn value_to_device_signed(value: &Value) -> Result<MdocDeviceSigned, MdocEnvelop
                     MdocInvalidInputReason::InvalidDeviceNameSpaces,
                 ));
             };
-            let decoded = cbor_bytes_to_value(bytes).map_err(|_| {
+            let decoded = cbor_bytes_to_value(bytes).map_err(|source| MdocEnvelopeError::from_component(source, {
                 MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidDeviceNameSpaces)
-            })?;
+            }))?;
             expect_map(&decoded, MdocInvalidInputReason::InvalidDeviceNameSpaces)?;
             bytes.clone()
         }
@@ -418,5 +418,5 @@ pub(crate) fn encode_device_signed(
     device: &MdocDeviceSigned,
 ) -> Result<zeroize::Zeroizing<Vec<u8>>, MdocEnvelopeError> {
     let value = ZeroizingCborValue::new(device_signed_to_value(device)?);
-    Ok(zeroize::Zeroizing::new(cbor_value_to_bytes(&value)?))
+    Ok(zeroize::Zeroizing::new(encode_value_to_bytes(&value)?))
 }

@@ -11,6 +11,7 @@
 )]
 //! Test coverage for this crate.
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::collections::BTreeMap;
 
 use buffa::Message;
@@ -198,10 +199,12 @@ fn signed_envelope_decoder_rejects_unknown_verification_key_fields() {
     let mut key = verification_key_bytes();
     key.extend_from_slice(&[0x20, 1]); // Unknown PublicKeyRef field 4.
     let encoded = signed_fields(vec![1], key, vec![2]);
-    assert!(matches!(
-        decode_signed_envelope_cbor(&encoded),
-        Err(VcError::InvalidCredential)
-    ));
+    assert!(
+        ((decode_signed_envelope_cbor(&encoded))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(VcError::InvalidCredential)))
+    );
 }
 
 #[test]

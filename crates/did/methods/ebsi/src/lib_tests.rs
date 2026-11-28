@@ -79,3 +79,44 @@ fn did_ebsi_rejects_noncanonical_and_oversized_method_identifiers_before_adoptio
         );
     }
 }
+
+#[test]
+fn did_ebsi_round_trips_zero_and_maximum_payloads() -> Result<(), Box<dyn std::error::Error>> {
+    for payload in [[0; EBSI_V1_PAYLOAD_LEN], [0xff; EBSI_V1_PAYLOAD_LEN]] {
+        let did = generate_did_ebsi(EbsiDidVersion::LegalEntity, &payload)?;
+        assert_eq!(parse_did_ebsi(&did)?.payload, payload);
+    }
+    Ok(())
+}
+
+#[test]
+fn did_ebsi_rejects_empty_non_ascii_and_short_envelopes() {
+    for (did, reason) in [
+        ("did:ebsi:", DidEbsiErrorReason::EmptyIdentifier),
+        ("did:ebsi:z", DidEbsiErrorReason::EmptyIdentifier),
+        ("did:ebsi:zé", DidEbsiErrorReason::InvalidBase58),
+        ("did:ebsi:z2", DidEbsiErrorReason::InvalidPayloadLength),
+        ("did:ebsi:z1", DidEbsiErrorReason::NonCanonicalEncoding),
+    ] {
+        assert_eq!(
+            parse_did_ebsi(did).err().map(|error| error.reason),
+            Some(reason)
+        );
+    }
+}
+
+#[test]
+fn did_ebsi_validates_version_after_shared_base58_decode() -> Result<(), Box<dyn std::error::Error>>
+{
+    let mut bytes = [0; super::EBSI_V1_ENVELOPE_LEN];
+    bytes[0] = 2;
+    let did = format!(
+        "did:ebsi:z{}",
+        reallyme_codec::multibase::base58btc_encode(&bytes)?
+    );
+    assert_eq!(
+        parse_did_ebsi(&did).err().map(|error| error.reason),
+        Some(DidEbsiErrorReason::UnsupportedVersion)
+    );
+    Ok(())
+}

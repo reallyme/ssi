@@ -3,9 +3,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkArchitecture } from "./architecture/check.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
@@ -14,110 +15,15 @@ function read(path) {
   return readFileSync(resolve(root, path), "utf8");
 }
 
-function filesBelow(directory, predicate) {
-  const result = [];
-  const visit = (relative) => {
-    for (const entry of readdirSync(resolve(root, relative))) {
-      if ([".git", "target"].includes(entry)) {
-        continue;
-      }
-      const path = relative === "." ? entry : `${relative}/${entry}`;
-      const metadata = statSync(resolve(root, path));
-      if (metadata.isDirectory()) {
-        visit(path);
-      } else if (predicate(path)) {
-        result.push(path);
-      }
-    }
-  };
-  visit(directory);
-  return result;
-}
-
 function requireText(path, needle) {
   if (!read(path).includes(needle)) {
     failures.push(`${path}: missing ${JSON.stringify(needle)}`);
   }
 }
 
-const forbiddenDirectDependencies = [
-  "base64",
-  "coset",
-  "der-parser",
-  "getrandom",
-  "getrandom02",
-  "k256",
-  "num-bigint",
-  "p256",
-  "rand_core",
-  "sha2",
-];
-
-const narrowlyOwnedDependencies = new Map([
-  ["asn1-rs", new Set(["Cargo.toml", "crates/trust/x509/Cargo.toml"])],
-  ["brotli", new Set(["Cargo.toml", "crates/compression/brotli/Cargo.toml"])],
-  ["foreign-types", new Set(["crates/revocation/ocsp/openssl/Cargo.toml"])],
-  ["oid-registry", new Set(["Cargo.toml", "crates/trust/x509/Cargo.toml"])],
-  ["pem", new Set(["Cargo.toml", "crates/trust/x509/Cargo.toml"])],
-  // Borrowed RFC 3986 validation is owned by the shared certificate service.
-  ["iri-string", new Set(["crates/trust/x509/Cargo.toml"])],
-  [
-    "x509-parser",
-    new Set([
-      "Cargo.toml",
-      "crates/trust/x509/Cargo.toml",
-      // The portable trust backend measures significant RSA modulus bits from
-      // authenticated DER; the released X.509 projection rounds to octets.
-      "crates/trust/facade/Cargo.toml",
-      // The opt-in shared CRL verifier inspects the signed CRL and issuer DER.
-      "crates/revocation/Cargo.toml",
-    ]),
-  ],
-]);
-
-// These ownership rules are the durable policy. Transitive version selection
-// belongs to Cargo.lock and upstream manifests rather than a manually
-// maintained public document that can drift from the resolved graph.
-
-for (const manifest of filesBelow(".", (path) => path.endsWith("Cargo.toml"))) {
-  const contents = read(manifest);
-  for (const dependency of forbiddenDirectDependencies) {
-    const pattern = new RegExp(`^${dependency}\\s*[.=]`, "mu");
-    if (pattern.test(contents)) {
-      failures.push(
-        `${manifest}: ${dependency} must be consumed through reallyme/codec, crypto, cose, or jose`,
-      );
-    }
-  }
-  if (manifest !== "Cargo.toml" && /^thiserror\s*=\s*"/mu.test(contents)) {
-    failures.push(`${manifest}: thiserror must inherit the audited workspace version`);
-  }
-  for (const [dependency, owners] of narrowlyOwnedDependencies) {
-    const pattern = new RegExp(`^${dependency}\\s*[.=]`, "mu");
-    if (pattern.test(contents) && !owners.has(manifest)) {
-      failures.push(`${manifest}: ${dependency} is outside its narrow parser/backend owner`);
-    }
-  }
-}
-
-const forbiddenProductionImports = [
-  /^use base64::/mu,
-  /^use der_parser::/mu,
-  /^use k256::/mu,
-  /^use num_bigint::/mu,
-  /^use p256::/mu,
-  /^use rand_core::/mu,
-  /^use sha2::/mu,
-];
-
-for (const source of filesBelow("crates", (path) => path.includes("/src/") && path.endsWith(".rs"))) {
-  const contents = read(source);
-  for (const pattern of forbiddenProductionImports) {
-    if (pattern.test(contents)) {
-      failures.push(`${source}: imports a primitive owned by a shared ReallyMe package`);
-    }
-  }
-}
+// TOML and Rust syntax inspection covers renamed dependencies, every Cargo
+// table, qualified expressions, nested imports, aliases, and macro tokens.
+checkArchitecture(root, "dependencies");
 
 requireText("crates/trust/x509/src/signature.rs", "reallyme_crypto");
 requireText("crates/trust/x509/src/signature.rs", "verify_rsa_pkcs1v15");
@@ -127,6 +33,49 @@ requireText("crates/envelopes/mdoc/Cargo.toml", "reallyme-cose");
 requireText("crates/envelopes/jwt_vc/Cargo.toml", "reallyme-jose");
 requireText("crates/envelopes/sd_jwt/Cargo.toml", "reallyme-jose");
 
+// DID profiles own identifier policy; base conversion and canonical codec
+// prefixes belong to the shared codec implementation.
+for (const method of ["key", "cheqd", "ebsi"]) {
+  const source = `crates/did/methods/${method}/src/method.rs`;
+  requireText(source, "reallyme_codec");
+  if (/\bBASE58_ALPHABET\b|\bfn\s+(?:base58_(?:encode|decode|value)|(?:encode|decode)_varint)\b/u.test(read(source))) {
+    failures.push(`${source}: duplicates base58btc or multicodec primitives owned by reallyme-codec`);
+  }
+}
+requireText("crates/did/methods/key/src/method.rs", "lookup_prefix");
+requireText("crates/did/methods/key/src/method.rs", "prefix_for_name");
+
+requireText("crates/trust/x509/src/model/key_identifier.rs", "subject_key_identifier_sha1");
+requireText("crates/revocation/ocsp/openssl/src/bind_response.rs", "operations::constant_time::equal");
+requireText("crates/revocation/src/crl_openssl/read_crl_der.rs", "frame_prefix");
+requireText("crates/eudi/etsi-eaa-conformance/src/pid_claims.rs", "base64_to_bytes");
+requireText("crates/envelopes/data_integrity/src/suites/es256_jws_cid_2025/source/sign.rs", "sign_es256_jws");
+requireText("crates/eudi/rp-registration/src/wrprc/proof.rs", "verify_es256_jws_and_decode_authenticated_parts");
+for (const source of [
+  "crates/envelopes/data_integrity/src/suites/es256_jws_cid_2025/source/sign.rs",
+  "crates/envelopes/data_integrity/src/suites/es256_jws_cid_2025/source/verify.rs",
+  "crates/eudi/rp-registration/src/wrprc/proof.rs",
+]) {
+  if (/\.split\('\.'\)|\bjoin_segments\b|\bp256_ecdsa_der_to_jose_signature\b/u.test(read(source))) {
+    failures.push(`${source}: duplicates compact JWS mechanics owned by reallyme-jose`);
+  }
+}
+if (/\bfn\s+base64_value\b/u.test(read("crates/eudi/etsi-eaa-conformance/src/pid_claims.rs"))) {
+  failures.push("PID portrait validation must use the shared Base64 decoder");
+}
+
+requireText("crates/eudi/rp-registration/src/wrprc/proof/cose.rs", "reallyme_cose::sign1::build_sign1_signature_structure");
+for (const source of [
+  "crates/oauth/src/dpop.rs",
+  "crates/delivery/siop/verifier/src/subject_binding.rs",
+  "crates/envelopes/sd_jwt/src/holder_binding.rs",
+]) {
+  requireText(source, "reallyme_jose::jwk::thumbprint_sha256");
+  if (read(source).includes("JwkThumbprintProjection")) failures.push(`${source}: canonical RFC 7638 serialization belongs to JOSE`);
+}
+requireText("crates/delivery/contact/core/src/cbor/projection.rs", "reallyme_codec::cbor::general");
+if (/ciborium|BoundedWriter|from_reader_with_buffer/u.test(read("crates/delivery/contact/core/src/cbor.rs"))) failures.push("contact CBOR byte mechanics must use Codec");
+
 if (failures.length > 0) {
   for (const failure of failures) {
     console.error(`shared dependency boundary check failed: ${failure}`);
@@ -134,4 +83,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log("shared dependency boundary checks passed");
+if (!process.exitCode) console.log("shared dependency boundary checks passed");

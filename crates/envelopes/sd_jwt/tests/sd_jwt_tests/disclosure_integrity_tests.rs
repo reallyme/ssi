@@ -6,6 +6,7 @@ use reallyme_sd_jwt::{
     create_array_element_disclosure, create_object_property_disclosure, digest_disclosure,
     process_sd_jwt_payload, SdJwtEnvelopeError, SdJwtHashAlgorithm, SdJwtProcessingPolicy,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde_json::json;
 
 const PARENT_SALT: &str = "MDEyMzQ1Njc4OWFiY2RlZg";
@@ -17,8 +18,10 @@ fn payload_processing_rejects_over_limit_before_decoding_disclosures() {
         .map(|_| String::new())
         .collect::<Vec<_>>();
     assert_eq!(
-        process_sd_jwt_payload(json!({}), &disclosures, SdJwtProcessingPolicy::default()),
-        Err(SdJwtEnvelopeError::TooManyDisclosures),
+        (process_sd_jwt_payload(json!({}), &disclosures, SdJwtProcessingPolicy::default()))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(SdJwtEnvelopeError::TooManyDisclosures)),
     );
 }
 
@@ -46,12 +49,16 @@ fn nested_disclosure_requires_its_authenticated_parent_and_exact_encoded_bytes(
         );
     }
     assert_eq!(
-        process_sd_jwt_payload(
+        (process_sd_jwt_payload(
             issuer_payload.clone(),
             &[child.encoded().to_owned()],
             policy
-        ),
-        Err(SdJwtEnvelopeError::UnmatchedDisclosure)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(
+            SdJwtEnvelopeError::UnmatchedDisclosure
+        ))
     );
     assert_eq!(
         process_sd_jwt_payload(
@@ -69,35 +76,45 @@ fn nested_disclosure_requires_its_authenticated_parent_and_exact_encoded_bytes(
     ] {
         let substituted = create_object_property_disclosure(salt, name, json!(value))?;
         assert_eq!(
-            process_sd_jwt_payload(
+            (process_sd_jwt_payload(
                 issuer_payload.clone(),
                 &[
                     parent.encoded().to_owned(),
                     substituted.encoded().to_owned()
                 ],
                 policy
-            ),
-            Err(SdJwtEnvelopeError::UnmatchedDisclosure)
+            ))
+            .err()
+            .map(IdentityReason::from),
+            Some(IdentityReason::from(
+                SdJwtEnvelopeError::UnmatchedDisclosure
+            ))
         );
     }
 
     // A digest appearing in both the authenticated issuer payload and a
     // revealed parent would otherwise give the same disclosure two positions.
     assert_eq!(
-        process_sd_jwt_payload(
+        (process_sd_jwt_payload(
             json!({"_sd": [parent_digest, child_digest]}),
             &[parent.encoded().to_owned(), child.encoded().to_owned()],
             policy
-        ),
-        Err(SdJwtEnvelopeError::DuplicateDigest)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(SdJwtEnvelopeError::DuplicateDigest))
     );
     assert_eq!(
-        process_sd_jwt_payload(
+        (process_sd_jwt_payload(
             issuer_payload,
             &[parent.encoded().to_owned(), parent.encoded().to_owned()],
             policy
-        ),
-        Err(SdJwtEnvelopeError::DuplicateDisclosure)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(
+            SdJwtEnvelopeError::DuplicateDisclosure
+        ))
     );
     Ok(())
 }
@@ -124,12 +141,14 @@ fn reconstruction_preserves_array_order_and_rejects_object_collisions(
         json!({"items": [2, 3]})
     );
     assert_eq!(
-        process_sd_jwt_payload(
+        (process_sd_jwt_payload(
             json!({"_sd": [first_digest], "items": [{"...": first_digest}]}),
             &[],
             policy,
-        ),
-        Err(SdJwtEnvelopeError::DuplicateDigest)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(SdJwtEnvelopeError::DuplicateDigest))
     );
 
     let first = create_object_property_disclosure(PARENT_SALT, "name", json!(1))?;
@@ -137,20 +156,28 @@ fn reconstruction_preserves_array_order_and_rejects_object_collisions(
     let first_digest = digest_disclosure(first.encoded(), SdJwtHashAlgorithm::Sha256)?;
     let second_digest = digest_disclosure(second.encoded(), SdJwtHashAlgorithm::Sha256)?;
     assert_eq!(
-        process_sd_jwt_payload(
+        (process_sd_jwt_payload(
             json!({"profile": {"name": 0, "_sd": [first_digest]}}),
             &[first.encoded().to_owned()],
             policy,
-        ),
-        Err(SdJwtEnvelopeError::ConflictingDisclosureClaim)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(
+            SdJwtEnvelopeError::ConflictingDisclosureClaim
+        ))
     );
     assert_eq!(
-        process_sd_jwt_payload(
+        (process_sd_jwt_payload(
             json!({"profile": {"_sd": [first_digest, second_digest]}}),
             &[second.encoded().to_owned(), first.encoded().to_owned()],
             policy,
-        ),
-        Err(SdJwtEnvelopeError::ConflictingDisclosureClaim)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(
+            SdJwtEnvelopeError::ConflictingDisclosureClaim
+        ))
     );
     Ok(())
 }

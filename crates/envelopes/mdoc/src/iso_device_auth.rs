@@ -18,7 +18,7 @@ use reallyme_cose::Algorithm;
 use reallyme_crypto::{dispatch, sha2};
 use zeroize::Zeroizing;
 
-use crate::cbor::{cbor_value_to_bytes, ZeroizingCborValue};
+use crate::cbor::{encode_value_to_bytes, ZeroizingCborValue};
 use crate::{MdocEnvelopeError, MdocInvalidInputReason};
 
 // RFC 9052 COSE header labels. The algorithm's value comes from the generated
@@ -65,14 +65,23 @@ pub(super) fn sign(
     }
     let headers = ZeroizingCborValue::new(Value::Map(headers));
     let protected =
-        Zeroizing::new(cbor_value_to_bytes(&headers).map_err(|_| MdocEnvelopeError::Signing)?);
+        Zeroizing::new(encode_value_to_bytes(&headers).map_err(|source| {
+            MdocEnvelopeError::from_component(source, MdocEnvelopeError::Signing)
+        })?);
     let (public, private) = dispatch::derive_keypair(algorithm, private_key).map_err(|error| {
-        if error == dispatch::AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM {
-            return MdocEnvelopeError::UnsupportedOperation;
-        }
-        MdocEnvelopeError::Signing
+        let context = if error == dispatch::AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM {
+            MdocEnvelopeError::UnsupportedOperation
+        } else {
+            MdocEnvelopeError::Signing
+        };
+        MdocEnvelopeError::from_component(error, context)
     })?;
-    let key = bind_key(suite, Zeroizing::new(public)).map_err(|_| MdocEnvelopeError::Signing)?;
+    let key = bind_key(suite, Zeroizing::new(public)).map_err(|error| {
+        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            (MdocEnvelopeError::Signing).into(),
+        ))
+    })?;
     let signer = DeviceSigner {
         algorithm,
         private: &private,
@@ -91,7 +100,12 @@ pub(super) fn sign(
         },
         &signer,
     )
-    .map_err(|_| MdocEnvelopeError::Signing)?;
+    .map_err(|error| {
+        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            (MdocEnvelopeError::Signing).into(),
+        ))
+    })?;
     Ok(signed.encoded().to_vec())
 }
 
@@ -102,7 +116,12 @@ pub(crate) fn verify(
     payload: &[u8],
     profile: crate::MdocValidationProfile,
 ) -> Result<(), MdocEnvelopeError> {
-    let key = bind_key(suite, public_key).map_err(|_| invalid_device_key())?;
+    let key = bind_key(suite, public_key).map_err(|error| {
+        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            invalid_device_key().into(),
+        ))
+    })?;
     let policy = device_policy(profile).map_err(|_| MdocEnvelopeError::InvalidDeviceSignature)?;
     verify_container(
         ContainerVerifyRequest {
@@ -116,11 +135,17 @@ pub(crate) fn verify(
         VerificationSource::Key(&key),
     )
     .map(drop)
-    .map_err(|error| match error.reason() {
-        ContainerErrorReason::Algorithm | ContainerErrorReason::KeyAlgorithmMismatch => {
-            MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::DeviceKeyAlgorithmMismatch)
-        }
-        _ => MdocEnvelopeError::InvalidDeviceSignature,
+    .map_err(|error| {
+        let context = match error.reason() {
+            ContainerErrorReason::Algorithm | ContainerErrorReason::KeyAlgorithmMismatch => {
+                MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::DeviceKeyAlgorithmMismatch)
+            }
+            _ => MdocEnvelopeError::InvalidDeviceSignature,
+        };
+        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            context.into(),
+        ))
     })
 }
 
@@ -131,7 +156,12 @@ pub(crate) fn public_key(
     // A key's optional algorithm is an authenticated restriction. A modern
     // registration cannot authorize an ISO alias merely because both use
     // the same named curve and mathematical primitive.
-    let key = inspect_device_key(suite, encoded).map_err(|_| invalid_device_key())?;
+    let key = inspect_device_key(suite, encoded).map_err(|error| {
+        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            invalid_device_key().into(),
+        ))
+    })?;
     Ok(Zeroizing::new(key.public_view().public_material().to_vec()))
 }
 

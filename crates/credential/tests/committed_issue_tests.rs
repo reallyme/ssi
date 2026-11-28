@@ -11,6 +11,7 @@
 )]
 //! Test coverage for this crate.
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::collections::BTreeMap;
 
 use reallyme_credential::committed::canonical::canonical_credential_bytes;
@@ -242,8 +243,12 @@ fn proof_binding_can_be_issued_for_an_existing_signed_envelope() {
         verification_key: &other_key,
     };
     assert_eq!(
-        issue_credential_proof_binding(&result.envelope, &wrong_signer),
-        Err(VcError::ProofBindingTrustedIssuerMismatch)
+        (issue_credential_proof_binding(&result.envelope, &wrong_signer))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(
+            VcError::ProofBindingTrustedIssuerMismatch
+        ))
     );
 
     let mismatched_private_key = DispatchCredentialIssuerSigner {
@@ -251,8 +256,10 @@ fn proof_binding_can_be_issued_for_an_existing_signed_envelope() {
         verification_key: &result.envelope.issuer_signature.verification_key,
     };
     assert_eq!(
-        issue_credential_proof_binding(&result.envelope, &mismatched_private_key),
-        Err(VcError::ProofBindingSignatureInvalid)
+        (issue_credential_proof_binding(&result.envelope, &mismatched_private_key))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(VcError::ProofBindingSignatureInvalid))
     );
 }
 
@@ -323,39 +330,45 @@ fn proof_binding_canonicalizes_high_s_signer_output_and_rejects_high_s_artifacts
     let mut high_s_root = binding.clone();
     high_s_root.issuer_root_binding_signature = high_s_twin(binding.issuer_root_binding_signature);
     assert_eq!(
-        validate_credential_proof_binding(
+        (validate_credential_proof_binding(
             &result.envelope,
             &result.subject_bundle,
             &high_s_root,
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingSignatureInvalid)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(VcError::ProofBindingSignatureInvalid))
     );
 
     let mut high_s_subject = binding.clone();
     high_s_subject.issuer_subject_binding_signature =
         high_s_twin(binding.issuer_subject_binding_signature);
     assert_eq!(
-        validate_credential_proof_binding(
+        (validate_credential_proof_binding(
             &result.envelope,
             &result.subject_bundle,
             &high_s_subject,
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingSignatureInvalid)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(VcError::ProofBindingSignatureInvalid))
     );
 
     let mut high_s_validity_status = binding.clone();
     high_s_validity_status.issuer_validity_status_signature =
         high_s_twin(binding.issuer_validity_status_signature);
     assert_eq!(
-        validate_credential_proof_binding(
+        (validate_credential_proof_binding(
             &result.envelope,
             &result.subject_bundle,
             &high_s_validity_status,
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingSignatureInvalid)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(VcError::ProofBindingSignatureInvalid))
     );
 
     // The general committed-credential verifier follows interoperable ES256;
@@ -382,13 +395,15 @@ fn proof_binding_canonicalizes_high_s_signer_output_and_rejects_high_s_artifacts
         canonical_hash
     );
     assert_eq!(
-        validate_credential_proof_binding(
+        (validate_credential_proof_binding(
             &high_s_envelope,
             &result.subject_bundle,
             &binding,
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingSignatureInvalid)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(VcError::ProofBindingSignatureInvalid))
     );
 
     let mut high_s_binding = binding.clone();
@@ -402,17 +417,21 @@ fn proof_binding_canonicalizes_high_s_signer_output_and_rejects_high_s_artifacts
     high_s_envelope.issuer_signature.raw_rs = high_s_binding.issuer_envelope_signature.to_vec();
 
     assert_eq!(
-        issue_credential_proof_binding(&high_s_envelope, &signer),
-        Err(VcError::ProofBindingSignatureInvalid)
+        (issue_credential_proof_binding(&high_s_envelope, &signer))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(VcError::ProofBindingSignatureInvalid))
     );
     assert_eq!(
-        validate_credential_proof_binding(
+        (validate_credential_proof_binding(
             &high_s_envelope,
             &result.subject_bundle,
             &high_s_binding,
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingSignatureInvalid)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(VcError::ProofBindingSignatureInvalid))
     );
 }
 
@@ -430,10 +449,12 @@ fn p256_issuance_rejects_signatures_from_a_different_key() {
     let mut claims = BTreeMap::new();
     claims.insert("age".into(), serde_json::json!(42));
 
-    assert!(matches!(
-        issue_credential_with_payload_signer(input, &claims, &signer, &mut OsSaltRng),
-        Err(VcError::ProofBindingSignatureInvalid)
-    ));
+    assert!(
+        ((issue_credential_with_payload_signer(input, &claims, &signer, &mut OsSaltRng))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(VcError::ProofBindingSignatureInvalid)))
+    );
 }
 
 #[test]
@@ -466,13 +487,15 @@ fn proof_binding_rejects_cross_credential_transplantation() {
     .unwrap();
 
     assert_eq!(
-        validate_credential_proof_binding(
+        (validate_credential_proof_binding(
             &second.envelope,
             &second.subject_bundle,
             first.proof_binding.as_ref().unwrap(),
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingMismatch)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(VcError::ProofBindingMismatch))
     );
 }
 
@@ -495,15 +518,19 @@ fn proof_binding_rejects_an_attacker_controlled_embedded_issuer_key() {
     )
     .unwrap();
 
-    assert!(matches!(
-        validate_credential_proof_binding(
+    assert!(
+        ((validate_credential_proof_binding(
             &forged.envelope,
             &forged.subject_bundle,
             forged.proof_binding.as_ref().unwrap(),
             &trusted_issuer_public,
-        ),
-        Err(VcError::ProofBindingTrustedIssuerMismatch)
-    ));
+        ))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                VcError::ProofBindingTrustedIssuerMismatch
+            )))
+    );
 }
 
 #[test]
@@ -525,49 +552,57 @@ fn proof_binding_rejects_tampered_root_subject_and_signatures() {
     let mut wrong_root = result.proof_binding.as_ref().unwrap().clone();
     wrong_root.claims_root[0] ^= 1;
     assert_eq!(
-        validate_credential_proof_binding(
+        (validate_credential_proof_binding(
             &result.envelope,
             &result.subject_bundle,
             &wrong_root,
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingMismatch)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(VcError::ProofBindingMismatch))
     );
 
     let mut wrong_subject = result.proof_binding.as_ref().unwrap().clone();
     wrong_subject.subject_public_key_x[0] ^= 1;
     assert_eq!(
-        validate_credential_proof_binding(
+        (validate_credential_proof_binding(
             &result.envelope,
             &result.subject_bundle,
             &wrong_subject,
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingMismatch)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(VcError::ProofBindingMismatch))
     );
 
     let mut wrong_signature = result.proof_binding.as_ref().unwrap().clone();
     wrong_signature.issuer_root_binding_signature[0] ^= 1;
     assert_eq!(
-        validate_credential_proof_binding(
+        (validate_credential_proof_binding(
             &result.envelope,
             &result.subject_bundle,
             &wrong_signature,
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingSignatureInvalid)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(VcError::ProofBindingSignatureInvalid))
     );
 
     let mut wrong_validity_status_signature = result.proof_binding.as_ref().unwrap().clone();
     wrong_validity_status_signature.issuer_validity_status_signature[0] ^= 1;
     assert_eq!(
-        validate_credential_proof_binding(
+        (validate_credential_proof_binding(
             &result.envelope,
             &result.subject_bundle,
             &wrong_validity_status_signature,
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingSignatureInvalid)
+        ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(VcError::ProofBindingSignatureInvalid))
     );
 }
 
@@ -666,10 +701,12 @@ fn issuance_rejects_empty_validity_window() {
         &mut OsSaltRng,
     );
 
-    assert!(matches!(
-        result,
-        Err(reallyme_credential::committed::error::VcError::InvalidCredential)
-    ));
+    assert!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                reallyme_credential::committed::error::VcError::InvalidCredential
+            )))
+    );
 }
 
 #[test]

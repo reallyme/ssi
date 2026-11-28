@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// Presentation container independent of delivery protocol.
@@ -259,7 +258,7 @@ pub struct CredentialStatusRef {
 }
 
 /// Credential status purpose.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum StatusPurpose {
     /// Status purpose was not specified.
@@ -272,34 +271,8 @@ pub enum StatusPurpose {
     Suspension,
 }
 
-/// Claim disclosure mode.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub enum DisclosureMode {
-    /// Disclosure mode was not specified.
-    Unspecified,
-
-    /// Claim is hidden.
-    Hidden,
-
-    /// Claim value is revealed.
-    Reveal,
-
-    /// Claim must equal the supplied value.
-    Eq,
-
-    /// Claim must be greater than or equal to the threshold.
-    Gte,
-
-    /// Claim must be less than or equal to the threshold.
-    Lte,
-
-    /// Claim must fall within a closed range.
-    Range,
-
-    /// Claim must be a member of the supplied set.
-    MemberOfSet,
-}
+/// Shared schema-defined disclosure mode.
+pub use reallyme_ssi_proto::generated::proto::identity::credential::v1::DisclosureMode;
 
 /// Disclosure request or satisfied disclosure for a single claim.
 #[derive(PartialEq, Eq)]
@@ -384,4 +357,27 @@ pub struct QeaaVerifierHints {
 
     /// Maximum acceptable status age in seconds.
     pub max_status_age_seconds: u32,
+}
+
+// Keep the semantic enum independent of the schema's legacy wire spelling.
+impl serde::Serialize for StatusPurpose {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let value = match self {
+            Self::Unspecified => reallyme_ssi_proto::generated::proto::identity::credential::v1::StatusPurpose::STATUS_PURPOSE_UNSPECIFIED,
+            Self::Revocation => reallyme_ssi_proto::generated::proto::identity::credential::v1::StatusPurpose::STATUS_PURPOSE_REVOCATION,
+            Self::Suspension => reallyme_ssi_proto::generated::proto::identity::credential::v1::StatusPurpose::STATUS_PURPOSE_SUSPENSION,
+        };
+        value.serialize_legacy(serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for StatusPurpose {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = reallyme_ssi_proto::generated::proto::identity::credential::v1::StatusPurpose::deserialize_legacy(deserializer)?;
+        match value {
+            reallyme_ssi_proto::generated::proto::identity::credential::v1::StatusPurpose::STATUS_PURPOSE_UNSPECIFIED => Ok(Self::Unspecified),
+            reallyme_ssi_proto::generated::proto::identity::credential::v1::StatusPurpose::STATUS_PURPOSE_REVOCATION => Ok(Self::Revocation),
+            reallyme_ssi_proto::generated::proto::identity::credential::v1::StatusPurpose::STATUS_PURPOSE_SUSPENSION => Ok(Self::Suspension),
+        }
+    }
 }

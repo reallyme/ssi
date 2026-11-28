@@ -206,3 +206,19 @@ fn jwk_thumbprint_ignores_member_order_and_extra_fields() -> Result<(), OauthErr
     assert_eq!(jwk_thumbprint(&first)?, jwk_thumbprint(&second)?);
     Ok(())
 }
+
+#[test]
+#[allow(clippy::unwrap_used)]
+fn thumbprint_failures_retain_the_jose_domain() {
+    use reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::{IdentityStackError, IdentityStackErrorDomain};
+    let malformed = serde_json::json!({"kty":"OKP", "crv":"Ed25519"});
+    let error = jwk_thumbprint(&malformed).unwrap_err();
+    assert_eq!(error.reason(), Reason::InvalidDpopProof);
+    let expected: IdentityStackError = reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+        reallyme_jose::jwk::JwkThumbprintErrorReason::MissingMember.reason(),
+        Reason::InvalidDpopProof.into(),
+    ).into();
+    let actual: IdentityStackError = error.into();
+    assert_eq!(actual.domain, IdentityStackErrorDomain::IDENTITY_STACK_ERROR_DOMAIN_JOSE);
+    assert_eq!(actual, expected);
+}

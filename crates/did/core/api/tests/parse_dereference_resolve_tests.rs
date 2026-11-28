@@ -26,6 +26,7 @@ use reallyme_did_core::{
     validate::DidValidationCode, DomainVerificationInput, DomainVerificationPreset,
 };
 use reallyme_did_types::{DIDDocument, Service};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde_json::json;
 use zeroize::Zeroize;
 
@@ -100,7 +101,10 @@ fn parse_rejects_invalid_did_me_method_identifier() {
     })
     .unwrap_err();
 
-    assert_eq!(err, DidApiError::InvalidDid);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(DidApiError::InvalidDid)
+    );
 }
 
 #[test]
@@ -151,10 +155,12 @@ fn parse_enforces_did_core_url_component_syntax() {
         "did:example:alpha#fragment#second",
     ] {
         assert_eq!(
-            parse_did(DidParseRequest {
+            (parse_did(DidParseRequest {
                 did_url: did_url.into(),
-            }),
-            Err(DidApiError::InvalidDidUrl),
+            }))
+            .err()
+            .map(IdentityReason::from),
+            Some(IdentityReason::from(DidApiError::InvalidDidUrl)),
         );
     }
 }
@@ -232,7 +238,10 @@ fn dereference_fails_closed_for_path_or_query_without_provider() {
 
     let err = dereference_did_url(&doc, DidDereferenceRequest { did_url }).unwrap_err();
 
-    assert_eq!(err, DidApiError::UnsupportedDidUrl);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(DidApiError::UnsupportedDidUrl)
+    );
 }
 
 #[test]
@@ -270,7 +279,10 @@ fn validate_resolution_result_rejects_absent_with_document() {
 
     let err = validate_resolution_result(&request, &result).unwrap_err();
 
-    assert_eq!(err, DidApiError::ResolutionResultInvalid);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(DidApiError::ResolutionResultInvalid)
+    );
 }
 
 #[test]
@@ -304,7 +316,10 @@ fn validate_resolution_result_requires_typed_not_found_for_absent_result() {
 
     let err = validate_resolution_result(&request, &result).unwrap_err();
 
-    assert_eq!(err, DidApiError::ResolutionResultInvalid);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(DidApiError::ResolutionResultInvalid)
+    );
 }
 
 #[test]
@@ -336,7 +351,10 @@ fn validate_resolution_result_rejects_oversized_request_before_provider_use() {
 
     let err = validate_resolution_result(&request, &result).unwrap_err();
 
-    assert_eq!(err, DidApiError::InvalidDid);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(DidApiError::InvalidDid)
+    );
 }
 
 #[test]
@@ -355,7 +373,10 @@ fn validate_resolution_result_rejects_unknown_requested_version() {
 
     let err = validate_resolution_result(&request, &result).unwrap_err();
 
-    assert_eq!(err, DidApiError::ResolutionResultInvalid);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(DidApiError::ResolutionResultInvalid)
+    );
 }
 
 #[test]
@@ -375,7 +396,10 @@ fn validate_resolution_result_rejects_malformed_provider_timestamps() {
 
     let err = validate_resolution_result(&request, &result).unwrap_err();
 
-    assert_eq!(err, DidApiError::ResolutionResultInvalid);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(DidApiError::ResolutionResultInvalid)
+    );
 }
 
 #[test]
@@ -392,8 +416,10 @@ fn resolution_selectors_assurance_and_freshness_fail_closed() {
         freshness: None,
     };
     assert_eq!(
-        validate_resolution_result(&ambiguous, &result),
-        Err(DidApiError::InvalidDid)
+        (validate_resolution_result(&ambiguous, &result))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(DidApiError::InvalidDid))
     );
 
     let policy = DidResolveRequest {
@@ -409,8 +435,10 @@ fn resolution_selectors_assurance_and_freshness_fail_closed() {
         }),
     };
     assert_eq!(
-        validate_resolution_result(&policy, &result),
-        Err(DidApiError::ResolutionResultInvalid)
+        (validate_resolution_result(&policy, &result))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(DidApiError::ResolutionResultInvalid))
     );
     result.resolution_metadata.assurance_achieved = Some(DidResolutionAssurance::ChainVerified);
     result.resolution_metadata.retrieved_at = Some("2026-02-01T00:00:00Z".into());

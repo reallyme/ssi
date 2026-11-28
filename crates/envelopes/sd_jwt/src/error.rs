@@ -11,6 +11,10 @@ use thiserror::Error;
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 #[non_exhaustive]
 pub enum SdJwtEnvelopeError {
+    /// Component-owned failure with an explicit SSI interpretation.
+    #[error("upstream component failure")]
+    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
+
     /// The compact serialization is malformed or ambiguous.
     #[error("invalid SD-JWT compact serialization")]
     InvalidCompactSerialization,
@@ -189,14 +193,22 @@ pub enum SdJwtEnvelopeError {
 }
 
 impl From<Base64UrlError> for SdJwtEnvelopeError {
-    fn from(_: Base64UrlError) -> Self {
-        SdJwtEnvelopeError::Base64Url
+    fn from(error: Base64UrlError) -> Self {
+        Self::Upstream(identity_core_primitives::map_codec_error::base64url(
+            error,
+            Self::Base64Url.into(),
+        ))
     }
 }
 
 impl From<CryptoError> for SdJwtEnvelopeError {
-    fn from(_: CryptoError) -> Self {
-        SdJwtEnvelopeError::Crypto
+    fn from(error: CryptoError) -> Self {
+        Self::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                Self::Crypto.into(),
+            ),
+        )
     }
 }
 
@@ -207,14 +219,18 @@ impl From<serde_json::Error> for SdJwtEnvelopeError {
 }
 
 impl From<reallyme_jose::jwt::JwtError> for SdJwtEnvelopeError {
-    fn from(_: reallyme_jose::jwt::JwtError) -> Self {
-        SdJwtEnvelopeError::Jwt
+    fn from(error: reallyme_jose::jwt::JwtError) -> Self {
+        Self::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            Self::Jwt.into(),
+        ))
     }
 }
 
 impl From<SdJwtEnvelopeError> for IdentityCoreErrorReason {
     fn from(error: SdJwtEnvelopeError) -> Self {
         match error {
+            SdJwtEnvelopeError::Upstream(failure) => failure.context(),
             SdJwtEnvelopeError::InvalidCompactSerialization => {
                 Self::IDENTITY_CORE_ERROR_REASON_SD_JWT_MALFORMED_COMPACT
             }
@@ -334,3 +350,81 @@ impl From<SdJwtEnvelopeError> for IdentityCoreErrorReason {
 #[cfg(test)]
 #[path = "error_proto_error_tests.rs"]
 mod proto_error_tests;
+
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for SdJwtEnvelopeError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        match self {
+            Self::Upstream(failure) => Some(*failure),
+            Self::InvalidCompactSerialization
+            | Self::InvalidJsonSerialization
+            | Self::InvalidIssuerJwt
+            | Self::InvalidKeyBindingJwt
+            | Self::InvalidDisclosureEncoding
+            | Self::TooManyDisclosures
+            | Self::DisclosureTooLarge
+            | Self::InputTooLarge
+            | Self::TooManySignatures
+            | Self::InvalidDisclosureFormat
+            | Self::InvalidDisclosureClaimName
+            | Self::InvalidIssuanceInput
+            | Self::UnsupportedHashAlgorithm
+            | Self::InvalidHashAlgorithmClaim
+            | Self::PayloadNotObject
+            | Self::InvalidReservedClaimPlacement
+            | Self::InvalidDigestPlaceholder
+            | Self::DuplicateDigest
+            | Self::DuplicateDisclosure
+            | Self::UnmatchedDisclosure
+            | Self::RequestedPathNotFound
+            | Self::ConflictingDisclosureClaim
+            | Self::ProcessingDepthExceeded
+            | Self::ProcessingNodeLimitExceeded
+            | Self::Serialization
+            | Self::Base64Url
+            | Self::Crypto
+            | Self::Jwt
+            | Self::InvalidReceiptPolicy
+            | Self::ReceiptClaimMismatch
+            | Self::InvalidReceiptTemporalClaim
+            | Self::ReceiptExpired
+            | Self::MissingReceiptHolderBinding
+            | Self::InvalidReceiptHolderBinding
+            | Self::ReceiptHolderBindingMismatch
+            | Self::UnexpectedReceiptKeyBindingJwt
+            | Self::InvalidVerificationPolicy
+            | Self::InvalidTemporalClaim
+            | Self::CredentialExpired
+            | Self::CredentialNotYetValid
+            | Self::NonSelectivelyDisclosableClaim
+            | Self::DisclosurePathNotFound
+            | Self::CredentialStatusNotVerified
+            | Self::RequestedScopeExceeded => None,
+        }
+    }
+}
+
+impl SdJwtEnvelopeError {
+    /// Reinterprets a local operation without discarding component provenance.
+    pub fn from_component(
+        source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
+        context: Self,
+    ) -> Self {
+        match source.upstream_failure() {
+            Some(failure) => Self::Upstream(failure.with_context(reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(context))),
+            None => context,
+        }
+    }
+}
+
+impl From<SdJwtEnvelopeError>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: SdJwtEnvelopeError) -> Self {
+        if let Some(failure) =
+            reallyme_ssi_proto::upstream_failure::StackErrorSource::upstream_failure(&error)
+        {
+            return failure.into();
+        }
+        reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(error).into()
+    }
+}

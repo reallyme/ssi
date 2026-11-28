@@ -44,7 +44,7 @@ jobs:
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: 1.100.0
-          components: rustfmt
+          components: rustfmt, clippy
 
       - name: Install Buf
         uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
@@ -66,6 +66,16 @@ jobs:
         working-directory: reallyme/ssi
         run: sh scripts/check-proto-contract.sh
 
+      - name: Test architecture checks against invalid fixtures
+        working-directory: reallyme/ssi
+        run: node --test scripts/architecture/tests/*.test.mjs
+
+      - name: Validate architecture syntax inspector
+        working-directory: reallyme/ssi
+        run: |
+          cargo fmt --manifest-path scripts/architecture/inspector/Cargo.toml --check
+          cargo clippy --locked --manifest-path scripts/architecture/inspector/Cargo.toml --all-targets --all-features -- -D warnings
+
       - name: Check proto-first repository boundaries
         working-directory: reallyme/ssi
         run: node scripts/check-proto-first-boundaries.mjs
@@ -73,6 +83,14 @@ jobs:
       - name: Check protobuf redaction and cleanup coverage
         working-directory: reallyme/ssi
         run: node scripts/check_proto_zeroize_coverage.mjs
+
+      - name: Check failure-mapping interoperability
+        working-directory: reallyme/ssi
+        run: node scripts/check-failure-mapping.mjs
+
+      - name: Check exhaustive owned error mappings
+        working-directory: reallyme/ssi
+        run: node scripts/check-error-mapping-boundaries.mjs
 
       - name: Check generated Buffa freshness
         working-directory: reallyme/ssi

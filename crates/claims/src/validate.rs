@@ -97,7 +97,7 @@ pub fn validate_claim_definition(claim: &ClaimDefinition) -> Result<(), ClaimsEr
     }
     if claim.disclosure.predicates.iter().any(|mode| {
         matches!(
-            mode,
+            *mode,
             DisclosureMode::Unspecified | DisclosureMode::Hidden | DisclosureMode::Reveal
         )
     }) {

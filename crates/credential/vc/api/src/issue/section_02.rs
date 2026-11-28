@@ -228,13 +228,12 @@ fn ietf_sd_jwt_confirmation_jwk(
                     use_enc: false,
                     kid: None,
                 },
-            )
-            .map_err(|_| VcApiError::InvalidSubject)?,
+            ).map_err(|error| { VcApiError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(error.reason(), (VcApiError::InvalidSubject).into())) })?,
         ),
         _ => return Err(VcApiError::InvalidSubject),
     };
     envelopes_jwk::proto_options::ProtectedJwk::try_from(jwk)
-        .map(Some).map_err(|_| VcApiError::InvalidSubject)
+        .map(Some).map_err(|error| { VcApiError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(error.reason(), (VcApiError::InvalidSubject).into())) })
 }
 
 /// Rebuild a caller JWK as a minimal public key matching the declared algorithm.
@@ -261,8 +260,7 @@ fn canonical_public_jwk(
         }
         envelopes_jwk::Jwk::Akp(_) => {}
     }
-    let owner = envelopes_jwk::proto_options::ProtectedJwk::try_from(jwk)
-        .map_err(|_| VcApiError::InvalidSubject)?;
+    let owner = envelopes_jwk::proto_options::ProtectedJwk::try_from(jwk).map_err(|error| { VcApiError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(error.reason(), (VcApiError::InvalidSubject).into())) })?;
     match (owner.as_jwk(), alg) {
         (envelopes_jwk::Jwk::Okp(value), CredentialAlgorithm::Ed25519)
             if value.kty == "OKP" && value.crv == "Ed25519" => Ok(owner),

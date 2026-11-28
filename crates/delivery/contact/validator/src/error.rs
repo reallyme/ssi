@@ -9,6 +9,10 @@ use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityC
 /// Errors returned when validating contact delivery messages and frames.
 #[derive(Debug, Error)]
 pub enum ContactValidationError {
+    /// Shared component provenance with the contact boundary interpretation.
+    #[error("upstream component failure")]
+    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
+
     /// Required input is absent, malformed, inconsistent, or out of bounds.
     #[error("invalid input")]
     InvalidInput,
@@ -29,6 +33,7 @@ pub enum ContactValidationError {
 impl From<ContactValidationError> for IdentityCoreErrorReason {
     fn from(reason: ContactValidationError) -> Self {
         match reason {
+            ContactValidationError::Upstream(failure) => failure.context(),
             ContactValidationError::InvalidInput => {
                 IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_CONTACT_VALIDATION_INVALID_INPUT
             }
@@ -41,6 +46,39 @@ impl From<ContactValidationError> for IdentityCoreErrorReason {
             ContactValidationError::SessionTranscriptMismatch => {
                 IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_CONTACT_VALIDATION_SESSION_TRANSCRIPT_MISMATCH
             }
+        }
+    }
+}
+
+impl ContactValidationError {
+    pub(crate) fn from_component(
+        source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
+        context: Self,
+    ) -> Self {
+        match source.upstream_failure() {
+            Some(failure) => Self::Upstream(failure.with_context(context.into())),
+            None => context,
+        }
+    }
+}
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for ContactValidationError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        match self {
+            Self::Upstream(failure) => Some(*failure),
+            Self::InvalidInput
+            | Self::Serialization
+            | Self::Expired
+            | Self::SessionTranscriptMismatch => None,
+        }
+    }
+}
+impl From<ContactValidationError>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: ContactValidationError) -> Self {
+        match error {
+            ContactValidationError::Upstream(failure) => failure.into(),
+            local => IdentityCoreErrorReason::from(local).into(),
         }
     }
 }

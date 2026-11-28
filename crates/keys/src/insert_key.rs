@@ -41,7 +41,14 @@ fn validate_key_pair(
         }
         _ => return Err(KeySetError::UnsupportedKeyPairAlgorithm),
     }
-    .map_err(|_| KeySetError::InvalidPrivateKeyMaterial)?;
+    .map_err(|error| {
+        KeySetError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                (KeySetError::InvalidPrivateKeyMaterial).into(),
+            ),
+        )
+    })?;
 
     if !reallyme_crypto::operations::constant_time::equal(&derived, parsed.public_key()) {
         return Err(KeySetError::KeyPairMismatch);

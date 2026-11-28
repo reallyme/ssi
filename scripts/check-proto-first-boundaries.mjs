@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkArchitecture } from "./architecture/check.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
@@ -79,35 +80,6 @@ function filesBelow(directory, predicate) {
   return result;
 }
 
-const schemaPackages = [
-  "identity/audit/v1",
-  "identity/credential/legacy/v1",
-  "identity/credential/mdoc/legacy/v1",
-  "identity/credential/v1",
-  "identity/contact/v1",
-  "identity/delivery/web/legacy/v1",
-  "identity/delivery/siop/legacy/v1",
-  "identity/did/attestation/legacy/v1",
-  "identity/did/me/v1",
-  "identity/did/projection/legacy/v1",
-  "identity/did/validation/legacy/v1",
-  "identity/did/v1",
-  "identity/eudi/registration/legacy/v1",
-  "identity/eudi/v1",
-  "identity/keys/v1",
-  "identity/presentation/policy/legacy/v1",
-  "identity/presentation/v1",
-  "identity/profile/legacy/v1",
-  "identity/status/v1",
-  "identity/status/legacy/v1",
-  "identity/oauth/legacy/v1",
-  "identity/json/legacy/v1",
-  "identity/trust/jades/legacy/v1",
-  "identity/trust/revocation/legacy/v1",
-  "identity/trust/v1",
-  "reallyme/identity/common/v1",
-  "reallyme/identity_core/v1",
-];
 const forbiddenCompatibilityCrates = [
   "crates/proto-audit",
   "crates/proto-common",
@@ -132,9 +104,9 @@ rejectPath("crates/proto/identity-codec");
 rejectPath("crates/did/core/proto");
 rejectPath("crates/presentation/proto");
 
-for (const packagePath of schemaPackages) {
-  requirePath(`crates/proto/proto/${packagePath}`);
-}
+// Package and field coverage come from compiled descriptors, including every
+// nested message and every generated package owned by this repository.
+checkArchitecture(root, "proto");
 requirePath("crates/proto/src/generated.rs");
 requirePath("crates/proto/src/generated/guarded_did/meid.did.v1.mod.rs");
 requireText("buf.gen.yaml", "zeroize_in=.meid.did.v1");
@@ -179,37 +151,6 @@ for (const proto of filesBelow(
 // The canonical generated directory owns the public SSI protobuf packages.
 // Key export bindings are private to the keys crate. Crypto is referenced
 // through the package published by its owning repository.
-const generatedPackagePrefixes = [
-  "identity.audit.",
-  "identity.credential.",
-  "identity.contact.",
-  "identity.delivery.",
-  "identity.oauth.",
-  "identity.json.",
-  "identity.did.",
-  "identity.eudi.",
-  "identity.presentation.",
-  "identity.profile.",
-  "identity.status.",
-  "identity.trust.",
-  "meid.did.",
-  "reallyme.identity.",
-  "reallyme.identity_core.",
-];
-
-for (const path of filesBelow(
-  "crates/proto/src/generated/buffa",
-  (candidate) => candidate.endsWith(".rs"),
-)) {
-  const fileName = path.slice(path.lastIndexOf("/") + 1);
-  if (
-    fileName !== "mod.rs" &&
-    !generatedPackagePrefixes.some((prefix) => fileName.startsWith(prefix))
-  ) {
-    failures.push(`${path}: generated package is outside canonical proto ownership`);
-  }
-}
-
 for (const manifest of [
   "Cargo.toml",
   "crates/proto/Cargo.toml",
@@ -253,8 +194,8 @@ for (const [path, projection] of [
   ["crates/delivery/web/validator/src/validator.rs", "LegacyDeliveryProtectedHeader"],
   ["crates/oauth/src/attestation_client_auth.rs", "LegacyAttestationProfileClaims"],
   ["crates/status/src/token_status_list/verify_jwt.rs", "TokenStatusX5cProtectedHeader"],
-  ["crates/delivery/siop/verifier/src/subject_binding.rs", "JwkThumbprintProjection"],
-  ["crates/oauth/src/dpop.rs", "JwkThumbprintProjection"],
+  ["crates/delivery/siop/verifier/src/subject_binding.rs", "reallyme_jose::jwk::thumbprint_sha256"],
+  ["crates/oauth/src/dpop.rs", "reallyme_jose::jwk::thumbprint_sha256_from_json"],
 ]) {
   requireText(path, projection);
   rejectPattern(path, /\bjson!\s*\(/u, "hand-built JSON object");
@@ -309,6 +250,26 @@ rejectText(
   "generated::proto::reallyme_identity_core",
 );
 
+// Shared contracts must remain schema-owned, including compatibility projections.
+const schemaRoot = "crates/proto/proto";
+const disclosureOwners = filesBelow(schemaRoot, (path) => path.endsWith(".proto"))
+  .filter((path) => /enum\s+DisclosureMode\s*\{/u.test(read(path)));
+if (disclosureOwners.length !== 1 || disclosureOwners[0] !== `${schemaRoot}/identity/credential/v1/claims.proto`) {
+  failures.push("DisclosureMode must have exactly one schema definition in credential/v1/claims.proto");
+}
+// Descriptor checks above bind legacy string fields to their schema enums and
+// original wire identities. Requiring enum-typed replacement fields here would
+// contradict that compatibility contract.
+requireText(`${schemaRoot}/identity/audit/v1/provenance.proto`, "message VerificationProvenance");
+for (const path of ["crates/claims/src/model.rs", "crates/presentation/core/src/model.rs"]) {
+  rejectPattern(path, /enum\s+DisclosureMode\b/u, "hand-written disclosure contract");
+}
+rejectPattern("crates/trust/api/src/dto.rs", /(?:struct|enum)\s+(?:Trust\w+|Certificate\w+|AuthorizationPurpose|X509\w+)/u, "copied trust receipt contract");
+requireText("crates/trust/api/src/dto.rs", "pub use reallyme_trust::dto::{");
+rejectPattern("crates/did/core/engine/src/validate/diagnostic.rs", /enum\s+DidValidation(?:Code|Location)\b/u, "hand-written diagnostic value set");
+rejectPattern("crates/revocation/src/model.rs", /enum\s+(?:SoftFailMode|RevocationSource)\b/u, "hand-written revocation value set");
+
+
 if (failures.length > 0) {
   for (const failure of failures) {
     console.error(`proto-first boundary check failed: ${failure}`);
@@ -316,4 +277,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log("proto-first boundary checks passed");
+if (!process.exitCode) console.log("proto-first boundary checks passed");

@@ -5,12 +5,12 @@
 #![allow(missing_docs, clippy::indexing_slicing, clippy::unwrap_used)]
 //! Test coverage for this crate.
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use reallyme_trust_x509::{
     evaluate_tsl_service_policy_for_ca, BasicConstraints, KeyUsage, QcStatements,
     TslCertificateBinding, TslServicePolicyInput, TslServiceStatus, TslServiceType,
     TslValidationPolicy, X509Certificate, X509Error, X509PolicyFailure,
 };
-use sha1::{Digest, Sha1};
 use time::{Date, Month, OffsetDateTime, PrimitiveDateTime, Time};
 
 /// RFC 8410 Ed25519 SubjectPublicKeyInfo prefix; the 32 key octets follow.
@@ -27,7 +27,11 @@ fn service_ca_spki_der() -> Vec<u8> {
 
 /// RFC 5280 Section 4.2.1.2 method 1 over the subjectPublicKey bits.
 fn method_one_key_identifier() -> Vec<u8> {
-    Sha1::digest(ED25519_PUBLIC_KEY).to_vec()
+    // Fixed method-1 vector keeps the expected value independent of the helper.
+    [
+        142, 13, 157, 238, 184, 154, 2, 45, 99, 117, 219, 8, 195, 224, 12, 160, 134, 57, 131, 249,
+    ]
+    .to_vec()
 }
 
 /// RFC 7093 Section 2 method 1: leftmost 160 bits of SHA-256.
@@ -112,8 +116,10 @@ fn tsl_policy_rejects_non_granted_service() {
     let err = evaluate_tsl_service_policy_for_ca(&service, &service_ca(), &policy).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::PolicyFailed(X509PolicyFailure::TslStatusNotGranted)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::TslStatusNotGranted
+        ))
     );
 }
 
@@ -126,8 +132,10 @@ fn tsl_policy_rejects_wrong_service_type() {
     let err = evaluate_tsl_service_policy_for_ca(&service, &service_ca(), &policy).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::PolicyFailed(X509PolicyFailure::TslServiceTypeMismatch)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::TslServiceTypeMismatch
+        ))
     );
 }
 
@@ -138,8 +146,10 @@ fn tsl_policy_rejects_wrong_territory() {
     let err = evaluate_tsl_service_policy_for_ca(&service(), &service_ca(), &policy).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::PolicyFailed(X509PolicyFailure::TslTerritoryMismatch)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::TslTerritoryMismatch
+        ))
     );
 }
 
@@ -152,8 +162,10 @@ fn tsl_policy_rejects_service_not_yet_effective() {
     let err = evaluate_tsl_service_policy_for_ca(&service, &service_ca(), &policy).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::PolicyFailed(X509PolicyFailure::TslStatusNotEffective)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::TslStatusNotEffective
+        ))
     );
 }
 
@@ -165,8 +177,8 @@ fn tsl_policy_rejects_stale_service_status() {
     let err = evaluate_tsl_service_policy_for_ca(&service(), &service_ca(), &policy).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::PolicyFailed(X509PolicyFailure::TslStatusTooOld)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::PolicyFailed(X509PolicyFailure::TslStatusTooOld))
     );
 }
 
@@ -192,8 +204,10 @@ fn tsl_policy_rejects_missing_ca_binding() {
     let err = evaluate_tsl_service_policy_for_ca(&service, &service_ca(), &policy).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::PolicyFailed(X509PolicyFailure::TslCertificateBindingMissing)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::TslCertificateBindingMissing
+        ))
     );
 }
 
@@ -206,8 +220,10 @@ fn tsl_policy_rejects_ca_binding_mismatch() {
     let err = evaluate_tsl_service_policy_for_ca(&service, &service_ca(), &policy).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::PolicyFailed(X509PolicyFailure::TslCertificateBindingMismatch)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::TslCertificateBindingMismatch
+        ))
     );
 }
 
@@ -226,8 +242,10 @@ fn tsl_policy_rejects_binding_to_forged_subject_key_identifier_extension() {
     let err = evaluate_tsl_service_policy_for_ca(&service, &service_ca, &policy).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::PolicyFailed(X509PolicyFailure::TslCertificateBindingMismatch)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::TslCertificateBindingMismatch
+        ))
     );
 }
 
@@ -243,8 +261,10 @@ fn tsl_ca_policy_does_not_accept_a_bound_end_entity_leaf() {
 
     let err = evaluate_tsl_service_policy_for_ca(&service(), &end_entity, &policy).unwrap_err();
     assert_eq!(
-        err,
-        X509Error::PolicyFailed(X509PolicyFailure::TslCertificateBindingMismatch)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::TslCertificateBindingMismatch
+        ))
     );
 }
 

@@ -25,10 +25,11 @@ include = [
 
 [features]
 default = ["native"]
-native = ["reallyme-data-integrity/native", "reallyme-crypto/native"]
-wasm = ["reallyme-data-integrity/wasm", "reallyme-crypto/wasm"]
+native = ["reallyme-data-integrity/native", "reallyme-crypto/native", "reallyme-jose/native"]
+wasm = ["reallyme-data-integrity/wasm", "reallyme-crypto/wasm", "reallyme-jose/wasm"]
 
 [dependencies]
+reallyme-jose = { workspace = true }
 buffa-types = { workspace = true, features = ["sensitive"] }
 reallyme-codec = { workspace = true, features = ["base64url", "cbor", "multikey"] }
 reallyme-crypto = { workspace = true, features = ["dispatch", "ed25519", "ml-dsa-87", "ml-kem-768", "ml-kem-1024", "p256", "secp256k1", "sha2", "x25519"] }

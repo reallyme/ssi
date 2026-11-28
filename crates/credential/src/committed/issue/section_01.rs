@@ -111,8 +111,7 @@ impl CredentialPayloadSigner for CryptoSignerAdapter<'_> {
 
     fn sign_payload(&self, payload: &[u8]) -> Result<Vec<u8>, VcError> {
         self.signer
-            .sign(payload)
-            .map_err(|_| VcError::InvalidCredential)
+            .sign(payload).map_err(|source| VcError::from_component(source, VcError::InvalidCredential))
     }
 }
 
@@ -297,7 +296,7 @@ pub fn issue_credential_with_payload_signer<R: SaltRng + ?Sized>(
 
     // 5) Canonicalize + sign
     let signing_bytes =
-        canonical_credential_bytes(&envelope).map_err(|_| VcError::Canonicalization)?;
+        canonical_credential_bytes(&envelope).map_err(|source| VcError::from_component(source, VcError::Canonicalization))?;
 
     let envelope_hash = sha256(&signing_bytes);
 
@@ -362,7 +361,7 @@ fn normalize_signature_to_raw(alg: CryptoAlg, sig: &[u8]) -> Result<Vec<u8>, VcE
             let signature = if sig.len() == 64 {
                 sig.try_into().map_err(|_| VcError::InvalidCredential)?
             } else {
-                p256_ecdsa_der_to_jose_signature(sig).map_err(|_| VcError::InvalidCredential)?
+                p256_ecdsa_der_to_jose_signature(sig).map_err(|error| { VcError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(error.reason(), (VcError::InvalidCredential).into())) })?
             };
             normalize_p256_zk_signature_low_s(signature).map(|signature| signature.to_vec())
         }
@@ -372,8 +371,7 @@ fn normalize_signature_to_raw(alg: CryptoAlg, sig: &[u8]) -> Result<Vec<u8>, VcE
                 return Ok(sig.to_vec());
             }
             secp256k1_ecdsa_der_to_jose_signature(sig)
-                .map(|signature| signature.to_vec())
-                .map_err(|_| VcError::InvalidCredential)
+                .map(|signature| signature.to_vec()).map_err(|error| { VcError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(error.reason(), (VcError::InvalidCredential).into())) })
         }
 
         _ => Err(VcError::UnsupportedProfile),

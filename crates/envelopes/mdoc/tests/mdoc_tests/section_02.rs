@@ -19,10 +19,7 @@ fn device_response_decoder_requires_status() {
         Ok(_) => MdocEnvelopeError::UnsupportedOperation,
         Err(err) => err,
     };
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedDeviceResponse)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedDeviceResponse)));
 }
 
 #[test]
@@ -48,7 +45,7 @@ fn device_response_decoder_rejects_trailing_cbor() {
         Ok(_) => MdocEnvelopeError::UnsupportedOperation,
         Err(err) => err,
     };
-    assert_eq!(err, MdocEnvelopeError::Cbor);
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::Cbor));
 }
 
 #[test]
@@ -63,10 +60,7 @@ fn device_response_rejects_cbor_depth_over_limit() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::CborDepthExceeded)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::CborDepthExceeded)));
 }
 
 #[test]
@@ -81,10 +75,7 @@ fn device_response_rejects_cbor_array_over_limit() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::CborArrayTooLarge)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::CborArrayTooLarge)));
 }
 
 #[test]
@@ -104,10 +95,7 @@ fn device_response_rejects_cbor_map_over_limit() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::CborMapTooLarge)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::CborMapTooLarge)));
 }
 
 #[test]
@@ -259,10 +247,7 @@ fn verification_rejects_authenticated_unsupported_mso_version_and_digest_algorit
             1_700_000_001,
         )
         .err();
-        assert_eq!(
-            error,
-            Some(MdocEnvelopeError::InvalidInput(expected_reason))
-        );
+        assert_eq!((error).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(expected_reason))));
     }
 }
 
@@ -305,10 +290,10 @@ fn issuer_auth_uses_iso_tagged_mso_types() {
         kid: Some(kid.as_slice()),
     };
     let (document, _) = build_mso_mdoc(&valid_config(), &sample_elements(), &signer).unwrap();
-    let payload = cose_verify1(
-        &document.issuer_signed.issuer_auth,
-        resolver_for_kid(kid, issuer_public_key),
-    )
+    let resolver = resolver_for_kid(kid, issuer_public_key);
+    let payload = cose_verify1(&document.issuer_signed.issuer_auth, |algorithm, kid| {
+        resolver(algorithm.crypto_algorithm().ok()?, kid)
+    })
     .unwrap();
     let payload_value = ciborium_value(&payload);
     let (tag, encoded_mso) = payload_value.as_tag().unwrap();
@@ -426,10 +411,7 @@ fn issuer_signed_transport_embeds_es256_x5chain_cose() {
             })
         },
     );
-    assert!(matches!(
-        invalid_certificate_time,
-        Err(MdocEnvelopeError::InvalidSignature)
-    ));
+    assert!(((invalid_certificate_time).err().map(IdentityReason::from) == Some(IdentityReason::from(MdocEnvelopeError::InvalidSignature))));
     let verified_receipt = verify_issuer_signed_mdoc_receipt_with_x5chain(
         &document,
         |presented_certificates, signing_time_unix| {
@@ -457,9 +439,8 @@ fn issuer_signed_transport_embeds_es256_x5chain_cose() {
         },
         1_750_000_000,
     );
-    assert_eq!(expired_iaca.err(), Some(MdocEnvelopeError::InvalidSignature));
-    assert_eq!(
-        verify_issuer_signed_mdoc_receipt_with_x5chain(
+    assert_eq!((expired_iaca.err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidSignature)));
+    assert_eq!((verify_issuer_signed_mdoc_receipt_with_x5chain(
             &document,
             |presented_certificates, signing_time_unix| {
                 assert_eq!(signing_time_unix, 1_700_000_000);
@@ -468,9 +449,7 @@ fn issuer_signed_transport_embeds_es256_x5chain_cose() {
             },
             1_800_000_000,
         )
-        .err(),
-        Some(MdocEnvelopeError::Expired)
-    );
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::Expired)));
 }
 
 #[test]
@@ -483,9 +462,7 @@ fn x5chain_issuer_signer_rejects_an_empty_certificate_path() {
         x5chain_der: &[],
     };
 
-    assert_eq!(
-        build_mso_mdoc(&valid_config(), &sample_elements(), &signer).err(),
-        Some(MdocEnvelopeError::Signing),
+    assert_eq!((build_mso_mdoc(&valid_config(), &sample_elements(), &signer).err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::Signing)),
     );
 }
 
@@ -554,7 +531,7 @@ fn verification_rejects_tampered_issuer_signed_item() {
         Err(err) => err,
     };
 
-    assert_eq!(err, MdocEnvelopeError::InvalidDigest);
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidDigest));
 }
 
 #[test]
@@ -583,12 +560,9 @@ fn verification_rejects_authenticated_duplicate_digest_identifier() {
     )
     .err();
 
-    assert_eq!(
-        error,
-        Some(MdocEnvelopeError::InvalidInput(
+    assert_eq!((error).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::DuplicateDigestIdentifier,
-        ))
-    );
+        ))));
 }
 
 #[test]
@@ -614,7 +588,7 @@ fn verification_rejects_wrong_issuer_namespace() {
         Err(err) => err,
     };
 
-    assert_eq!(err, MdocEnvelopeError::InvalidDigest);
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidDigest));
 }
 
 #[test]
@@ -638,7 +612,7 @@ fn verification_rejects_wrong_issuer_key() {
         Err(err) => err,
     };
 
-    assert_eq!(err, MdocEnvelopeError::InvalidSignature);
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidSignature));
 }
 
 #[test]
@@ -667,10 +641,7 @@ fn issuance_rejects_invalid_validity_window() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidValidityWindow)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidValidityWindow)));
 }
 
 #[test]
@@ -693,10 +664,7 @@ fn issuance_rejects_too_many_elements() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::TooManyElements)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::TooManyElements)));
 }
 
 #[test]
@@ -722,10 +690,7 @@ fn issuance_rejects_too_many_namespaces() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::TooManyNamespaces)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::TooManyNamespaces)));
 }
 
 #[test]
@@ -748,10 +713,7 @@ fn issuance_rejects_too_many_elements_per_namespace() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::TooManyElementsPerNamespace)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::TooManyElementsPerNamespace)));
 }
 
 #[test]
@@ -773,10 +735,7 @@ fn issuance_rejects_conflicting_duplicate_element_identifier() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::DuplicateElementIdentifier)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::DuplicateElementIdentifier)));
 }
 
 #[test]
@@ -788,8 +747,5 @@ fn device_response_decoder_rejects_oversized_serialized_cbor_before_parsing() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::CborInputTooLarge)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::CborInputTooLarge)));
 }

@@ -5,6 +5,7 @@
 #![allow(missing_docs, clippy::indexing_slicing, clippy::unwrap_used)]
 //! Test coverage for this crate.
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::collections::BTreeMap;
 
 use reallyme_credential_claims::{
@@ -219,10 +220,12 @@ fn tampered_opening_value_does_not_verify() {
     built.bundle.claims[0].value.push(b'0');
 
     assert_eq!(
-        verify_subject_private_bundle(&built.commitment, &built.bundle),
-        Err(ClaimsError::InvalidInput(
+        ((verify_subject_private_bundle(&built.commitment, &built.bundle))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidCommitmentProof
-        ))
+        )))
     );
 }
 
@@ -237,10 +240,12 @@ fn relabeled_claim_path_does_not_verify() {
     built.bundle.claims[0].claim_path = "/claims/administrator".to_owned();
 
     assert_eq!(
-        verify_subject_private_bundle(&built.commitment, &built.bundle),
-        Err(ClaimsError::InvalidInput(
+        ((verify_subject_private_bundle(&built.commitment, &built.bundle))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidCommitmentProof
-        ))
+        )))
     );
 }
 
@@ -255,10 +260,12 @@ fn tampered_merkle_path_does_not_verify() {
     built.bundle.claims[0].merkle_path[0][0] ^= 1;
 
     assert_eq!(
-        verify_subject_private_bundle(&built.commitment, &built.bundle),
-        Err(ClaimsError::InvalidInput(
+        ((verify_subject_private_bundle(&built.commitment, &built.bundle))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidCommitmentProof
-        ))
+        )))
     );
 }
 
@@ -273,10 +280,12 @@ fn duplicate_private_openings_are_rejected() {
     built.bundle.claims[1] = duplicate_opening(&built.bundle.claims[0]);
 
     assert_eq!(
-        verify_subject_private_bundle(&built.commitment, &built.bundle),
-        Err(ClaimsError::InvalidInput(
+        ((verify_subject_private_bundle(&built.commitment, &built.bundle))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidPrivateBundleTree
-        ))
+        )))
     );
 }
 
@@ -291,10 +300,12 @@ fn inconsistent_private_tree_metadata_is_rejected() {
     built.bundle.tree.depth = 2;
 
     assert_eq!(
-        verify_subject_private_bundle(&built.commitment, &built.bundle),
-        Err(ClaimsError::InvalidInput(
+        ((verify_subject_private_bundle(&built.commitment, &built.bundle))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidPrivateBundleTree
-        ))
+        )))
     );
 
     let mut built =
@@ -302,10 +313,12 @@ fn inconsistent_private_tree_metadata_is_rejected() {
     built.bundle.claims[0].index = built.bundle.tree.count;
 
     assert_eq!(
-        verify_subject_private_bundle(&built.commitment, &built.bundle),
-        Err(ClaimsError::InvalidInput(
+        ((verify_subject_private_bundle(&built.commitment, &built.bundle))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidPrivateBundleTree
-        ))
+        )))
     );
 }
 
@@ -320,10 +333,12 @@ fn unsupported_commitment_encoding_is_rejected_by_verifier() {
     built.commitment.value_encoding = ENCODING_JCS_UTF8.to_owned();
 
     assert_eq!(
-        verify_subject_private_bundle(&built.commitment, &built.bundle),
-        Err(ClaimsError::InvalidInput(
+        ((verify_subject_private_bundle(&built.commitment, &built.bundle))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::UnsupportedCommitmentEncoding
-        ))
+        )))
     );
 }
 
@@ -341,18 +356,22 @@ fn zk_encoding_is_valid_public_metadata_but_not_a_generic_claim_opening() {
     built.commitment.value_encoding = "RM-CV-ZK-COMMON-CREDENTIAL-ROOT-V1".to_owned();
     assert_eq!(validate_claims_commitment(&built.commitment), Ok(()));
     assert_eq!(
-        verify_subject_private_bundle(&built.commitment, &built.bundle),
-        Err(ClaimsError::InvalidInput(
+        ((verify_subject_private_bundle(&built.commitment, &built.bundle))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::UnsupportedCommitmentEncoding
-        ))
+        )))
     );
 
     built.commitment.value_encoding = "x".repeat(65);
     assert_eq!(
-        validate_claims_commitment(&built.commitment),
-        Err(ClaimsError::InvalidInput(
+        ((validate_claims_commitment(&built.commitment))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidCommitmentMaterial
-        ))
+        )))
     );
 }
 
@@ -394,10 +413,12 @@ fn standalone_opening_rejects_index_outside_leaf_count() {
     shifted.index = 3;
 
     assert_eq!(
-        verify_claim_opening(&built.commitment, &built.bundle.tree, &shifted),
-        Err(ClaimsError::InvalidInput(
+        ((verify_claim_opening(&built.commitment, &built.bundle.tree, &shifted))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidPrivateBundleTree
-        ))
+        )))
     );
 }
 
@@ -414,10 +435,12 @@ fn standalone_opening_rejects_path_length_not_matching_depth() {
     truncated.merkle_path.pop();
 
     assert_eq!(
-        verify_claim_opening(&built.commitment, &built.bundle.tree, &truncated),
-        Err(ClaimsError::InvalidInput(
+        ((verify_claim_opening(&built.commitment, &built.bundle.tree, &truncated))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidPrivateBundleTree
-        ))
+        )))
     );
 
     let wrong_depth = MerkleTreeInfo {
@@ -425,18 +448,22 @@ fn standalone_opening_rejects_path_length_not_matching_depth() {
         count: built.bundle.tree.count,
     };
     assert_eq!(
-        verify_claim_opening(&built.commitment, &wrong_depth, &built.bundle.claims[0]),
-        Err(ClaimsError::InvalidInput(
+        ((verify_claim_opening(&built.commitment, &wrong_depth, &built.bundle.claims[0]))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidPrivateBundleTree
-        ))
+        )))
     );
 
     let empty_tree = MerkleTreeInfo { depth: 0, count: 0 };
     assert_eq!(
-        verify_claim_opening(&built.commitment, &empty_tree, &built.bundle.claims[0]),
-        Err(ClaimsError::InvalidInput(
+        ((verify_claim_opening(&built.commitment, &empty_tree, &built.bundle.claims[0]))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidPrivateBundleTree
-        ))
+        )))
     );
 }
 
@@ -456,10 +483,12 @@ fn standalone_opening_rejects_salts_outside_public_bounds() {
         let mut opening = duplicate_opening(&built.bundle.claims[0]);
         opening.salt = vec![7_u8; usize::try_from(salt_len).unwrap()];
         assert_eq!(
-            verify_claim_opening(&commitment, &built.bundle.tree, &opening),
-            Err(ClaimsError::InvalidInput(
+            ((verify_claim_opening(&commitment, &built.bundle.tree, &opening))
+                .err()
+                .map(IdentityReason::from)),
+            Some(IdentityReason::from(ClaimsError::InvalidInput(
                 ClaimsInvalidReason::InvalidCommitmentMaterial
-            ))
+            )))
         );
     }
 }
@@ -524,28 +553,30 @@ fn integer_claims_reject_out_of_range_cross_variant_values() {
     negative_unsigned.insert("age".to_owned(), ClaimValue::Signed(-1));
     let negative_unsigned = ClaimValue::Object(negative_unsigned);
     assert_eq!(
-        build_claims_commitment(
+        ((build_claims_commitment(
             build_input(&registry, &negative_unsigned),
             &mut DeterministicSaltSource { next: 5 },
         )
-        .err(),
-        Some(ClaimsError::InvalidInput(
+        .err())
+        .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ClaimValueTypeMismatch
-        ))
+        )))
     );
 
     let mut oversized_signed = BTreeMap::new();
     oversized_signed.insert("score".to_owned(), ClaimValue::Unsigned(u64::MAX));
     let oversized_signed = ClaimValue::Object(oversized_signed);
     assert_eq!(
-        build_claims_commitment(
+        ((build_claims_commitment(
             build_input(&registry, &oversized_signed),
             &mut DeterministicSaltSource { next: 5 },
         )
-        .err(),
-        Some(ClaimsError::InvalidInput(
+        .err())
+        .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ClaimValueTypeMismatch
-        ))
+        )))
     );
 }
 

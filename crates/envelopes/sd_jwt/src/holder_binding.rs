@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
-use reallyme_crypto::core::HashAlgorithm;
 use reallyme_crypto::dispatch::hash_digest;
 use reallyme_crypto::jwk::Jwk;
 use reallyme_crypto::operations::constant_time::equal as constant_time_equal;
@@ -12,11 +11,9 @@ use reallyme_jose::jwt::{
     encode_signed_jwt_with_header_options, JwtClaimsValidationPolicy, JwtHeaderEncodeOptions,
     JwtHeaderValidationOptions, JwtTemporalValidationPolicy,
 };
-use reallyme_ssi_proto::generated::legacy_credential::{
-    JwkThumbprintProjection, SdJwtKeyBindingClaims,
-};
+use reallyme_ssi_proto::generated::legacy_credential::SdJwtKeyBindingClaims;
 use serde_json::Value;
-use zeroize::{Zeroize, Zeroizing};
+use zeroize::Zeroizing;
 
 use crate::sensitive::{zeroize_json_value, JsonOwner};
 use crate::{serialize_sd_jwt_compact, SdJwtEnvelopeError, SdJwtHashAlgorithm};
@@ -136,7 +133,12 @@ pub fn build_key_binding_jwt(
         options.holder_private_key,
         &JwtHeaderEncodeOptions::new(Some("kb+jwt".to_owned())),
     )
-    .map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt);
+    .map_err(|error| {
+        SdJwtEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            (SdJwtEnvelopeError::InvalidKeyBindingJwt).into(),
+        ))
+    });
     zeroize_json_value(&mut payload);
     token
 }
@@ -166,7 +168,12 @@ pub(crate) fn verify_key_binding_jwt(
         claims_policy,
         &JwtHeaderValidationOptions::new(false, false, KEY_BINDING_TYP_VALUES),
     )
-    .map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
+    .map_err(|error| {
+        SdJwtEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            SdJwtEnvelopeError::InvalidKeyBindingJwt.into(),
+        ))
+    })?;
 
     let issued_at = payload
         .get("iat")
@@ -237,22 +244,21 @@ pub(crate) fn hash_algorithm_from_payload(
 fn hash_algorithm_from_issuer_jwt(
     issuer_signed_jwt: &str,
 ) -> Result<SdJwtHashAlgorithm, SdJwtEnvelopeError> {
-    let mut components = issuer_signed_jwt.split('.');
-    let _protected = components
-        .next()
-        .ok_or(SdJwtEnvelopeError::InvalidIssuerJwt)?;
-    let payload = components
-        .next()
-        .ok_or(SdJwtEnvelopeError::InvalidIssuerJwt)?;
-    let _signature = components
-        .next()
-        .ok_or(SdJwtEnvelopeError::InvalidIssuerJwt)?;
-    if components.next().is_some() || payload.len() > MAX_ISSUER_PAYLOAD_BYTES {
+    let parts = crate::frame_compact_jwt::frame_compact_jwt(
+        issuer_signed_jwt,
+        reallyme_jose::api::contract::JoseJwsTransportCharacterPolicy::JOSE_JWS_TRANSPORT_CHARACTER_POLICY_OPAQUE_UTF8,
+        SdJwtEnvelopeError::InvalidIssuerJwt,
+    )?;
+    let payload = parts.payload();
+    if payload.len() > MAX_ISSUER_PAYLOAD_BYTES {
         return Err(SdJwtEnvelopeError::InvalidIssuerJwt);
     }
-    let payload = Zeroizing::new(
-        base64url_to_bytes(payload).map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?,
-    );
+    let payload = Zeroizing::new(base64url_to_bytes(payload).map_err(|error| {
+        SdJwtEnvelopeError::Upstream(identity_core_primitives::map_codec_error::base64url(
+            error,
+            (SdJwtEnvelopeError::InvalidIssuerJwt).into(),
+        ))
+    })?);
     if payload.len() > MAX_ISSUER_PAYLOAD_BYTES {
         return Err(SdJwtEnvelopeError::InvalidIssuerJwt);
     }
@@ -272,12 +278,26 @@ pub(crate) fn validate_key_binding_confirmation(
     let confirmation_jwk = ProtectedJwk::try_from(
         Jwk::deserialize(confirmation_jwk).map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?,
     )
-    .map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
+    .map_err(|error| {
+        SdJwtEnvelopeError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                (SdJwtEnvelopeError::InvalidKeyBindingJwt).into(),
+            ),
+        )
+    })?;
     let confirmation_public_key = Zeroizing::new(
         confirmation_jwk
             .as_jwk()
             .public_key_bytes()
-            .map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?,
+            .map_err(|error| {
+                SdJwtEnvelopeError::Upstream(
+                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                        error.reason(),
+                        (SdJwtEnvelopeError::InvalidKeyBindingJwt).into(),
+                    ),
+                )
+            })?,
     );
     // RFC 9901 §§4.1.2 and 7.3 bind KB-JWT verification to the key fixed by
     // the issuer-signed `cnf` claim. The thumbprint binds the supplied JWK to
@@ -308,7 +328,7 @@ fn validate_confirmation_material(
     Ok(())
 }
 
-fn jwk_thumbprint_sha256(jwk: &Jwk) -> Result<[u8; 32], SdJwtEnvelopeError> {
+fn jwk_thumbprint_sha256(jwk: &Jwk) -> Result<Zeroizing<[u8; 32]>, SdJwtEnvelopeError> {
     let invalid = SdJwtEnvelopeError::InvalidKeyBindingJwt;
     let (kty, crv, x, y) = match jwk {
         Jwk::Ec(ec) => (
@@ -328,16 +348,15 @@ fn jwk_thumbprint_sha256(jwk: &Jwk) -> Result<[u8; 32], SdJwtEnvelopeError> {
     if crv.is_empty() || x.is_empty() {
         return Err(invalid);
     }
-    let mut projection = JwkThumbprintProjection::default()
-        .with_crv(crv.to_owned())
-        .with_kty(kty.to_owned())
-        .with_x(x.to_owned());
-    projection.y = y.map(|value| value.to_owned().into());
-    let mut encoded = crate::sensitive::serialize_json(&projection).map_err(|_| invalid)?;
-    let mut digest = hash_digest(HashAlgorithm::Sha2_256, &encoded)?;
-    encoded.zeroize();
-    let result = <[u8; 32]>::try_from(digest.as_slice())
-        .map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt);
-    digest.zeroize();
-    result
+    let members = match (kty, y) {
+        ("EC", Some(y)) => reallyme_jose::jwk::JwkThumbprintMembers::Ec { crv, x, y },
+        ("OKP", None) => reallyme_jose::jwk::JwkThumbprintMembers::Okp { crv, x },
+        _ => return Err(invalid),
+    };
+    reallyme_jose::jwk::thumbprint_sha256(&members).map_err(|error| {
+        SdJwtEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            invalid.into(),
+        ))
+    })
 }

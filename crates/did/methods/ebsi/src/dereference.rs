@@ -7,6 +7,7 @@
 use reallyme_ssi_proto::generated::legacy_json::{
     __buffa::oneof::legacy_json_value::Kind, LegacyJsonMember, LegacyJsonObject, LegacyJsonValue,
 };
+use reallyme_ssi_proto::GuardedBytes;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::{DidEbsiDocument, DidEbsiError, DidEbsiErrorReason};
@@ -25,7 +26,7 @@ pub enum DidEbsiDereferenceKind {
 pub struct DidEbsiDereferenceResult {
     /// Selected resource class.
     pub kind: DidEbsiDereferenceKind,
-    encoded: Vec<u8>,
+    encoded: GuardedBytes,
 }
 
 impl DidEbsiDereferenceResult {
@@ -45,7 +46,6 @@ impl core::fmt::Debug for DidEbsiDereferenceResult {
 impl Zeroize for DidEbsiDereferenceResult {
     fn zeroize(&mut self) {
         self.encoded.zeroize();
-        self.encoded.clear();
     }
 }
 
@@ -68,7 +68,7 @@ pub fn dereference_did_ebsi_document(
     if did_url == did {
         return Ok(DidEbsiDereferenceResult {
             kind: DidEbsiDereferenceKind::Document,
-            encoded: document.as_bytes().to_vec(),
+            encoded: document.as_bytes().to_vec().into(),
         });
     }
     let fragment = did_url
@@ -98,11 +98,11 @@ pub fn dereference_did_ebsi_document(
         })
         .collect();
     let guarded = LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object)));
-    let mut encoded = identity_core_primitives::encode_json::encode_guarded_json(&guarded)
+    let encoded = identity_core_primitives::encode_json::encode_guarded_json(&guarded)
         .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::InvalidDocument))?;
     Ok(DidEbsiDereferenceResult {
         kind: DidEbsiDereferenceKind::Fragment,
-        encoded: core::mem::take(&mut *encoded),
+        encoded,
     })
 }
 

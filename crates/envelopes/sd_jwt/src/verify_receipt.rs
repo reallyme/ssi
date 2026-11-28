@@ -6,7 +6,6 @@
 
 use core::fmt;
 
-use reallyme_codec::{base64url::base64url_to_bytes, jcs::canonicalize_json_text};
 use reallyme_crypto::jwk::proto_options::ProtectedJwk;
 use reallyme_crypto::jwk::{p256_public_key_to_jwk, Jwk, JwkOptions};
 use reallyme_jose::jwt::{
@@ -26,9 +25,8 @@ use crate::{
     MAX_SD_JWT_EXPECTED_CLAIM_BYTES,
 };
 
-const MAX_PROTECTED_HEADER_BYTES: usize = 16 * 1024;
-const MAX_X5C_CERTIFICATES: usize = 10;
-const MAX_X5C_CERTIFICATE_BYTES: usize = 256 * 1024;
+mod read_issuer_x5c;
+pub use read_issuer_x5c::parse_sd_jwt_issuer_x5c;
 
 /// Holder binding authenticated from the issuer-signed `cnf.jwk` claim.
 pub struct ValidatedSdJwtHolderBinding {
@@ -181,7 +179,12 @@ fn verify_bound_sd_jwt_credential(
             policy.issuer_accepted_typ_values,
         ),
     )
-    .map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
+    .map_err(|error| {
+        SdJwtEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            SdJwtEnvelopeError::InvalidIssuerJwt.into(),
+        ))
+    })?;
     let holder_binding = validate_holder_binding(&issuer_payload, policy)?;
     let mut resolved_payload = JsonOwner::new(process_sd_jwt_payload(
         (*issuer_payload).clone(),
@@ -255,20 +258,37 @@ fn verify_bound_sd_jwt_credential_with_x5c(
                 kid: None,
             },
         )
-        .map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?,
+        .map_err(|error| {
+            SdJwtEnvelopeError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    (SdJwtEnvelopeError::InvalidIssuerJwt).into(),
+                ),
+            )
+        })?,
     ))
-    .map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
+    .map_err(|error| {
+        SdJwtEnvelopeError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                (SdJwtEnvelopeError::InvalidIssuerJwt).into(),
+            ),
+        )
+    })?;
     // X.509 SubjectPublicKeyInfo conventionally carries an uncompressed SEC1
     // point, while ReallyMe JWKs use the canonical compressed representation.
     // Re-derive the verification bytes from the authenticated JWK so strict
     // JWK/raw-key binding compares one canonical representation of the same
     // curve point rather than treating valid SEC1 encodings as different keys.
-    let canonical_issuer_public_key = Zeroizing::new(
-        issuer_jwk
-            .as_jwk()
-            .public_key_bytes()
-            .map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?,
-    );
+    let canonical_issuer_public_key =
+        Zeroizing::new(issuer_jwk.as_jwk().public_key_bytes().map_err(|error| {
+            SdJwtEnvelopeError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    (SdJwtEnvelopeError::InvalidIssuerJwt).into(),
+                ),
+            )
+        })?);
     policy.issuer_allow_embedded_key_header = true;
     verify_bound_sd_jwt_credential(
         compact,
@@ -276,66 +296,6 @@ fn verify_bound_sd_jwt_credential_with_x5c(
         &canonical_issuer_public_key,
         &policy,
     )
-}
-
-/// Parses the bounded leaf-first `x5c` chain from an SD-JWT issuer JWS.
-///
-/// This performs only strict structural and size validation. Callers must
-/// validate the returned path against deployment-controlled trust anchors and
-/// bind the resulting leaf key back to the issuer signature.
-pub fn parse_sd_jwt_issuer_x5c(compact: &str) -> Result<Vec<Vec<u8>>, SdJwtEnvelopeError> {
-    let issuer_signed_jwt = compact
-        .split('~')
-        .next()
-        .ok_or(SdJwtEnvelopeError::InvalidCompactSerialization)?;
-    let mut components = issuer_signed_jwt.split('.');
-    let protected = components
-        .next()
-        .ok_or(SdJwtEnvelopeError::InvalidIssuerJwt)?;
-    if components.next().is_none() || components.next().is_none() || components.next().is_some() {
-        return Err(SdJwtEnvelopeError::InvalidIssuerJwt);
-    }
-    let protected = Zeroizing::new(
-        base64url_to_bytes(protected).map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?,
-    );
-    if protected.is_empty() || protected.len() > MAX_PROTECTED_HEADER_BYTES {
-        return Err(SdJwtEnvelopeError::InvalidIssuerJwt);
-    }
-    let protected =
-        core::str::from_utf8(&protected).map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
-    let canonical = Zeroizing::new(
-        canonicalize_json_text(protected).map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?,
-    );
-    let header = crate::sensitive::JsonOwner::parse(canonical.as_bytes())
-        .map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
-    let object = header
-        .as_object()
-        .ok_or(SdJwtEnvelopeError::InvalidIssuerJwt)?;
-    if object.contains_key("jwk") {
-        return Err(SdJwtEnvelopeError::InvalidIssuerJwt);
-    }
-    let encoded_chain = object
-        .get("x5c")
-        .and_then(Value::as_array)
-        .ok_or(SdJwtEnvelopeError::InvalidIssuerJwt)?;
-    if encoded_chain.is_empty() || encoded_chain.len() > MAX_X5C_CERTIFICATES {
-        return Err(SdJwtEnvelopeError::InvalidIssuerJwt);
-    }
-    let mut chain = Zeroizing::new(Vec::with_capacity(encoded_chain.len()));
-    for encoded in encoded_chain {
-        let encoded = encoded
-            .as_str()
-            .ok_or(SdJwtEnvelopeError::InvalidIssuerJwt)?;
-        let mut der = Zeroizing::new(
-            reallyme_codec::base64::base64_to_bytes(encoded)
-                .map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?,
-        );
-        if der.is_empty() || der.len() > MAX_X5C_CERTIFICATE_BYTES {
-            return Err(SdJwtEnvelopeError::InvalidIssuerJwt);
-        }
-        chain.push(core::mem::take(&mut *der));
-    }
-    Ok(core::mem::take(&mut *chain))
 }
 
 fn validate_policy(
@@ -469,18 +429,39 @@ fn validate_holder_binding(
         )
         .map_err(|_| SdJwtEnvelopeError::InvalidReceiptHolderBinding)?,
     )
-    .map_err(|_| SdJwtEnvelopeError::InvalidReceiptHolderBinding)?;
+    .map_err(|error| {
+        SdJwtEnvelopeError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                (SdJwtEnvelopeError::InvalidReceiptHolderBinding).into(),
+            ),
+        )
+    })?;
     let confirmation_public_key = Zeroizing::new(
         confirmation_jwk
             .as_jwk()
             .public_key_bytes()
-            .map_err(|_| SdJwtEnvelopeError::InvalidReceiptHolderBinding)?,
+            .map_err(|error| {
+                SdJwtEnvelopeError::Upstream(
+                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                        error.reason(),
+                        (SdJwtEnvelopeError::InvalidReceiptHolderBinding).into(),
+                    ),
+                )
+            })?,
     );
     let expected_jwk_public_key = Zeroizing::new(
         policy
             .expected_holder_jwk
             .public_key_bytes()
-            .map_err(|_| SdJwtEnvelopeError::InvalidReceiptPolicy)?,
+            .map_err(|error| {
+                SdJwtEnvelopeError::Upstream(
+                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                        error.reason(),
+                        (SdJwtEnvelopeError::InvalidReceiptPolicy).into(),
+                    ),
+                )
+            })?,
     );
     if !same_jwk_key_profile(confirmation_jwk.as_jwk(), policy.expected_holder_jwk)
         || confirmation_public_key.as_slice() != policy.expected_holder_public_key

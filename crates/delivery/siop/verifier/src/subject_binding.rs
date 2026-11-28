@@ -14,8 +14,6 @@ use codec_base64url::bytes_to_base64url;
 use envelopes_jwk::Jwk;
 use identity_presentation_delivery_siop_core::{SiopIdTokenClaims, SiopSubjectJwk};
 use reallyme_crypto::operations::constant_time::equal as constant_time_equal;
-use reallyme_crypto::sha2::digest as sha2_256_digest;
-use reallyme_ssi_proto::generated::legacy_credential::JwkThumbprintProjection;
 use zeroize::Zeroizing;
 
 use crate::SiopVerifierError;
@@ -91,8 +89,8 @@ fn verify_jwk_thumbprint_subject(
         .as_ref()
         .ok_or(SiopVerifierError::SubjectMismatch)?;
 
-    let claimed = jwk_thumbprint(&subject_jwk_members(sub_jwk))?;
-    let verifying = jwk_thumbprint(&verifying_jwk_members(verifying_jwk)?)?;
+    let claimed = Zeroizing::new(jwk_thumbprint(&subject_jwk_members(sub_jwk))?);
+    let verifying = Zeroizing::new(jwk_thumbprint(&verifying_jwk_members(verifying_jwk)?)?);
 
     if !constant_time_equal(claimed.as_bytes(), claims.sub.as_bytes())
         || !constant_time_equal(verifying.as_bytes(), claims.sub.as_bytes())
@@ -147,15 +145,24 @@ fn jwk_thumbprint(members: &ThumbprintMembers<'_>) -> Result<String, SiopVerifie
         return Err(SiopVerifierError::SubjectMismatch);
     }
 
-    let mut projection = JwkThumbprintProjection::default()
-        .with_crv(members.crv.to_owned())
-        .with_kty(members.kty.to_owned())
-        .with_x(members.x.to_owned());
-    projection.y = members.y.map(|value| value.to_owned().into());
-    let canonical = Zeroizing::new(
-        serde_json::to_vec(&projection).map_err(|_| SiopVerifierError::InvalidInput)?,
-    );
-    let digest = sha2_256_digest(canonical.as_slice()).into_bytes();
+    let required = match (members.kty, members.y) {
+        (JWK_KTY_EC, Some(y)) => reallyme_jose::jwk::JwkThumbprintMembers::Ec {
+            crv: members.crv,
+            x: members.x,
+            y,
+        },
+        (JWK_KTY_OKP, None) => reallyme_jose::jwk::JwkThumbprintMembers::Okp {
+            crv: members.crv,
+            x: members.x,
+        },
+        _ => return Err(SiopVerifierError::SubjectMismatch),
+    };
+    let digest = reallyme_jose::jwk::thumbprint_sha256(&required).map_err(|error| {
+        SiopVerifierError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            SiopVerifierError::InvalidInput.into(),
+        ))
+    })?;
     Ok(bytes_to_base64url(digest.as_slice()))
 }
 

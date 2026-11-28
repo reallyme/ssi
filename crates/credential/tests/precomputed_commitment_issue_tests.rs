@@ -21,6 +21,7 @@ use reallyme_credential::committed::{
     verify::verify_credential,
 };
 use reallyme_credential::DispatchCredentialIssuerSigner;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 fn p256_key(reference: &str, public_key: &[u8]) -> PublicKeyRef {
     let serialization = if public_key.len() == 33 {
@@ -125,37 +126,45 @@ fn signs_the_precomputed_root_and_status_without_reissuing_the_general_ssi_tree(
         &issuer_public,
     )
     .unwrap();
-    assert!(matches!(
-        validate_credential_proof_binding_public(
+    assert!(
+        ((validate_credential_proof_binding_public(
             &issued.envelope,
             &issued.proof_binding,
             &holder_public,
-        ),
-        Err(VcError::ProofBindingTrustedIssuerMismatch)
-    ));
+        ))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                VcError::ProofBindingTrustedIssuerMismatch
+            )))
+    );
 
     issued.envelope.subject.holder_binding =
         HolderBinding::CryptographicKey(p256_key("did:test:holder#key-2", &issuer_public));
-    assert!(matches!(
-        validate_credential_proof_binding_public(
+    assert!(
+        ((validate_credential_proof_binding_public(
             &issued.envelope,
             &issued.proof_binding,
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingMismatch)
-    ));
+        ))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(VcError::ProofBindingMismatch)))
+    );
     issued.envelope.subject.holder_binding =
         HolderBinding::CryptographicKey(p256_key("did:test:holder#key-1", &holder_public));
 
     issued.proof_binding.issuer_root_binding_signature[0] ^= 1;
-    assert!(matches!(
-        validate_credential_proof_binding_public(
+    assert!(
+        ((validate_credential_proof_binding_public(
             &issued.envelope,
             &issued.proof_binding,
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingSignatureInvalid)
-    ));
+        ))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(VcError::ProofBindingSignatureInvalid)))
+    );
     issued.proof_binding.issuer_root_binding_signature[0] ^= 1;
 
     *issued
@@ -165,14 +174,16 @@ fn signs_the_precomputed_root_and_status_without_reissuing_the_general_ssi_tree(
         .first_mut()
         .expect("test commitment root is nonempty") ^= 1;
     assert!(issue_credential_proof_binding(&issued.envelope, &signer).is_err());
-    assert!(matches!(
-        validate_credential_proof_binding_public(
+    assert!(
+        ((validate_credential_proof_binding_public(
             &issued.envelope,
             &issued.proof_binding,
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingMismatch)
-    ));
+        ))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(VcError::ProofBindingMismatch)))
+    );
     *issued
         .envelope
         .claims_commitment
@@ -181,25 +192,29 @@ fn signs_the_precomputed_root_and_status_without_reissuing_the_general_ssi_tree(
         .expect("test commitment root is nonempty") ^= 1;
     issued.envelope.status.status_list_index += 1;
     assert!(issue_credential_proof_binding(&issued.envelope, &signer).is_err());
-    assert!(matches!(
-        validate_credential_proof_binding_public(
+    assert!(
+        ((validate_credential_proof_binding_public(
             &issued.envelope,
             &issued.proof_binding,
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingMismatch)
-    ));
+        ))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(VcError::ProofBindingMismatch)))
+    );
 
     issued.envelope.status.status_list_index -= 1;
     issued.envelope.claims_commitment.hash_alg = "poseidon2-bn254".to_owned();
-    assert!(matches!(
-        validate_credential_proof_binding_public(
+    assert!(
+        ((validate_credential_proof_binding_public(
             &issued.envelope,
             &issued.proof_binding,
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingMismatch)
-    ));
+        ))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(VcError::ProofBindingMismatch)))
+    );
 }
 
 #[test]
@@ -244,14 +259,16 @@ fn signs_and_verifies_binding_for_poseidon2_labeled_root() {
     .unwrap();
 
     issued.envelope.claims_commitment.value_encoding = "RM-CV-JCS-V1".to_owned();
-    assert!(matches!(
-        validate_credential_proof_binding_public(
+    assert!(
+        ((validate_credential_proof_binding_public(
             &issued.envelope,
             &issued.proof_binding,
             &issuer_public,
-        ),
-        Err(VcError::ProofBindingMismatch)
-    ));
+        ))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(VcError::ProofBindingMismatch)))
+    );
 }
 
 #[test]
@@ -280,27 +297,30 @@ fn rejects_unapproved_shape_and_wrong_signing_key() {
         commitment([0_u8; 32]),
         &signer,
     );
-    assert!(matches!(invalid_root, Err(VcError::InvalidCredential)));
+    assert!(
+        ((invalid_root).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(VcError::InvalidCredential)))
+    );
 
     let wrong_signer_result = issue_credential_with_precomputed_commitment(
         input(issuer_key.clone(), holder_key.clone()),
         commitment([7_u8; 32]),
         &wrong_signer,
     );
-    assert!(matches!(
-        wrong_signer_result,
-        Err(VcError::InvalidCredential)
-    ));
+    assert!(
+        ((wrong_signer_result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(VcError::InvalidCredential)))
+    );
 
     let false_key_result = issue_credential_with_precomputed_commitment(
         input(issuer_key.clone(), holder_key.clone()),
         commitment([7_u8; 32]),
         &falsely_identified_signer,
     );
-    assert!(matches!(
-        false_key_result,
-        Err(VcError::ProofBindingSignatureInvalid)
-    ));
+    assert!(
+        ((false_key_result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(VcError::ProofBindingSignatureInvalid)))
+    );
 
     let mut short_root = commitment([7_u8; 32]);
     short_root.merkle_root.pop();
@@ -309,7 +329,10 @@ fn rejects_unapproved_shape_and_wrong_signing_key() {
         short_root,
         &signer,
     );
-    assert!(matches!(short_root_result, Err(VcError::InvalidCredential)));
+    assert!(
+        ((short_root_result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(VcError::InvalidCredential)))
+    );
 
     let mut wrong_claimset = commitment([7_u8; 32]);
     wrong_claimset.claimset_id = "different".to_owned();
@@ -318,8 +341,8 @@ fn rejects_unapproved_shape_and_wrong_signing_key() {
         wrong_claimset,
         &signer,
     );
-    assert!(matches!(
-        wrong_claimset_result,
-        Err(VcError::InvalidCredential)
-    ));
+    assert!(
+        ((wrong_claimset_result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(VcError::InvalidCredential)))
+    );
 }

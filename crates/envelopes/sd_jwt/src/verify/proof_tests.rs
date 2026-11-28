@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{select_key_binding, SdJwtEnvelopeError};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[kani::proof]
 fn holder_binding_selection_requires_issuer_confirmation_and_complete_policy() {
@@ -22,7 +23,10 @@ fn holder_binding_selection_requires_issuer_confirmation_and_complete_policy() {
             assert!(!issuer_bound && !verifier_requires_binding && jwt.is_none());
         }
         Err(error) => {
-            assert_eq!(error, SdJwtEnvelopeError::InvalidKeyBindingJwt);
+            assert_eq!(
+                IdentityReason::from(error),
+                IdentityReason::from(SdJwtEnvelopeError::InvalidKeyBindingJwt)
+            );
             assert!(issuer_bound || verifier_requires_binding || jwt.is_some());
             assert!(
                 !(issuer_bound && verifier_requires_binding && jwt.is_some() && policy.is_some())

@@ -79,7 +79,6 @@ pub fn disclosure_policy_to_proto(policy: &ClaimDisclosurePolicy) -> pb::ClaimDi
             .predicates
             .iter()
             .copied()
-            .map(disclosure_mode_to_proto)
             .map(EnumValue::from)
             .collect(),
         ..pb::ClaimDisclosurePolicy::default()

@@ -35,19 +35,22 @@ pub(crate) fn verify_value_digests(
         let mut digest_ids = BTreeSet::new();
         let mut element_identifiers = BTreeSet::new();
         for tagged in items {
-            let issuer_signed_item_bytes = tagged
-                .encoded_cbor()
-                .map_err(|_| MdocEnvelopeError::InvalidDigest)?;
+            let issuer_signed_item_bytes = tagged.encoded_cbor().map_err(|source| {
+                MdocEnvelopeError::from_component(source, MdocEnvelopeError::InvalidDigest)
+            })?;
             crate::validate_iso_encoding::validate_tagged_encoding(
                 &issuer_signed_item_bytes,
                 profile,
             )
-            .map_err(|_| MdocEnvelopeError::InvalidDigest)?;
+            .map_err(|source| {
+                MdocEnvelopeError::from_component(source, MdocEnvelopeError::InvalidDigest)
+            })?;
             let digest = value_digest(digest_algorithm, &issuer_signed_item_bytes)?;
             // A malformed disclosed item is indistinguishable from a digest
             // mismatch at this trust boundary and must not expose parser detail.
-            let item =
-                decode_issuer_signed_item(tagged).map_err(|_| MdocEnvelopeError::InvalidDigest)?;
+            let item = decode_issuer_signed_item(tagged).map_err(|source| {
+                MdocEnvelopeError::from_component(source, MdocEnvelopeError::InvalidDigest)
+            })?;
             if !digest_ids.insert(item.digest_id) {
                 return Err(MdocEnvelopeError::InvalidInput(
                     MdocInvalidInputReason::DuplicateDigestIdentifier,

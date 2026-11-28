@@ -8,7 +8,6 @@ use core::fmt;
 use std::collections::BTreeMap;
 
 use percent_encoding::{utf8_percent_encode, AsciiSet, CONTROLS};
-use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::attestation_client_auth::AttestationClientAuthentication;
@@ -136,17 +135,14 @@ impl Drop for AdditionalAuthorizationParameters {
 impl ZeroizeOnDrop for AdditionalAuthorizationParameters {}
 
 /// OAuth grant type values relevant to OpenID4VCI.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum GrantType {
     /// OAuth Authorization Code grant.
-    #[serde(rename = "authorization_code")]
     AuthorizationCode,
     /// OAuth Refresh Token grant.
-    #[serde(rename = "refresh_token")]
     RefreshToken,
     /// OpenID4VCI Pre-Authorized Code grant.
-    #[serde(rename = "urn:ietf:params:oauth:grant-type:pre-authorized_code")]
     PreAuthorizedCode,
 }
 
@@ -388,4 +384,36 @@ fn push_pair(pairs: &mut Vec<String>, key: &str, value: &str) {
     let encoded_key = Zeroizing::new(utf8_percent_encode(key, FORM_ENCODE_SET).to_string());
     let encoded_value = Zeroizing::new(utf8_percent_encode(value, FORM_ENCODE_SET).to_string());
     pairs.push([encoded_key.as_str(), "=", encoded_value.as_str()].concat());
+}
+
+// Keep the semantic enum independent of the schema's legacy wire spelling.
+impl serde::Serialize for GrantType {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let value = match self {
+            Self::AuthorizationCode => reallyme_ssi_proto::generated::legacy_oauth::GrantType::GRANT_TYPE_AUTHORIZATION_CODE,
+            Self::RefreshToken => reallyme_ssi_proto::generated::legacy_oauth::GrantType::GRANT_TYPE_REFRESH_TOKEN,
+            Self::PreAuthorizedCode => reallyme_ssi_proto::generated::legacy_oauth::GrantType::GRANT_TYPE_PRE_AUTHORIZED_CODE,
+        };
+        value.serialize_legacy(serializer)
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("unsupported legacy value")]
+enum GrantTypeJsonErrorReason {
+    Unsupported,
+}
+
+impl<'de> serde::Deserialize<'de> for GrantType {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = reallyme_ssi_proto::generated::legacy_oauth::GrantType::deserialize_legacy(
+            deserializer,
+        )?;
+        match value {
+            reallyme_ssi_proto::generated::legacy_oauth::GrantType::GRANT_TYPE_AUTHORIZATION_CODE => Ok(Self::AuthorizationCode),
+            reallyme_ssi_proto::generated::legacy_oauth::GrantType::GRANT_TYPE_REFRESH_TOKEN => Ok(Self::RefreshToken),
+            reallyme_ssi_proto::generated::legacy_oauth::GrantType::GRANT_TYPE_PRE_AUTHORIZED_CODE => Ok(Self::PreAuthorizedCode),
+            _ => Err(serde::de::Error::custom(GrantTypeJsonErrorReason::Unsupported)),
+        }
+    }
 }

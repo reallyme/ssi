@@ -23,8 +23,12 @@ impl KeySet {
                 .remove(&id)
                 .ok_or(KeySetError::MissingPublicKey)?;
             let private_key = Zeroizing::new(
-                base64_to_bytes(private_key_base64.as_str())
-                    .map_err(|_| KeySetError::InvalidPrivateKeyEncoding)?,
+                base64_to_bytes(private_key_base64.as_str()).map_err(|error| {
+                    KeySetError::Upstream(identity_core_primitives::map_codec_error::base64(
+                        error,
+                        (KeySetError::InvalidPrivateKeyEncoding).into(),
+                    ))
+                })?,
             );
             key_set.put_key_zeroizing(id, private_key, public_key)?;
         }

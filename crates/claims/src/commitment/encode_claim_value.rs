@@ -23,18 +23,18 @@ pub(super) fn encode(value: &ClaimValue, limit: usize) -> Result<Zeroizing<Vec<u
 
 fn project(value: &ClaimValue, scratch: &mut [u8]) -> Result<LegacyCommitmentValue, ClaimsError> {
     let (kind, mut value_json) = match value {
-        ClaimValue::Null => ("null", serialize_json(&(), scratch)?),
-        ClaimValue::Boolean(value) => ("boolean", serialize_json(value, scratch)?),
-        ClaimValue::String(value) => ("string", serialize_json(value, scratch)?),
-        ClaimValue::Signed(value) => ("signed", serialize_json(value, scratch)?),
-        ClaimValue::Unsigned(value) => ("unsigned", serialize_json(value, scratch)?),
-        ClaimValue::Decimal(value) => ("decimal", serialize_json(value.as_str(), scratch)?),
+        ClaimValue::Null => (reallyme_ssi_proto::generated::legacy_credential::CommitmentValueKind::COMMITMENT_VALUE_KIND_NULL_JSON_NAME, serialize_json(&(), scratch)?),
+        ClaimValue::Boolean(value) => (reallyme_ssi_proto::generated::legacy_credential::CommitmentValueKind::COMMITMENT_VALUE_KIND_BOOLEAN_JSON_NAME, serialize_json(value, scratch)?),
+        ClaimValue::String(value) => (reallyme_ssi_proto::generated::legacy_credential::CommitmentValueKind::COMMITMENT_VALUE_KIND_STRING_JSON_NAME, serialize_json(value, scratch)?),
+        ClaimValue::Signed(value) => (reallyme_ssi_proto::generated::legacy_credential::CommitmentValueKind::COMMITMENT_VALUE_KIND_SIGNED_JSON_NAME, serialize_json(value, scratch)?),
+        ClaimValue::Unsigned(value) => (reallyme_ssi_proto::generated::legacy_credential::CommitmentValueKind::COMMITMENT_VALUE_KIND_UNSIGNED_JSON_NAME, serialize_json(value, scratch)?),
+        ClaimValue::Decimal(value) => (reallyme_ssi_proto::generated::legacy_credential::CommitmentValueKind::COMMITMENT_VALUE_KIND_DECIMAL_JSON_NAME, serialize_json(value.as_str(), scratch)?),
         ClaimValue::Bytes(value) => {
             let base64url = Zeroizing::new(bytes_to_base64url(value));
-            ("bytes", serialize_json(base64url.as_str(), scratch)?)
+            (reallyme_ssi_proto::generated::legacy_credential::CommitmentValueKind::COMMITMENT_VALUE_KIND_BYTES_JSON_NAME, serialize_json(base64url.as_str(), scratch)?)
         }
-        ClaimValue::Date(value) => ("date", serialize_json(value.as_str(), scratch)?),
-        ClaimValue::DateTime(value) => ("date-time", serialize_json(value.as_str(), scratch)?),
+        ClaimValue::Date(value) => (reallyme_ssi_proto::generated::legacy_credential::CommitmentValueKind::COMMITMENT_VALUE_KIND_DATE_JSON_NAME, serialize_json(value.as_str(), scratch)?),
+        ClaimValue::DateTime(value) => (reallyme_ssi_proto::generated::legacy_credential::CommitmentValueKind::COMMITMENT_VALUE_KIND_DATE_TIME_JSON_NAME, serialize_json(value.as_str(), scratch)?),
         ClaimValue::Array(items) => {
             let mut values = Vec::new();
             values
@@ -44,7 +44,7 @@ fn project(value: &ClaimValue, scratch: &mut [u8]) -> Result<LegacyCommitmentVal
             for item in items {
                 values.push(project_child(item, scratch, &mut remaining)?);
             }
-            ("array", serialize_json(&values, scratch)?)
+            (reallyme_ssi_proto::generated::legacy_credential::CommitmentValueKind::COMMITMENT_VALUE_KIND_ARRAY_JSON_NAME, serialize_json(&values, scratch)?)
         }
         ClaimValue::Object(items) => {
             let mut values = BTreeMap::new();
@@ -53,7 +53,7 @@ fn project(value: &ClaimValue, scratch: &mut [u8]) -> Result<LegacyCommitmentVal
                 remaining = remaining.checked_sub(key.len()).ok_or_else(limit_error)?;
                 values.insert(key.as_str(), project_child(item, scratch, &mut remaining)?);
             }
-            ("object", serialize_json(&values, scratch)?)
+            (reallyme_ssi_proto::generated::legacy_credential::CommitmentValueKind::COMMITMENT_VALUE_KIND_OBJECT_JSON_NAME, serialize_json(&values, scratch)?)
         }
     };
     Ok(LegacyCommitmentValue::default()

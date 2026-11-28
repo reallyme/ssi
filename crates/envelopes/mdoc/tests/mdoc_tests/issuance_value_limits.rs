@@ -17,10 +17,7 @@ fn issuance_rejects_oversized_single_and_aggregate_element_values() {
         Ok(_) => MdocEnvelopeError::UnsupportedOperation,
         Err(err) => err,
     };
-    assert_eq!(
-        single_error,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::ElementValueTooLarge)
-    );
+    assert_eq!(IdentityReason::from(single_error), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::ElementValueTooLarge)));
 
     let per_element = MAX_MDOC_ELEMENT_VALUE_BYTES;
     let aggregate = (0..5)
@@ -35,8 +32,5 @@ fn issuance_rejects_oversized_single_and_aggregate_element_values() {
         Ok(_) => MdocEnvelopeError::UnsupportedOperation,
         Err(err) => err,
     };
-    assert_eq!(
-        aggregate_error,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::TotalElementValuesTooLarge)
-    );
+    assert_eq!(IdentityReason::from(aggregate_error), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::TotalElementValuesTooLarge)));
 }

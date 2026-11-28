@@ -24,5 +24,7 @@ fn copy_sd_jwt_presentation(
     }
 }
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
+
 include!("verify_tests/section_01.rs");
 include!("verify_tests/section_02.rs");

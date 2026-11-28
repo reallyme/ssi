@@ -259,8 +259,7 @@ pub fn create_engine(
             let proof =
                 reallyme_data_integrity::suites::es256_jws_cid_2025::sign_es256_jws_cid_2025(
                     &core_cid, &privkey, &vm_id, created,
-                )
-                .map_err(|_| DidCoreError::InternalInvariant)?;
+                ).map_err(|source| DidCoreError::from_component(source, DidCoreError::InternalInvariant))?;
 
             data_integrity_proof = Some(proof);
         }

@@ -14,7 +14,7 @@ use reallyme_crypto::sha2;
 use zeroize::Zeroizing;
 
 use super::{suite_policy, CoseX5ChainIssuerAuthSigner, MdocIssuerAuthenticationSuite};
-use crate::cbor::{cbor_value_to_bytes, ZeroizingCborValue};
+use crate::cbor::{encode_value_to_bytes, ZeroizingCborValue};
 use crate::signing_provider::MessageSigner;
 use crate::{MdocEnvelopeError, MdocValidationProfile};
 
@@ -54,15 +54,22 @@ pub(super) fn sign(
         .x5chain_der
         .first()
         .ok_or(MdocEnvelopeError::Signing)?;
-    let subject_key =
-        certificate_subject_public_key_info(leaf).map_err(|_| MdocEnvelopeError::Signing)?;
+    let subject_key = certificate_subject_public_key_info(leaf)
+        .map_err(|source| MdocEnvelopeError::from_component(source, MdocEnvelopeError::Signing))?;
     let public_key = subject_key.public_key.into_zeroizing();
     if Some(subject_key.algorithm) != super::resolve_suite::leaf_algorithm(selected) {
         return Err(MdocEnvelopeError::Signing);
     }
     let context = sha2::digest(leaf);
-    let key = CryptoVerificationKey::new(suite, public_key, *context.as_bytes())
-        .map_err(|_| MdocEnvelopeError::Signing)?;
+    let key =
+        CryptoVerificationKey::new(suite, public_key, *context.as_bytes()).map_err(|error| {
+            MdocEnvelopeError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+                    error.reason(),
+                    (MdocEnvelopeError::Signing).into(),
+                ),
+            )
+        })?;
     let algorithm = match selected {
         MdocIssuerAuthenticationSuite::Es384P384 => reallyme_cose::Algorithm::P384,
         MdocIssuerAuthenticationSuite::Es512P521 => reallyme_cose::Algorithm::P521,
@@ -102,9 +109,13 @@ pub(super) fn sign(
         chain,
     )]));
     let protected =
-        Zeroizing::new(cbor_value_to_bytes(&protected).map_err(|_| MdocEnvelopeError::Signing)?);
+        Zeroizing::new(encode_value_to_bytes(&protected).map_err(|source| {
+            MdocEnvelopeError::from_component(source, MdocEnvelopeError::Signing)
+        })?);
     let unprotected =
-        Zeroizing::new(cbor_value_to_bytes(&unprotected).map_err(|_| MdocEnvelopeError::Signing)?);
+        Zeroizing::new(encode_value_to_bytes(&unprotected).map_err(|source| {
+            MdocEnvelopeError::from_component(source, MdocEnvelopeError::Signing)
+        })?);
     sign_container(
         ContainerSignRequest {
             protected_headers: &protected,
@@ -118,5 +129,10 @@ pub(super) fn sign(
         &provider,
     )
     .map(|signed| signed.encoded().to_vec())
-    .map_err(|_| MdocEnvelopeError::Signing)
+    .map_err(|error| {
+        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            (MdocEnvelopeError::Signing).into(),
+        ))
+    })
 }

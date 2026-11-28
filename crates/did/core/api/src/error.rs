@@ -9,6 +9,10 @@ use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityC
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum DidApiError {
+    /// Component-owned failure retained with its local protocol interpretation.
+    #[error("upstream component failure")]
+    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
+
     /// The supplied DID does not use the supported did:me method.
     #[error("unsupported DID method")]
     UnsupportedDidMethod,
@@ -213,6 +217,7 @@ pub enum DidApiError {
 impl From<DidApiError> for IdentityCoreErrorReason {
     fn from(error: DidApiError) -> Self {
         match error {
+            DidApiError::Upstream(failure) => failure.context(),
             DidApiError::UnsupportedDidMethod => {
                 Self::IDENTITY_CORE_ERROR_REASON_DID_UNSUPPORTED_METHOD
             }
@@ -296,3 +301,87 @@ impl From<DidWebError> for DidApiError {
 #[cfg(test)]
 #[path = "error_proto_error_tests.rs"]
 mod proto_error_tests;
+
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for DidApiError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        match self {
+            Self::Upstream(failure) => Some(*failure),
+            Self::UnsupportedDidMethod
+            | Self::InvalidDid
+            | Self::InvalidDidUrl
+            | Self::DidWeb(..)
+            | Self::DidEbsiDocumentMismatch
+            | Self::DidEbsiDocumentInvalid
+            | Self::DidEbsiTimelineInvalid
+            | Self::DidEbsiRollbackDetected
+            | Self::DidEbsiRegistryFailure
+            | Self::UnsupportedDidUrl
+            | Self::DidUrlFragmentNotFound
+            | Self::ResolutionResultInvalid
+            | Self::ResolutionAssuranceInsufficient
+            | Self::CreationResultInvalid
+            | Self::UpdateRequestInvalid
+            | Self::UpdateResultInvalid
+            | Self::DeactivationRequestInvalid
+            | Self::DeactivationResultInvalid
+            | Self::KeyRotationRequestInvalid
+            | Self::KeyRotationResultInvalid
+            | Self::RelationshipKeyRotationRequestInvalid
+            | Self::RelationshipKeyRotationResultInvalid
+            | Self::CompromisedKeyReplacementRequestInvalid
+            | Self::CompromisedKeyReplacementResultInvalid
+            | Self::AllKeyRotationRequestInvalid
+            | Self::AllKeyRotationResultInvalid
+            | Self::KeyRelationshipAssignmentRequestInvalid
+            | Self::KeyRelationshipAssignmentResultInvalid
+            | Self::MissingGenesisNonce
+            | Self::MissingVerificationMethodAlgorithm
+            | Self::UnsupportedAlgorithm
+            | Self::UnsupportedDidRelationship
+            | Self::ProviderCapabilityUnsupported
+            | Self::MissingVerificationMethods
+            | Self::VerificationMethodNotFound
+            | Self::VerificationMethodSelectionRequired
+            | Self::RotationRequiresCreated
+            | Self::MissingOldDocumentId
+            | Self::MissingUpdatePolicy
+            | Self::EngineFailure
+            | Self::PolicyViolation
+            | Self::UpdateRejected
+            | Self::RelationshipAssignmentInvalid
+            | Self::MessagingPreKeyDiscoveryInvalid
+            | Self::MessagingPreKeyDesignationInvalid
+            | Self::MessagingPreKeyRotationInvalid
+            | Self::ProtoEncodeFailed
+            | Self::ProtoDecodeFailed
+            | Self::BrotliEncodeFailed
+            | Self::BrotliDecodeFailed => None,
+        }
+    }
+}
+
+impl DidApiError {
+    /// Reinterprets a local operation without discarding component provenance.
+    pub fn from_component(
+        source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
+        context: Self,
+    ) -> Self {
+        match source.upstream_failure() {
+            Some(failure) => Self::Upstream(failure.with_context(reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(context))),
+            None => context,
+        }
+    }
+}
+
+impl From<DidApiError>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: DidApiError) -> Self {
+        if let Some(failure) =
+            reallyme_ssi_proto::upstream_failure::StackErrorSource::upstream_failure(&error)
+        {
+            return failure.into();
+        }
+        reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(error).into()
+    }
+}

@@ -2,9 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use envelopes_x509::{
-    verify_chain_signatures_pure_rust, X509Chain, X509Error, X509SignatureFailure,
-};
+use envelopes_x509::{verify_chain_signatures_pure_rust, X509Chain, X509Error};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use reallyme_trust_core::{SignatureVerifier, SignatureVerifyError};
 use time::OffsetDateTime;
 
@@ -37,29 +36,11 @@ impl SignatureVerifier for WasmSignatureVerifier {
     }
 }
 
-const fn map_x509_error(error: X509Error) -> SignatureVerifyError {
-    match error {
-        // Path constraints this lane cannot process fail closed with the same
-        // typed unsupported result as a missing algorithm provider.
-        X509Error::SignatureFailed(
-            X509SignatureFailure::UnsupportedAlgorithm
-            | X509SignatureFailure::UnsupportedPathConstraint,
-        ) => SignatureVerifyError::UnsupportedAlgorithm,
-        X509Error::SignatureFailed(
-            X509SignatureFailure::InvalidSignature
-            | X509SignatureFailure::ChainIssuerMismatch
-            | X509SignatureFailure::AlgorithmIdentifierMismatch,
-        ) => SignatureVerifyError::InvalidSignature,
-        X509Error::InvalidDer
-        | X509Error::InvalidSerialNumber
-        | X509Error::DuplicateExtension
-        | X509Error::InvalidPem
-        | X509Error::UnsupportedPemLabel
-        | X509Error::ParseError
-        | X509Error::MissingField(_)
-        | X509Error::PolicyFailed(_)
-        | X509Error::SignatureFailed(_)
-        | X509Error::ResourceLimitExceeded(_) => SignatureVerifyError::BackendFailure,
+fn map_x509_error(error: X509Error) -> SignatureVerifyError {
+    match IdentityCoreErrorReason::from(error) {
+        IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_X509_SIGNATURE_UNSUPPORTED_ALGORITHM => SignatureVerifyError::UnsupportedAlgorithm,
+        IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_X509_SIGNATURE_INVALID_SIGNATURE
+        | IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_X509_SIGNATURE_CHAIN_ISSUER_MISMATCH => SignatureVerifyError::InvalidSignature,
         _ => SignatureVerifyError::BackendFailure,
     }
 }

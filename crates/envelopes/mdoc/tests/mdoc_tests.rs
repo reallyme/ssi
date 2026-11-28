@@ -10,6 +10,8 @@
 )]
 //! Test coverage for this crate.
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
+
 include!("mdoc_tests/section_01.rs");
 include!("mdoc_tests/validate_device_key_authorizations.rs");
 include!("mdoc_tests/section_02.rs");

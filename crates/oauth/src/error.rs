@@ -137,13 +137,17 @@ impl Display for Reason {
 #[non_exhaustive]
 pub struct OauthError {
     reason: Reason,
+    upstream: Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure>,
 }
 
 impl OauthError {
     /// Creates an error from a typed reason.
     #[must_use]
     pub const fn new(reason: Reason) -> Self {
-        Self { reason }
+        Self {
+            reason,
+            upstream: None,
+        }
     }
 
     /// Returns the deterministic reason.
@@ -186,7 +190,28 @@ impl From<Reason> for IdentityCoreErrorReason {
             | Reason::AuthorizationResponseIssuerUnexpected => {
                 Self::IDENTITY_CORE_ERROR_REASON_OAUTH_AUTHORIZATION_SERVER_ISSUER_MISMATCH
             }
-            _ => Self::IDENTITY_CORE_ERROR_REASON_OAUTH_INVALID_SUBSTRATE,
+            Reason::MissingRequiredValue
+            | Reason::InvalidString
+            | Reason::InvalidUrl
+            | Reason::InvalidPkce
+            | Reason::InvalidParRequest
+            | Reason::InvalidDpopProof
+            | Reason::DpopReplay
+            | Reason::InvalidDpopNonceResponse
+            | Reason::DpopNonceRetryExhausted
+            | Reason::InvalidMetadata
+            | Reason::InvalidAttestationChallengeResponse
+            | Reason::InvalidClientAttestation
+            | Reason::AttestationClientIdMismatch
+            | Reason::MetadataTransportPolicyUnsupported
+            | Reason::MetadataConnectionBindingFailed
+            | Reason::MetadataTlsFailure
+            | Reason::MetadataRedirectRejected
+            | Reason::MetadataHttpStatusRejected
+            | Reason::MetadataMediaTypeRejected
+            | Reason::MetadataResponseTooLarge => {
+                Self::IDENTITY_CORE_ERROR_REASON_OAUTH_INVALID_SUBSTRATE
+            }
         }
     }
 }
@@ -194,5 +219,45 @@ impl From<Reason> for IdentityCoreErrorReason {
 impl From<OauthError> for IdentityCoreErrorReason {
     fn from(error: OauthError) -> Self {
         error.reason.into()
+    }
+}
+
+impl OauthError {
+    /// Changes the protocol interpretation while retaining any component origin.
+    pub(crate) fn with_reason(mut self, reason: Reason) -> Self {
+        self.reason = reason;
+        self.upstream = self
+            .upstream
+            .map(|failure| failure.with_context(reason.into()));
+        self
+    }
+
+    /// Retains the upstream failure while preserving the protocol interpretation.
+    #[must_use]
+    pub(crate) fn with_upstream(
+        reason: Reason,
+        upstream: reallyme_ssi_proto::upstream_failure::UpstreamFailure,
+    ) -> Self {
+        Self {
+            reason,
+            upstream: Some(upstream),
+        }
+    }
+}
+
+impl From<OauthError>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: OauthError) -> Self {
+        match error.upstream {
+            Some(failure) => failure.into(),
+            None => IdentityCoreErrorReason::from(error).into(),
+        }
+    }
+}
+
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for OauthError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        self.upstream
     }
 }

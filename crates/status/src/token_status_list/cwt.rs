@@ -114,7 +114,12 @@ pub fn issue_token_status_list_cwt(
         cwt_options(),
     )
     .map(|encoded| encoded.to_vec())
-    .map_err(|_| TokenStatusListError::Authentication)
+    .map_err(|error| {
+        TokenStatusListError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            TokenStatusListError::Authentication.into(),
+        ))
+    })
 }
 
 /// Issue a tagged COSE_Sign1 Token Status List CWT with a provider-owned key.
@@ -126,13 +131,22 @@ pub fn issue_token_status_list_cwt_with_signer(
     let payload = encode_claims(claims)?;
     cose_sign1_with_signer(signer, &payload, kid, &[], cwt_options())
         .map(|encoded| encoded.to_vec())
-        .map_err(|_| TokenStatusListError::Authentication)
+        .map_err(|error| {
+            TokenStatusListError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+                    error.reason(),
+                    TokenStatusListError::Authentication.into(),
+                ),
+            )
+        })
 }
 
 /// Authenticate and validate a tagged COSE_Sign1 Token Status List CWT.
 ///
 /// `freshness` bounds how long after `iat` the list is accepted, honoring a
 /// shorter `ttl` claim; see [`TokenStatusListFreshnessPolicy`].
+/// The resolver receives the primitive selected by COSE's checked registration
+/// conversion. Curve-dependent legacy registrations reject before key lookup.
 pub fn verify_token_status_list_cwt(
     cwt: &[u8],
     expected_algorithm: CoseSignatureAlgorithm,
@@ -145,8 +159,18 @@ pub fn verify_token_status_list_cwt(
         .with_require_tagged_sign1(true)
         .allow_cose_algorithm(expected_algorithm)
         .with_max_cose_sign1_bytes(MAX_TOKEN_STATUS_CWT_BYTES);
-    let verified = cose_verify1_with_policy(cwt, &policy, public_key_resolver)
-        .map_err(|_| TokenStatusListError::Authentication)?;
+    let verified = cose_verify1_with_policy(cwt, &policy, |algorithm, kid| {
+        // Preserve the primitive-based public resolver without choosing a curve
+        // for a parameterized legacy registration. COSE owns this conversion.
+        let primitive = algorithm.crypto_algorithm().ok()?;
+        public_key_resolver(primitive, kid)
+    })
+    .map_err(|error| {
+        TokenStatusListError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            TokenStatusListError::Authentication.into(),
+        ))
+    })?;
     let valid_type = matches!(
         verified.cose_type,
         Some(CoseType::MediaType(ref value)) if value == STATUS_LIST_CWT_MEDIA_TYPE

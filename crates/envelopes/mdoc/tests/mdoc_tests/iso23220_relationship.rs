@@ -53,10 +53,7 @@ fn iso23220_relationship_rejects_table_text_array_shape() {
         Err(error) => error,
     };
 
-    assert_eq!(
-        error,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedIso23220Relationship)
-    );
+    assert_eq!(IdentityReason::from(error), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MalformedIso23220Relationship)));
 }
 
 #[test]
@@ -77,8 +74,5 @@ fn iso23220_relationship_rejects_duplicate_personal_data_identifier() {
         Err(error) => error,
     };
 
-    assert_eq!(
-        error,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::DuplicateCborMapKey)
-    );
+    assert_eq!(IdentityReason::from(error), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::DuplicateCborMapKey)));
 }

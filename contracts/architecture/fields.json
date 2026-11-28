@@ -1,0 +1,2397 @@
+{
+  "schema": "reallyme.ssi.architecture.fields.v1",
+  "strings": [
+    {
+      "field": "identity.audit.v1.AuditInfo.audit_report_ref",
+      "fingerprint": "dbf4317c0c860f6f12e51b6a80e357701e7fe9459e2e10ed58d3c0d4959ee8b6",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.AuditInfo.audit_standard",
+      "fingerprint": "6355dc177a8295312dfd1b9c46b74b13728dc12b9cb7b933dae83459f83e1da2",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.IdentityProofing.evidence_ref",
+      "fingerprint": "d215539eb99b09215512dd4f5a78513e32be7474aaefb62f000ed121805e8586",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.IdentityProofing.standard",
+      "fingerprint": "aa2f6acabfc8a4bfb9a4ee6c1fc322055362aa390e7db2be48bacd679cd71364",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.IssuerCredential.policy_oids",
+      "fingerprint": "5160f7d0b7be9c388d7935aec35f4e849b395e149c056f9a70f758ad10da33cd",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.IssuerCredential.qcstatements_oids",
+      "fingerprint": "1e251f391441726dc5b8c53c673f88e9d92cfe0d5200741aa868cb99418a484a",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.IssuerCredential.trusted_list_ref",
+      "fingerprint": "81d5a419e27ed1935bccd269a4732fe930bc57fde14fa4f09fee109559e88ed4",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.KeyManagement.signing_key_id",
+      "fingerprint": "234ce0ad7171c1dc9cc080330a1df04c3e5ca0cbd697c1c02d4496222157a9ab",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.QeaaPolicies.policy_id",
+      "fingerprint": "67f9c47a3d5ed29f3f41a55f9689fd096d2a83cad77672db33c0c0fd1dfe83cf",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.QeaaPolicies.standards",
+      "fingerprint": "54343b34bd604c2fab0be431694ccc7241090e75f563db34c955fbc9fbf4dc02",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.QtspInfo.tsp_id",
+      "fingerprint": "a4e951d63930520d5d7186665d65e3fabb47a37d1f9398f9d1943710aefe498d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.QtspInfo.tsp_name",
+      "fingerprint": "05ddc9bb6aaa4bf308d8402c9bb90e5b06fb4d55fe9771b84d08c03d48527cca",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.RevocationPolicy.signing_key_id",
+      "fingerprint": "5dd1083e8cddcb9dc15f5d0176f7b29e06c79c9489810d07efb72c4fae24a398",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.StandardsVersions.did_ebsi",
+      "fingerprint": "56fe974d69a351826569ab0e4e5a8b8698462ada6398ecbc8e05d0d4b83c03dc",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.StandardsVersions.did_me",
+      "fingerprint": "537f8df0e0782a847d4f769d6777f662dc15f5918ae2ee71d3cd7a3de9156677",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.StandardsVersions.did_web",
+      "fingerprint": "93199f06f38ec37f3daec798f45156b8f7455f528b194209d64d81a66460c7d1",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.StandardsVersions.eudi_wallet_arf",
+      "fingerprint": "06a0e0a764b6e0353628a78716a76c9c06511f327aefb1f1a318b1e31cc004e4",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.StandardsVersions.iso_18013_5",
+      "fingerprint": "4b7043a5174a1eb4e316c6a83dbfcd98dfddfeb8133c4abbc279503544274c2f",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.StandardsVersions.openid4vci",
+      "fingerprint": "265b2355c09f9893675b1edfb746ea3d00287cabf9ced088aab487086f4d20f3",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.StandardsVersions.openid4vp",
+      "fingerprint": "eba5e4eff9e31230dc437abb12e71194dca20128b5c2070b12dc3ff0452f7dc8",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.StandardsVersions.sd_jwt_vc",
+      "fingerprint": "b6ee49c80c84729d16f453a0f01224e65d7f0be8c9af40f89ec48bf138422209",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.StandardsVersions.w3c_did_core",
+      "fingerprint": "6323d890827bc83d0508b9010eb12a8bc1d64e0a9834890b4c53c7fec13e954e",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.VerificationProvenance.evidence_digest",
+      "fingerprint": "b4b4d7ffa74a08814df16567b5eaf43830d717c3635fe50b467f148a193ed365",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.VerificationProvenance.policy_id",
+      "fingerprint": "b4e12b1ac7c8f6fdb7338d5aecf2c50f37d330d5b008db16f6ec873f8dec4999",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.VerificationProvenance.policy_version",
+      "fingerprint": "513c54d32574dbb3aab302f7ef51d7e8b8fa13e714f15a46eb9a9d2b45cc48c3",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.VerificationProvenance.schema_snapshot_id",
+      "fingerprint": "2ea41bbebcfc981f0f91892b1fd5625a946c7893377023dc8fbe276fe3c5c7a8",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.VerificationProvenance.status_snapshot_id",
+      "fingerprint": "01c369434147348e4984f592e002716601a1f5380fb778268a02ffb9b1693f7d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.VerificationProvenance.trace_id",
+      "fingerprint": "c062707e55b83391e33928a372cf4fe485979763c61500b2ec7567e0d531d986",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.VerificationProvenance.trust_snapshot_id",
+      "fingerprint": "7f93b6ce5f60e0f211f763b8ec3fdb647e82c8115c7db4fa3b44a6dcf934c150",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.VerificationResolvers.did_resolver",
+      "fingerprint": "61f5b724cc65386120549d82d31ea4f7e0c947a6836a7366fde4df568d630a68",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.VerificationResolvers.status_resolver",
+      "fingerprint": "5cdd2c9ff4cf7d2560dd457ecd63c70b125475991ce2d4cbff17a360bcaff06c",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.audit.v1.VerificationResolvers.trust_resolver",
+      "fingerprint": "d7efe2bf87e0e2bab36bfe4669dcbb062b97fcb88c92c89da66700b693bb244b",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.contact.v1.ContactFrame.version",
+      "fingerprint": "15ec6b84c0112bce426a82a53052b46512bb8475f1aeb2f2b62b813d0e17698c",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.contact.v1.ContactMessage.content_type",
+      "fingerprint": "c8a81ccc6ff3a47e3bae418930569957ca52688cc452882cf0473c683d32d78f",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.contact.v1.ContactMessage.kind",
+      "fingerprint": "d0f45fbe52efccbe59d2b60ccae14517a4b863d5616ba151813ad306828a19c1",
+      "semantics": "closed",
+      "rationale": "A finite value set is currently encoded as text; schema migration remains required."
+    },
+    {
+      "field": "identity.contact.v1.ContactMessage.version",
+      "fingerprint": "15ec6b84c0112bce426a82a53052b46512bb8475f1aeb2f2b62b813d0e17698c",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.JwkThumbprintProjection.crv",
+      "fingerprint": "eec94521d092d8ac0cefd832b8a4db4f7e8b6c3dd8f85335f21e26f15bd85efd",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.credential.legacy.v1.JwkThumbprintProjection.e",
+      "fingerprint": "a5b939a525cbd052cd4f0b275757b64d88c7e4da0d3bf7fa62dc03e824a19dfe",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.JwkThumbprintProjection.k",
+      "fingerprint": "763b3075dfcd0ca2fe3f1ed2660314b5d2533d3451bfadb14de6f3bfaf918c01",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.JwkThumbprintProjection.kty",
+      "fingerprint": "447eabb4960325a3acc833f967f4bac2ea04138bf9d408cdef9f0765b8901899",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.credential.legacy.v1.JwkThumbprintProjection.n",
+      "fingerprint": "bdf7140cc703211599474038f35348b7594d1d2b34b038b7c5acbbb1f060c4e6",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.JwkThumbprintProjection.x",
+      "fingerprint": "666ab66492f359e613dd1e3472e90198da502f5e0c09e7ea236c11f23603b8e5",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.JwkThumbprintProjection.y",
+      "fingerprint": "6a31553acfc2529657f7a47e82cc145d2d7d9d7c56fe97fc949b1067c8f87d89",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyCommitmentValue.t",
+      "fingerprint": "43235bc28fdc8c377ba6e496db3e38a19c9d7871b445eaa1152cded8a314ff9b",
+      "semantics": "closed",
+      "rationale": "A finite value set is currently encoded as text; schema migration remains required."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyDisclosureItem.claim_path",
+      "fingerprint": "e75246536ce8e14c766415c78aa64d67d426aa9461f868a1b92c454c64e1d999",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyDisclosureRecord.digest",
+      "fingerprint": "76cd6ddc1802c616ade75cabf40f1efefcddf09a804594da284d5d059520a18e",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyDisclosureRecord.encoded",
+      "fingerprint": "fb96f6f19f66d3a01de820a7ca51d9d5b5a4c67177c8ac9deff104ec9913d5ab",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyDisclosureRecord.path",
+      "fingerprint": "593571729669dcdec620227badc7becca88252a6654a9b011737f8114ffe4539",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyJwtVcPayload.iss",
+      "fingerprint": "dc8ea8424456ab9bb1c20d15290adb9ec3e37eef884f853524818694586d8e03",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyJwtVcPayload.jti",
+      "fingerprint": "5f3d2caec5368308418b771e2a0d6df5dc65fdbaf480439f6a45a3823c595b1d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyJwtVcPayload.sub",
+      "fingerprint": "064fb1cc8c5432105a3a3e81609a1fd47fec8275c9108cc7da2883f3f4f07aac",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyJwtVcPayload.vc_cbor",
+      "fingerprint": "e2afd1833f0550af22681c10a248f971d34b6bb113ee5dfdce87746117825653",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyJwtVcPayload.vc_proto",
+      "fingerprint": "1ca98614dc5333dfd7baf1996bbcbd9c754d90b3a89a73f8806cf57edd5b31b8",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyMerkleKeyBindingClaims.aud",
+      "fingerprint": "f4cf3765e9ae9bc27944bcc430e697c8dbcc514b8ae87bfb9f0be0c90b4be0fc",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyMerkleKeyBindingClaims.nonce",
+      "fingerprint": "2589062c3c31ecc02947566c3a6f282015f63cba28f19b587b9173fa5326a8be",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyMerkleKeyBindingClaims.sd_hash",
+      "fingerprint": "efb3447d46819ac8602530c0686d262beea297641b5c6ca608d643a98f6d23e0",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacySdJwtArtifact.disclosures",
+      "fingerprint": "5df65a88b07d05e8f8ca2ff8a56e79a559c3a7ac70c658b04ecf3c4d710a0138",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacySdJwtArtifact.issuer_signed_jwt",
+      "fingerprint": "75813e7dc4871f740e6bb21d594b660232e121b08b2bf4cc792e157f034e8128",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacySdJwtArtifact.kb_jwt",
+      "fingerprint": "63502bd289b6855cced0fb4ba7473c439529d7a06cdb1a8b250ef9b6d0503f0f",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacySdJwtDisclosure.key",
+      "fingerprint": "ebef96f073017c8669d82d9d78488e4f77f8cb0ea68863b783a9ee8ebac0da80",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacySdJwtDisclosure.salt_b64u",
+      "fingerprint": "aab4a8081eb7e9aa88f2087e3487260f12722e89b59e09014df22e388ad4c428",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyVcJwtPayload.iss",
+      "fingerprint": "dc8ea8424456ab9bb1c20d15290adb9ec3e37eef884f853524818694586d8e03",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyVcJwtPayload.jti",
+      "fingerprint": "5f3d2caec5368308418b771e2a0d6df5dc65fdbaf480439f6a45a3823c595b1d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyVcJwtPayload.sub",
+      "fingerprint": "064fb1cc8c5432105a3a3e81609a1fd47fec8275c9108cc7da2883f3f4f07aac",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyVcJwtPayload.vc_proto",
+      "fingerprint": "1ca98614dc5333dfd7baf1996bbcbd9c754d90b3a89a73f8806cf57edd5b31b8",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.LegacyVcJwtPayload.vc_se",
+      "fingerprint": "fdbd5856bc27e4defb5a817b7e60887bd9ce0a069b3ab7b6076a56bd6e55f3e1",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.SdJwtArrayDigest.digest",
+      "fingerprint": "230d5fc0043c0a2c341e2d8a58003d3bbef2e1c166f46a7ced66d2152cfcd5eb",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.SdJwtKeyBindingClaims.aud",
+      "fingerprint": "26afe0f505adb095b242b2adcea16e1c4518f6590c97c524c3e366795671340d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.SdJwtKeyBindingClaims.nonce",
+      "fingerprint": "7cc7498feb0b743bf7515866cebcbcfcfc21268b2c0ec21195ae89f55e666014",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.SdJwtKeyBindingClaims.sd_hash",
+      "fingerprint": "efb3447d46819ac8602530c0686d262beea297641b5c6ca608d643a98f6d23e0",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.DeviceKeyAuthorizations.name_spaces",
+      "fingerprint": "9712c96e28c569333257001c59d5b56b027bfc5e870eeaa16dda6ec011e1a0f4",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.ElementAuthorizations.EntriesEntry.key",
+      "fingerprint": "cf979555df14b3782853a93b035ed01bccc3698b2fb73b5c2cce97c13aed1653",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.IssuerNameSpaces.EntriesEntry.key",
+      "fingerprint": "cf979555df14b3782853a93b035ed01bccc3698b2fb73b5c2cce97c13aed1653",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.IssuerNamespaceSelection.element_identifiers",
+      "fingerprint": "b6778c7b4d5c28beb10b877efc021f932d7ded89d450309e2097366677cfb0af",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.IssuerNamespaceSelection.namespace",
+      "fingerprint": "4ac9a447f46c1d48b0e842c32c7cc0fd7df4bfc904e9c9e7025c94fd9beb18c2",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.IssuerSignedItem.element_identifier",
+      "fingerprint": "65a7f3e4ce8b0a2159c556981e737f7fba398f36c8771d8b26dbc2c546655aba",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.MdocDeviceDocument.doc_type",
+      "fingerprint": "4e7f33e28d6e0e34bb82d3bd83f8fa6c8ae75e4a56a60cf07a061c8e4cd7bf80",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.MdocDeviceResponse.version",
+      "fingerprint": "15ec6b84c0112bce426a82a53052b46512bb8475f1aeb2f2b62b813d0e17698c",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.MdocElement.element_identifier",
+      "fingerprint": "e35bc26f540dad5d4655303467022ec10e8beb3d605207e3b1726afdc7c1ce81",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.MdocElement.namespace",
+      "fingerprint": "4ac9a447f46c1d48b0e842c32c7cc0fd7df4bfc904e9c9e7025c94fd9beb18c2",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.MdocIdentifierList.uri",
+      "fingerprint": "1f3977ef84ef250600c31e02922fe0837efe2ff1be10ba77f63ae5eeecaa2429",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.MdocIssueConfig.digest_algorithm",
+      "fingerprint": "0136c5e3c93a26e99b6ffb24ad7c5e9e4ccb8c3cdbce613038b7199cc42c871d",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.MdocIssueConfig.doc_type",
+      "fingerprint": "4e7f33e28d6e0e34bb82d3bd83f8fa6c8ae75e4a56a60cf07a061c8e4cd7bf80",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.MdocIssuerSignedDocument.doc_type",
+      "fingerprint": "4e7f33e28d6e0e34bb82d3bd83f8fa6c8ae75e4a56a60cf07a061c8e4cd7bf80",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.MdocStatusExtension.name",
+      "fingerprint": "03e55169a9b6926061ec9d63afec7b9438f5e4340d0a4f7457679c4b3d27c556",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.MdocStatusList.uri",
+      "fingerprint": "1f3977ef84ef250600c31e02922fe0837efe2ff1be10ba77f63ae5eeecaa2429",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.MobileSecurityObject.digest_algorithm",
+      "fingerprint": "90503a82854e5a6178a9469f33a67996f1cdb9dc56b01eb5197b5217f75834a0",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.MobileSecurityObject.doc_type",
+      "fingerprint": "55e0f734ee36816446c3c30a0351a8b69d0b9432a0d1a8d91c7bdbb79a2a97e1",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.MobileSecurityObject.version",
+      "fingerprint": "15ec6b84c0112bce426a82a53052b46512bb8475f1aeb2f2b62b813d0e17698c",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.TextList.values",
+      "fingerprint": "115da316382b54e880391ae7ef32dba54634139e96f36f0e47d55ce74e1dd528",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.mdoc.legacy.v1.ValueDigests.EntriesEntry.key",
+      "fingerprint": "cf979555df14b3782853a93b035ed01bccc3698b2fb73b5c2cce97c13aed1653",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.ClaimDefinition.claim_id",
+      "fingerprint": "ddd7afb46e5ca72b5894c0d15ea2da2a96a4ae57af57c71fefd9d178ddf3594f",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.ClaimDefinition.encoding",
+      "fingerprint": "d075ba574d487d5963212e06d07cbd71c1ded59888b874e9d522a3b788847be2",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.credential.v1.ClaimOpening.claim_path",
+      "fingerprint": "e75246536ce8e14c766415c78aa64d67d426aa9461f868a1b92c454c64e1d999",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.ClaimsBasedHolderBinding.claim_ids",
+      "fingerprint": "859639d912485063ee381105c433aa8ea197e7c6ea4404fcf833ea86e2026cf0",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.ClaimsCommitment.claimset_id",
+      "fingerprint": "d9b40aeaeac00f88ebd8234109d50b9a5d107dd1980622b6a7f79ce37302db7b",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.ClaimsCommitment.hash_alg",
+      "fingerprint": "afa00e593c6a546ab67790eb69bd8643ac46e2c6ed818047d74d7917a5be1dc6",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.credential.v1.ClaimsCommitment.value_encoding",
+      "fingerprint": "47ffcf632e2e9114392512d72adb37bdb1b9d3abbba43f562b54401ae4122e05",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.credential.v1.ClaimsRegistry.ClaimsEntry.key",
+      "fingerprint": "cf979555df14b3782853a93b035ed01bccc3698b2fb73b5c2cce97c13aed1653",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.ClaimsRegistry.claimset_id",
+      "fingerprint": "42d48fcc491613912dd78f655dbd1a73fe55bf54204708f23df216bf2820fac7",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.CredentialEnvelope.issuer_country",
+      "fingerprint": "3bbeef18df567314e2a62924db4cdd662b31034730bf994bf7f89d893d87b202",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.credential.v1.CredentialEnvelope.profile_id",
+      "fingerprint": "aef26c2116cf679d5d716fa48fff66eb348a447310a60f6fb04768d203c70d1f",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.CredentialStatus.status_list_url",
+      "fingerprint": "61632a0a6c716d384ee2818bd31c9e7d021ff2c5f07eff395be171b67e347afa",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.DomainTags.clm",
+      "fingerprint": "1055013c6d5a3852a4805b319d698c5bdcbaaf5c2b7e4df1511c2cd5cb73cb1e",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.DomainTags.leaf",
+      "fingerprint": "9fbd4a70e69e928d6366b83e316dc8e2facf99cfe32bb3f8e8d0e289c945183e",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.DomainTags.node",
+      "fingerprint": "ea36f9ee8b5b2e633295740d6845a3133a0519663956ecfa4f398ada638ae433",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.KeyReference.did_verification_method",
+      "fingerprint": "9e7c741201d03708af90a46b1ebefc4cdf8bea99e08b6fb1f2c05af8ccd51c19",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.MeProfileMerkleBinding.alg",
+      "fingerprint": "3ff612b3ae8a5286f3bdbd9d9ce9174261707ad98f634774f68d4bbbb90ac6b5",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.credential.v1.MeProfileMerkleBinding.merkle_root",
+      "fingerprint": "2b9085941742e9b63fec87a326dc6319462f75c063ed17e6b3575b72b31aa6cd",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.PartyReference.did",
+      "fingerprint": "3eae92aa775114bcbadfd9036cc20f7b04c431b29eb8ea4947fce6ec4880d134",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.PartyReference.federation_entity_id",
+      "fingerprint": "430859f66bb514e93d85b745e2a207f1c34e2ee5b4c305b234f0cbfc9fcc3ae9",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.PartyReference.opaque_identifier",
+      "fingerprint": "0375a1c6c4bbb76ffb2b6e9ea736e86f72a829945e65b9447744c4765085b6cb",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.PartyReference.uri",
+      "fingerprint": "60997ae22e70834ef3c99b7b5df0c92836bb172506d10fad1aae232cb650d42b",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.v1.PublicKeyMaterial.multikey",
+      "fingerprint": "024ee2a20f4f7f83d43dd5cf2fc9287a7a618a8427960d15c8d7cf2a5b7235c4",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.siop.legacy.v1.LegacySiopIdTokenClaims.aud",
+      "fingerprint": "5cf6b53280c471540f62a1acd89b4276480a2a83c0e5b97bae88a4f1412f098a",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.siop.legacy.v1.LegacySiopIdTokenClaims.azp",
+      "fingerprint": "8f5e34e2a49f7c422da488f7b2d6abd49a4758ac8c52362d4394fae73dd4982a",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.siop.legacy.v1.LegacySiopIdTokenClaims.iss",
+      "fingerprint": "dc8ea8424456ab9bb1c20d15290adb9ec3e37eef884f853524818694586d8e03",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.siop.legacy.v1.LegacySiopIdTokenClaims.nonce",
+      "fingerprint": "98165d0bdbedb035901919533e6456f41b082ff67394803b46fb976a3aa5658f",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.siop.legacy.v1.LegacySiopIdTokenClaims.sub",
+      "fingerprint": "064fb1cc8c5432105a3a3e81609a1fd47fec8275c9108cc7da2883f3f4f07aac",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.siop.legacy.v1.LegacySiopProtectedHeader.kid",
+      "fingerprint": "2a4aa7c586d71bbc992ded8f8b9f1fe7e266af989935f84a9d988146aa8f3432",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.siop.legacy.v1.LegacySiopSubjectJwk.crv",
+      "fingerprint": "2172b95b57514c0ffc24c8494cb4b22a41c9822905c40dbe017d48269b022c48",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.delivery.siop.legacy.v1.LegacySiopSubjectJwk.kty",
+      "fingerprint": "97c69b1cbe766609a4813abf7d95ed37dcdf350f700e8f90c6d0f7cedae7056a",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.delivery.siop.legacy.v1.LegacySiopSubjectJwk.x",
+      "fingerprint": "03fc96abf76c188e9f43ffdf0bebf5df2d1850ae2c8ff066297d38b16244ffdd",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.siop.legacy.v1.LegacySiopSubjectJwk.y",
+      "fingerprint": "cec16816245a609737b073c92ee4362bcdfc63acccbf79c895ecba9b5f349c93",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.web.legacy.v1.GoogleWalletSaveClaims.aud",
+      "fingerprint": "26afe0f505adb095b242b2adcea16e1c4518f6590c97c524c3e366795671340d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.web.legacy.v1.GoogleWalletSaveClaims.iss",
+      "fingerprint": "dc8ea8424456ab9bb1c20d15290adb9ec3e37eef884f853524818694586d8e03",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.web.legacy.v1.GoogleWalletSaveClaims.typ",
+      "fingerprint": "036277c6ccac1191dba5c8dc9094d87a147f26a4c4371579acacf64ed074166b",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.delivery.web.legacy.v1.LegacyDeliveryProtectedHeader.alg",
+      "fingerprint": "5c039791c9171aae61490fbacf6593b2ff5898dfd2f529f60a6b3abd8b00fcf6",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.delivery.web.legacy.v1.LegacyGoogleWalletHeader.subtitle",
+      "fingerprint": "ee961a3d04d5077d27e83f76ae2cc8b4836b38c73a2faddab7d534cf70077f1b",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.web.legacy.v1.LegacyGoogleWalletHeader.title",
+      "fingerprint": "a02e3dc0d898f49e803010d99edbc554c3a62138a582af6cc99852e093062f21",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.web.legacy.v1.LegacyGoogleWalletObject.class_id",
+      "fingerprint": "8b1ba0bdbbf4db19de05750ee4d09524d1f076996a7120b1f1be40ac69ac9f57",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.web.legacy.v1.LegacyGoogleWalletObject.id",
+      "fingerprint": "7c30a60aa1147d36f8bdcf1c652c26e40bc1da647765cdd135112b535badcfd0",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.web.legacy.v1.LegacyGoogleWalletObject.state",
+      "fingerprint": "497267a89a298efbef23af4ffd2d1f2ab5f8d7b0678096ee8f72537205f223fb",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.delivery.web.legacy.v1.LegacyGoogleWalletTextModule.body",
+      "fingerprint": "a70244523adfddeb8f2bae23ce7a444e56e79330ff5088d5e69e012aa2b1e585",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.web.legacy.v1.LegacyGoogleWalletTextModule.header",
+      "fingerprint": "26e0b2722818542d70630b19ffbf263affa8078c92dce1c67c1e468112acfa1f",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.delivery.web.legacy.v1.LegacyGoogleWalletTextModule.id",
+      "fingerprint": "7c30a60aa1147d36f8bdcf1c652c26e40bc1da647765cdd135112b535badcfd0",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.attestation.legacy.v1.LegacyCoreAttestation.algorithm",
+      "fingerprint": "b16f9730e2912a39d939bc72291e99fd67113a04e3bbc5cb4f3bb843da6ea83b",
+      "semantics": "closed",
+      "rationale": "A finite value set is currently encoded as text; schema migration remains required."
+    },
+    {
+      "field": "identity.did.attestation.legacy.v1.LegacyCoreAttestation.signature",
+      "fingerprint": "d2fcfd9c820ce3d74799234b07bc997f8f01b712e91075f46814516c66dcb3a7",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.attestation.legacy.v1.LegacyCoreAttestation.verification_method",
+      "fingerprint": "72d70afc5d88f2abf37fc17f4bea42f3762d6c1f369e38fa88780a73065136cd",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.attestation.legacy.v1.LegacyDataIntegrityHeader.alg",
+      "fingerprint": "1cfeb8bab27e6a9915fcca1b7b79ad1ce382de85f641324c4ec9f4c350a5a563",
+      "semantics": "closed",
+      "rationale": "A finite value set is currently encoded as text; schema migration remains required."
+    },
+    {
+      "field": "identity.did.attestation.legacy.v1.LegacyDataIntegrityPayload.created",
+      "fingerprint": "7eefb08020245476dc46af073d3f0276ff1f80b65bc4ab5b06c0ae762c2792f3",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.attestation.legacy.v1.LegacyDataIntegrityPayload.current_core",
+      "fingerprint": "0f04d5c37b55629dc847a80ebb655285eb176b8518f535b538d3e76c1e1cc380",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyAttestation.alg",
+      "fingerprint": "5c039791c9171aae61490fbacf6593b2ff5898dfd2f529f60a6b3abd8b00fcf6",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyAttestation.sig",
+      "fingerprint": "4a0e6a4b1f436602feee75e4d49bec2388bae4c3eafae7ef124c794b76234ebe",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyAttestation.vm",
+      "fingerprint": "4fc927b0121daece3ca1c0baeefee63647af6866f00c96f4b11794473d66874e",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyController.single",
+      "fingerprint": "992e6c4204476f47470e2c0c5f7e0b02d6c97876961aac02965ffdad09f84017",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyControllers.values",
+      "fingerprint": "115da316382b54e880391ae7ef32dba54634139e96f36f0e47d55ce74e1dd528",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.also_known_as",
+      "fingerprint": "612f66e93a9e67116fbf03a5588c550b7f7cfb2e55485f868f5693aab00201cc",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.assertion_method",
+      "fingerprint": "74c5536d04388eb2556474355d1444e7ce8f7bdc079318a1fffd2915dfaf19d0",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.authentication",
+      "fingerprint": "8b2deddd46bb0e12c6ee80efe1efd0f816e186d0d87dc963ddcca456725fb6c3",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.capability_invocation",
+      "fingerprint": "2c131cb2843029bca41dfa0668e659723592ce4dc16b2fb2ec21a8967047ddcc",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.context",
+      "fingerprint": "a3efdfc4d4a6d4d49b8644bbe7ca1f4b721f1f642cf74ce074bc80ee67069b5d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.core_cbor",
+      "fingerprint": "36e76d24d8928ae2229fdbf722c8a4d8dfe0d17e438a14fe8d05e7293e3086bf",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.current_core",
+      "fingerprint": "f7379fee5148de75166cbabffad0ee91ae9f728f6503a95e89187044c76d24f2",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.device_model",
+      "fingerprint": "3df66e29c3fe75913826db1d39280496f0eac8c4c58ef9301cf47989b534fa14",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.eudi_level_of_assurance",
+      "fingerprint": "16dfcdc0a53ad92fec3905f2c7e4df178ae417af629ad1d2465f13a32be47c5b",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.eudi_schema_version",
+      "fingerprint": "5bae778f99542179d5fd50744151a210efe8b32a24fb40a7e6353eeccc9fb127",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.id",
+      "fingerprint": "bc156f8d2fb82f36136e64349f8ca97d6cf23480c621ad90ed69012a44f82599",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.key_agreement",
+      "fingerprint": "249f7023362129e61040267b43236dfdeb4920c9f3c7ac783636f547e71a1464",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.key_history",
+      "fingerprint": "e79b65aa66abbd3f9f29021dfc54777d42516c8f3e3cbf2facdd9b905b1f9699",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.nonce",
+      "fingerprint": "158c675801822cc2f52348e29c6e2c7c56a84da181a884c521dfe34c97d40e4b",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.prev",
+      "fingerprint": "bb34e0893de2895686872b06dfd1f895fcdfe31354841964e4b144c26f448c78",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDIDDocument.user_verification_method",
+      "fingerprint": "0c917b5e7b0c3ce12c6bc42c61c77091f8895b48c60a3017095f194084db6071",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDNSBinding.record_name",
+      "fingerprint": "eab732d364e5e9a7b75f905434e3c1ca858d7361c92b8eb42e1bc423baa81ab3",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDNSBinding.txt_value",
+      "fingerprint": "fa36f8e304e1c780188ebacefa5a391405567356d2e9f908faad8f7e6ed97a90",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDataIntegrityProof.created",
+      "fingerprint": "0b856b95718fe3c4bedd4fba4a3ff4e4f93586643db3e245b1fd24b63d490751",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDataIntegrityProof.cryptosuite",
+      "fingerprint": "14916b9a43abbf79a767e486623ed62d623d6a54c4f39ceb0989ea1ed94b306c",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDataIntegrityProof.jws",
+      "fingerprint": "c8021c8a98a7f9134d81c1bfbe3003156c00d2de17fc73047d62636b4e9d0713",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDataIntegrityProof.proof_purpose",
+      "fingerprint": "a5803b6863e8308adcdaa82cbb6e16e8fc02bf3133e964f4b511348ec75e714f",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDataIntegrityProof.proof_type",
+      "fingerprint": "972a31cbefb3083b9c713c87cf257445f55d0668136406a26b11f6742915502f",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDataIntegrityProof.verification_method",
+      "fingerprint": "3c53db7d618fe1bd52b5e2a21a445d7c8777013a04572632c12b27d7e7ca5a65",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDomainVerification.domain",
+      "fingerprint": "e1e347da300c00ee8dda1f1acafb05fa3b5ae7debcc46ae6293f1ebd037dd419",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDomainVerification.method",
+      "fingerprint": "11dd6e57f6e35889cd4476ef080cf624e0118feabac07627893a78184d706af1",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyDomainVerification.verification_type",
+      "fingerprint": "977500b7a37129eb36c5d9d9ef298b25a473dd705b2417e33f0ae6cbce8c5918",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyService.id",
+      "fingerprint": "7c30a60aa1147d36f8bdcf1c652c26e40bc1da647765cdd135112b535badcfd0",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyService.service_type",
+      "fingerprint": "4503b36c03d09dae4952ada57cc4078c3b41b82383390512f8253d56d0556cd0",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyUpdatePolicy.allowed_verification_methods",
+      "fingerprint": "1898eb15285fb62eac7f5ad26d2c081f089bb5c1d34bba197db5eb59442d151f",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyVerificationMethod.algorithm",
+      "fingerprint": "4831226d57a4f4c05414b21e2c4aec577c9a699b6eb80da37dc59dd325e83878",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyVerificationMethod.controller",
+      "fingerprint": "67d2c2d06c1c693c72105a7591e9df06134d0958d7aa7164a0dccdec0bcabfe5",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyVerificationMethod.id",
+      "fingerprint": "7c30a60aa1147d36f8bdcf1c652c26e40bc1da647765cdd135112b535badcfd0",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyVerificationMethod.public_key_multibase",
+      "fingerprint": "e0f8f2b2e4f08397e1c8bc55382371ca8292b01222a99cc0c6191c98b118bd0c",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyVerificationMethod.vm_type",
+      "fingerprint": "09ac60bae6c0dec4a74f458e911dd07f8d6272d5caca8e31f9f57b1cc7647e68",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyWellKnownBinding.content",
+      "fingerprint": "5a704e5bff7f4f6982e4529b8b85264e38ce26d3cee283cf662922363d5da18d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.document.legacy.v1.LegacyWellKnownBinding.uri",
+      "fingerprint": "0b712bc7ea6816bd67b1a8956b8ef9376fa4ca8d4deaeded06523b7c6217cd41",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.me.v1.DidMeCoreSnapshot.cid",
+      "fingerprint": "ef8ebdb98508d441856f6d4da6e3c925248a9c725c8f498de952195c7180b2d6",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.projection.legacy.v1.LegacyDidProjectionBinding.also_known_as",
+      "fingerprint": "83e4de0c775c0086f254708c5e8a1bf05f4f6a192956e94df62e153ad80e4cd3",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.projection.legacy.v1.LegacyDidProjectionBinding.context",
+      "fingerprint": "a3efdfc4d4a6d4d49b8644bbe7ca1f4b721f1f642cf74ce074bc80ee67069b5d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.projection.legacy.v1.LegacyDidProjectionBinding.device_model",
+      "fingerprint": "e98910580a2805c5f4f7d03b67e9458f2f9c83be49f82c6acdd08d21e7215694",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.projection.legacy.v1.LegacyDidProjectionBinding.eudi_level_of_assurance",
+      "fingerprint": "995ae187a9130ec90cf734efe00a4ea25566936a6a02e7ab90d91cf1bc6097ac",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.projection.legacy.v1.LegacyDidProjectionBinding.eudi_schema_version",
+      "fingerprint": "66a414381b9631e255815b11bdc49c470baf3c56b05a0b976019616507832bb8",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.projection.legacy.v1.LegacyDidProjectionBinding.key_history",
+      "fingerprint": "a8c1fdb138f21be79fac33eb63f0a3639ebdff75f7061812e168f1213367922a",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.projection.legacy.v1.LegacyDidProjectionBinding.user_verification_method",
+      "fingerprint": "e46542ea983e0563b9da15f1abdad12b374b2f9bd00fd8ee4990136825190057",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.projection.legacy.v1.LegacyProjectionDns.record_name",
+      "fingerprint": "eab732d364e5e9a7b75f905434e3c1ca858d7361c92b8eb42e1bc423baa81ab3",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.projection.legacy.v1.LegacyProjectionDns.txt_value",
+      "fingerprint": "fa36f8e304e1c780188ebacefa5a391405567356d2e9f908faad8f7e6ed97a90",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.projection.legacy.v1.LegacyProjectionDomain.domain",
+      "fingerprint": "e1e347da300c00ee8dda1f1acafb05fa3b5ae7debcc46ae6293f1ebd037dd419",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.projection.legacy.v1.LegacyProjectionDomain.method",
+      "fingerprint": "11dd6e57f6e35889cd4476ef080cf624e0118feabac07627893a78184d706af1",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.did.projection.legacy.v1.LegacyProjectionDomain.type",
+      "fingerprint": "7c4d0884cf398d5e562a1312821bf3d778cf8508a6cb21b70d5035cec53e21f8",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.did.projection.legacy.v1.LegacyProjectionWellKnown.content",
+      "fingerprint": "5a704e5bff7f4f6982e4529b8b85264e38ce26d3cee283cf662922363d5da18d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.projection.legacy.v1.LegacyProjectionWellKnown.uri",
+      "fingerprint": "0b712bc7ea6816bd67b1a8956b8ef9376fa4ca8d4deaeded06523b7c6217cd41",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.DataIntegrityProof.created",
+      "fingerprint": "e285eb8e72c29953f5b16b7caf98976ff10eee443375f7ae9836014c05e523c2",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.DataIntegrityProof.cryptosuite",
+      "fingerprint": "3250328c30de144ec0b7bbaa065edcc3820db04e1e1dd047a559c12f78871afa",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.did.v1.DataIntegrityProof.jws",
+      "fingerprint": "199962ca385742365201bcda5f6ab72eebbe162af96b40a346505045656a9d51",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.DataIntegrityProof.proof_purpose",
+      "fingerprint": "174b182b2f541b7e62c2040ef9b28c2416e1db2aa1fca7f2e228addf9241542c",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.did.v1.DataIntegrityProof.proof_value",
+      "fingerprint": "2a52c87b3550fd50cb283ea2e239d186f43796e36f85e3832795b892befde9c3",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.DataIntegrityProof.type",
+      "fingerprint": "7c4d0884cf398d5e562a1312821bf3d778cf8508a6cb21b70d5035cec53e21f8",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.did.v1.DataIntegrityProof.verification_method",
+      "fingerprint": "f8adae0540c2c7458af90a2770ef485805ca26afadb51779feb44576293c4864",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.DidDocument.also_known_as",
+      "fingerprint": "612f66e93a9e67116fbf03a5588c550b7f7cfb2e55485f868f5693aab00201cc",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.DidDocument.context",
+      "fingerprint": "b641ed7e879045b53b558eac425c9396c98cc78bb3fba8aecd25cf609158cc32",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.DidDocument.controller",
+      "fingerprint": "9157b275d01e8a481ff8c20f97ff96e25f31e83fcf08eda003dddfe4a3d64666",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.DidDocument.id",
+      "fingerprint": "7c30a60aa1147d36f8bdcf1c652c26e40bc1da647765cdd135112b535badcfd0",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.DomainResponse.DnsTxtEntry.key",
+      "fingerprint": "cf979555df14b3782853a93b035ed01bccc3698b2fb73b5c2cce97c13aed1653",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.DomainResponse.WellknownEntry.key",
+      "fingerprint": "cf979555df14b3782853a93b035ed01bccc3698b2fb73b5c2cce97c13aed1653",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.DomainResponse.WellknownEntry.value",
+      "fingerprint": "cca7ce47e9a370518536ed0bf93cb5f470e82bc0e4a0e011dbc9abebaaa3dc8f",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.DomainTxtRecords.records",
+      "fingerprint": "c247c22e5e8a332dda72d3d5f8408ccbaa3174f0a7f86ebfcd50322fae1c06da",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.Service.id",
+      "fingerprint": "7c30a60aa1147d36f8bdcf1c652c26e40bc1da647765cdd135112b535badcfd0",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.Service.type",
+      "fingerprint": "173f0e89d233d6c91b77badae68b8fe22fb47a15137af39ec8beb5110a7728ea",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.did.v1.VerificationMethod.controller",
+      "fingerprint": "67d2c2d06c1c693c72105a7591e9df06134d0958d7aa7164a0dccdec0bcabfe5",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.VerificationMethod.id",
+      "fingerprint": "7c30a60aa1147d36f8bdcf1c652c26e40bc1da647765cdd135112b535badcfd0",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.VerificationMethod.public_key_multibase",
+      "fingerprint": "3e95240008cde787170c5435cc9ab775f876921a12202a4a3bc8307eb1f55296",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.v1.VerificationReference.verification_method_id",
+      "fingerprint": "684e8cd553384ef357fbb5f42d7cfc338ccf01fe68e77992761f6f6744f75711",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.did.validation.legacy.v1.LegacyDidValidationIssue.code",
+      "fingerprint": "d0855f1ee770f1a0a6876916de46d035b7de5e4b368b4c934cadb88768a13e72",
+      "semantics": "closed",
+      "rationale": "Preserve the original string field identity and derive its closed vocabulary from the referenced schema enum."
+    },
+    {
+      "field": "identity.did.validation.legacy.v1.LegacyDidValidationIssue.location",
+      "fingerprint": "8333bff27fbf122b1a99dfb265ebd4cf4fc2af4b6672e49d9a43703db6cd0b0c",
+      "semantics": "closed",
+      "rationale": "Preserve the original string field identity and derive its closed vocabulary from the referenced schema enum."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.DcSdJwtMetadata.vct_values",
+      "fingerprint": "11b9b853f4838ec0d1f12dd88eac006aedf44ef5bb9798dba7572a2ab8ed29cd",
+      "semantics": "external-vocabulary",
+      "rationale": "Externally assigned SD-JWT credential type identifiers."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyRegistrationBinding.intended_use_id",
+      "fingerprint": "279427e7719b8bdf6a1338ed27b650b49c9cc9d5e1066ad3fa8a52780eedf1e1",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyRegistrationBinding.intermediary_association_id",
+      "fingerprint": "6ab3f130be5c490664c32e3865211c35ed39beeacab191efc09837626365bb6e",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyRegistrationBinding.relying_party_id",
+      "fingerprint": "a236ec3228218039d10802ac85512301f67cee537b7e97e71412658542da9831",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyRegistrationBinding.service_id",
+      "fingerprint": "969f1ed7444b46a092318d06b0cfad1c3f07b735def05156f28c08aeab63eab6",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWrprcSemanticClaims.certificate_policy",
+      "fingerprint": "601f8e62e8a9c135de07c783a9ec50bf8f8f03c056b5f2121913b1144fcd63cd",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWrprcSemanticClaims.country",
+      "fingerprint": "89eff79f506215ee6c2567868c1e8bf4f0b2be8976382a0e383f8d68f3974c9a",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWrprcSemanticClaims.intended_use_id",
+      "fingerprint": "df7b8ca31d44242e37360928aaeb74759252a07c9e9ed7ccbf970d83f1ce8b32",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWrprcSemanticClaims.name",
+      "fingerprint": "03e55169a9b6926061ec9d63afec7b9438f5e4340d0a4f7457679c4b3d27c556",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWrprcSemanticClaims.policy_id",
+      "fingerprint": "180c1188367c99070ebdd4a0b520ba5cd8c097d78a3e7c3e07ed25afbcf527e8",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWrprcSemanticClaims.subject_family_name",
+      "fingerprint": "238b348fdab1bba6a6336e5b2c16c344e851926e4067d15ce0ca839c5a55d1b4",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWrprcSemanticClaims.subject_given_name",
+      "fingerprint": "10dc7a9f94678c67ac1c79d033cc413af02e7fa9435d36eaef7dd12cf0203734",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWrprcSemanticClaims.subject_legal_name",
+      "fingerprint": "53ff5beb7c8848386a614b19feef7f603e9e37df06ad84e0b8b7673af856261b",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.MsoMdocMetadata.doctype_value",
+      "fingerprint": "2106ab9cefd91117d77a6609b32f5edaecd92e5a8f2180fd474755a117a6a490",
+      "semantics": "external-vocabulary",
+      "rationale": "Externally assigned ISO mdoc document type identifier."
+    },
+    {
+      "field": "identity.eudi.v1.EudiLegalPersonPidFacts.cross_border_identifier",
+      "fingerprint": "042d4fba3eb2e121fe2aab9a3f95869ad71d7835419c8386e4faf1fbe7fd75ae",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiLegalPersonPidFacts.current_address",
+      "fingerprint": "08a86a4a480a24f3de4749e0ec94baa0037b7ffbacf91a6da68926f7103aa607",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiLegalPersonPidFacts.current_legal_name",
+      "fingerprint": "93dc4382d352e698d01a42ff8448cee64d8ecd6e94c94202032e0f99751caced",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiLegalPersonPidFacts.eori",
+      "fingerprint": "cc44efc74a20d9379b88b81e1de8539871cc0de5f031ee2b1f1f930cd9c222ac",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiLegalPersonPidFacts.european_unique_identifier",
+      "fingerprint": "844e4869a3178ba524c621d8763bd2ddf8eb8ef68a438ef2567ba38c1ff0fbee",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiLegalPersonPidFacts.excise_number",
+      "fingerprint": "e53ebe9c85e7d7e1b81cb0e00d6d3c8a890d91ca6d4fada34bd00c6c6062f10c",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiLegalPersonPidFacts.legal_entity_identifier",
+      "fingerprint": "ea0c1fe71f31a8e37ed5747987704b021616bb6d2b35ef8b4b3c87d8e5fb8648",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiLegalPersonPidFacts.tax_reference_number",
+      "fingerprint": "2670cac71731d70a618916b5923b263513d4c79ebeb2af8a70bfed5f87af6b1d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiLegalPersonPidFacts.vat_registration_number",
+      "fingerprint": "4e140f7d73d942f6f79aa6e3ac196af68ed0272c86280259d375f1637561f844",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiNaturalPersonPidClaims.email",
+      "fingerprint": "57f68c3aa782d95925efa78b7db8ca018c2f32767602f782df73ca1f891fa493",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiNaturalPersonPidClaims.family_name",
+      "fingerprint": "7d3286db6cd5bbb98dad60c5300928ca633d182c08e566764628fd23c0218f01",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiNaturalPersonPidClaims.family_name_birth",
+      "fingerprint": "b9e71c5606ea56d8510783f87083360791f56f91f01c348879cdd6b2fba838d4",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiNaturalPersonPidClaims.given_name",
+      "fingerprint": "5696f29efe23a0d7a2f37224ae1401a2a0c1cc0876b3f44075d3b7dd92cbe86f",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiNaturalPersonPidClaims.given_name_birth",
+      "fingerprint": "e645e9f16fe6e870876cb164dd30fdbcd60a2f4f65fecb2678eaa99d6331814c",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiNaturalPersonPidClaims.mobile_phone_number",
+      "fingerprint": "b34861230ae03d1985d5a3e117f66041143803ed5a539ce6e79b7f57f5fd25bd",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiNaturalPersonPidClaims.nationalities",
+      "fingerprint": "b99028ad79fbb6e352606ebba709fbdcfbb072e98db4524d9d734e53ab87779b",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiNaturalPersonPidClaims.personal_administrative_number",
+      "fingerprint": "6b9fe741d63117f19ec329ea5cdff7e685e0967259bc12666e63098c2d4867b2",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiNaturalPersonPidClaims.resident_address",
+      "fingerprint": "a70a111d0626949b28bb74f1d1350aaa43b5f25ebbfd1f60a874418cf55b2029",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiNaturalPersonPidClaims.resident_city",
+      "fingerprint": "38034acb0f164304708041b42479ff99d22113dbe27e8f038bb2b70c508e9a9b",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiNaturalPersonPidClaims.resident_country",
+      "fingerprint": "7380780bee3debeed86cfff780479c99b1bc5dabed2f87bc3c3d04246516b5fd",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiNaturalPersonPidClaims.resident_postal_code",
+      "fingerprint": "cb4708a1f2c180900ed6303edbfce8fbc43426f8ccb3e48df68185effadc561e",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiNaturalPersonPidClaims.resident_state",
+      "fingerprint": "737bb2687b7b24543f5479d25f932888e4b7f10570211df2d63f0afff0e0a130",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiNaturalPersonPidClaims.resident_street",
+      "fingerprint": "6a9de6f9cf667152f89a4dfcbb5821f5a04e251d4bba22fc33d5e955a776f3f9",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidAllocationKey.member_state",
+      "fingerprint": "bdf24a2aca965523a8ad7512f2b597beabab0284d688c4163631e6142041348a",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidAttributeEvidence.evidence_type_uri",
+      "fingerprint": "038cff15ccb01f70f2642d30f7f6cebc38421fe92ee854cbe537d024d100420d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidAttributeEvidence.source_uri",
+      "fingerprint": "47824c3a3d13d963e859336ee7e032e1c46ee47a12d88dc9694b09481fad481e",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidBirthPlace.country",
+      "fingerprint": "e578a3016407c00e88d0e432db8ee1dd9a6e3e90d2c13aee6af0dff918655201",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidBirthPlace.locality",
+      "fingerprint": "9c638bbed7c3f394cb29b7af58a1a9a7ffcb3e64049477d1c54b3ced34adc033",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidBirthPlace.region",
+      "fingerprint": "f9c1238dc363ef54c9776375cf012a6cd944929a853749ce894485b76ec8310d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidCommonAttestationFacts.issuer_country",
+      "fingerprint": "bbdfdc70bfff1483cce57ca0c3e39f461597362415dc170ea640c8ed277f3d60",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidCommonAttestationFacts.issuer_identifier",
+      "fingerprint": "dd888f7869eab812b56dee701ef13e9813ba8a51389754ef2c5944f22dde84f7",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidCommonAttestationFacts.issuer_name",
+      "fingerprint": "17b5b5adfac564a1b2a4763f97c10d3646a21955bb4e199166ffcbdf4875f363",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidCommonAttestationFacts.type_identifier",
+      "fingerprint": "579a2d6756b0f67a8b9209cda0ebbbc05020e3808bb45c3973737ad206942a5b",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidCommonProfileFacts.attestation_identifier_uri",
+      "fingerprint": "12ff67f562716befe7524e626bca5029f55dfaf746954821367fc079f31e5f6a",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidCommonProfileFacts.audiences",
+      "fingerprint": "8a044f3c6018ecd3bd2d4f48cd3281a8b261433e7c6655ffb955493b5f21af6c",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidCommonProfileFacts.context_uris",
+      "fingerprint": "9ca74461074573882392c253768b7713929c2230d4adb73bb1af0b3da140aaa5",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidCommonProfileFacts.schema_uris",
+      "fingerprint": "3863013222e80198bae577eb2946d8f05280e6f9749ebf4d61257aec1b2a4052",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidCommonProfileFacts.terms_of_use_uris",
+      "fingerprint": "0a29d625bb22c05d9b40a7205868009b6d1aee0268bfc559f5ea8cef49094fe6",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidIssuanceAuthorizationFacts.credential_issuer_identifier",
+      "fingerprint": "0942bfab1ee604d77e3c39f91fd3b5eec31a91a3de69189211f761e93225ad42",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidIssuanceAuthorizationFacts.provider_identifier",
+      "fingerprint": "72eb7992779ab0d8348e4cd31198b24de590d75aa23771abe9803892471a562a",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidMdocFacts.doc_type",
+      "fingerprint": "4e7f33e28d6e0e34bb82d3bd83f8fa6c8ae75e4a56a60cf07a061c8e4cd7bf80",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidMdocFacts.namespace",
+      "fingerprint": "1be92da825153c103e9fe438a5d8213f344e07e6d34eff3bd699c179a1080eb1",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidPortrait.sd_jwt_jpeg_data_url",
+      "fingerprint": "6b9d26acaaa8b872fc331f7227725037bf70a45fd52afd2406387614fb6aef3e",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidProviderMetadata.document_number",
+      "fingerprint": "74e25d2bb5a80e968e75cb76ed83e4dbd5cc89bc4c9ae78308dfcf2a8b8354bd",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidProviderMetadata.issuing_authority",
+      "fingerprint": "b834580ec4c3317c6969e7c240ade62351929a45a086880f76ad310801cb0538",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidProviderMetadata.issuing_country",
+      "fingerprint": "292e2cfdde6652e1ba0abb7a43fad7641022e9053735d42980d19488bf31422d",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidProviderMetadata.issuing_jurisdiction",
+      "fingerprint": "f809c3c6a5f6029050100632ba9919be0d87f775a62cbad61380e5b2e36eadec",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidRenewalService.endpoint",
+      "fingerprint": "94592f70b83fd71f799f1209a2b7c53c2417d437bb9f13b12a096fb19b30d96c",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidRevocationFacts.issuer_identifier",
+      "fingerprint": "6d64089fe99c290c4e801520f44e1d1b0c5b80a8c73eca5ddeaa110e770c8ca7",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidRevocationFacts.public_policy_uri",
+      "fingerprint": "02738a31ab73e9279d7862b53d7f5e55b8f829e087357250f581efeaee9b29bf",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidRevocationFacts.public_status_uri",
+      "fingerprint": "c8b00ee851edc441a262845b7a63ec0485e07972d5e9a884edfb5db1a6c03565",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidRevocationFacts.revoking_actor_identifier",
+      "fingerprint": "d4debb62015da44ea54e8dc840529f34f507ee428726357e0ecd7a68af67c57a",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiPidSdJwtFacts.vct",
+      "fingerprint": "1b3fe723da2672b09ddffb94416e501ec9b47c0b28c206edbdbcd16aa7ca964d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiRequirementControl.applicability",
+      "fingerprint": "2d4094caa256841dbe557ba4c139b673c2510e45b48528bc8f7bbdcf72a6d28c",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.eudi.v1.EudiRequirementControl.eu_profile_status_text",
+      "fingerprint": "a6422cd8e164f4cc6741edab680564ae8e5edd033d02e1af47873f5e4cda38d1",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiRequirementEvidence.code_path",
+      "fingerprint": "821fc67c6740249c11887d20976eeb656420043c9dc8ef15d50e353f98a49dfb",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiRequirementEvidence.code_symbol",
+      "fingerprint": "ed1224f8dcb2074b63b25746356b74acdbd2fd0f7e2ff34e06894ae38d5ba811",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiRequirementEvidence.external_evidence",
+      "fingerprint": "b50b4ca145ee743278dc8056b53c9007fa1d005a1d74e0c4f6d67b930ea84aa8",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiRequirementEvidence.justification",
+      "fingerprint": "716740ab04e26cea39a990ac958c3791bf57b726d65d9bf0a497fe5494f0798c",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiRequirementEvidence.ledger_enforcement",
+      "fingerprint": "a44a172cc226df61b069879aac5a394d84f41b37d3e1386d55eac49635b23dea",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiRequirementEvidence.owner_repository",
+      "fingerprint": "705a80107bcf97a845aa8280ca0977be40d9d68f7994f4be5af8ce9275e370bf",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiRequirementEvidence.source_edition",
+      "fingerprint": "8f81651391a51e57a0f78a99c3dbfe0e8f297c1307a8cf3e6f9ce07cb82dc5cb",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiRequirementEvidence.test_path",
+      "fingerprint": "4af569e19c63bf68ef361dc1ba8f3103892ef0ea3326b504d5e136762e7b6df0",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiRequirementEvidence.test_symbol",
+      "fingerprint": "b1a81e845ae4f13b1ceb4e4e469bdd3c557dfc72ed1766796fd603c5c5e81ff3",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.v1.EudiRequirementReference.identifier",
+      "fingerprint": "97034b739c2b2293289a753ef82780ce2349a68660014c8d3bae650797c5206e",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.json.legacy.v1.LegacyJsonMember.name",
+      "fingerprint": "03e55169a9b6926061ec9d63afec7b9438f5e4340d0a4f7457679c4b3d27c556",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.json.legacy.v1.LegacyJsonValue.string_value",
+      "fingerprint": "00b89d04dfbd9dbfd07ed56ca51f6d5a0dec25686497d6a89d11eae807a53ad8",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.keys.v1.KeySetExport.PrivateEntry.key",
+      "fingerprint": "cf979555df14b3782853a93b035ed01bccc3698b2fb73b5c2cce97c13aed1653",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.keys.v1.KeySetExport.PrivateEntry.value",
+      "fingerprint": "cca7ce47e9a370518536ed0bf93cb5f470e82bc0e4a0e011dbc9abebaaa3dc8f",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.keys.v1.KeySetExport.PublicEntry.key",
+      "fingerprint": "cf979555df14b3782853a93b035ed01bccc3698b2fb73b5c2cce97c13aed1653",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.keys.v1.KeySetExport.PublicEntry.value",
+      "fingerprint": "cca7ce47e9a370518536ed0bf93cb5f470e82bc0e4a0e011dbc9abebaaa3dc8f",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAdditionalAuthorizationParameters.ParametersEntry.key",
+      "fingerprint": "cf979555df14b3782853a93b035ed01bccc3698b2fb73b5c2cce97c13aed1653",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAdditionalAuthorizationParameters.ParametersEntry.value",
+      "fingerprint": "cca7ce47e9a370518536ed0bf93cb5f470e82bc0e4a0e011dbc9abebaaa3dc8f",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAttestationClientAuthentication.client_attestation",
+      "fingerprint": "a65b90e4644690a6fcc215543a7468fa9feaf89e88b3e0fe7102b1f391f01dd6",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAttestationClientAuthentication.client_attestation_pop",
+      "fingerprint": "34ffc5d0a888c701656d904569d39751bed00bc20b447aa11a60e955e4c6b294",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAttestationPopClaims.aud",
+      "fingerprint": "b2b9262f10dfdec9650a5fff182cb88d65fc6a84fc1e3a5a3670354983ae8197",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAttestationPopClaims.challenge",
+      "fingerprint": "4d630f6b3457ca7dc7cc035df4da11ff9ed2e77e4fa489cc517dda68bb2fbabc",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAttestationPopClaims.jti",
+      "fingerprint": "235edc031017eb37c0f00ec4fda8f644addcac88ae08ebe2d0c6dde1d15ba918",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAttestationPopHeader.alg",
+      "fingerprint": "3ff612b3ae8a5286f3bdbd9d9ce9174261707ad98f634774f68d4bbbb90ac6b5",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAttestationPopHeader.typ",
+      "fingerprint": "4131032acfa5f69e573d470ea01158a09c485e103832287a819319e388727e2a",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAttestationProfileClaims.aud",
+      "fingerprint": "26afe0f505adb095b242b2adcea16e1c4518f6590c97c524c3e366795671340d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAttestationProfileClaims.challenge",
+      "fingerprint": "7c052ea6c260a540e5a295542c559843c98a900d0a2687b1a90739902e468855",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAttestationProfileClaims.iss",
+      "fingerprint": "9f9c64a87a101b15ce782057a8546c70047a1074006c41b6d94661038ee146f0",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAttestationProfileClaims.jti",
+      "fingerprint": "8ae568075a0ba38df57f0521756d27fbeb84e9533635a3f4e5070fcd404e7ff4",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAuthorizationServerMetadata.authorization_endpoint",
+      "fingerprint": "986bf35dcc1bab2437d4b617d4f02649ccb8408b321b108d87f10b5e436f83cb",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAuthorizationServerMetadata.challenge_endpoint",
+      "fingerprint": "76efa9c0b2766fde7b1200f8c46855fdc1caf43cb90e0b696af7b27b46f74d71",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAuthorizationServerMetadata.issuer",
+      "fingerprint": "7346ebf301e3ba5d977fe655824d570e63086032b489943a9367f50a7cbe8f9d",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAuthorizationServerMetadata.jwks_uri",
+      "fingerprint": "7353ea72fd0af318dc07136f9cd7756b77de69bb4d85bedfe2fe514d93b64a31",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAuthorizationServerMetadata.pushed_authorization_request_endpoint",
+      "fingerprint": "ca4ebc5e201492dd87416fe65a116bc555c5b58d2682b45153ba5d2b47c2aad3",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyAuthorizationServerMetadata.token_endpoint",
+      "fingerprint": "99035c4057d4ab9fa20b961229254fe177dc08b14e167dae0adb4126fb49b0cd",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyClientAttestationBindingClaims.sub",
+      "fingerprint": "0bca411b0ce9cd54d7aab48f04fe09287fe8c3bd91353a271771f1ca273df535",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyClientAttestationHeader.alg",
+      "fingerprint": "3ff612b3ae8a5286f3bdbd9d9ce9174261707ad98f634774f68d4bbbb90ac6b5",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyClientAttestationHeader.kid",
+      "fingerprint": "7802bc275f391695fd2992ed1eb897b18b10cb1147c16e6a626b4b40b9782c00",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyClientAttestationHeader.typ",
+      "fingerprint": "4131032acfa5f69e573d470ea01158a09c485e103832287a819319e388727e2a",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyDpopClaims.ath",
+      "fingerprint": "7cab7949aaa5c2fa92011d1b35fde743cbcc5cee1304ec04090e1bb7cf3b7ea7",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyDpopClaims.htm",
+      "fingerprint": "c8302d269d5e911921ab044621e416c2ec99e2cc9d1683562eccc65a533daa06",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyDpopClaims.htu",
+      "fingerprint": "e45efb183e64ab0961444930b1081ef8b71f7f229135a09308addf50bad2e343",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyDpopClaims.jti",
+      "fingerprint": "0768424d010f0db8cb768f570f8c56d800b2b78559a72265f48ed9ecd08edeed",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyDpopClaims.nonce",
+      "fingerprint": "bf76a019829a4842bcfec714177723056451da08a2febcf4382dea1be6eca5e0",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyDpopHeader.alg",
+      "fingerprint": "3ff612b3ae8a5286f3bdbd9d9ce9174261707ad98f634774f68d4bbbb90ac6b5",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyDpopHeader.typ",
+      "fingerprint": "4131032acfa5f69e573d470ea01158a09c485e103832287a819319e388727e2a",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyGrantTypeList.values",
+      "fingerprint": "115da316382b54e880391ae7ef32dba54634139e96f36f0e47d55ce74e1dd528",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyMetadataStringList.values",
+      "fingerprint": "115da316382b54e880391ae7ef32dba54634139e96f36f0e47d55ce74e1dd528",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyParRequest.authorization_details",
+      "fingerprint": "002d4763f67ff24220c83d687f15ee3a2922ff98c6d50a9b0d986453fe3ba6bb",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyParRequest.client_id",
+      "fingerprint": "1d8050cecd940a6a6928cca3407deb3822b69d5462ddde7e37f69f6db3a4dd89",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyParRequest.dpop_jkt",
+      "fingerprint": "c2f286469266366f5d44fb3c72eb9dd279e041e2fbd30e40480dcf80e589341c",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyParRequest.issuer_state",
+      "fingerprint": "c49514063af34cc28c909936b0db329ba132bdab97ddf9e747bcc0f83dbfad2e",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyParRequest.redirect_uri",
+      "fingerprint": "5b1e3ff7df8c42174cd72563f386a3b50e1a53fa32c879d091c7746b5ef110e0",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyParRequest.request",
+      "fingerprint": "2791103deb161b1c4a93b9b46fcadc27d9649f7bec221808adfa590e7e8750b3",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyParRequest.resource",
+      "fingerprint": "5a1ad23aae562869f31ed11694cbffec1daa7a4683cf334df7f7741bbd1d577c",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyParRequest.response_type",
+      "fingerprint": "006ca7d5069d6f81eef1537b991609cb930815d65dde18c38d8fded34c26a94e",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyParRequest.scope",
+      "fingerprint": "f68f5bc903c78ab6899d3db54bc63e252277003f9b555bb1219d74b6bbbe0c17",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyParRequest.state",
+      "fingerprint": "447721173fd2aeb9d5716c8301d4db6ebe6d5342c2461e3dc1a60e9af3ad8626",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyParResponse.request_uri",
+      "fingerprint": "09bc22082e6e5c9039e5e977733ade1a0148a093a24ad7f1433efa2fb3c5ee70",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyPkceChallenge.code_challenge",
+      "fingerprint": "395ab5410610f549dee62ff03fd5c0afc911704271126d99bb39cb2886be4151",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyPkceChallenge.code_challenge_method",
+      "fingerprint": "e5c89ce35e82866b0f61b328fb724feb3e90222772af864c9b7cdab941c20191",
+      "semantics": "closed",
+      "rationale": "A finite value set is currently encoded as text; schema migration remains required."
+    },
+    {
+      "field": "identity.oauth.v1.AttestationChallengeResponse.attestation_challenge",
+      "fingerprint": "23e117ec88ef1ea1344a55c4401eb848bc984f8b8175f961f8f958d505812fa7",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.presentation.legacy.v1.LegacyMerkleBinding.disclosure_set_hash",
+      "fingerprint": "04434c893940822a94926898cfdc7234e2a0b0470f74d16e4f39aa317f7e2a84",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.presentation.policy.legacy.v1.LegacyClaimsetAllowList.claimsets",
+      "fingerprint": "c37175cf9f1ef144a1df09b2a6dbc999ded1d0af0e23a9efb9901d8a7145f934",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.presentation.policy.legacy.v1.LegacyRequiredClaim.claim_path",
+      "fingerprint": "e75246536ce8e14c766415c78aa64d67d426aa9461f868a1b92c454c64e1d999",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.presentation.policy.legacy.v1.LegacyRequiredClaim.mode",
+      "fingerprint": "640294be5330a34bf5731374e132bb9520f3faae6cf18cf48c912d4f59d25131",
+      "semantics": "closed",
+      "rationale": "Preserve the original string field identity and derive its closed vocabulary from the referenced schema enum."
+    },
+    {
+      "field": "identity.presentation.policy.legacy.v1.LegacyVpPolicy.allowed_holder_algorithms",
+      "fingerprint": "cbbbb8322681961a17e471ab8dfe668755f477dc9d5dbee3ba5fcad42f546e7d",
+      "semantics": "closed",
+      "rationale": "Preserve the original string field identity and derive its closed vocabulary from the referenced schema enum."
+    },
+    {
+      "field": "identity.presentation.policy.legacy.v1.LegacyVpPolicy.allowed_issuer_algorithms",
+      "fingerprint": "de925ab3b4160a9d8cc7b1099d82f0dfb4d77303af6d341241918fac29a4bc45",
+      "semantics": "closed",
+      "rationale": "Preserve the original string field identity and derive its closed vocabulary from the referenced schema enum."
+    },
+    {
+      "field": "identity.presentation.policy.legacy.v1.LegacyVpPolicy.min_qeaa_profile",
+      "fingerprint": "cea35223f1d8717b2320ea8dc80ce0ce1cf3701a91624de4de0b0a1ebd1f83fe",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.presentation.v1.ClaimDisclosure.claim_path",
+      "fingerprint": "e75246536ce8e14c766415c78aa64d67d426aa9461f868a1b92c454c64e1d999",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.presentation.v1.CredentialReference.issuer_did",
+      "fingerprint": "df6dc1f4a21dd4c7c87395b248a4a1666f90833e5e9ef65a550e9af5dbf2c69b",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.presentation.v1.CredentialStatusRef.status_list_url",
+      "fingerprint": "61632a0a6c716d384ee2818bd31c9e7d021ff2c5f07eff395be171b67e347afa",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.presentation.v1.MdocPresentation.doc_type",
+      "fingerprint": "c715ce83f37ad4d3a72ec63c9867a8f7ecb31fde434b541229d26e0fa3268b51",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.presentation.v1.SdJwtVcPresentation.disclosures",
+      "fingerprint": "5df65a88b07d05e8f8ca2ff8a56e79a559c3a7ac70c658b04ecf3c4d710a0138",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.presentation.v1.SdJwtVcPresentation.kb_jwt",
+      "fingerprint": "63502bd289b6855cced0fb4ba7473c439529d7a06cdb1a8b250ef9b6d0503f0f",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.presentation.v1.SdJwtVcPresentation.sd_jwt",
+      "fingerprint": "a265a0708c219501bf048724c0715ba749f60a84d49b9bc383511a7097618a27",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.presentation.v1.SdJwtVcPresentation.vct",
+      "fingerprint": "c607d5aa9113d5544bc77a61ca2ede5e6289c7e2767d16146085901ee9e25627",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.presentation.v1.ZkProof.PublicInputsEntry.key",
+      "fingerprint": "cf979555df14b3782853a93b035ed01bccc3698b2fb73b5c2cce97c13aed1653",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.presentation.v1.ZkProof.circuit_id",
+      "fingerprint": "269eee98d1c2d46c8114048eb5f2d3dd981b3ab2426fbeac76df5f8ce4226ca8",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.presentation.v1.ZkProof.circuit_version",
+      "fingerprint": "eb95b338fd56064b50c1eaf8784d8fd094472f984292adfc14cb5dc0ce5fef79",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.presentation.v1.ZkProof.vk_id",
+      "fingerprint": "e040f300f1b843b4fc3a692b11ba6a8f8be5863b9ce2fc32f1037f900c13ec9a",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.profile.legacy.v1.LegacyInteroperabilityProfile.label",
+      "fingerprint": "58a9b5e2cbb1d3d3211eafed6610118e72f2a79d890ae889b7482cc836fbd523",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.status.legacy.v1.LegacyTokenStatusListClaims.sub",
+      "fingerprint": "0bca411b0ce9cd54d7aab48f04fe09287fe8c3bd91353a271771f1ca273df535",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.status.legacy.v1.LegacyTokenStatusListPayload.aggregation_uri",
+      "fingerprint": "56982324c7343b0076fcc9503594fedb7dd3c8ebbe3872c691d6246fe5ff4784",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.status.legacy.v1.LegacyTokenStatusListPayload.lst",
+      "fingerprint": "1b0024cd76a800ec134d4354bd1e8af75c08dbde219c410c84071388f064f9c5",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.status.legacy.v1.TokenStatusX5cProtectedHeader.alg",
+      "fingerprint": "5c039791c9171aae61490fbacf6593b2ff5898dfd2f529f60a6b3abd8b00fcf6",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.status.legacy.v1.TokenStatusX5cProtectedHeader.typ",
+      "fingerprint": "0b78b5b8c00156e495a5e5eb2acf1f8eefd762c6ae93b4b3432461812ae2340b",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.status.legacy.v1.TokenStatusX5cProtectedHeader.x5c",
+      "fingerprint": "fa846bdcecd8f747f68d0bd11e11453b9ab85c88209e53e93210f3488ff4a619",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.status.v1.StatusList.issuer_did",
+      "fingerprint": "eb95fc353edad34777b6c6817f4037a662bef1e64911a77abf09870c51a0939b",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.trust.jades.legacy.v1.LegacyJadesCertificateList.values",
+      "fingerprint": "115da316382b54e880391ae7ef32dba54634139e96f36f0e47d55ce74e1dd528",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.trust.jades.legacy.v1.LegacyJadesDigestReference.algorithm",
+      "fingerprint": "15ede786a2cb3e7520f6a2ce669b4b51c6166f086a14c331ca6a8ca94d6a884a",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.trust.jades.legacy.v1.LegacyJadesDigestReference.value",
+      "fingerprint": "56e2a3b468e0633d070e6e75082c374606a0e6245505c55c7276077881b07231",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.trust.jades.legacy.v1.LegacyJadesProtectedHeader.algorithm",
+      "fingerprint": "4d1a8c5a27d7eab94fb83051095f76ea752270ef34cf67b5f7da4005e1f2d581",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.trust.jades.legacy.v1.LegacyJadesProtectedHeader.signature_time",
+      "fingerprint": "400b019f9e807dd1f513cc4d2d633711b552b7f3da37678e57f922d1b416c84e",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.trust.jades.legacy.v1.LegacyJadesProtectedHeader.x5t_s256",
+      "fingerprint": "8a9186a2923e5a67081107363c7d62241f501d5687cc57f48261f51ec08567a3",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.trust.jades.legacy.v1.LegacyTypedCertificateHeader.typ",
+      "fingerprint": "77f800cc2bf7a96c665fe8bfba27cc1ddcbeb5db64d0960bca1b4cd06bcfcaf0",
+      "semantics": "external-vocabulary",
+      "rationale": "Protocol label or registry vocabulary retains its external spelling and extension semantics; changes require field-contract review."
+    },
+    {
+      "field": "identity.trust.revocation.legacy.v1.LegacyCompositeRevocationPolicy.soft_fail",
+      "fingerprint": "778d415665de1afc53b9250af79640e3f241a13bc9ecde549e39a867fa7f1148",
+      "semantics": "closed",
+      "rationale": "Preserve the original string field identity and derive its closed vocabulary from the referenced schema enum."
+    },
+    {
+      "field": "identity.trust.revocation.legacy.v1.LegacyRevocationEvidenceMeta.source",
+      "fingerprint": "baad38e1f7a9ce6eb5562cba8b39ab9479db2818dd4b69bc2282016772730316",
+      "semantics": "closed",
+      "rationale": "Preserve the original string field identity and derive its closed vocabulary from the referenced schema enum."
+    },
+    {
+      "field": "identity.trust.revocation.v1.CrlIssuingDistributionPoint.uri",
+      "fingerprint": "690a15ce5999be0b1369b577998f893efeadac5bb22f40eaa9c53be63f4f92c5",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "reallyme.identity.common.v1.IdentityStackError.correlation_id",
+      "fingerprint": "f61b8ec544bafdabbf80c51f4f8311fd40a03efbc4a8a73c4b90c618536c5d25",
+      "semantics": "text",
+      "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    }
+  ],
+  "enums": [
+    {
+      "field": "identity.did.validation.legacy.v1.LegacyDidValidationIssue.code",
+      "enum": "identity.did.validation.legacy.v1.DidValidationCode",
+      "legacy": true
+    },
+    {
+      "field": "identity.did.validation.legacy.v1.LegacyDidValidationIssue.location",
+      "enum": "identity.did.validation.legacy.v1.DidValidationLocation",
+      "legacy": true
+    },
+    {
+      "field": "identity.trust.revocation.legacy.v1.LegacyCompositeRevocationPolicy.soft_fail",
+      "enum": "identity.trust.revocation.legacy.v1.SoftFailMode",
+      "legacy": true
+    },
+    {
+      "field": "identity.trust.revocation.legacy.v1.LegacyRevocationEvidenceMeta.source",
+      "enum": "identity.trust.revocation.legacy.v1.RevocationSource",
+      "legacy": true
+    },
+    {
+      "field": "identity.presentation.policy.legacy.v1.LegacyVpPolicy.allowed_issuer_algorithms",
+      "enum": "identity.presentation.policy.legacy.v1.LegacyAlgorithmJsonLabel",
+      "legacy": true,
+      "canonicalAlgorithm": "reallyme.crypto.v1.CryptoAlgorithmIdentifier"
+    },
+    {
+      "field": "identity.presentation.policy.legacy.v1.LegacyVpPolicy.allowed_holder_algorithms",
+      "enum": "identity.presentation.policy.legacy.v1.LegacyAlgorithmJsonLabel",
+      "legacy": true,
+      "canonicalAlgorithm": "reallyme.crypto.v1.CryptoAlgorithmIdentifier"
+    },
+    {
+      "field": "identity.presentation.policy.legacy.v1.LegacyRequiredClaim.mode",
+      "enum": "identity.credential.v1.DisclosureMode",
+      "legacy": true
+    }
+  ],
+  "uniqueEnums": [
+    "DisclosureMode",
+    "DidValidationCode",
+    "DidValidationLocation",
+    "SoftFailMode",
+    "RevocationSource"
+  ]
+}

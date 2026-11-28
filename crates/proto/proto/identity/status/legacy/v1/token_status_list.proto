@@ -6,6 +6,8 @@ syntax = "proto3";
 
 package identity.status.legacy.v1;
 
+import "identity/json/legacy/v1/wire_options.proto";
+
 option java_multiple_files = true;
 option java_package = "me.really.identity.status.legacy.v1";
 option swift_prefix = "ReallyMeIdentityProto";
@@ -32,4 +34,17 @@ message TokenStatusX5cProtectedHeader {
   string alg = 1;
   string typ = 2;
   repeated string x5c = 3 [debug_redact = true];
+}
+
+// TokenStatusBits owns the established legacy JSON value domain.
+enum TokenStatusBits {
+  TOKEN_STATUS_BITS_UNSPECIFIED = 0;
+  // Legacy JSON value "One".
+  TOKEN_STATUS_BITS_ONE = 1 [(identity.json.legacy.v1.legacy_json_name) = "One", (identity.json.legacy.v1.legacy_serde_index) = 0];
+  // Legacy JSON value "Two".
+  TOKEN_STATUS_BITS_TWO = 2 [(identity.json.legacy.v1.legacy_json_name) = "Two", (identity.json.legacy.v1.legacy_serde_index) = 1];
+  // Legacy JSON value "Four".
+  TOKEN_STATUS_BITS_FOUR = 4 [(identity.json.legacy.v1.legacy_json_name) = "Four", (identity.json.legacy.v1.legacy_serde_index) = 2];
+  // Legacy JSON value "Eight".
+  TOKEN_STATUS_BITS_EIGHT = 8 [(identity.json.legacy.v1.legacy_json_name) = "Eight", (identity.json.legacy.v1.legacy_serde_index) = 3];
 }

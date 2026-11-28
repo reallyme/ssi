@@ -259,16 +259,34 @@ fn extract_jws_algorithm(jwt: &str) -> Result<Algorithm, VpValidationError> {
         return Err(policy_misconfig());
     }
 
-    let mut parts = jwt.split('.');
-    let header_b64 = parts.next().ok_or_else(policy_misconfig)?;
-    let payload_b64 = parts.next().ok_or_else(policy_misconfig)?;
-    let signature_b64 = parts.next().ok_or_else(policy_misconfig)?;
-    if header_b64.is_empty()
-        || header_b64.len() > MAX_PROTECTED_HEADER_BASE64URL_BYTES
-        || payload_b64.is_empty()
-        || signature_b64.is_empty()
-        || parts.next().is_some()
-    {
+    use envelopes_jwt::api::contract::{
+        JoseJwsTransportCharacterPolicy as Characters, JoseJwsTransportFrameBudgets,
+        JoseJwsTransportMemberPolicy, JoseJwsTransportPolicy,
+    };
+    use envelopes_jwt::jws::transport::{
+        frame_compact_jws_unauthenticated, FrameCompactJwsRequest,
+    };
+
+    let limit = u64::try_from(MAX_COMPACT_JWS_BYTES).map_err(|_| policy_misconfig())?;
+    let member = || {
+        JoseJwsTransportMemberPolicy::default()
+            .with_characters(Characters::JOSE_JWS_TRANSPORT_CHARACTER_POLICY_OPAQUE_UTF8)
+    };
+    let policy = JoseJwsTransportPolicy::default()
+        .with_protected_header(member())
+        .with_payload(member())
+        .with_signature(member());
+    let budgets = JoseJwsTransportFrameBudgets::default().with_max_input_bytes(limit);
+    let parts = frame_compact_jws_unauthenticated(&FrameCompactJwsRequest {
+        compact: jwt, policy: &policy, budgets: &budgets,
+    }).map_err(|error| {
+            VpValidationError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                error.stack_reason(),
+                reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(&policy_misconfig()),
+            ))
+        })?;
+    let header_b64 = parts.protected_header();
+    if header_b64.len() > MAX_PROTECTED_HEADER_BASE64URL_BYTES {
         return Err(policy_misconfig());
     }
 

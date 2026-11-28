@@ -22,6 +22,7 @@ use reallyme_did_api::{
     },
     CreateConfig,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 /// ------------------------------------------------------------
 /// Rotation without Data Integrity Proof (Messaging profile)
@@ -207,7 +208,10 @@ fn relationship_rotation_fails_closed_for_unsupported_did_core_relationships() {
     let err = rotate_relationship_keys(&doc, &ks, RekeyRelationship::CapabilityDelegation, None)
         .unwrap_err();
 
-    assert_eq!(err, DidApiError::UnsupportedDidRelationship);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(DidApiError::UnsupportedDidRelationship)
+    );
 }
 
 #[test]
@@ -328,7 +332,10 @@ fn replace_compromised_keys_rejects_compromised_sole_update_authority() {
 
     let err = replace_compromised_keys(&doc, &ks, &["#ed25519".into()], None).unwrap_err();
 
-    assert_eq!(err, DidApiError::PolicyViolation);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(DidApiError::PolicyViolation)
+    );
 }
 
 #[test]
@@ -454,7 +461,10 @@ fn replace_compromised_keys_excludes_aliases_of_compromised_material() {
     )
     .expect_err("an alias of compromised material cannot authorize recovery");
 
-    assert_eq!(error, DidApiError::UpdateRejected);
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(DidApiError::UpdateRejected)
+    );
 }
 
 #[test]
@@ -485,7 +495,10 @@ fn rotate_keys_rejects_empty_explicit_selection() {
 
     let err = rotate_keys(&doc, &ks, &[], None).unwrap_err();
 
-    assert_eq!(err, DidApiError::VerificationMethodSelectionRequired);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(DidApiError::VerificationMethodSelectionRequired)
+    );
 }
 
 #[test]

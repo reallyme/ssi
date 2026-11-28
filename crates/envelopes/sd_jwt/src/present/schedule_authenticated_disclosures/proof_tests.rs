@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{schedule_once, QueueEntry, SdJwtEnvelopeError};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[kani::proof]
 #[kani::unwind(5)]
@@ -89,7 +90,12 @@ fn authenticated_child_priority_matches_the_next_retry_visit() {
             kani::cover!(parent.pass == 0 && slot < parent.slot && result.is_ok());
         }
         Some(_) => {
-            assert_eq!(result, Err(SdJwtEnvelopeError::UnmatchedDisclosure));
+            assert_eq!(
+                ((result).err().map(IdentityReason::from)),
+                Some(IdentityReason::from(
+                    SdJwtEnvelopeError::UnmatchedDisclosure
+                ))
+            );
             kani::cover!(result.is_err());
         }
     }

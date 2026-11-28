@@ -9,6 +9,7 @@
     clippy::unwrap_used
 )]
 use reallyme_codec::base64::base64_to_bytes;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use reallyme_trust_x509::{
     model::{
         AuthorityAccessDescription, AuthorityAccessMethod, BasicConstraints, CertificateExtension,
@@ -295,8 +296,10 @@ fn policy_rejects_certificate_chain_over_limit() {
     let err = screen_chain_policy_only_no_path_validation(&chain, now, &pol).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::ResourceLimitExceeded(X509ResourceLimit::CertificateChainTooLong)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::ResourceLimitExceeded(
+            X509ResourceLimit::CertificateChainTooLong
+        ))
     );
 }
 
@@ -310,16 +313,18 @@ fn typed_conditional_profile_rules_enforce_key_ids_aia_and_qscd() {
     };
 
     assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+        (screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![leaf.clone()],
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
-            X509PolicyFailure::LeafKeyIdentifierRequirement
         ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::LeafKeyIdentifierRequirement
+        )))
     );
 
     leaf.subject_key_identifier = Some(vec![1]);
@@ -334,16 +339,18 @@ fn typed_conditional_profile_rules_enforce_key_ids_aia_and_qscd() {
             uri: "https://status.example/ocsp".to_owned(),
         });
     assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+        (screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![leaf.clone()],
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
-            X509PolicyFailure::LeafAuthorityInformationAccessRequirement
         ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::LeafAuthorityInformationAccessRequirement
+        )))
     );
 
     leaf.profile
@@ -356,16 +363,18 @@ fn typed_conditional_profile_rules_enforce_key_ids_aia_and_qscd() {
     policy.qscd_statement_requirement = QscdStatementRequirement::WhenQscdPolicy;
     leaf.profile.certificate_policies = vec![CertificatePolicyId::QcpLegalPersonQscd];
     assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+        (screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![leaf.clone()],
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
-            X509PolicyFailure::LeafMissingQscdStatement
         ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::LeafMissingQscdStatement
+        )))
     );
 
     leaf.profile.qc_statement_ids.push(QcStatementId::QcSscd);
@@ -391,10 +400,16 @@ fn ca_issuers_aia_alone_does_not_satisfy_revocation_pointer_policy() {
     };
 
     assert_eq!(
-        screen_chain_policy_only_no_path_validation(&X509Chain { certs: vec![leaf] }, now, &policy,),
-        Err(X509Error::PolicyFailed(
-            X509PolicyFailure::RevocationPointerMissing
+        (screen_chain_policy_only_no_path_validation(
+            &X509Chain { certs: vec![leaf] },
+            now,
+            &policy,
         ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::RevocationPointerMissing
+        )))
     );
 }
 
@@ -415,8 +430,12 @@ fn qwac_policy_rejects_real_der_without_required_dns_or_ip_name() {
     let pol = eu_policy(EuPreset::Qwac);
 
     assert_eq!(
-        screen_chain_policy_only_no_path_validation(&chain, now, &pol).unwrap_err(),
-        X509Error::PolicyFailed(X509PolicyFailure::LeafNameRequirement)
+        IdentityReason::from(
+            screen_chain_policy_only_no_path_validation(&chain, now, &pol).unwrap_err()
+        ),
+        IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::LeafNameRequirement
+        ))
     );
 }
 
@@ -450,8 +469,10 @@ fn qwac_policy_rejects_wrong_qctype() {
     let err = screen_chain_policy_only_no_path_validation(&chain, now, &pol).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::PolicyFailed(X509PolicyFailure::LeafQcTypeMismatch)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::LeafQcTypeMismatch
+        ))
     );
 }
 
@@ -474,8 +495,10 @@ fn qwac_policy_rejects_missing_qc_compliance_statement() {
     let err = screen_chain_policy_only_no_path_validation(&chain, now, &pol).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::PolicyFailed(X509PolicyFailure::LeafMissingRequiredQcStatement)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::LeafMissingRequiredQcStatement
+        ))
     );
 }
 
@@ -494,8 +517,10 @@ fn qwac_policy_rejects_wrong_certificate_policy_oid() {
     let err = screen_chain_policy_only_no_path_validation(&chain, now, &pol).unwrap_err();
 
     assert_eq!(
-        err,
-        X509Error::PolicyFailed(X509PolicyFailure::LeafCertificatePolicyMismatch)
+        IdentityReason::from(err),
+        IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::LeafCertificatePolicyMismatch
+        ))
     );
 }
 
@@ -537,31 +562,35 @@ fn pid_preset_rejects_wrong_qc_type_key_usage_and_extension_criticality() {
 
     let wrong_qc_type = pid_or_wallet_leaf(QcType::WalletProvider);
     assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+        (screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![wrong_qc_type]
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
-            X509PolicyFailure::LeafQcTypeMismatch
         ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::LeafQcTypeMismatch
+        )))
     );
 
     let mut invalid_key_usage = pid_or_wallet_leaf(QcType::PidProvider);
     invalid_key_usage.key_usage.as_mut().unwrap().key_cert_sign = true;
     assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+        (screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![invalid_key_usage]
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
-            X509PolicyFailure::LeafKeyUsageProfile
         ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::LeafKeyUsageProfile
+        )))
     );
 
     let mut critical_ski = pid_or_wallet_leaf(QcType::PidProvider);
@@ -573,16 +602,18 @@ fn pid_preset_rejects_wrong_qc_type_key_usage_and_extension_criticality() {
         .unwrap()
         .critical = true;
     assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+        (screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![critical_ski]
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
-            X509PolicyFailure::ExtensionCriticality
         ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::ExtensionCriticality
+        )))
     );
 }
 
@@ -594,16 +625,18 @@ fn eudi_presets_reject_unapproved_rsa_exponents_and_private_ec_curves() {
     let mut weak_exponent = pid_or_wallet_leaf(QcType::PidProvider);
     weak_exponent.profile.rsa_public_exponent = Some(vec![0x03]);
     assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+        (screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![weak_exponent]
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
-            X509PolicyFailure::AlgorithmParametersNotAllowed
         ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::AlgorithmParametersNotAllowed
+        )))
     );
 
     let mut private_curve = pid_or_wallet_leaf(QcType::PidProvider);
@@ -612,16 +645,18 @@ fn eudi_presets_reject_unapproved_rsa_exponents_and_private_ec_curves() {
         curve: Some(ObjectIdentifier::parse("1.3.6.1.4.1.55555.9").unwrap()),
     };
     assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+        (screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![private_curve]
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
-            X509PolicyFailure::AlgorithmParametersNotAllowed
         ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::AlgorithmParametersNotAllowed
+        )))
     );
 }
 
@@ -670,16 +705,18 @@ fn eudi_presets_enforce_rsa_pss_parameter_suites() {
         rejected.profile.signature_algorithm = SignatureAlgorithm::RsaPss;
         rejected.profile.rsa_pss_parameters = invalid_parameters;
         assert_eq!(
-            screen_chain_policy_only_no_path_validation(
+            (screen_chain_policy_only_no_path_validation(
                 &X509Chain {
                     certs: vec![rejected]
                 },
                 now,
                 &policy,
-            ),
-            Err(X509Error::PolicyFailed(
-                X509PolicyFailure::AlgorithmParametersNotAllowed
             ))
+            .err()
+            .map(IdentityReason::from),
+            Some(IdentityReason::from(X509Error::PolicyFailed(
+                X509PolicyFailure::AlgorithmParametersNotAllowed
+            )))
         );
     }
 }
@@ -706,16 +743,18 @@ fn pid_preset_accepts_self_issued_subject_but_requires_aia_for_ca_issuance() {
     let mut ca_issued = pid_or_wallet_leaf(QcType::PidProvider);
     ca_issued.profile.authority_information_access.clear();
     assert_eq!(
-        screen_chain_policy_only_no_path_validation(
+        (screen_chain_policy_only_no_path_validation(
             &X509Chain {
                 certs: vec![ca_issued]
             },
             now,
             &policy,
-        ),
-        Err(X509Error::PolicyFailed(
-            X509PolicyFailure::LeafAuthorityInformationAccessRequirement
         ))
+        .err()
+        .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::PolicyFailed(
+            X509PolicyFailure::LeafAuthorityInformationAccessRequirement
+        )))
     );
 }
 

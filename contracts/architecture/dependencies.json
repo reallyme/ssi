@@ -1,0 +1,173 @@
+{
+  "schema": "reallyme.ssi.architecture.dependencies.v1",
+  "forbidden": [
+    "aes",
+    "aes-gcm",
+    "aes-kw",
+    "argon2",
+    "base16ct",
+    "base58",
+    "base64",
+    "base64ct",
+    "bs58",
+    "chacha20",
+    "chacha20poly1305",
+    "coset",
+    "curve25519-dalek",
+    "data-encoding",
+    "der",
+    "der-parser",
+    "digest",
+    "ed25519",
+    "ed25519-dalek",
+    "elliptic-curve",
+    "ff",
+    "foreign-types",
+    "getrandom",
+    "getrandom02",
+    "group",
+    "hex",
+    "hkdf",
+    "hmac",
+    "k256",
+    "multibase",
+    "multicodec",
+    "multihash",
+    "num-bigint",
+    "p256",
+    "p384",
+    "p521",
+    "pbkdf2",
+    "rand",
+    "rand_chacha",
+    "rand_core",
+    "ring",
+    "ripemd",
+    "rsa",
+    "scrypt",
+    "secp256k1",
+    "serde_cbor",
+    "sha1",
+    "sha2",
+    "sha3",
+    "signature",
+    "subtle",
+    "unsigned-varint",
+    "x25519-dalek"
+  ],
+  "general": [
+    {
+      "package": "email_address",
+      "scope": "all"
+    },
+    {
+      "package": "percent-encoding",
+      "scope": "all"
+    },
+    {
+      "package": "secrecy",
+      "scope": "all"
+    },
+    {
+      "package": "serde",
+      "scope": "all"
+    },
+    {
+      "package": "serde_json",
+      "scope": "all"
+    },
+    {
+      "package": "thiserror",
+      "scope": "all"
+    },
+    {
+      "package": "time",
+      "scope": "all"
+    },
+    {
+      "package": "url",
+      "scope": "all"
+    },
+    {
+      "package": "zeroize",
+      "scope": "all"
+    },
+    {
+      "package": "js-sys",
+      "scope": "test"
+    },
+    {
+      "package": "libc",
+      "scope": "test"
+    },
+    {
+      "package": "stats_alloc",
+      "scope": "test"
+    },
+    {
+      "package": "wasm-bindgen",
+      "scope": "test"
+    },
+    {
+      "package": "wasm-bindgen-test",
+      "scope": "test"
+    },
+    {
+      "package": "libfuzzer-sys",
+      "scope": "tool",
+      "manifests": [
+        "fuzz/Cargo.toml"
+      ]
+    },
+    {
+      "package": "proc-macro2",
+      "scope": "tool"
+    },
+    {
+      "package": "quote",
+      "scope": "tool"
+    },
+    {
+      "package": "syn",
+      "scope": "tool"
+    },
+    {
+      "package": "toml_edit",
+      "scope": "tool"
+    }
+  ],
+  "narrow": [
+    "asn1-rs",
+    "brotli",
+    "ciborium",
+    "flate2",
+    "iri-string",
+    "oid-registry",
+    "openssl",
+    "pem",
+    "quick-xml",
+    "x509-parser"
+  ],
+  "sharedPackages": [
+    "reallyme-buffa",
+    "reallyme-buffa-build",
+    "reallyme-buffa-descriptor",
+    "reallyme-buffa-types",
+    "reallyme-codec",
+    "reallyme-codec-base64",
+    "reallyme-codec-base64url",
+    "reallyme-codec-proto",
+    "reallyme-cose",
+    "reallyme-cose-proto",
+    "reallyme-crypto",
+    "reallyme-crypto-core",
+    "reallyme-crypto-dispatch",
+    "reallyme-crypto-jwk",
+    "reallyme-crypto-p256",
+    "reallyme-crypto-proto",
+    "reallyme-crypto-sha2-256",
+    "reallyme-crypto-signer",
+    "reallyme-jose",
+    "reallyme-jose-proto"
+  ]
+}

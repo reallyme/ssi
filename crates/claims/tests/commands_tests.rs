@@ -5,6 +5,7 @@
 #![allow(missing_docs, clippy::indexing_slicing, clippy::unwrap_used)]
 //! Test coverage for SDK-facing claims commands.
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::collections::BTreeMap;
 
 use reallyme_credential_claims::{
@@ -57,8 +58,10 @@ fn claims_commands_validate_and_detect_malicious_json() {
         validate_claims_json_slice(&registry, br#"{"given_name":"Ada","given_name":"Eve"}"#);
     assert!(!duplicate_result.valid);
     assert_eq!(
-        duplicate_result.errors[0].error,
-        ClaimsError::InvalidInput(ClaimsInvalidReason::DuplicateClaimName)
+        IdentityReason::from(duplicate_result.errors[0].error),
+        IdentityReason::from(ClaimsError::InvalidInput(
+            ClaimsInvalidReason::DuplicateClaimName
+        ))
     );
 }
 

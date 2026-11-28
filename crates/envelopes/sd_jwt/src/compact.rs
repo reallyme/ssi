@@ -9,8 +9,6 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 use crate::sensitive::zeroize_strings;
 use crate::SdJwtEnvelopeError;
 
-const JWT_COMPACT_PARTS: usize = 3;
-
 /// Maximum disclosure entries accepted in one SD-JWT presentation.
 pub const MAX_SD_JWT_DISCLOSURES: usize = 256;
 
@@ -251,11 +249,11 @@ pub(crate) fn validate_disclosure(disclosure: &str) -> Result<(), SdJwtEnvelopeE
 }
 
 fn validate_jwt_compact(input: &str, error: SdJwtEnvelopeError) -> Result<(), SdJwtEnvelopeError> {
-    if input.is_empty() || !input.is_ascii() || input.split('.').count() != JWT_COMPACT_PARTS {
-        return Err(error);
-    }
-
-    Ok(())
+    crate::frame_compact_jwt::frame_compact_jwt(
+        input,
+        reallyme_jose::api::contract::JoseJwsTransportCharacterPolicy::JOSE_JWS_TRANSPORT_CHARACTER_POLICY_ASCII,
+        error,
+    ).map(|_| ())
 }
 
 fn validate_compact_input(input: &str) -> Result<(), SdJwtEnvelopeError> {

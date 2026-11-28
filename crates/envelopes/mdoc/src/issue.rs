@@ -252,8 +252,10 @@ fn validate_issue_config(
             MdocInvalidInputReason::EmptyDeviceKey,
         ));
     }
-    device_public_key_from_cose_key_cbor(&cfg.device_key_cose_key_cbor).map_err(|_| {
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidDeviceAuthentication)
+    device_public_key_from_cose_key_cbor(&cfg.device_key_cose_key_cbor).map_err(|source| {
+        MdocEnvelopeError::from_component(source, {
+            MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidDeviceAuthentication)
+        })
     })?;
     validate_validity_window(&cfg.validity)?;
     if !is_supported_digest_algorithm(cfg.digest_algorithm.as_str()) {
@@ -372,7 +374,14 @@ fn validate_element(element: &MdocElement) -> Result<(), MdocEnvelopeError> {
 }
 
 pub(crate) fn sha256(data: &[u8]) -> Result<[u8; SHA256_DIGEST_LEN], MdocEnvelopeError> {
-    let digest = hash_digest(HashAlgorithm::Sha2_256, data).map_err(|_| MdocEnvelopeError::Cbor)?;
+    let digest = hash_digest(HashAlgorithm::Sha2_256, data).map_err(|error| {
+        MdocEnvelopeError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                (MdocEnvelopeError::Cbor).into(),
+            ),
+        )
+    })?;
     <[u8; SHA256_DIGEST_LEN]>::try_from(digest.as_slice()).map_err(|_| MdocEnvelopeError::Cbor)
 }
 
@@ -394,5 +403,12 @@ pub(crate) fn value_digest(algorithm: &str, data: &[u8]) -> Result<Vec<u8>, Mdoc
             ));
         }
     };
-    hash_digest(hash_algorithm, data).map_err(|_| MdocEnvelopeError::Cbor)
+    hash_digest(hash_algorithm, data).map_err(|error| {
+        MdocEnvelopeError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                (MdocEnvelopeError::Cbor).into(),
+            ),
+        )
+    })
 }

@@ -5,6 +5,7 @@
 #![allow(missing_docs, clippy::unwrap_used)]
 //! Numeric claim typing and JSON number normalization coverage.
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::collections::BTreeMap;
 
 use reallyme_credential_claims::{
@@ -62,10 +63,12 @@ fn signed_integer_claims_accept_json_non_negative_integers() {
             Ok(())
         );
         assert_eq!(
-            validate_claim_value(&definition, &ClaimValue::Unsigned(u64::MAX)),
-            Err(ClaimsError::InvalidInput(
+            ((validate_claim_value(&definition, &ClaimValue::Unsigned(u64::MAX)))
+                .err()
+                .map(IdentityReason::from)),
+            Some(IdentityReason::from(ClaimsError::InvalidInput(
                 ClaimsInvalidReason::ClaimValueTypeMismatch
-            ))
+            )))
         );
     }
 }
@@ -78,16 +81,20 @@ fn unsigned_integer_claims_accept_only_non_negative_signed_values() {
         Ok(())
     );
     assert_eq!(
-        validate_claim_value(&definition, &ClaimValue::Signed(-1)),
-        Err(ClaimsError::InvalidInput(
+        ((validate_claim_value(&definition, &ClaimValue::Signed(-1)))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ClaimValueTypeMismatch
-        ))
+        )))
     );
     assert_eq!(
-        validate_claim_value(&definition, &ClaimValue::Signed(i64::MIN)),
-        Err(ClaimsError::InvalidInput(
+        ((validate_claim_value(&definition, &ClaimValue::Signed(i64::MIN)))
+            .err()
+            .map(IdentityReason::from)),
+        Some(IdentityReason::from(ClaimsError::InvalidInput(
             ClaimsInvalidReason::ClaimValueTypeMismatch
-        ))
+        )))
     );
 }
 
@@ -129,10 +136,12 @@ fn json_decimal_normalization_rejects_non_exact_representations() {
         "-0.0",
     ] {
         assert_eq!(
-            decimal_from_both_json_entry_points(input),
-            Err(ClaimsError::InvalidInput(
+            ((decimal_from_both_json_entry_points(input))
+                .err()
+                .map(IdentityReason::from)),
+            Some(IdentityReason::from(ClaimsError::InvalidInput(
                 ClaimsInvalidReason::InvalidDecimal
-            )),
+            ))),
             "input {input}"
         );
     }

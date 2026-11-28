@@ -238,7 +238,7 @@ fn sd_jwt_vp_verifies_successfully() {
         TEST_NOW_UNIX,
     )
     .unwrap_err();
-    assert!(matches!(unbound_verifier_error, SdJwtVpError::Crypto));
+    assert!((IdentityReason::from(unbound_verifier_error) == IdentityReason::from(SdJwtVpError::Crypto)));
 
     let presentation_without_kb = build_sd_jwt_presentation(
         &issued.subject_bundle,
@@ -261,7 +261,7 @@ fn sd_jwt_vp_verifies_successfully() {
         },
     )
     .unwrap_err();
-    assert!(matches!(missing_kb_error, SdJwtVpError::MissingKeyBinding));
+    assert!((IdentityReason::from(missing_kb_error) == IdentityReason::from(SdJwtVpError::MissingKeyBinding)));
 
     // Regression for CVE-2026-77456: stripping the KB-JWT from a credential
     // whose signed envelope contains a cryptographic holder key must not turn
@@ -275,7 +275,7 @@ fn sd_jwt_vp_verifies_successfully() {
         TEST_NOW_UNIX,
     )
     .unwrap_err();
-    assert!(matches!(stripped_kb_error, SdJwtVpError::MissingKeyBinding));
+    assert!((IdentityReason::from(stripped_kb_error) == IdentityReason::from(SdJwtVpError::MissingKeyBinding)));
 
     let grafted_disclosure = vp.disclosures[0].clone();
     vp.disclosures.push(grafted_disclosure);
@@ -294,10 +294,7 @@ fn sd_jwt_vp_verifies_successfully() {
         },
     )
     .unwrap_err();
-    assert!(matches!(
-        grafted_disclosure_error,
-        SdJwtVpError::DisclosureSetMismatch
-    ));
+    assert!((IdentityReason::from(grafted_disclosure_error) == IdentityReason::from(SdJwtVpError::DisclosureSetMismatch)));
 
     let future_iat = build_sd_jwt_presentation_with_kb_binding(
         &issued.subject_bundle,
@@ -327,7 +324,7 @@ fn sd_jwt_vp_verifies_successfully() {
         },
     )
     .unwrap_err();
-    assert!(matches!(future_iat_error, SdJwtVpError::Crypto));
+    assert!((IdentityReason::from(future_iat_error) == IdentityReason::from(SdJwtVpError::Crypto)));
 
     let stale_iat = build_sd_jwt_presentation_with_kb_binding(
         &issued.subject_bundle,
@@ -357,7 +354,7 @@ fn sd_jwt_vp_verifies_successfully() {
         },
     )
     .unwrap_err();
-    assert!(matches!(stale_iat_error, SdJwtVpError::Crypto));
+    assert!((IdentityReason::from(stale_iat_error) == IdentityReason::from(SdJwtVpError::Crypto)));
 
     let (attacker_pub, attacker_priv) = generate_keypair(Algorithm::Ed25519).unwrap();
     let attacker_jwk = Jwk::Okp(OkpJwk {
@@ -396,7 +393,7 @@ fn sd_jwt_vp_verifies_successfully() {
         },
     )
     .unwrap_err();
-    assert!(matches!(substituted_key_error, SdJwtVpError::Crypto));
+    assert!((IdentityReason::from(substituted_key_error) == IdentityReason::from(SdJwtVpError::Crypto)));
 }
 
 #[test]
@@ -455,7 +452,7 @@ fn sd_jwt_vp_fails_if_claim_value_tampered() {
     )
     .unwrap_err();
 
-    assert!(matches!(err, SdJwtVpError::InvalidDisclosure));
+    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtVpError::InvalidDisclosure)));
 }
 
 #[test]
@@ -500,7 +497,7 @@ fn sd_jwt_vp_rejects_unbounded_or_inconsistent_merkle_disclosures() {
             TEST_NOW_UNIX,
         )
         .unwrap_err();
-        assert!(matches!(error, SdJwtVpError::InvalidDisclosure));
+        assert!((IdentityReason::from(error) == IdentityReason::from(SdJwtVpError::InvalidDisclosure)));
     };
 
     let mut short_salt = copy_sd_jwt_presentation(&valid);
@@ -540,7 +537,7 @@ fn sd_jwt_vp_rejects_unbounded_or_inconsistent_merkle_disclosures() {
         TEST_NOW_UNIX,
     )
     .unwrap_err();
-    assert!(matches!(excessive_error, SdJwtVpError::InvalidBundle));
+    assert!((IdentityReason::from(excessive_error) == IdentityReason::from(SdJwtVpError::InvalidBundle)));
 
     // Any envelope mutation after issuance breaks the issuer signature over
     // the envelope, so it is rejected before Merkle limits are evaluated.
@@ -554,7 +551,7 @@ fn sd_jwt_vp_rejects_unbounded_or_inconsistent_merkle_disclosures() {
         TEST_NOW_UNIX,
     )
     .unwrap_err();
-    assert!(matches!(limit_error, SdJwtVpError::Crypto));
+    assert!((IdentityReason::from(limit_error) == IdentityReason::from(SdJwtVpError::Crypto)));
 }
 
 #[test]
@@ -605,7 +602,7 @@ fn sd_jwt_vp_fails_if_sd_jwt_is_expired() {
     )
     .unwrap_err();
 
-    assert!(matches!(err, SdJwtVpError::Crypto));
+    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtVpError::Crypto)));
 }
 
 #[test]
@@ -641,7 +638,7 @@ fn sd_jwt_vp_rejects_unsigned_issuer_algorithm_substitution() {
     )
     .expect_err("unsigned issuer algorithm substitution must fail closed");
 
-    assert!(matches!(error, SdJwtVpError::Crypto));
+    assert!((IdentityReason::from(error) == IdentityReason::from(SdJwtVpError::Crypto)));
 }
 
 #[test]
@@ -736,7 +733,7 @@ fn sd_jwt_vp_with_binding_rejects_stale_kb_jwt() {
     )
     .unwrap_err();
 
-    assert!(matches!(err, SdJwtVpError::Crypto));
+    assert!((IdentityReason::from(err) == IdentityReason::from(SdJwtVpError::Crypto)));
 }
 
 fn ed25519_issuer_jwk(public_key: &[u8]) -> Jwk {

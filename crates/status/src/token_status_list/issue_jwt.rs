@@ -33,9 +33,21 @@ pub(crate) fn validate_claims(
     claims: &TokenStatusListClaims,
 ) -> Result<DecodedStatusList, TokenStatusListError> {
     let compressed = Zeroizing::new(
-        reallyme_codec::base64url::base64url_to_bytes(&claims.status_list.lst).map_err(|_| {
-            TokenStatusListError::InvalidInput(TokenStatusListInvalidReason::InvalidCompressedList)
-        })?,
+        reallyme_codec::base64url::base64url_to_bytes(&claims.status_list.lst).map_err(
+            |error| {
+                TokenStatusListError::Upstream(
+                    identity_core_primitives::map_codec_error::base64url(
+                        error,
+                        ({
+                            TokenStatusListError::InvalidInput(
+                                TokenStatusListInvalidReason::InvalidCompressedList,
+                            )
+                        })
+                        .into(),
+                    ),
+                )
+            },
+        )?,
     );
     let packed = validate_claims_with_compressed(claims, &compressed)?;
     Ok(DecodedStatusList { compressed, packed })
@@ -104,7 +116,12 @@ pub fn issue_token_status_list_jwt(
         issuer_private_key,
         &JwtHeaderEncodeOptions::new(Some(STATUS_LIST_JWT_TYPE.to_owned())),
     )
-    .map_err(|_| TokenStatusListError::Authentication)
+    .map_err(|error| {
+        TokenStatusListError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            TokenStatusListError::Authentication.into(),
+        ))
+    })
 }
 
 /// Issue a compact-JWS Token Status List JWT with a provider-owned key.
@@ -121,5 +138,10 @@ pub fn issue_token_status_list_jwt_with_signer(
         signer,
         &JwtHeaderEncodeOptions::new(Some(STATUS_LIST_JWT_TYPE.to_owned())),
     )
-    .map_err(|_| TokenStatusListError::Authentication)
+    .map_err(|error| {
+        TokenStatusListError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            TokenStatusListError::Authentication.into(),
+        ))
+    })
 }

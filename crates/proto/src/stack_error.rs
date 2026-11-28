@@ -68,7 +68,7 @@ pub fn identity_core_stack_error_from_enum_value(
 /// exactly. Negative values cannot be represented in `reason_code` and are
 /// mapped explicitly to `IDENTITY_CORE_ERROR_REASON_UNSPECIFIED`, which
 /// receivers must treat as a fail-closed unknown reason.
-fn reason_code_from_i32(value: i32) -> u32 {
+pub(crate) fn reason_code_from_i32(value: i32) -> u32 {
     match u32::try_from(value) {
         Ok(code) => code,
         Err(_) => UNSPECIFIED_REASON_CODE,

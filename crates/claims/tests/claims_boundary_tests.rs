@@ -7,6 +7,7 @@
 use reallyme_credential_claims::{
     ClaimDate, ClaimDateTime, ClaimDecimal, ClaimsError, ClaimsInvalidReason,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[test]
 fn property_claim_dates_and_decimals_reject_invalid_boundaries() {
@@ -14,17 +15,19 @@ fn property_claim_dates_and_decimals_reject_invalid_boundaries() {
         "", "-", ".1", "1.", "01", "-0", "1.10", "1.0", "1e9", "NaN", "Infinity",
     ] {
         assert_eq!(
-            ClaimDecimal::new(value),
-            Err(ClaimsError::InvalidInput(
+            ((ClaimDecimal::new(value)).err().map(IdentityReason::from)),
+            Some(IdentityReason::from(ClaimsError::InvalidInput(
                 ClaimsInvalidReason::InvalidDecimal
-            ))
+            )))
         );
     }
 
     for value in ["1900-02-29", "2026-02-29", "2026-13-01", "2026-00-01"] {
         assert_eq!(
-            ClaimDate::new(value),
-            Err(ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidDate))
+            ((ClaimDate::new(value)).err().map(IdentityReason::from)),
+            Some(IdentityReason::from(ClaimsError::InvalidInput(
+                ClaimsInvalidReason::InvalidDate
+            )))
         );
     }
 
@@ -35,10 +38,10 @@ fn property_claim_dates_and_decimals_reject_invalid_boundaries() {
         "2026-02-29T10:15:30Z",
     ] {
         assert_eq!(
-            ClaimDateTime::new(value),
-            Err(ClaimsError::InvalidInput(
+            ((ClaimDateTime::new(value)).err().map(IdentityReason::from)),
+            Some(IdentityReason::from(ClaimsError::InvalidInput(
                 ClaimsInvalidReason::InvalidDateTime
-            ))
+            )))
         );
     }
 }

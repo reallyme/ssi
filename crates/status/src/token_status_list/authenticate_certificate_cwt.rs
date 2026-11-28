@@ -44,11 +44,16 @@ pub(super) fn authenticate(
             // key-resolution owner; the certificate path is never a trust anchor.
             Some(core::mem::take(&mut *key))
         })
-        .map_err(|_| {
+        .map_err(|error| {
             if path_rejected {
                 TokenStatusListError::CertificatePathRejected
             } else {
-                TokenStatusListError::Authentication
+                TokenStatusListError::Upstream(
+                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+                        error.reason(),
+                        TokenStatusListError::Authentication.into(),
+                    ),
+                )
             }
         })?;
     let expected_type = match kind {

@@ -234,7 +234,12 @@ fn verify_sd_jwt_with(
             options.issuer_accepted_typ_values,
         ),
     )
-    .map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
+    .map_err(|error| {
+        SdJwtEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            SdJwtEnvelopeError::InvalidIssuerJwt.into(),
+        ))
+    })?;
     if issuer_typ_requires_vct(&issuer_signed_jwt)?
         && !issuer_payload.get("vct").is_some_and(Value::is_string)
     {
@@ -309,16 +314,18 @@ fn select_key_binding<Jwt, Policy>(
 }
 
 fn issuer_typ_requires_vct(compact_jwt: &str) -> Result<bool, SdJwtEnvelopeError> {
-    let encoded_header = compact_jwt
-        .split('.')
-        .next()
-        .ok_or(SdJwtEnvelopeError::InvalidIssuerJwt)?;
-    let header_bytes = Zeroizing::new(
-        reallyme_codec::base64url::base64url_to_bytes(encoded_header)
-            .map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?,
-    );
-    let header =
-        JsonOwner::parse(&header_bytes).map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
+    // This token has already passed JOSE authentication. Reuse JOSE's generated
+    // inspection receipt rather than implementing another compact/header decoder.
+    let request =
+        reallyme_jose::api::contract::JoseJwsInspectRequest::default().with_compact(compact_jwt);
+    let inspected = reallyme_jose::jws::inspect_compact_jws(&request).map_err(|error| {
+        SdJwtEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.reason(),
+            SdJwtEnvelopeError::InvalidIssuerJwt.into(),
+        ))
+    })?;
+    let header = JsonOwner::parse(&inspected.protected_header_json)
+        .map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
     let Some(media_type) = header.get("typ").and_then(Value::as_str) else {
         return Ok(false);
     };

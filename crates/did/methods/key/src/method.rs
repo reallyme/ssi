@@ -2,8 +2,13 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_codec::{
+    multibase::{base58btc_decode, base58btc_encode},
+    multicodec::{lookup_prefix, prefix_for_name},
+};
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
+use zeroize::Zeroizing;
 
 const DID_KEY_PREFIX: &str = "did:key:";
 const BASE58BTC_MULTIBASE_PREFIX: char = 'z';
@@ -13,7 +18,6 @@ const BASE58BTC_MULTIBASE_PREFIX: char = 'z';
 /// multicodec header) encodes to at most 70 Base58 characters; the cap bounds
 /// the quadratic Base58 decoder on hostile input.
 const MAX_METHOD_SPECIFIC_ID_LEN: usize = 128;
-const BASE58_ALPHABET: &[u8; 58] = b"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
 /// Public-key multicodecs supported by the did:key specification profile here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,13 +36,13 @@ pub enum DidKeyMulticodec {
 }
 
 impl DidKeyMulticodec {
-    const fn code(self) -> u64 {
+    const fn codec_name(self) -> &'static str {
         match self {
-            DidKeyMulticodec::Secp256k1 => 0xe7,
-            DidKeyMulticodec::X25519 => 0xec,
-            DidKeyMulticodec::Ed25519 => 0xed,
-            DidKeyMulticodec::P256 => 0x1200,
-            DidKeyMulticodec::P384 => 0x1201,
+            DidKeyMulticodec::Secp256k1 => "secp256k1-pub",
+            DidKeyMulticodec::X25519 => "x25519-pub",
+            DidKeyMulticodec::Ed25519 => "ed25519-pub",
+            DidKeyMulticodec::P256 => "p256-pub",
+            DidKeyMulticodec::P384 => "p384-pub",
         }
     }
 
@@ -50,13 +54,13 @@ impl DidKeyMulticodec {
         }
     }
 
-    const fn from_code(code: u64) -> Option<Self> {
-        match code {
-            0xe7 => Some(DidKeyMulticodec::Secp256k1),
-            0xec => Some(DidKeyMulticodec::X25519),
-            0xed => Some(DidKeyMulticodec::Ed25519),
-            0x1200 => Some(DidKeyMulticodec::P256),
-            0x1201 => Some(DidKeyMulticodec::P384),
+    fn from_codec_name(name: &str) -> Option<Self> {
+        match name {
+            "secp256k1-pub" => Some(DidKeyMulticodec::Secp256k1),
+            "x25519-pub" => Some(DidKeyMulticodec::X25519),
+            "ed25519-pub" => Some(DidKeyMulticodec::Ed25519),
+            "p256-pub" => Some(DidKeyMulticodec::P256),
+            "p384-pub" => Some(DidKeyMulticodec::P384),
             _ => None,
         }
     }
@@ -85,7 +89,7 @@ pub enum DidKeyErrorReason {
     UnsupportedMultibase,
     /// The identifier contained an invalid Base58 BTC character.
     InvalidBase58,
-    /// The decoded multicodec varint was malformed.
+    /// The multicodec prefix was malformed or absent from the shared registry.
     InvalidVarint,
     /// The decoded multicodec is not part of the supported public key profile.
     UnsupportedMulticodec,
@@ -93,7 +97,7 @@ pub enum DidKeyErrorReason {
     InvalidPublicKeyLength,
     /// The key bytes are not a valid encoding for the selected curve.
     InvalidPublicKey,
-    /// Checked arithmetic failed while converting between bases.
+    /// The identifier envelope size overflowed.
     ArithmeticOverflow,
     /// The method-specific identifier exceeded the supported length.
     IdentifierTooLong,
@@ -105,11 +109,17 @@ pub enum DidKeyErrorReason {
 pub struct DidKeyError {
     /// Audit-safe reason for the failure.
     pub reason: DidKeyErrorReason,
+    upstream: Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure>,
 }
 
 impl DidKeyError {
-    const fn new(reason: DidKeyErrorReason) -> Self {
-        Self { reason }
+    /// Constructs a local method rejection without component provenance.
+    #[must_use]
+    pub const fn new(reason: DidKeyErrorReason) -> Self {
+        Self {
+            reason,
+            upstream: None,
+        }
     }
 }
 
@@ -176,18 +186,24 @@ pub fn generate_did_key(
     }
     validate_public_key(multicodec, public_key)?;
 
-    let header = encode_varint(multicodec.code())?;
+    let codec = prefix_for_name(multicodec.codec_name())
+        .map_err(|_| DidKeyError::new(DidKeyErrorReason::UnsupportedMulticodec))?;
+    let header = codec.prefix();
     let capacity = header
         .len()
         .checked_add(public_key.len())
         .ok_or(DidKeyError::new(DidKeyErrorReason::ArithmeticOverflow))?;
     let mut bytes = Vec::with_capacity(capacity);
-    bytes.extend_from_slice(&header);
+    bytes.extend_from_slice(header);
     bytes.extend_from_slice(public_key);
 
     let encoded = match multibase {
         DidKeyMultibase::Base58Btc => {
-            format!("{BASE58BTC_MULTIBASE_PREFIX}{}", base58_encode(&bytes)?)
+            format!(
+                "{BASE58BTC_MULTIBASE_PREFIX}{}",
+                base58btc_encode(&bytes)
+                    .map_err(|_| DidKeyError::new(DidKeyErrorReason::InvalidBase58))?
+            )
         }
     };
 
@@ -225,15 +241,22 @@ pub fn parse_did_key(did: &str) -> Result<DidKeyIdentifier, DidKeyError> {
     }
 
     let (multibase, decoded) = match prefix {
-        BASE58BTC_MULTIBASE_PREFIX => (DidKeyMultibase::Base58Btc, base58_decode(encoded)?),
+        BASE58BTC_MULTIBASE_PREFIX => (
+            DidKeyMultibase::Base58Btc,
+            base58btc_decode(encoded)
+                .map_err(|_| DidKeyError::new(DidKeyErrorReason::InvalidBase58))?,
+        ),
         _ => return Err(DidKeyError::new(DidKeyErrorReason::UnsupportedMultibase)),
     };
 
-    let (code, consumed) = decode_varint(&decoded)?;
-    let multicodec = DidKeyMulticodec::from_code(code)
+    // Registry lookup accepts only canonical prefixes. Keep the DID method
+    // profile here without maintaining another varint parser or codec table.
+    let codec =
+        lookup_prefix(&decoded).map_err(|_| DidKeyError::new(DidKeyErrorReason::InvalidVarint))?;
+    let multicodec = DidKeyMulticodec::from_codec_name(codec.name())
         .ok_or(DidKeyError::new(DidKeyErrorReason::UnsupportedMulticodec))?;
     let public_key = decoded
-        .get(consumed..)
+        .get(codec.prefix_length()..)
         .ok_or(DidKeyError::new(DidKeyErrorReason::InvalidVarint))?;
     if public_key.len() != multicodec.public_key_len() {
         return Err(DidKeyError::new(DidKeyErrorReason::InvalidPublicKeyLength));
@@ -249,33 +272,29 @@ pub fn parse_did_key(did: &str) -> Result<DidKeyIdentifier, DidKeyError> {
 
 fn validate_public_key(multicodec: DidKeyMulticodec, public_key: &[u8]) -> Result<(), DidKeyError> {
     use reallyme_crypto::operations::key_encoding::{
-        decompress_p256_public_key, decompress_p384_public_key, encode_ed25519_public_key,
-        encode_secp256k1_public_key, encode_x25519_public_key,
+        decompress_p256_public_key, decompress_p384_public_key, encode_secp256k1_public_key,
+        encode_x25519_public_key,
     };
 
-    let valid = match multicodec {
-        DidKeyMulticodec::Secp256k1 => encode_secp256k1_public_key(public_key).is_ok(),
-        DidKeyMulticodec::X25519 => encode_x25519_public_key(public_key).is_ok(),
+    let validation = match multicodec {
+        DidKeyMulticodec::Secp256k1 => encode_secp256k1_public_key(public_key)
+            .map(Zeroizing::new)
+            .map(drop),
+        DidKeyMulticodec::X25519 => encode_x25519_public_key(public_key)
+            .map(Zeroizing::new)
+            .map(drop),
         DidKeyMulticodec::Ed25519 => {
-            encode_ed25519_public_key(public_key).is_ok() && validate_ed25519_point(public_key)
+            reallyme_crypto::ed25519::assert_public_key(public_key).map(|_validated| ())
         }
-        DidKeyMulticodec::P256 => decompress_p256_public_key(public_key).is_ok(),
-        DidKeyMulticodec::P384 => decompress_p384_public_key(public_key).is_ok(),
+        DidKeyMulticodec::P256 => decompress_p256_public_key(public_key)
+            .map(Zeroizing::new)
+            .map(drop),
+        DidKeyMulticodec::P384 => decompress_p384_public_key(public_key)
+            .map(Zeroizing::new)
+            .map(drop),
     };
-    if valid {
-        Ok(())
-    } else {
-        Err(DidKeyError::new(DidKeyErrorReason::InvalidPublicKey))
-    }
-}
-
-fn validate_ed25519_point(public_key: &[u8]) -> bool {
-    let Ok(encoded) = <[u8; 32]>::try_from(public_key) else {
-        return false;
-    };
-    curve25519_dalek::edwards::CompressedEdwardsY(encoded)
-        .decompress()
-        .is_some_and(|point| point.compress().to_bytes() == encoded && !point.is_small_order())
+    validation
+        .map_err(|error| DidKeyError::from_component(error, DidKeyErrorReason::InvalidPublicKey))
 }
 
 /// Return true when the DID is a syntactically valid did:key identifier.
@@ -283,150 +302,42 @@ pub fn is_valid_did_key(did: &str) -> bool {
     parse_did_key(did).is_ok()
 }
 
-fn encode_varint(mut value: u64) -> Result<Vec<u8>, DidKeyError> {
-    let mut out = Vec::new();
-    loop {
-        let low = u8::try_from(value & 0x7f)
-            .map_err(|_| DidKeyError::new(DidKeyErrorReason::ArithmeticOverflow))?;
-        value >>= 7;
-        if value == 0 {
-            out.push(low);
-            return Ok(out);
-        }
-        out.push(low | 0x80);
-    }
-}
-
-fn decode_varint(bytes: &[u8]) -> Result<(u64, usize), DidKeyError> {
-    let mut value = 0u64;
-    let mut shift = 0u32;
-    for (index, byte) in bytes.iter().enumerate() {
-        let part = u64::from(byte & 0x7f)
-            .checked_shl(shift)
-            .ok_or(DidKeyError::new(DidKeyErrorReason::InvalidVarint))?;
-        value = value
-            .checked_add(part)
-            .ok_or(DidKeyError::new(DidKeyErrorReason::ArithmeticOverflow))?;
-        if byte & 0x80 == 0 {
-            // Unsigned-varint requires minimal encoding: a final zero byte after
-            // continuation bytes would give one multicodec several encodings.
-            if index > 0 && *byte == 0 {
-                return Err(DidKeyError::new(DidKeyErrorReason::InvalidVarint));
-            }
-            let consumed = index
-                .checked_add(1)
-                .ok_or(DidKeyError::new(DidKeyErrorReason::ArithmeticOverflow))?;
-            return Ok((value, consumed));
-        }
-        shift = shift
-            .checked_add(7)
-            .ok_or(DidKeyError::new(DidKeyErrorReason::ArithmeticOverflow))?;
-        if shift >= 64 {
-            return Err(DidKeyError::new(DidKeyErrorReason::InvalidVarint));
-        }
-    }
-
-    Err(DidKeyError::new(DidKeyErrorReason::InvalidVarint))
-}
-
-fn base58_encode(input: &[u8]) -> Result<String, DidKeyError> {
-    if input.is_empty() {
-        return Err(DidKeyError::new(DidKeyErrorReason::EmptyIdentifier));
-    }
-
-    let mut digits = vec![0u8];
-    for byte in input {
-        let mut carry = u32::from(*byte);
-        for digit in &mut digits {
-            let value = u32::from(*digit)
-                .checked_mul(256)
-                .and_then(|current| current.checked_add(carry))
-                .ok_or(DidKeyError::new(DidKeyErrorReason::ArithmeticOverflow))?;
-            *digit = u8::try_from(value % 58)
-                .map_err(|_| DidKeyError::new(DidKeyErrorReason::ArithmeticOverflow))?;
-            carry = value / 58;
-        }
-
-        while carry > 0 {
-            digits.push(
-                u8::try_from(carry % 58)
-                    .map_err(|_| DidKeyError::new(DidKeyErrorReason::ArithmeticOverflow))?,
-            );
-            carry /= 58;
-        }
-    }
-
-    let mut out = String::new();
-    for byte in input {
-        if *byte == 0 {
-            out.push('1');
-        } else {
-            break;
-        }
-    }
-
-    for digit in digits.iter().rev() {
-        let index = usize::from(*digit);
-        let ch = BASE58_ALPHABET
-            .get(index)
-            .ok_or(DidKeyError::new(DidKeyErrorReason::InvalidBase58))?;
-        out.push(char::from(*ch));
-    }
-
-    Ok(out)
-}
-
-fn base58_decode(input: &str) -> Result<Vec<u8>, DidKeyError> {
-    if input.is_empty() {
-        return Err(DidKeyError::new(DidKeyErrorReason::EmptyIdentifier));
-    }
-
-    let mut bytes = vec![0u8];
-    for ch in input.bytes() {
-        let mut carry =
-            u32::from(base58_value(ch).ok_or(DidKeyError::new(DidKeyErrorReason::InvalidBase58))?);
-        for byte in &mut bytes {
-            let value = u32::from(*byte)
-                .checked_mul(58)
-                .and_then(|current| current.checked_add(carry))
-                .ok_or(DidKeyError::new(DidKeyErrorReason::ArithmeticOverflow))?;
-            *byte = u8::try_from(value & 0xff)
-                .map_err(|_| DidKeyError::new(DidKeyErrorReason::ArithmeticOverflow))?;
-            carry = value >> 8;
-        }
-
-        while carry > 0 {
-            bytes.push(
-                u8::try_from(carry & 0xff)
-                    .map_err(|_| DidKeyError::new(DidKeyErrorReason::ArithmeticOverflow))?,
-            );
-            carry >>= 8;
-        }
-    }
-
-    for ch in input.bytes() {
-        if ch == b'1' {
-            bytes.push(0);
-        } else {
-            break;
-        }
-    }
-
-    bytes.reverse();
-    Ok(bytes)
-}
-
-fn base58_value(byte: u8) -> Option<u8> {
-    let mut index = 0u8;
-    for candidate in BASE58_ALPHABET {
-        if *candidate == byte {
-            return Some(index);
-        }
-        index = index.checked_add(1)?;
-    }
-    None
-}
-
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;
+
+impl DidKeyError {
+    pub(crate) fn with_upstream(
+        reason: DidKeyErrorReason,
+        upstream: reallyme_ssi_proto::upstream_failure::UpstreamFailure,
+    ) -> Self {
+        Self {
+            reason,
+            upstream: Some(upstream),
+        }
+    }
+    pub(crate) fn from_component(
+        source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
+        reason: DidKeyErrorReason,
+    ) -> Self {
+        match source.upstream_failure() {
+            Some(failure) => Self::with_upstream(reason, failure.with_context(reason.into())),
+            None => Self::new(reason),
+        }
+    }
+}
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for DidKeyError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        self.upstream
+    }
+}
+impl From<DidKeyError>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: DidKeyError) -> Self {
+        match error.upstream {
+            Some(failure) => failure.into(),
+            None => IdentityCoreErrorReason::from(error).into(),
+        }
+    }
+}

@@ -24,6 +24,7 @@ use identity_vc_ietf_sd_jwt::{
     Rfc9901IssueInput, SdJwtArtifact, SelectiveDisclosureStrategy,
     MAX_IETF_SD_JWT_CLOCK_SKEW_SECONDS,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde_json::{json, Map, Value};
 
 #[path = "verification_hardening/reconstruction_tests.rs"]
@@ -138,28 +139,28 @@ fn verifiers_enforce_credential_validity_window() {
     )
     .expect("credential inside its validity window verifies");
 
-    assert!(matches!(
-        verify_error(&issuer, &artifact, NOW + 3_600),
-        IetfSdJwtVcError::CredentialExpired
-    ));
-    assert!(matches!(
-        legacy_error(&issuer, &artifact, NOW + 3_600),
-        IetfSdJwtVcError::CredentialExpired
-    ));
-    assert!(matches!(
-        verify_error(&issuer, &artifact, NOW - 3_600),
-        IetfSdJwtVcError::CredentialNotYetValid
-    ));
-    assert!(matches!(
-        legacy_error(&issuer, &artifact, NOW - 3_600),
-        IetfSdJwtVcError::CredentialNotYetValid
-    ));
+    assert!(
+        (IdentityReason::from(verify_error(&issuer, &artifact, NOW + 3_600))
+            == IdentityReason::from(IetfSdJwtVcError::CredentialExpired))
+    );
+    assert!(
+        (IdentityReason::from(legacy_error(&issuer, &artifact, NOW + 3_600))
+            == IdentityReason::from(IetfSdJwtVcError::CredentialExpired))
+    );
+    assert!(
+        (IdentityReason::from(verify_error(&issuer, &artifact, NOW - 3_600))
+            == IdentityReason::from(IetfSdJwtVcError::CredentialNotYetValid))
+    );
+    assert!(
+        (IdentityReason::from(legacy_error(&issuer, &artifact, NOW - 3_600))
+            == IdentityReason::from(IetfSdJwtVcError::CredentialNotYetValid))
+    );
 
     let malformed = signed_malformed_artifact(&issuer, &json!({"exp": "soon"}));
-    assert!(matches!(
-        verify_error(&issuer, &malformed, NOW),
-        IetfSdJwtVcError::InvalidTemporalClaim
-    ));
+    assert!(
+        (IdentityReason::from(verify_error(&issuer, &malformed, NOW))
+            == IdentityReason::from(IetfSdJwtVcError::InvalidTemporalClaim))
+    );
 }
 
 #[test]
@@ -176,16 +177,20 @@ fn strict_temporal_policy_requires_an_issuer_signed_expiration() {
         require_exp: true,
     };
 
-    assert!(matches!(
-        verify_rfc9901_sd_jwt(&artifact, &issuer.jwk, &issuer.public, &strict, None),
-        Err(IetfSdJwtVcError::InvalidTemporalClaim)
-    ));
+    assert!(
+        ((verify_rfc9901_sd_jwt(&artifact, &issuer.jwk, &issuer.public, &strict, None))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(IetfSdJwtVcError::InvalidTemporalClaim)))
+    );
 
     let compact = artifact.to_compact().expect("compact");
-    assert!(matches!(
-        verify_ietf_sd_jwt_vc(&compact, &issuer.jwk, &issuer.public, &strict),
-        Err(IetfSdJwtVcError::InvalidTemporalClaim)
-    ));
+    assert!(
+        ((verify_ietf_sd_jwt_vc(&compact, &issuer.jwk, &issuer.public, &strict))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(IetfSdJwtVcError::InvalidTemporalClaim)))
+    );
 }
 
 #[test]
@@ -197,19 +202,23 @@ fn verifiers_reject_unset_or_unbounded_clock_before_signature_work() {
         kb_jwt: None,
         records: Vec::new(),
     };
-    assert!(matches!(
-        verify_error(&issuer, &unsigned, 0),
-        IetfSdJwtVcError::InvalidVerificationPolicy
-    ));
+    assert!(
+        (IdentityReason::from(verify_error(&issuer, &unsigned, 0))
+            == IdentityReason::from(IetfSdJwtVcError::InvalidVerificationPolicy))
+    );
     let unbounded = IetfSdJwtTemporalPolicy {
         now_unix: NOW,
         clock_skew_seconds: MAX_IETF_SD_JWT_CLOCK_SKEW_SECONDS + 1,
         require_exp: true,
     };
-    assert!(matches!(
-        verify_ietf_sd_jwt_vc("e30.e30.c2ln~", &issuer.jwk, &issuer.public, &unbounded),
-        Err(IetfSdJwtVcError::InvalidVerificationPolicy)
-    ));
+    assert!(
+        ((verify_ietf_sd_jwt_vc("e30.e30.c2ln~", &issuer.jwk, &issuer.public, &unbounded))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                IetfSdJwtVcError::InvalidVerificationPolicy
+            )))
+    );
 }
 
 #[test]
@@ -238,7 +247,9 @@ fn rfc9901_verifier_rejects_empty_key_binding_expectations_before_signature_work
             }),
         )
         .expect_err("vacuous KB-JWT policy must fail");
-        assert!(matches!(error, IetfSdJwtVcError::Verification));
+        assert!(
+            (IdentityReason::from(error) == IdentityReason::from(IetfSdJwtVcError::Verification))
+        );
     }
 }
 
@@ -291,14 +302,14 @@ fn verifiers_bound_nested_disclosure_recursion() {
         digest = next;
     }
     let artifact = signed_artifact(&issuer, &json!({"_sd": [digest]}), disclosures);
-    assert!(matches!(
-        verify_error(&issuer, &artifact, NOW),
-        IetfSdJwtVcError::ProcessingLimitExceeded
-    ));
-    assert!(matches!(
-        legacy_error(&issuer, &artifact, NOW),
-        IetfSdJwtVcError::ProcessingLimitExceeded
-    ));
+    assert!(
+        (IdentityReason::from(verify_error(&issuer, &artifact, NOW))
+            == IdentityReason::from(IetfSdJwtVcError::ProcessingLimitExceeded))
+    );
+    assert!(
+        (IdentityReason::from(legacy_error(&issuer, &artifact, NOW))
+            == IdentityReason::from(IetfSdJwtVcError::ProcessingLimitExceeded))
+    );
 }
 
 #[test]
@@ -310,28 +321,28 @@ fn verifiers_reject_duplicate_digests_and_kind_mismatches() {
         &json!({"_sd": [name_digest.clone()], "nested": {"_sd": [name_digest.clone()]}}),
         vec![name.clone()],
     );
-    assert!(matches!(
-        verify_error(&issuer, &duplicated, NOW),
-        IetfSdJwtVcError::InvalidSdClaim
-    ));
+    assert!(
+        (IdentityReason::from(verify_error(&issuer, &duplicated, NOW))
+            == IdentityReason::from(IetfSdJwtVcError::InvalidSdClaim))
+    );
 
     let (element, element_digest) = encode_disclosure(&json!([SALT, "DE"]));
     let element_in_object =
         signed_artifact(&issuer, &json!({"_sd": [element_digest]}), vec![element]);
-    assert!(matches!(
-        verify_error(&issuer, &element_in_object, NOW),
-        IetfSdJwtVcError::InvalidDisclosure
-    ));
+    assert!(
+        (IdentityReason::from(verify_error(&issuer, &element_in_object, NOW))
+            == IdentityReason::from(IetfSdJwtVcError::InvalidDisclosure))
+    );
 
     let property_in_array = signed_artifact(
         &issuer,
         &json!({"list": [{"...": name_digest}]}),
         vec![name],
     );
-    assert!(matches!(
-        verify_error(&issuer, &property_in_array, NOW),
-        IetfSdJwtVcError::InvalidDisclosure
-    ));
+    assert!(
+        (IdentityReason::from(verify_error(&issuer, &property_in_array, NOW))
+            == IdentityReason::from(IetfSdJwtVcError::InvalidDisclosure))
+    );
 
     let (nested_alg, nested_alg_digest) =
         encode_disclosure(&json!([SALT, "address", {"_sd_alg": "sha-256"}]));
@@ -340,22 +351,22 @@ fn verifiers_reject_duplicate_digests_and_kind_mismatches() {
         &json!({"_sd": [nested_alg_digest]}),
         vec![nested_alg],
     );
-    assert!(matches!(
-        verify_error(&issuer, &misplaced, NOW),
-        IetfSdJwtVcError::ReservedClaimKey
-    ));
+    assert!(
+        (IdentityReason::from(verify_error(&issuer, &misplaced, NOW))
+            == IdentityReason::from(IetfSdJwtVcError::ReservedClaimKey))
+    );
 
     let non_string_alg = signed_artifact(&issuer, &json!({"_sd_alg": 256}), Vec::new());
-    assert!(matches!(
-        verify_error(&issuer, &non_string_alg, NOW),
-        IetfSdJwtVcError::InvalidInput
-    ));
+    assert!(
+        (IdentityReason::from(verify_error(&issuer, &non_string_alg, NOW))
+            == IdentityReason::from(IetfSdJwtVcError::InvalidInput))
+    );
 
     let unsupported_alg = signed_artifact(&issuer, &json!({"_sd_alg": "sha-512"}), Vec::new());
-    assert!(matches!(
-        verify_error(&issuer, &unsupported_alg, NOW),
-        IetfSdJwtVcError::UnsupportedHashAlgorithm
-    ));
+    assert!(
+        (IdentityReason::from(verify_error(&issuer, &unsupported_alg, NOW))
+            == IdentityReason::from(IetfSdJwtVcError::UnsupportedHashAlgorithm))
+    );
 
     let (non_string_salt, non_string_salt_digest) =
         encode_disclosure(&json!([7, "given_name", "Ada"]));
@@ -364,10 +375,10 @@ fn verifiers_reject_duplicate_digests_and_kind_mismatches() {
         &json!({"_sd": [non_string_salt_digest]}),
         vec![non_string_salt],
     );
-    assert!(matches!(
-        verify_error(&issuer, &bad_salt, NOW),
-        IetfSdJwtVcError::InvalidDisclosure
-    ));
+    assert!(
+        (IdentityReason::from(verify_error(&issuer, &bad_salt, NOW))
+            == IdentityReason::from(IetfSdJwtVcError::InvalidDisclosure))
+    );
 }
 
 #[test]
@@ -376,14 +387,14 @@ fn verifiers_reject_top_level_disclosure_of_registered_claims() {
     for name in ["iss", "nbf", "exp", "cnf", "vct", "vct#integrity", "status"] {
         let (encoded, digest) = encode_disclosure(&json!([SALT, name, "value"]));
         let artifact = signed_artifact(&issuer, &json!({"_sd": [digest]}), vec![encoded]);
-        assert!(matches!(
-            verify_error(&issuer, &artifact, NOW),
-            IetfSdJwtVcError::ReservedClaimKey
-        ));
-        assert!(matches!(
-            legacy_error(&issuer, &artifact, NOW),
-            IetfSdJwtVcError::ReservedClaimKey
-        ));
+        assert!(
+            (IdentityReason::from(verify_error(&issuer, &artifact, NOW))
+                == IdentityReason::from(IetfSdJwtVcError::ReservedClaimKey))
+        );
+        assert!(
+            (IdentityReason::from(legacy_error(&issuer, &artifact, NOW))
+                == IdentityReason::from(IetfSdJwtVcError::ReservedClaimKey))
+        );
     }
 }
 
@@ -411,10 +422,12 @@ fn ietf_issuance_rejects_claims_colliding_with_registered_fields() {
         }
         input.public_claims = public_claims;
         input.selective_claims = selective_claims;
-        assert!(matches!(
-            issue_ietf_sd_jwt_vc(&input, &issuer.jwk, &issuer.private),
-            Err(IetfSdJwtVcError::ReservedClaimKey)
-        ));
+        assert!(
+            ((issue_ietf_sd_jwt_vc(&input, &issuer.jwk, &issuer.private))
+                .err()
+                .map(IdentityReason::from)
+                == Some(IdentityReason::from(IetfSdJwtVcError::ReservedClaimKey)))
+        );
     }
 }
 
@@ -423,17 +436,21 @@ fn rfc9901_issuance_keeps_registered_claims_fixed_and_plaintext() {
     let issuer = issuer();
     for name in ["iss", "sub", "iat", "nbf", "exp", "vct", "cnf"] {
         let input = Rfc9901IssueInput::new("https://issuer.example", json!({name: "override"}));
-        assert!(matches!(
-            issue_rfc9901_sd_jwt(&input, &issuer.jwk, &issuer.private),
-            Err(IetfSdJwtVcError::ReservedClaimKey)
-        ));
+        assert!(
+            ((issue_rfc9901_sd_jwt(&input, &issuer.jwk, &issuer.private))
+                .err()
+                .map(IdentityReason::from)
+                == Some(IdentityReason::from(IetfSdJwtVcError::ReservedClaimKey)))
+        );
     }
 
     let reserved = Rfc9901IssueInput::new("https://issuer.example", json!({"...": "x"}));
-    assert!(matches!(
-        issue_rfc9901_sd_jwt(&reserved, &issuer.jwk, &issuer.private),
-        Err(IetfSdJwtVcError::ReservedClaimKey)
-    ));
+    assert!(
+        ((issue_rfc9901_sd_jwt(&reserved, &issuer.jwk, &issuer.private))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(IetfSdJwtVcError::ReservedClaimKey)))
+    );
 
     let mut paths = Rfc9901IssueInput::new(
         "https://issuer.example",
@@ -441,10 +458,12 @@ fn rfc9901_issuance_keeps_registered_claims_fixed_and_plaintext() {
     );
     paths.strategy = SelectiveDisclosureStrategy::JsonPaths;
     paths.custom_json_paths = vec!["$.status.status_list".to_owned()];
-    assert!(matches!(
-        issue_rfc9901_sd_jwt(&paths, &issuer.jwk, &issuer.private),
-        Err(IetfSdJwtVcError::ReservedClaimKey)
-    ));
+    assert!(
+        ((issue_rfc9901_sd_jwt(&paths, &issuer.jwk, &issuer.private))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(IetfSdJwtVcError::ReservedClaimKey)))
+    );
 
     let status = json!({"status_list": {"idx": 1, "uri": "https://issuer.example/status"}});
     let mut all_levels = Rfc9901IssueInput::new(

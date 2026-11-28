@@ -487,8 +487,8 @@ where
 #[test]
 fn disclosure_mode_must_match_value_variant() -> Result<(), VpProtoError> {
     use buffa::EnumValue;
+    use reallyme_ssi_proto::generated::proto::identity::credential::v1::DisclosureMode as PbMode;
     use reallyme_ssi_proto::generated::proto::identity::presentation::v1::__buffa::oneof::claim_disclosure;
-    use reallyme_ssi_proto::generated::proto::identity::presentation::v1::DisclosureMode as PbMode;
 
     let cases: [(PbMode, Option<claim_disclosure::Value>); 5] = [
         (PbMode::Reveal, Some(claim_disclosure::Value::Threshold(18))),

@@ -21,10 +21,15 @@ fn decode_base64url_member(
         .and_then(Value::as_str)
         .filter(|value| !value.is_empty())
         .ok_or(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk))?;
-    let decoded = Zeroizing::new(
-        base64url_to_bytes(encoded)
-            .map_err(|_| DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk))?,
-    );
+    let decoded = Zeroizing::new(base64url_to_bytes(encoded).map_err(|error| {
+        DidJwkError::with_upstream(
+            DidJwkErrorReason::InvalidPublicJwk,
+            identity_core_primitives::map_codec_error::base64url(
+                error,
+                DidJwkErrorReason::InvalidPublicJwk.into(),
+            ),
+        )
+    })?);
     let canonical = Zeroizing::new(bytes_to_base64url(&decoded));
     if decoded.is_empty() || canonical.as_str() != encoded {
         return Err(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk));
@@ -35,44 +40,26 @@ fn decode_base64url_member(
 pub(super) fn validate_okp_public_key(
     object: &serde_json::Map<String, Value>,
 ) -> Result<(), DidJwkError> {
-    use reallyme_crypto::operations::key_encoding::{
-        encode_ed25519_public_key, encode_x25519_public_key,
-    };
+    use reallyme_crypto::operations::key_encoding::encode_x25519_public_key;
 
     let public_key = decode_base64url_member(object, "x")?;
-    let valid = match object.get("crv").and_then(Value::as_str) {
+    const ED448_PUBLIC_KEY_BYTES: usize = 57;
+    const X448_PUBLIC_KEY_BYTES: usize = 56;
+    let validation = match object.get("crv").and_then(Value::as_str) {
         Some("Ed25519") => {
-            encode_ed25519_public_key(&public_key)
-                .map(Zeroizing::new)
-                .is_ok()
-                && validate_ed25519_point(&public_key)
+            reallyme_crypto::ed25519::assert_public_key(&public_key).map(|_validated| ())
         }
         Some("X25519") => encode_x25519_public_key(&public_key)
             .map(Zeroizing::new)
-            .is_ok(),
-        // Ed448 and X448 are registered OKP curves. The shared crypto backend
-        // does not operate on them, so this boundary enforces their normative
-        // fixed-width encodings without claiming algorithm support.
-        Some("Ed448") => public_key.len() == 57,
-        Some("X448") => public_key.len() == 56,
-        _ => false,
+            .map(drop),
+        // These registered curves retain their fixed-width admission policy;
+        // the shared backend does not claim cryptographic support for them.
+        Some("Ed448") if public_key.len() == ED448_PUBLIC_KEY_BYTES => return Ok(()),
+        Some("X448") if public_key.len() == X448_PUBLIC_KEY_BYTES => return Ok(()),
+        _ => return Err(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk)),
     };
-    valid
-        .then_some(())
-        .ok_or(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk))
-}
-
-fn validate_ed25519_point(public_key: &[u8]) -> bool {
-    let Ok(encoded) = <[u8; 32]>::try_from(public_key) else {
-        return false;
-    };
-    let encoded = Zeroizing::new(encoded);
-    let compressed = Zeroizing::new(curve25519_dalek::edwards::CompressedEdwardsY(*encoded));
-    compressed.decompress().is_some_and(|point| {
-        let point = Zeroizing::new(point);
-        let round_trip = Zeroizing::new(point.compress());
-        round_trip.as_bytes() == &*encoded && !point.is_small_order()
-    })
+    validation
+        .map_err(|error| DidJwkError::from_component(error, DidJwkErrorReason::InvalidPublicJwk))
 }
 
 pub(super) fn validate_ec_public_key(
@@ -111,24 +98,35 @@ pub(super) fn validate_ec_public_key(
     compressed.extend_from_slice(&x);
 
     let valid = match object.get("crv").and_then(Value::as_str) {
-        Some("P-256") => decompress_p256_public_key(&compressed).is_ok_and(|point| {
+        Some("P-256") => {
+            let point = decompress_p256_public_key(&compressed).map_err(|error| {
+                DidJwkError::from_component(error, DidJwkErrorReason::InvalidPublicJwk)
+            })?;
             let point = Zeroizing::new(point);
             point.get(1..33) == Some(x.as_slice()) && point.get(33..65) == Some(y.as_slice())
-        }),
-        Some("P-384") => decompress_p384_public_key(&compressed).is_ok_and(|point| {
+        }
+        Some("P-384") => {
+            let point = decompress_p384_public_key(&compressed).map_err(|error| {
+                DidJwkError::from_component(error, DidJwkErrorReason::InvalidPublicJwk)
+            })?;
             let point = Zeroizing::new(point);
             point.get(1..49) == Some(x.as_slice()) && point.get(49..97) == Some(y.as_slice())
-        }),
-        Some("P-521") => decompress_p521_public_key(&compressed).is_ok_and(|point| {
+        }
+        Some("P-521") => {
+            let point = decompress_p521_public_key(&compressed).map_err(|error| {
+                DidJwkError::from_component(error, DidJwkErrorReason::InvalidPublicJwk)
+            })?;
             let point = Zeroizing::new(point);
             point.get(1..67) == Some(x.as_slice()) && point.get(67..133) == Some(y.as_slice())
-        }),
+        }
         Some("secp256k1") => {
-            decompress_secp256k1_public_key(&compressed).is_ok_and(|(validated_x, validated_y)| {
-                let validated_x = Zeroizing::new(validated_x);
-                let validated_y = Zeroizing::new(validated_y);
-                validated_x.as_slice() == x.as_slice() && validated_y.as_slice() == y.as_slice()
-            })
+            let (validated_x, validated_y) =
+                decompress_secp256k1_public_key(&compressed).map_err(|error| {
+                    DidJwkError::from_component(error, DidJwkErrorReason::InvalidPublicJwk)
+                })?;
+            let validated_x = Zeroizing::new(validated_x);
+            let validated_y = Zeroizing::new(validated_y);
+            validated_x.as_slice() == x.as_slice() && validated_y.as_slice() == y.as_slice()
         }
         _ => false,
     };

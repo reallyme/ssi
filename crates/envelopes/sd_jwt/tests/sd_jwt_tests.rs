@@ -8,6 +8,8 @@
 /// Verifier clock shared by generic SD-JWT verification tests.
 const VERIFY_NOW_UNIX: u64 = 1_683_000_002;
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
+
 include!("sd_jwt_tests/section_01.rs");
 include!("sd_jwt_tests/compatibility_tests.rs");
 include!("sd_jwt_tests/issuance_path_tests.rs");

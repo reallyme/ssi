@@ -7,6 +7,7 @@ use reallyme_ssi_proto::generated::proto::identity::trust::v1 as trust_pb;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 include!("dto/error.rs");
+mod admit_decision;
 mod evidence;
 
 const MAX_TRUST_DECISION_FAILURES: usize = 32;

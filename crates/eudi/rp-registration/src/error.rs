@@ -66,6 +66,15 @@ pub enum RegistrationErrorReason {
 #[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum RegistrationError {
+    /// A shared component failed while processing this registration artifact.
+    #[error("registration component failure")]
+    Component {
+        /// Stable registration interpretation.
+        reason: RegistrationErrorReason,
+        /// Original shared component domain and protobuf reason.
+        failure: reallyme_ssi_proto::upstream_failure::UpstreamFailure,
+    },
+
     /// The artifact was rejected for a stable validation reason.
     #[error("EUDI registration artifact validation failed")]
     Invalid(RegistrationErrorReason),
@@ -80,7 +89,30 @@ impl RegistrationError {
     #[must_use]
     pub const fn reason(self) -> RegistrationErrorReason {
         match self {
-            Self::Invalid(reason) => reason,
+            Self::Invalid(reason) | Self::Component { reason, .. } => reason,
+        }
+    }
+}
+
+#[cfg(any(feature = "native", feature = "wasm"))]
+impl RegistrationError {
+    pub(crate) fn from_cose(
+        error: reallyme_cose::CoseError,
+        reason: RegistrationErrorReason,
+    ) -> Self {
+        Self::Component {
+            reason,
+            failure: reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+                error.reason(), reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_ENCODING,
+            ),
+        }
+    }
+}
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for RegistrationError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        match self {
+            Self::Invalid(_) => None,
+            Self::Component { failure, .. } => Some(*failure),
         }
     }
 }

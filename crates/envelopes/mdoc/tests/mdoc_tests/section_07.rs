@@ -60,7 +60,7 @@ fn device_response_rejects_attached_device_signature_payload() {
         1_700_000_001,
     )
     .err();
-    assert_eq!(error, Some(MdocEnvelopeError::InvalidDeviceSignature));
+    assert_eq!((error).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidDeviceSignature)));
 }
 
 #[test]
@@ -114,7 +114,7 @@ fn device_response_rejects_tampered_device_auth() {
         Err(err) => err,
     };
 
-    assert_eq!(err, MdocEnvelopeError::InvalidDeviceSignature);
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidDeviceSignature));
 }
 
 #[test]
@@ -160,7 +160,7 @@ fn device_response_rejects_expired_mso() {
         Err(err) => err,
     };
 
-    assert_eq!(err, MdocEnvelopeError::Expired);
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::Expired));
 }
 
 #[test]
@@ -207,7 +207,7 @@ fn device_response_rejects_wrong_device_key() {
         Err(err) => err,
     };
 
-    assert_eq!(err, MdocEnvelopeError::InvalidDeviceSignature);
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidDeviceSignature));
 }
 
 #[test]
@@ -301,10 +301,7 @@ fn device_response_rejects_missing_requested_namespace() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MissingDisclosedElement)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MissingDisclosedElement)));
 }
 
 #[test]
@@ -345,10 +342,7 @@ fn device_response_rejects_missing_requested_element() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MissingDisclosedElement)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::MissingDisclosedElement)));
 }
 
 #[test]
@@ -386,8 +380,5 @@ fn device_response_rejects_malformed_device_namespaces_cbor() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidDeviceNameSpaces)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidDeviceNameSpaces)));
 }

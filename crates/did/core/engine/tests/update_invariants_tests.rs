@@ -9,6 +9,7 @@
 
 use reallyme_did_core::update::error::UpdateError;
 use reallyme_did_core::update::invariants::validate_chain;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[test]
 fn valid_sequence_and_prev_passes() {
@@ -23,19 +24,19 @@ fn valid_sequence_and_prev_passes() {
 #[test]
 fn invalid_sequence_fails() {
     let err = validate_chain(3, 5, "cid", Some("cid")).unwrap_err();
-    assert!(matches!(err, UpdateError::InvalidSequence));
+    assert!((IdentityReason::from(err) == IdentityReason::from(UpdateError::InvalidSequence)));
 }
 
 #[test]
 fn invalid_prev_fails() {
     let err = validate_chain(3, 4, "cid1", Some("cid2")).unwrap_err();
-    assert!(matches!(err, UpdateError::InvalidPrev));
+    assert!((IdentityReason::from(err) == IdentityReason::from(UpdateError::InvalidPrev)));
 }
 
 #[test]
 fn missing_prev_fails_when_sequence_advances() {
     let err = validate_chain(3, 4, "cid1", None).unwrap_err();
-    assert!(matches!(err, UpdateError::InvalidPrev));
+    assert!((IdentityReason::from(err) == IdentityReason::from(UpdateError::InvalidPrev)));
 }
 
 #[test]

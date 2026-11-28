@@ -220,7 +220,7 @@ pub fn validate_credential_proof_binding(
 ) -> Result<(), VcError> {
     require_canonical_p256_envelope_signature(envelope)?;
     crate::validate_credential_with_bundle(envelope, subject_bundle)
-        .map_err(|_| VcError::InvalidCredential)?;
+        .map_err(|source| VcError::from_component(source, VcError::InvalidCredential))?;
     validate_credential_proof_binding_public(envelope, binding, trusted_issuer_public_key)
 }
 
@@ -236,7 +236,8 @@ pub fn validate_credential_proof_binding_public(
     trusted_issuer_public_key: &[u8],
 ) -> Result<(), VcError> {
     let envelope_signature_raw = require_canonical_p256_envelope_signature(envelope)?;
-    crate::validate_credential_envelope(envelope).map_err(|_| VcError::InvalidCredential)?;
+    crate::validate_credential_envelope(envelope)
+        .map_err(|source| VcError::from_component(source, VcError::InvalidCredential))?;
     if binding.version != CREDENTIAL_PROOF_BINDING_VERSION
         || envelope.issuer_signature.verification_key.alg != CredentialAlgorithm::P256
         || binding.issuer_envelope_signature != envelope_signature_raw
@@ -430,7 +431,14 @@ mod tests;
 
 fn p256_raw_coordinates(public_key: &[u8]) -> Result<([u8; 32], [u8; 32]), VcError> {
     let uncompressed = match public_key.len() {
-        33 => decompress_public_key(public_key).map_err(|_| VcError::InvalidCredential)?,
+        33 => decompress_public_key(public_key).map_err(|error| {
+            VcError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    (VcError::InvalidCredential).into(),
+                ),
+            )
+        })?,
         65 => {
             let y_last = public_key
                 .last()
@@ -442,8 +450,14 @@ fn p256_raw_coordinates(public_key: &[u8]) -> Result<([u8; 32], [u8; 32]), VcErr
                 .get_mut(1..)
                 .ok_or(VcError::InvalidCredential)?
                 .copy_from_slice(public_key.get(1..33).ok_or(VcError::InvalidCredential)?);
-            let validated =
-                decompress_public_key(&compressed).map_err(|_| VcError::InvalidCredential)?;
+            let validated = decompress_public_key(&compressed).map_err(|error| {
+                VcError::Upstream(
+                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                        error.reason(),
+                        (VcError::InvalidCredential).into(),
+                    ),
+                )
+            })?;
             if validated.as_slice() != public_key {
                 return Err(VcError::InvalidCredential);
             }

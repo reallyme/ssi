@@ -12,6 +12,7 @@
 mod compact;
 mod disclose;
 mod error;
+mod frame_compact_jwt;
 mod hash_algorithm;
 mod holder_binding;
 mod json_serialization;

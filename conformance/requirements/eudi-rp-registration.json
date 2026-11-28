@@ -53,9 +53,9 @@
     "section": "Registrar API signed response authentication and national registrar trust",
     "keyword": "MUST",
     "feature": "purpose_and_policy_scoped_ts5_registry_response_signer_trust",
-    "implementation": ["crates/trust/core/src/model.rs", "crates/trust/core/src/evaluate.rs", "crates/trust/api/src/dto.rs", "crates/proto/proto/identity/trust/v1/trust.proto"],
-    "positive_tests": ["ts5_registry_signing_direct_trust_vector_is_purpose_scoped", "ts5_registry_signing_pkix_vector_retains_exact_identity", "eudi_purpose_policy_pairs_round_trip_without_generic_fallback"],
-    "negative_tests": ["ts5_registry_signing_rejects_cross_purpose_policy_aliases", "ts5_registry_signing_proto_rejects_cross_identity_aliases"],
+    "implementation": ["crates/trust/core/src/model.rs", "crates/trust/core/src/evaluate.rs", "crates/trust/facade/src/dto.rs", "crates/proto/proto/identity/trust/v1/trust.proto"],
+    "positive_tests": ["ts5_registry_signing_direct_trust_vector_is_purpose_scoped", "ts5_registry_signing_pkix_vector_retains_exact_identity", "facade_eudi_purpose_policy_pairs_round_trip_without_generic_fallback"],
+    "negative_tests": ["ts5_registry_signing_rejects_cross_purpose_policy_aliases", "facade_ts5_registry_signing_proto_rejects_cross_identity_aliases"],
     "applicable": true,
     "exclusion_reason": null
   },

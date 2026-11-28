@@ -6,7 +6,7 @@
 
 use envelopes_x509::parse_cert_der;
 
-use subtle::ConstantTimeEq;
+use reallyme_crypto::operations::constant_time::equal;
 
 use identity_revocation_ocsp_core::OcspError;
 
@@ -104,11 +104,7 @@ pub(crate) fn validate_response_nonce(
         return Err(OcspError::InvalidResponse);
     }
     match (response_nonce, expected_nonce) {
-        (Some(response), Some(expected))
-            if response.len() == expected.len() && bool::from(response.ct_eq(expected)) =>
-        {
-            Ok(())
-        }
+        (Some(response), Some(expected)) if equal(response, expected) => Ok(()),
         (_, None) => Ok(()),
         _ => Err(OcspError::InvalidResponse),
     }

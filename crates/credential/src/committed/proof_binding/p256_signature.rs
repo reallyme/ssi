@@ -15,8 +15,14 @@ use reallyme_crypto::{
 pub(crate) fn normalize_p256_zk_signature_low_s(
     signature: [u8; P256_SIGNATURE_BYTES],
 ) -> Result<[u8; P256_SIGNATURE_BYTES], VcError> {
-    normalize_p256_ecdsa_jose_signature_low_s(&signature)
-        .map_err(|_| VcError::ProofBindingSignatureInvalid)
+    normalize_p256_ecdsa_jose_signature_low_s(&signature).map_err(|error| {
+        VcError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                (VcError::ProofBindingSignatureInvalid).into(),
+            ),
+        )
+    })
 }
 
 pub(crate) fn require_p256_zk_signature_low_s(
@@ -37,8 +43,14 @@ pub(super) fn verify_p256_zk_signature(
     issuer_public_key: &[u8],
 ) -> Result<(), VcError> {
     require_p256_zk_signature_low_s(signature)?;
-    let der = p256_ecdsa_jose_signature_to_der(signature)
-        .map_err(|_| VcError::ProofBindingSignatureInvalid)?;
+    let der = p256_ecdsa_jose_signature_to_der(signature).map_err(|error| {
+        VcError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                (VcError::ProofBindingSignatureInvalid).into(),
+            ),
+        )
+    })?;
     // The typed digest owner clears proof-bound message material on drop and
     // prevents a second hash at the P-256 verification boundary.
     let digest = P256Sha256Digest::new(sha2_256_digest(payload).into_bytes());

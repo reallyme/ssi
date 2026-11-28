@@ -15,10 +15,11 @@ mod generate_legacy_jades;
 mod generate_legacy_mdoc;
 mod generate_legacy_oauth;
 mod generate_legacy_sd_jwt;
+mod generate_legacy_values;
 mod generate_signed_transport_fields;
 
 const SD_JWT_SCHEMA: &str = "identity/credential/legacy/v1/sd_jwt.proto";
-const SCHEMAS: [&str; 20] = [
+const SCHEMAS: [&str; 21] = [
     "identity/credential/mdoc/legacy/v1/mdoc.proto",
     "identity/did/document/legacy/v1/document.proto",
     "identity/trust/jades/legacy/v1/header.proto",
@@ -32,6 +33,7 @@ const SCHEMAS: [&str; 20] = [
     "identity/credential/legacy/v1/jwk_thumbprint.proto",
     "identity/credential/legacy/v1/jwt_payload.proto",
     SD_JWT_SCHEMA,
+    "identity/eudi/registration/legacy/v1/metadata.proto",
     "identity/did/attestation/legacy/v1/core_attestation.proto",
     "identity/did/projection/legacy/v1/projection_binding.proto",
     "identity/did/validation/legacy/v1/diagnostic.proto",
@@ -70,6 +72,8 @@ enum GenerationError {
     WriteSignedTransportFields,
     UnsupportedSdJwtSchema,
     UnsupportedJadesSchema,
+    UnsupportedLegacyValueSchema,
+    WriteLegacyValueBindings,
 }
 
 fn main() -> Result<(), GenerationError> {
@@ -92,6 +96,8 @@ fn main() -> Result<(), GenerationError> {
         .descriptor_set(&descriptor)
         .extern_path(JSON_PACKAGE, "crate::generated::legacy_json")
         .extern_path(".identity.presentation.legacy.v1", "crate::generated::proto::identity::presentation::legacy::v1")
+        .extern_path(".reallyme.crypto.v1", "::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1")
+        .extern_path(".identity.credential.v1", "crate::generated::proto::identity::credential::v1")
         .files(&SCHEMAS)
         .out_dir(&output)
         .preserve_unknown_fields(false)
@@ -110,20 +116,9 @@ fn main() -> Result<(), GenerationError> {
         .string_type_custom_in("::buffa_types::sensitive::SecretString", &[CREDENTIAL_PACKAGE])
         .string_type_custom_in(
             "crate::GuardedJsonString",
-            &[DID_DOCUMENT_PACKAGE, ATTESTATION_PACKAGE, DIAGNOSTIC_PACKAGE, POLICY_PACKAGE, PROJECTION_PACKAGE, REGISTRATION_PACKAGE, WALLET_PACKAGE, SIOP_PACKAGE, STATUS_PACKAGE, OAUTH_PACKAGE, JADES_PACKAGE],
+            &[DID_DOCUMENT_PACKAGE, ATTESTATION_PACKAGE, DIAGNOSTIC_PACKAGE, POLICY_PACKAGE, PROJECTION_PACKAGE, REGISTRATION_PACKAGE, WALLET_PACKAGE, SIOP_PACKAGE, STATUS_PACKAGE, OAUTH_PACKAGE, JADES_PACKAGE, REVOCATION_PACKAGE],
         )
-        .string_type_custom_in(
-            "crate::GuardedJsonLabel",
-            &[
-                ".identity.did.validation.legacy.v1.LegacyDidValidationIssue.code",
-                ".identity.did.validation.legacy.v1.LegacyDidValidationIssue.location",
-                ".identity.presentation.policy.legacy.v1.LegacyVpPolicy.allowed_issuer_algorithms",
-                ".identity.presentation.policy.legacy.v1.LegacyVpPolicy.allowed_holder_algorithms",
-                ".identity.presentation.policy.legacy.v1.LegacyRequiredClaim.mode",
-                PROFILE_PACKAGE,
-                REVOCATION_PACKAGE,
-            ],
-        )
+        .string_type_custom_in("crate::GuardedJsonLabel", &[PROFILE_PACKAGE])
         .bytes_type_custom_in("crate::CommitmentJsonValue", &[MESSAGE])
         .bytes_type_custom_in(
             "crate::GuardedBytes",
@@ -193,9 +188,35 @@ fn main() -> Result<(), GenerationError> {
             ".identity.trust.revocation.legacy.v1.LegacyRevocationEvidenceMeta.expires_at_unix",
             "#[serde(skip_serializing_if = \"Option::is_none\")]",
         );
+    let config = generate_legacy_values::configure_fields(config, &descriptors)?;
     let config = generate_legacy_mdoc::configure(configure_jwt_claims_json(
         configure_projection_json(configure_registration_json(config)),
     ));
+    let config = config
+        .message_attribute(
+            ".identity.eudi.registration.legacy.v1.ArtifactDigest",
+            "#[serde(transparent)]",
+        )
+        .bytes_type_custom_in(
+            "crate::GuardedBytes",
+            &[".identity.eudi.registration.legacy.v1.ArtifactDigest"],
+        )
+        .field_attribute(
+            ".identity.eudi.registration.legacy.v1.ArtifactDigest.value",
+            "#[serde(serialize_with = \"crate::legacy_json_bytes::serialize_sha256_octets\")]",
+        )
+        .message_attribute(
+            ".identity.eudi.registration.legacy.v1.CredentialMetadata",
+            "#[serde(transparent)]",
+        )
+        .oneof_struct_field_attribute(
+            ".identity.eudi.registration.legacy.v1.CredentialMetadata.kind",
+            "#[serde(serialize_with = \"crate::legacy_wire_value::serialize_required\")]",
+        )
+        .oneof_attribute(
+            ".identity.eudi.registration.legacy.v1.CredentialMetadata.kind",
+            "#[derive(::serde::Serialize)] #[serde(untagged)]",
+        );
     let config = generate_legacy_oauth::configure(configure_status_json(configure_siop_json(
         configure_jwk_thumbprint_json(config),
     )));
@@ -221,6 +242,10 @@ fn main() -> Result<(), GenerationError> {
         .string_type_custom_in("crate::GuardedJsonString", &[JSON_PACKAGE])
         .compile()
         .map_err(|_| GenerationError::GenerateBindings)?;
+    generate_legacy_values::write_bindings(
+        &descriptors,
+        &Path::new(&output).join("legacy_wire_labels.rs"),
+    )?;
     generate_contact_projection::write_bindings(&descriptors, Path::new(&contact_output))?;
     generate_signed_transport_fields::write_bindings(
         &descriptors,
@@ -398,7 +423,7 @@ fn configure_registration_json(config: buffa_build::Config) -> buffa_build::Conf
     ] {
         config = config.field_attribute(
             format!("{REGISTRATION_PACKAGE}.LegacyRegistrationBinding.{field}"),
-            "#[serde(serialize_with = \"crate::legacy_json_bytes::serialize_octets\")]",
+            "#[serde(serialize_with = \"crate::legacy_json_bytes::serialize_sha256_octets\")]",
         );
     }
     for field in [

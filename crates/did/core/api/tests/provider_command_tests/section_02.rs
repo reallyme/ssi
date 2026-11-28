@@ -26,10 +26,7 @@ fn relationship_key_rotation_rejects_unsupported_empty_and_malformed_requests() 
                 created: Some("2026-01-02T00:00:00Z".to_owned()),
             },
         );
-        assert_eq!(
-            result,
-            Err(DidApiError::RelationshipKeyRotationRequestInvalid)
-        );
+        assert_eq!((result).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::RelationshipKeyRotationRequestInvalid)));
     }
 
     let mut empty_relationship = old_document.clone();
@@ -42,10 +39,7 @@ fn relationship_key_rotation_rejects_unsupported_empty_and_malformed_requests() 
             created: Some("2026-01-02T00:00:00Z".to_owned()),
         },
     );
-    assert_eq!(
-        empty,
-        Err(DidApiError::RelationshipKeyRotationRequestInvalid)
-    );
+    assert_eq!((empty).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::RelationshipKeyRotationRequestInvalid)));
 
     let malformed_timestamp = rotate_did_relationship_keys_with_provider(
         &provider,
@@ -55,10 +49,7 @@ fn relationship_key_rotation_rejects_unsupported_empty_and_malformed_requests() 
             created: Some("not-rfc3339".to_owned()),
         },
     );
-    assert_eq!(
-        malformed_timestamp,
-        Err(DidApiError::RelationshipKeyRotationRequestInvalid)
-    );
+    assert_eq!((malformed_timestamp).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::RelationshipKeyRotationRequestInvalid)));
 }
 
 #[test]
@@ -89,10 +80,7 @@ fn relationship_key_rotation_rejects_unselected_and_projection_mutation() {
             created: Some("2026-01-02T00:00:00Z".to_owned()),
         },
     );
-    assert_eq!(
-        result,
-        Err(DidApiError::RelationshipKeyRotationResultInvalid)
-    );
+    assert_eq!((result).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::RelationshipKeyRotationResultInvalid)));
 
     let mut projection_changed = rotated_document;
     projection_changed.key_agreement.clear();
@@ -107,10 +95,7 @@ fn relationship_key_rotation_rejects_unselected_and_projection_mutation() {
             created: Some("2026-01-02T00:00:00Z".to_owned()),
         },
     );
-    assert_eq!(
-        result,
-        Err(DidApiError::RelationshipKeyRotationResultInvalid)
-    );
+    assert_eq!((result).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::RelationshipKeyRotationResultInvalid)));
 }
 
 #[test]
@@ -174,10 +159,7 @@ fn compromised_key_replacement_rejects_malformed_or_unauthorized_requests() {
                 created,
             },
         );
-        assert_eq!(
-            result,
-            Err(DidApiError::CompromisedKeyReplacementRequestInvalid)
-        );
+        assert_eq!((result).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::CompromisedKeyReplacementRequestInvalid)));
     }
 
     let mut aliased_document = old_document.clone();
@@ -202,10 +184,7 @@ fn compromised_key_replacement_rejects_malformed_or_unauthorized_requests() {
             created: Some("2026-01-02T00:00:00Z".to_owned()),
         },
     );
-    assert_eq!(
-        aliased_authority,
-        Err(DidApiError::CompromisedKeyReplacementRequestInvalid)
-    );
+    assert_eq!((aliased_authority).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::CompromisedKeyReplacementRequestInvalid)));
 
     let unsatisfied = replace_compromised_did_keys_with_provider(
         &provider,
@@ -215,10 +194,7 @@ fn compromised_key_replacement_rejects_malformed_or_unauthorized_requests() {
             created: Some("2026-01-02T00:00:00Z".to_owned()),
         },
     );
-    assert_eq!(
-        unsatisfied,
-        Err(DidApiError::CompromisedKeyReplacementRequestInvalid)
-    );
+    assert_eq!((unsatisfied).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::CompromisedKeyReplacementRequestInvalid)));
 }
 
 #[test]
@@ -248,10 +224,7 @@ fn compromised_key_replacement_rejects_compromised_authorization_and_substitutio
             created: Some("2026-01-03T00:00:00Z".to_owned()),
         },
     );
-    assert_eq!(
-        result,
-        Err(DidApiError::CompromisedKeyReplacementResultInvalid)
-    );
+    assert_eq!((result).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::CompromisedKeyReplacementResultInvalid)));
 
     let mut substituted = recovered_document;
     substituted
@@ -268,10 +241,7 @@ fn compromised_key_replacement_rejects_compromised_authorization_and_substitutio
             created: Some("2026-01-03T00:00:00Z".to_owned()),
         },
     );
-    assert_eq!(
-        result,
-        Err(DidApiError::CompromisedKeyReplacementResultInvalid)
-    );
+    assert_eq!((result).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::CompromisedKeyReplacementResultInvalid)));
 }
 
 #[test]
@@ -344,10 +314,7 @@ fn all_key_rotation_rejects_malformed_authoritative_requests() {
         },
     ];
     for request in cases {
-        assert_eq!(
-            rotate_all_did_keys_with_provider(&provider, request),
-            Err(DidApiError::AllKeyRotationRequestInvalid)
-        );
+        assert_eq!((rotate_all_did_keys_with_provider(&provider, request)).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::AllKeyRotationRequestInvalid)));
     }
 }
 
@@ -374,10 +341,7 @@ fn all_key_rotation_rejects_partial_rotation_and_projection_substitution() {
         document: old_document.clone(),
         created: Some("2026-01-02T00:00:00Z".to_owned()),
     };
-    assert_eq!(
-        rotate_all_did_keys_with_provider(&provider, request),
-        Err(DidApiError::AllKeyRotationResultInvalid)
-    );
+    assert_eq!((rotate_all_did_keys_with_provider(&provider, request)).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::AllKeyRotationResultInvalid)));
 
     let mut substituted = rotated_document;
     substituted
@@ -390,10 +354,7 @@ fn all_key_rotation_rejects_partial_rotation_and_projection_substitution() {
         document: old_document,
         created: Some("2026-01-02T00:00:00Z".to_owned()),
     };
-    assert_eq!(
-        rotate_all_did_keys_with_provider(&provider, request),
-        Err(DidApiError::AllKeyRotationResultInvalid)
-    );
+    assert_eq!((rotate_all_did_keys_with_provider(&provider, request)).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::AllKeyRotationResultInvalid)));
 }
 
 #[test]
@@ -524,10 +485,7 @@ fn key_relationship_assignment_rejects_malformed_or_incompatible_requests() {
         },
     ];
     for request in cases {
-        assert_eq!(
-            set_did_key_relationships_with_provider(&provider, request),
-            Err(DidApiError::KeyRelationshipAssignmentRequestInvalid)
-        );
+        assert_eq!((set_did_key_relationships_with_provider(&provider, request)).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::KeyRelationshipAssignmentRequestInvalid)));
     }
 }
 
@@ -555,10 +513,7 @@ fn key_relationship_assignment_rejects_key_and_projection_substitution() {
         threshold: None,
         created: Some("2026-01-02T00:00:00Z".to_owned()),
     };
-    assert_eq!(
-        set_did_key_relationships_with_provider(&provider, request),
-        Err(DidApiError::KeyRelationshipAssignmentResultInvalid)
-    );
+    assert_eq!((set_did_key_relationships_with_provider(&provider, request)).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::KeyRelationshipAssignmentResultInvalid)));
 
     let mut substituted = assigned_document;
     substituted
@@ -576,10 +531,7 @@ fn key_relationship_assignment_rejects_key_and_projection_substitution() {
         threshold: None,
         created: Some("2026-01-02T00:00:00Z".to_owned()),
     };
-    assert_eq!(
-        set_did_key_relationships_with_provider(&provider, request),
-        Err(DidApiError::KeyRelationshipAssignmentResultInvalid)
-    );
+    assert_eq!((set_did_key_relationships_with_provider(&provider, request)).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::KeyRelationshipAssignmentResultInvalid)));
 }
 
 #[test]
@@ -657,10 +609,7 @@ fn messaging_pre_key_designation_rejects_malformed_or_incompatible_requests() {
         },
     ];
     for request in cases {
-        assert_eq!(
-            designate_messaging_pre_keys_with_provider(&provider, request),
-            Err(DidApiError::MessagingPreKeyDesignationInvalid)
-        );
+        assert_eq!((designate_messaging_pre_keys_with_provider(&provider, request)).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::MessagingPreKeyDesignationInvalid)));
     }
 }
 
@@ -688,7 +637,7 @@ fn messaging_pre_key_designation_rejects_provider_substitution() {
             created: Some("2026-01-02T00:00:00Z".to_owned()),
         },
     );
-    assert_eq!(result, Err(DidApiError::MessagingPreKeyDesignationInvalid));
+    assert_eq!((result).err().map(IdentityReason::from), Some(IdentityReason::from(DidApiError::MessagingPreKeyDesignationInvalid)));
 }
 
 #[test]

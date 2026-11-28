@@ -3,6 +3,22 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #[test]
+fn jws_json_transport_preserves_opaque_members_before_verification() {
+    // Transport projection must not replace the selected verifier with a
+    // stricter codec or normalize the signed member text.
+    let input = json!({
+        "protected": "e30.extra",
+        "payload": "e30",
+        "signature": "A",
+        "header": { "kb_jwt": "a..c" },
+    });
+    let parsed = parse_sd_jwt_json_serialization(&input.to_string())
+        .expect("opaque transport remains independent of authentication");
+    assert_eq!(parsed.entries[0].issuer_signed_jwt(), "e30.extra.e30.A");
+    assert_eq!(parsed.entries[0].key_binding_jwt(), Some("a..c"));
+}
+
+#[test]
 fn jws_json_serialization_keeps_sd_parameters_on_the_first_signature() {
     let input = json!({
         "payload": "e30",
@@ -23,10 +39,7 @@ fn jws_json_serialization_keeps_sd_parameters_on_the_first_signature() {
         ]
     });
 
-    assert_eq!(
-        parse_sd_jwt_json_serialization(&input.to_string()).err(),
-        Some(SdJwtEnvelopeError::InvalidJsonSerialization)
-    );
+    assert_eq!((parse_sd_jwt_json_serialization(&input.to_string()).err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidJsonSerialization)));
 }
 
 #[test]
@@ -55,6 +68,6 @@ fn issue_sd_jwt_vc_media_types_require_vct() {
         )
         .expect_err("SD-JWT VC issuance without vct must fail");
 
-        assert_eq!(error, SdJwtEnvelopeError::InvalidIssuanceInput);
+        assert_eq!(IdentityReason::from(error), IdentityReason::from(SdJwtEnvelopeError::InvalidIssuanceInput));
     }
 }

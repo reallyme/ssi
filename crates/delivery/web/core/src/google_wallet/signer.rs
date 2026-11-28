@@ -37,8 +37,12 @@ impl<'a> GoogleWalletJwtSigner for GoogleWalletJwtSignerImpl<'a> {
         // when preserve_order is enabled and when maps use sorted keys.
         let mut value =
             serde_json::to_value(&claims).map_err(|_| WebDeliveryError::Serialization)?;
-        let signed = encode_signed_jwt(&value, self.jwk, self.private_key)
-            .map_err(|_| WebDeliveryError::SigningFailed);
+        let signed = encode_signed_jwt(&value, self.jwk, self.private_key).map_err(|error| {
+            WebDeliveryError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                error.reason(),
+                (WebDeliveryError::SigningFailed).into(),
+            ))
+        });
         clear_json(&mut value);
         signed
     }

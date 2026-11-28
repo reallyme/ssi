@@ -2,9 +2,11 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_codec::multibase::base58btc_encode;
+
 use super::{
-    base58_encode, did_key_url, generate_did_key, parse_did_key, DidKeyErrorReason,
-    DidKeyMultibase, DidKeyMulticodec,
+    did_key_url, generate_did_key, parse_did_key, DidKeyErrorReason, DidKeyMultibase,
+    DidKeyMulticodec,
 };
 
 #[test]
@@ -75,7 +77,7 @@ fn did_key_rejects_non_minimal_multicodec_varint() -> Result<(), Box<dyn std::er
     // 0xed encoded minimally is [0xed, 0x01]; [0xed, 0x81, 0x00] is a non-minimal alias.
     let mut bytes = vec![0xed, 0x81, 0x00];
     bytes.extend_from_slice(&[0x42u8; 32]);
-    let did = format!("did:key:z{}", base58_encode(&bytes)?);
+    let did = format!("did:key:z{}", base58btc_encode(&bytes)?);
     let err = parse_did_key(&did).err().map(|error| error.reason);
     assert_eq!(err, Some(DidKeyErrorReason::InvalidVarint));
     Ok(())
@@ -116,4 +118,111 @@ fn did_key_rejects_compressed_curve_bytes_that_are_not_a_curve_point() {
         .err()
         .map(|error| error.reason);
     assert_eq!(error, Some(DidKeyErrorReason::InvalidPublicKey));
+}
+
+#[test]
+fn did_key_x25519_round_trips_zero_prefixed_public_bytes() -> Result<(), Box<dyn std::error::Error>>
+{
+    let mut public_key = [0x42; 32];
+    public_key[0] = 0;
+    let did = generate_did_key(
+        DidKeyMulticodec::X25519,
+        &public_key,
+        DidKeyMultibase::Base58Btc,
+    )?;
+    let parsed = parse_did_key(&did)?;
+    assert_eq!(parsed.multicodec, DidKeyMulticodec::X25519);
+    assert_eq!(parsed.public_key, public_key);
+    assert_eq!(
+        generate_did_key(parsed.multicodec, &parsed.public_key, parsed.multibase)?,
+        did
+    );
+    Ok(())
+}
+
+#[test]
+fn did_key_rejects_malformed_and_unregistered_prefixes() -> Result<(), Box<dyn std::error::Error>> {
+    let cases: &[&[u8]] = &[
+        &[0xed],
+        &[0xed, 0x81, 0],
+        &[0x80, 0],
+        &[0xff, 0x7f],
+        &[0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 2],
+    ];
+    for bytes in cases {
+        let did = format!("did:key:z{}", base58btc_encode(bytes)?);
+        assert_eq!(
+            parse_did_key(&did).err().map(|error| error.reason),
+            Some(DidKeyErrorReason::InvalidVarint)
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn did_key_rejects_registered_codecs_outside_its_public_key_profile(
+) -> Result<(), Box<dyn std::error::Error>> {
+    for name in ["sha2-256", "ed25519-priv"] {
+        let codec = reallyme_codec::multicodec::prefix_for_name(name)?;
+        let mut bytes = codec.prefix().to_vec();
+        bytes.extend_from_slice(&[0x42; 32]);
+        let did = format!("did:key:z{}", base58btc_encode(&bytes)?);
+        assert_eq!(
+            parse_did_key(&did).err().map(|error| error.reason),
+            Some(DidKeyErrorReason::UnsupportedMulticodec)
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn did_key_rejects_empty_and_invalid_base58_identifiers() {
+    for (did, reason) in [
+        ("did:key:", DidKeyErrorReason::EmptyIdentifier),
+        ("did:key:z", DidKeyErrorReason::EmptyIdentifier),
+        ("did:key:z0OIl", DidKeyErrorReason::InvalidBase58),
+        ("did:key:zé", DidKeyErrorReason::InvalidBase58),
+    ] {
+        assert_eq!(
+            parse_did_key(did).err().map(|error| error.reason),
+            Some(reason)
+        );
+    }
+}
+
+#[test]
+fn did_key_validates_key_length_after_shared_prefix_lookup(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let codec = reallyme_codec::multicodec::prefix_for_name("ed25519-pub")?;
+    for length in [0, 31, 33] {
+        let mut bytes = codec.prefix().to_vec();
+        bytes.extend_from_slice(&vec![0x42; length]);
+        let did = format!("did:key:z{}", base58btc_encode(&bytes)?);
+        assert_eq!(
+            parse_did_key(&did).err().map(|error| error.reason),
+            Some(DidKeyErrorReason::InvalidPublicKeyLength)
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn shared_ed25519_validation_rejects_identity_and_noncanonical_points() {
+    let mut identity = [0; 32];
+    identity[0] = 1;
+    let mut alias = [0xff; 32];
+    alias[0] = 0xee;
+    alias[31] = 0x7f;
+    for public_key in [[0; 32], identity, alias, [0xff; 32]] {
+        assert_eq!(
+            generate_did_key(
+                DidKeyMulticodec::Ed25519,
+                &public_key,
+                DidKeyMultibase::Base58Btc
+            )
+            .err()
+            .map(|error| error.reason),
+            Some(DidKeyErrorReason::InvalidPublicKey)
+        );
+    }
 }

@@ -99,6 +99,23 @@ fn partial_input_does_not_release_identifying_bytes() {
         0
     );
     assert!(accepted);
+    for input in [
+        // Reject after composing the issuer or after admitting one disclosure.
+        format!(
+            r#"{{"payload":"{MARKER}","protected":"e30","signature":"AA","header":{{"kb_jwt":"bad"}}}}"#
+        ),
+        format!(
+            r#"{{"payload":"e30","protected":"e30","signature":"AA","header":{{"disclosures":["{MARKER}",17]}}}}"#
+        ),
+    ] {
+        assert_eq!(
+            releases(|| {
+                rejected = reallyme_sd_jwt::parse_sd_jwt_json_serialization(&input).is_err();
+            }),
+            0
+        );
+        assert!(rejected);
+    }
     let header = format!(
         r#"{{"x5c":["{}",17]}}"#,
         reallyme_codec::base64::bytes_to_base64(MARKER.as_bytes())

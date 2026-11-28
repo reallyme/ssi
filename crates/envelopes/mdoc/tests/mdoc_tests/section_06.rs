@@ -139,10 +139,7 @@ fn device_response_rejects_device_auth_algorithm_not_bound_to_device_key() {
         Err(err) => err,
     };
 
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::DeviceKeyAlgorithmMismatch)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::DeviceKeyAlgorithmMismatch)));
 }
 
 #[test]
@@ -185,10 +182,7 @@ fn issuance_ignores_legacy_caller_random_and_generates_safe_randomizers() {
         Ok(_) => MdocEnvelopeError::UnsupportedOperation,
         Err(err) => err,
     };
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidRandomLength)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidRandomLength)));
 }
 
 #[test]
@@ -216,10 +210,7 @@ fn decoding_rejects_issuer_signed_item_with_short_random() {
         Ok(_) => MdocEnvelopeError::UnsupportedOperation,
         Err(err) => err,
     };
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidRandomLength)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::InvalidRandomLength)));
 }
 
 #[test]
@@ -236,8 +227,5 @@ fn device_response_rejects_cbor_item_amplification_before_decoding() {
         Ok(_) => MdocEnvelopeError::UnsupportedOperation,
         Err(err) => err,
     };
-    assert_eq!(
-        err,
-        MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::CborTooManyItems)
-    );
+    assert_eq!(IdentityReason::from(err), IdentityReason::from(MdocEnvelopeError::InvalidInput(MdocInvalidInputReason::CborTooManyItems)));
 }

@@ -4,6 +4,7 @@
 
 #![allow(clippy::indexing_slicing)]
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde_json::json;
 
 use crate::{
@@ -35,10 +36,12 @@ fn exact_scope_rejects_cleartext_sibling_inside_selected_parent() -> Result<(), 
         &[narrow],
         SdJwtProcessingPolicy::default(),
     );
-    assert!(matches!(
-        result,
-        Err(SdJwtEnvelopeError::RequestedScopeExceeded)
-    ));
+    assert!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                SdJwtEnvelopeError::RequestedScopeExceeded
+            )))
+    );
 
     let whole_address = select_sd_jwt_disclosures_exact_scope(
         &payload,
@@ -104,10 +107,12 @@ fn exact_scope_rejects_unrequested_array_element_inside_parent() -> Result<(), S
         ]],
         SdJwtProcessingPolicy::default(),
     );
-    assert!(matches!(
-        first_only,
-        Err(SdJwtEnvelopeError::RequestedScopeExceeded)
-    ));
+    assert!(
+        ((first_only).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                SdJwtEnvelopeError::RequestedScopeExceeded
+            )))
+    );
     Ok(())
 }
 
@@ -312,10 +317,12 @@ fn rejects_requested_path_absent_from_reconstructed_claims() {
         SdJwtProcessingPolicy::default(),
     );
 
-    assert!(matches!(
-        result,
-        Err(SdJwtEnvelopeError::RequestedPathNotFound)
-    ));
+    assert!(
+        ((result).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                SdJwtEnvelopeError::RequestedPathNotFound
+            )))
+    );
 }
 
 #[test]

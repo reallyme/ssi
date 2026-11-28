@@ -20,6 +20,7 @@ use reallyme_credential_status::{
     TokenStatusListInvalidReason, VerifiedIdentifierList, VerifiedTokenStatusList,
     MAX_IDENTIFIER_LIST_IDENTIFIER_BYTES, MAX_IDENTIFIER_LIST_METADATA_ENTRIES,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use support::{
     bytes, claim, claims, identifiers, integer, metadata, remove, replace, status, text, Fixture,
     IDENTIFIER_TYPE, NOW, STATUS_TYPE, URI,
@@ -40,10 +41,12 @@ fn certificate_status_authenticates_path_time_and_binary_indices() {
     assert_eq!(receipt.revocation_status(1), Ok(RevocationStatus::Revoked));
     assert_eq!(receipt.revocation_status(3), Ok(RevocationStatus::Revoked));
     assert_eq!(
-        receipt.revocation_status(usize::MAX),
-        Err(TokenStatusListError::InvalidInput(
+        (receipt.revocation_status(usize::MAX))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(TokenStatusListError::InvalidInput(
             TokenStatusListInvalidReason::InvalidIndex
-        ))
+        )))
     );
     assert_eq!(receipt.claims().sub, URI);
 }
@@ -63,10 +66,10 @@ fn certificate_identifier_presence_is_revoked_and_absence_is_active() {
     assert_eq!(receipt.status(&[1]), Ok(RevocationStatus::Revoked));
     assert_eq!(receipt.status(&[0, 255, 2]), Ok(RevocationStatus::Active));
     assert_eq!(
-        receipt.status(&[]),
-        Err(TokenStatusListError::InvalidInput(
+        (receipt.status(&[])).err().map(IdentityReason::from),
+        Some(IdentityReason::from(TokenStatusListError::InvalidInput(
             TokenStatusListInvalidReason::InvalidIdentifier
-        ))
+        )))
     );
     let empty = fixture.sign(&claims(65_530, identifiers(Vec::new())), IDENTIFIER_TYPE);
     assert_eq!(
@@ -92,32 +95,36 @@ fn certificate_cwt_requires_tag_protected_chain_exact_algorithm_and_media_type()
     ];
     for options in options {
         let token = fixture.sign_bytes(&payload, options);
-        assert!(matches!(
-            fixture.status(&token),
-            Err(TokenStatusListError::Authentication)
-        ));
+        assert!(
+            ((fixture.status(&token)).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(TokenStatusListError::Authentication)))
+        );
     }
     let token = fixture.sign(&claims(65_533, status(1)), STATUS_TYPE);
-    assert!(matches!(
-        verify_token_status_list_cwt_with_x5chain(
+    assert!(
+        ((verify_token_status_list_cwt_with_x5chain(
             &token,
             CoseSignatureAlgorithm::Es384,
             |chain, now| fixture.resolve(chain, now),
             URI,
             NOW,
             TokenStatusListFreshnessPolicy::default()
-        ),
-        Err(TokenStatusListError::Authentication)
-    ));
+        ))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(TokenStatusListError::Authentication)))
+    );
     assert_eq!(
-        fixture.identifiers(&token).unwrap_err(),
-        TokenStatusListError::Authentication
+        IdentityReason::from(fixture.identifiers(&token).unwrap_err()),
+        IdentityReason::from(TokenStatusListError::Authentication)
     );
     let wrong_type = fixture.sign(&claims(65_530, identifiers(Vec::new())), STATUS_TYPE);
-    assert!(matches!(
-        fixture.identifiers(&wrong_type),
-        Err(TokenStatusListError::Authentication)
-    ));
+    assert!(
+        ((fixture.identifiers(&wrong_type))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(TokenStatusListError::Authentication)))
+    );
 }
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -125,43 +132,51 @@ fn certificate_cwt_requires_tag_protected_chain_exact_algorithm_and_media_type()
 fn certificate_cwt_rejects_untrusted_wrong_key_and_tampered_signatures() {
     let fixture = Fixture::new();
     let token = fixture.sign(&claims(65_533, status(1)), STATUS_TYPE);
-    assert!(matches!(
-        verify_token_status_list_cwt_with_x5chain(
+    assert!(
+        ((verify_token_status_list_cwt_with_x5chain(
             &token,
             CoseSignatureAlgorithm::Es256,
             |_, _| None,
             URI,
             NOW,
             TokenStatusListFreshnessPolicy::default()
-        ),
-        Err(TokenStatusListError::CertificatePathRejected)
-    ));
+        ))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                TokenStatusListError::CertificatePathRejected
+            )))
+    );
     let mut secret = Zeroizing::new([0; 32]);
     secret[31] = 3;
     let (wrong, _) =
         reallyme_crypto::dispatch::derive_keypair(reallyme_crypto::Algorithm::P256, &*secret)
             .unwrap();
-    assert!(matches!(
-        verify_token_status_list_cwt_with_x5chain(
+    assert!(
+        ((verify_token_status_list_cwt_with_x5chain(
             &token,
             CoseSignatureAlgorithm::Es256,
             |_, _| Some(Zeroizing::new(wrong)),
             URI,
             NOW,
             TokenStatusListFreshnessPolicy::default()
-        ),
-        Err(TokenStatusListError::Authentication)
-    ));
+        ))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(TokenStatusListError::Authentication)))
+    );
     let mut tampered = token;
     *tampered.last_mut().unwrap() ^= 1;
-    assert!(matches!(
-        fixture.status(&tampered),
-        Err(TokenStatusListError::Authentication)
-    ));
-    assert!(matches!(
-        fixture.status(&[0xd2, 0x84]),
-        Err(TokenStatusListError::Authentication)
-    ));
+    assert!(
+        ((fixture.status(&tampered)).err().map(IdentityReason::from)
+            == Some(IdentityReason::from(TokenStatusListError::Authentication)))
+    );
+    assert!(
+        ((fixture.status(&[0xd2, 0x84]))
+            .err()
+            .map(IdentityReason::from)
+            == Some(IdentityReason::from(TokenStatusListError::Authentication)))
+    );
 }
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -200,8 +215,8 @@ fn certificate_cwt_binds_protected_chain_and_rejects_duplicate_chain_headers() {
         fields[0] = Value::Bytes(bytes(&protected).to_vec());
         let changed = bytes(&envelope);
         let calls = std::cell::Cell::new(0);
-        assert!(matches!(
-            verify_token_status_list_cwt_with_x5chain(
+        assert!(
+            ((verify_token_status_list_cwt_with_x5chain(
                 &changed,
                 CoseSignatureAlgorithm::Es256,
                 |_, _| {
@@ -211,9 +226,11 @@ fn certificate_cwt_binds_protected_chain_and_rejects_duplicate_chain_headers() {
                 URI,
                 NOW,
                 TokenStatusListFreshnessPolicy::default()
-            ),
-            Err(TokenStatusListError::Authentication)
-        ));
+            ))
+            .err()
+            .map(IdentityReason::from)
+                == Some(IdentityReason::from(TokenStatusListError::Authentication)))
+        );
         assert_eq!(calls.get(), usize::from(!duplicate));
     }
 }
@@ -223,8 +240,8 @@ fn certificate_cwt_binds_protected_chain_and_rejects_duplicate_chain_headers() {
 fn certificate_cwt_distinguishes_retrieval_expiry_staleness_and_future_issuance() {
     let fixture = Fixture::new();
     let calls = std::cell::Cell::new(0);
-    assert!(matches!(
-        verify_token_status_list_cwt_with_x5chain(
+    assert!(
+        ((verify_token_status_list_cwt_with_x5chain(
             RetrievedStatusCwt::Unavailable,
             CoseSignatureAlgorithm::Es256,
             |_, _| {
@@ -234,20 +251,28 @@ fn certificate_cwt_distinguishes_retrieval_expiry_staleness_and_future_issuance(
             URI,
             NOW,
             TokenStatusListFreshnessPolicy::default()
-        ),
-        Err(TokenStatusListError::RetrievalUnavailable)
-    ));
-    assert!(matches!(
-        verify_identifier_list_cwt_with_x5chain(
+        ))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                TokenStatusListError::RetrievalUnavailable
+            )))
+    );
+    assert!(
+        ((verify_identifier_list_cwt_with_x5chain(
             RetrievedStatusCwt::Unavailable,
             CoseSignatureAlgorithm::Es256,
             |_, _| None,
             URI,
             NOW,
             TokenStatusListFreshnessPolicy::default()
-        ),
-        Err(TokenStatusListError::RetrievalUnavailable)
-    ));
+        ))
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(
+                TokenStatusListError::RetrievalUnavailable
+            )))
+    );
     assert_eq!(calls.get(), 0);
     for (label, value, error) in [
         (4, integer(NOW), TokenStatusListError::Expired),
@@ -278,10 +303,12 @@ fn certificate_cwt_requires_subject_iat_exp_and_valid_ttl() {
         let mut payload = claims(65_533, status(1));
         remove(&mut payload, label);
         assert_eq!(
-            fixture
-                .status(&fixture.sign(&payload, STATUS_TYPE))
-                .unwrap_err(),
-            invalid_claims()
+            IdentityReason::from(
+                fixture
+                    .status(&fixture.sign(&payload, STATUS_TYPE))
+                    .unwrap_err()
+            ),
+            IdentityReason::from(invalid_claims())
         );
     }
     for (label, value, expected) in [
@@ -327,19 +354,21 @@ fn certificate_cwt_requires_subject_iat_exp_and_valid_ttl() {
     replace(&mut payload, 4, integer(u64::MAX));
     replace(&mut payload, 65_534, integer(2));
     let token = fixture.sign(&payload, STATUS_TYPE);
-    assert!(matches!(
-        verify_token_status_list_cwt_with_x5chain(
+    assert!(
+        ((verify_token_status_list_cwt_with_x5chain(
             &token,
             CoseSignatureAlgorithm::Es256,
             |_, _| Some(Zeroizing::new(fixture.public.to_vec())),
             URI,
             u64::MAX - 1,
             TokenStatusListFreshnessPolicy::default()
-        ),
-        Err(TokenStatusListError::InvalidInput(
-            TokenStatusListInvalidReason::InvalidTimeClaims
         ))
-    ));
+        .err()
+        .map(IdentityReason::from)
+            == Some(IdentityReason::from(TokenStatusListError::InvalidInput(
+                TokenStatusListInvalidReason::InvalidTimeClaims
+            ))))
+    );
 }
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -349,23 +378,29 @@ fn certificate_cwt_rejects_ambiguous_lists_duplicates_and_non_binary_status() {
     for width in [0, 2, 4, 8, 9] {
         let token = fixture.sign(&claims(65_533, status(width)), STATUS_TYPE);
         assert_eq!(
-            fixture.status(&token).unwrap_err(),
-            TokenStatusListError::InvalidInput(TokenStatusListInvalidReason::InvalidBits)
+            IdentityReason::from(fixture.status(&token).unwrap_err()),
+            IdentityReason::from(TokenStatusListError::InvalidInput(
+                TokenStatusListInvalidReason::InvalidBits
+            ))
         );
     }
     let mut both = claims(65_530, identifiers(Vec::new()));
     both.as_map_mut().unwrap().push(claim(65_533, status(1)));
     assert_eq!(
-        fixture
-            .identifiers(&fixture.sign(&both, IDENTIFIER_TYPE))
-            .unwrap_err(),
-        invalid_claims()
+        IdentityReason::from(
+            fixture
+                .identifiers(&fixture.sign(&both, IDENTIFIER_TYPE))
+                .unwrap_err()
+        ),
+        IdentityReason::from(invalid_claims())
     );
     assert_eq!(
-        fixture
-            .status(&fixture.sign(&both, STATUS_TYPE))
-            .unwrap_err(),
-        invalid_claims()
+        IdentityReason::from(
+            fixture
+                .status(&fixture.sign(&both, STATUS_TYPE))
+                .unwrap_err()
+        ),
+        IdentityReason::from(invalid_claims())
     );
     let mut duplicate = claims(65_533, status(1));
     duplicate
@@ -373,20 +408,24 @@ fn certificate_cwt_rejects_ambiguous_lists_duplicates_and_non_binary_status() {
         .unwrap()
         .push(claim(4, integer(NOW + 1000)));
     assert_eq!(
-        fixture
-            .status(&fixture.sign(&duplicate, STATUS_TYPE))
-            .unwrap_err(),
-        invalid_claims()
+        IdentityReason::from(
+            fixture
+                .status(&fixture.sign(&duplicate, STATUS_TYPE))
+                .unwrap_err()
+        ),
+        IdentityReason::from(invalid_claims())
     );
     let bad_list = Value::Map(vec![
         (text("bits"), integer(1)),
         (text("lst"), text("not bytes")),
     ]);
     assert_eq!(
-        fixture
-            .status(&fixture.sign(&claims(65_533, bad_list), STATUS_TYPE))
-            .unwrap_err(),
-        invalid_claims()
+        IdentityReason::from(
+            fixture
+                .status(&fixture.sign(&claims(65_533, bad_list), STATUS_TYPE))
+                .unwrap_err()
+        ),
+        IdentityReason::from(invalid_claims())
     );
 }
 
@@ -414,10 +453,14 @@ fn certificate_identifier_map_enforces_key_metadata_and_duplicate_bounds() {
         vec![(Value::Bytes(vec![1]), oversized_metadata)],
     ] {
         assert_eq!(
-            fixture
-                .identifiers(&fixture.sign(&claims(65_530, identifiers(entries)), IDENTIFIER_TYPE))
-                .unwrap_err(),
-            invalid_claims()
+            IdentityReason::from(
+                fixture
+                    .identifiers(
+                        &fixture.sign(&claims(65_530, identifiers(entries)), IDENTIFIER_TYPE)
+                    )
+                    .unwrap_err()
+            ),
+            IdentityReason::from(invalid_claims())
         );
     }
 }
@@ -452,5 +495,27 @@ fn certificate_list_receipts_zeroize_and_redact_identifying_data() {
     assert!(identifiers.payload().is_empty());
     assert!(identifiers.subject().is_empty());
     assert_eq!(identifiers.expires_at(), 0);
-    assert_eq!(identifiers.status(&[1]), Err(invalid_claims()));
+    assert_eq!(
+        (identifiers.status(&[1])).err().map(IdentityReason::from),
+        Some(IdentityReason::from(invalid_claims()))
+    );
+}
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+fn authenticated_malformed_payload_retains_the_codec_domain() {
+    use reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError;
+    use reallyme_ssi_proto::upstream_failure::{CodecErrorReason, UpstreamFailure};
+
+    let fixture = Fixture::new();
+    // The signature and certificate callback succeed; the invalid CBOR break
+    // byte therefore reaches the shared Codec admission boundary.
+    let token = fixture.sign_bytes(&[0xff], fixture.options(STATUS_TYPE));
+    let error = fixture.status(&token).err().unwrap();
+    let expected: IdentityStackError = UpstreamFailure::codec(
+        CodecErrorReason::CODEC_ERROR_REASON_CANONICAL_INVALID_CBOR,
+        IdentityReason::from(invalid_claims()),
+    )
+    .into();
+    assert_eq!(IdentityStackError::from(error), expected);
 }

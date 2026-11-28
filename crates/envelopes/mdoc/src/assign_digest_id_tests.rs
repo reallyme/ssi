@@ -6,6 +6,7 @@ use super::assign_digest_id;
 use crate::MdocEnvelopeError;
 use reallyme_crypto::core::{CryptoError, RngOutputKind};
 use reallyme_crypto::csprng::SecureRandom;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::collections::BTreeSet;
 
 struct Fixed {
@@ -30,12 +31,20 @@ fn uses_random_ids_and_bounds_collisions() {
         Ok(0x4242_4242)
     );
     assert_eq!(
-        assign_digest_id(&mut used, &mut Fixed { fail: false }),
-        Err(MdocEnvelopeError::RandomnessUnavailable)
+        (assign_digest_id(&mut used, &mut Fixed { fail: false }))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(
+            MdocEnvelopeError::RandomnessUnavailable
+        ))
     );
     assert_eq!(
-        assign_digest_id(&mut used, &mut Fixed { fail: true }),
-        Err(MdocEnvelopeError::RandomnessUnavailable)
+        (assign_digest_id(&mut used, &mut Fixed { fail: true }))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(
+            MdocEnvelopeError::RandomnessUnavailable
+        ))
     );
 }
 

@@ -8,9 +8,9 @@
 //!
 //! * `Algorithm` is **semantic** — it has no inherent string form.
 //! * String representations are **namespace-specific vocabulary**.
-//! * Proto enums are **wire format only** and must never leak to JSON.
+//! * Generated legacy labels preserve the established namespace spellings.
 //!
-//! This file is the *only* place where algorithm spellings are defined.
+//! This adapter binds semantic algorithms to their schema-owned wire labels.
 //!
 //! ### Supported namespaces
 //!
@@ -22,6 +22,11 @@
 //! Call sites **must explicitly choose** the namespace they emit.
 
 use crate::{Algorithm, IdentityCoreError};
+use reallyme_ssi_proto::generated::legacy_did_attestation::CoreAttestationAlgorithm as DidAlgorithm;
+use reallyme_ssi_proto::generated::proto::reallyme::crypto::v1::{
+    __buffa::oneof::crypto_algorithm_identifier::Algorithm as Choice, CryptoAlgorithmIdentifier,
+    KemAlgorithm, KeyAgreementAlgorithm, SignatureAlgorithm,
+};
 
 // ============================================================
 // DID strings → Semantic Algorithm
@@ -34,13 +39,13 @@ use crate::{Algorithm, IdentityCoreError};
 /// and prevents callers from detecting contract drift.
 pub fn alg_str_to_alg(s: &str) -> Result<Algorithm, IdentityCoreError> {
     match s {
-        "Ed25519" => Ok(Algorithm::Ed25519),
-        "X25519" => Ok(Algorithm::X25519),
-        "P-256" => Ok(Algorithm::P256),
-        "secp256k1" => Ok(Algorithm::Secp256k1),
-        "ML-DSA-87" => Ok(Algorithm::MlDsa87),
-        "ML-KEM-768" => Ok(Algorithm::MlKem768),
-        "ML-KEM-1024" => Ok(Algorithm::MlKem1024),
+        DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ED25519_JSON_NAME => Ok(Algorithm::Ed25519),
+        DidAlgorithm::CORE_ATTESTATION_ALGORITHM_X25519_JSON_NAME => Ok(Algorithm::X25519),
+        DidAlgorithm::CORE_ATTESTATION_ALGORITHM_P256_JSON_NAME => Ok(Algorithm::P256),
+        DidAlgorithm::CORE_ATTESTATION_ALGORITHM_SECP256K1_JSON_NAME => Ok(Algorithm::Secp256k1),
+        DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ML_DSA87_JSON_NAME => Ok(Algorithm::MlDsa87),
+        DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ML_KEM768_JSON_NAME => Ok(Algorithm::MlKem768),
+        DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ML_KEM1024_JSON_NAME => Ok(Algorithm::MlKem1024),
         _ => Err(IdentityCoreError::AlgorithmNotAllowed),
     }
 }
@@ -96,13 +101,68 @@ pub fn alg_to_vc_alg_str(alg: Algorithm) -> &'static str {
 /// differ from VC / JOSE terminology.
 pub fn alg_to_did_alg_str(alg: Algorithm) -> &'static str {
     match alg {
-        Algorithm::Ed25519 => "Ed25519",
-        Algorithm::X25519 => "X25519",
-        Algorithm::P256 => "P-256",
-        Algorithm::Secp256k1 => "secp256k1",
-        Algorithm::MlDsa87 => "ML-DSA-87",
-        Algorithm::MlKem768 => "ML-KEM-768",
-        Algorithm::MlKem1024 => "ML-KEM-1024",
+        Algorithm::Ed25519 => DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ED25519_JSON_NAME,
+        Algorithm::X25519 => DidAlgorithm::CORE_ATTESTATION_ALGORITHM_X25519_JSON_NAME,
+        Algorithm::P256 => DidAlgorithm::CORE_ATTESTATION_ALGORITHM_P256_JSON_NAME,
+        Algorithm::Secp256k1 => DidAlgorithm::CORE_ATTESTATION_ALGORITHM_SECP256K1_JSON_NAME,
+        Algorithm::MlDsa87 => DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ML_DSA87_JSON_NAME,
+        Algorithm::MlKem768 => DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ML_KEM768_JSON_NAME,
+        Algorithm::MlKem1024 => DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ML_KEM1024_JSON_NAME,
+    }
+}
+
+impl Algorithm {
+    /// Map the supported semantic subset into the shared cryptographic contract.
+    pub fn to_proto(self) -> CryptoAlgorithmIdentifier {
+        let algorithm = match self {
+            Self::Ed25519 => {
+                Choice::Signature(SignatureAlgorithm::SIGNATURE_ALGORITHM_ED25519.into())
+            }
+            Self::P256 => {
+                Choice::Signature(SignatureAlgorithm::SIGNATURE_ALGORITHM_ECDSA_P256_SHA256.into())
+            }
+            Self::Secp256k1 => Choice::Signature(
+                SignatureAlgorithm::SIGNATURE_ALGORITHM_ECDSA_SECP256K1_SHA256.into(),
+            ),
+            Self::MlDsa87 => {
+                Choice::Signature(SignatureAlgorithm::SIGNATURE_ALGORITHM_ML_DSA_87.into())
+            }
+            Self::X25519 => {
+                Choice::KeyAgreement(KeyAgreementAlgorithm::KEY_AGREEMENT_ALGORITHM_X25519.into())
+            }
+            Self::MlKem768 => Choice::Kem(KemAlgorithm::KEM_ALGORITHM_ML_KEM_768.into()),
+            Self::MlKem1024 => Choice::Kem(KemAlgorithm::KEM_ALGORITHM_ML_KEM_1024.into()),
+        };
+        CryptoAlgorithmIdentifier {
+            algorithm: Some(algorithm),
+        }
+    }
+
+    /// Reject unknown, unspecified and unsupported cryptographic algorithms.
+    pub fn from_proto(value: &CryptoAlgorithmIdentifier) -> Result<Self, IdentityCoreError> {
+        match value.algorithm.as_ref() {
+            Some(Choice::Signature(value)) => match value.as_known() {
+                Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_ED25519) => Ok(Self::Ed25519),
+                Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_ECDSA_P256_SHA256) => Ok(Self::P256),
+                Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_ECDSA_SECP256K1_SHA256) => {
+                    Ok(Self::Secp256k1)
+                }
+                Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_ML_DSA_87) => Ok(Self::MlDsa87),
+                _ => Err(IdentityCoreError::AlgorithmNotAllowed),
+            },
+            Some(Choice::KeyAgreement(value))
+                if value.as_known()
+                    == Some(KeyAgreementAlgorithm::KEY_AGREEMENT_ALGORITHM_X25519) =>
+            {
+                Ok(Self::X25519)
+            }
+            Some(Choice::Kem(value)) => match value.as_known() {
+                Some(KemAlgorithm::KEM_ALGORITHM_ML_KEM_768) => Ok(Self::MlKem768),
+                Some(KemAlgorithm::KEM_ALGORITHM_ML_KEM_1024) => Ok(Self::MlKem1024),
+                _ => Err(IdentityCoreError::AlgorithmNotAllowed),
+            },
+            _ => Err(IdentityCoreError::AlgorithmNotAllowed),
+        }
     }
 }
 

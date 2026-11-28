@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use core::cell::Cell;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 use super::{disclosure_pass_schedule, resolve_scheduled_disclosure_passes, IetfSdJwtVcError};
 
@@ -102,10 +103,12 @@ fn retry_scans_are_bounded_by_authenticated_dependency_depth() {
     let accepted = seen.get();
     assert_eq!(accepted, depths.map(|depth| depth != 0));
     if has_unrooted {
-        assert!(matches!(
-            result,
-            Err(IetfSdJwtVcError::DisclosureDigestMismatch)
-        ));
+        assert!(
+            ((result).err().map(IdentityReason::from)
+                == Some(IdentityReason::from(
+                    IetfSdJwtVcError::DisclosureDigestMismatch
+                )))
+        );
     } else {
         assert!(result.is_ok());
     }

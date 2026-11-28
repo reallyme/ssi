@@ -64,6 +64,7 @@ pub(crate) enum Rule {
     JsonSerializer,
     JwsFraming,
     LocalErrorCatchAll,
+    UpstreamErrorErasure,
 }
 
 #[derive(Serialize)]

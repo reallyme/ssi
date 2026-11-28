@@ -18,6 +18,7 @@ use identity_presentation_delivery_web_core::{
     build_deep_link, build_google_wallet_save_link, build_qr_payload, GoogleWalletJwtSigner,
     GoogleWalletSaveConfig, QrPayload, WebDeliveryError, WebLimits,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 struct DummyJwtSigner;
 
@@ -100,10 +101,10 @@ fn expired_envelope_fails() {
     };
 
     let err = build_qr_payload(&env, 1_700_000_000, &WebLimits::default()).unwrap_err();
-    assert!(matches!(
-        err,
-        WebDeliveryError::Delivery(DeliveryError::Expired)
-    ));
+    assert!(
+        (IdentityReason::from(err)
+            == IdentityReason::from(WebDeliveryError::Delivery(DeliveryError::Expired)))
+    );
 }
 
 struct FixedJwtSigner(&'static str);
@@ -141,7 +142,11 @@ fn deep_link_rejects_disallowed_schemes_and_userinfo() {
         "openid4vp://user@authorize",
     ] {
         let err = build_deep_link(base, &[("payload", "abc")], &limits).unwrap_err();
-        assert_eq!(err, WebDeliveryError::InvalidUrl, "{base}");
+        assert_eq!(
+            IdentityReason::from(err),
+            IdentityReason::from(WebDeliveryError::InvalidUrl),
+            "{base}"
+        );
     }
 }
 
@@ -154,8 +159,8 @@ fn deep_link_rejects_oversized_inputs_before_parsing() {
     );
     let err = build_deep_link(&oversized_base, &[], &limits).unwrap_err();
     assert_eq!(
-        err,
-        WebDeliveryError::Delivery(DeliveryError::PayloadTooLarge)
+        IdentityReason::from(err),
+        IdentityReason::from(WebDeliveryError::Delivery(DeliveryError::PayloadTooLarge))
     );
 
     let oversized_value = "v".repeat(limits.max_url_bytes);
@@ -166,8 +171,8 @@ fn deep_link_rejects_oversized_inputs_before_parsing() {
     )
     .unwrap_err();
     assert_eq!(
-        err,
-        WebDeliveryError::Delivery(DeliveryError::PayloadTooLarge)
+        IdentityReason::from(err),
+        IdentityReason::from(WebDeliveryError::Delivery(DeliveryError::PayloadTooLarge))
     );
 }
 
@@ -187,7 +192,11 @@ fn google_wallet_save_link_rejects_non_https_or_ambiguous_prefix() {
         };
         let err =
             build_google_wallet_save_link(&payload, &DummyJwtSigner, &cfg, &limits).unwrap_err();
-        assert_eq!(err, WebDeliveryError::InvalidUrl, "{prefix}");
+        assert_eq!(
+            IdentityReason::from(err),
+            IdentityReason::from(WebDeliveryError::InvalidUrl),
+            "{prefix}"
+        );
     }
 }
 
@@ -208,6 +217,10 @@ fn google_wallet_save_link_rejects_malformed_signer_output() {
     ] {
         let err = build_google_wallet_save_link(&payload, &FixedJwtSigner(token), &cfg, &limits)
             .unwrap_err();
-        assert_eq!(err, WebDeliveryError::SigningFailed, "{token}");
+        assert_eq!(
+            IdentityReason::from(err),
+            IdentityReason::from(WebDeliveryError::SigningFailed),
+            "{token}"
+        );
     }
 }

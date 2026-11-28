@@ -428,31 +428,17 @@ fn status_purpose_from_proto(value: i32) -> Result<vp::StatusPurpose, VpProtoErr
     }
 }
 
-fn disclosure_mode_to_proto(mode: vp::DisclosureMode) -> Result<pb::DisclosureMode, VpProtoError> {
-    match mode {
-        vp::DisclosureMode::Unspecified => Ok(pb::DisclosureMode::Unspecified),
-        vp::DisclosureMode::Hidden => Ok(pb::DisclosureMode::Hidden),
-        vp::DisclosureMode::Reveal => Ok(pb::DisclosureMode::Reveal),
-        vp::DisclosureMode::Eq => Ok(pb::DisclosureMode::Eq),
-        vp::DisclosureMode::Gte => Ok(pb::DisclosureMode::Gte),
-        vp::DisclosureMode::Lte => Ok(pb::DisclosureMode::Lte),
-        vp::DisclosureMode::Range => Ok(pb::DisclosureMode::Range),
-        vp::DisclosureMode::MemberOfSet => Ok(pb::DisclosureMode::MemberOfSet),
-        _ => Err(VpProtoError::InvalidEnumValue),
+fn disclosure_mode_to_proto(mode: vp::DisclosureMode) -> Result<vp::DisclosureMode, VpProtoError> {
+    if mode == vp::DisclosureMode::Unspecified {
+        return Err(VpProtoError::InvalidEnumValue);
     }
+    Ok(mode)
 }
 
 fn disclosure_mode_from_proto(value: i32) -> Result<vp::DisclosureMode, VpProtoError> {
-    match pb::DisclosureMode::from_i32(value).ok_or(VpProtoError::InvalidEnumValue)? {
-        pb::DisclosureMode::DISCLOSURE_MODE_UNSPECIFIED => Err(VpProtoError::InvalidEnumValue),
-        pb::DisclosureMode::DISCLOSURE_MODE_HIDDEN => Ok(vp::DisclosureMode::Hidden),
-        pb::DisclosureMode::DISCLOSURE_MODE_REVEAL => Ok(vp::DisclosureMode::Reveal),
-        pb::DisclosureMode::DISCLOSURE_MODE_EQ => Ok(vp::DisclosureMode::Eq),
-        pb::DisclosureMode::DISCLOSURE_MODE_GTE => Ok(vp::DisclosureMode::Gte),
-        pb::DisclosureMode::DISCLOSURE_MODE_LTE => Ok(vp::DisclosureMode::Lte),
-        pb::DisclosureMode::DISCLOSURE_MODE_RANGE => Ok(vp::DisclosureMode::Range),
-        pb::DisclosureMode::DISCLOSURE_MODE_MEMBER_OF_SET => Ok(vp::DisclosureMode::MemberOfSet),
-    }
+    vp::DisclosureMode::from_i32(value)
+        .filter(|mode| *mode != vp::DisclosureMode::Unspecified)
+        .ok_or(VpProtoError::InvalidEnumValue)
 }
 
 fn optional_slice_to_32(value: Option<&[u8]>) -> Result<Option<[u8; 32]>, VpProtoError> {

@@ -48,10 +48,7 @@ fn sd_jwt_vp_rejects_valid_sd_jwt_paired_with_swapped_envelope() {
         holder_binding_for_nonce("nonce-123"),
     )
     .unwrap_err();
-    assert!(matches!(
-        swapped_error,
-        SdJwtVpError::EnvelopeBindingMismatch
-    ));
+    assert!((IdentityReason::from(swapped_error) == IdentityReason::from(SdJwtVpError::EnvelopeBindingMismatch)));
 
     // Omitting the holder-supplied envelope hash must not skip the binding.
     let mut without_holder_hash = copy_sd_jwt_presentation(&vp);
@@ -65,10 +62,7 @@ fn sd_jwt_vp_rejects_valid_sd_jwt_paired_with_swapped_envelope() {
         holder_binding_for_nonce("nonce-123"),
     )
     .unwrap_err();
-    assert!(matches!(
-        unhinted_error,
-        SdJwtVpError::EnvelopeBindingMismatch
-    ));
+    assert!((IdentityReason::from(unhinted_error) == IdentityReason::from(SdJwtVpError::EnvelopeBindingMismatch)));
 }
 
 #[test]
@@ -103,7 +97,7 @@ fn sd_jwt_vp_rejects_holder_envelope_hash_that_differs_from_sd_hash() {
         holder_binding_for_nonce("nonce-123"),
     )
     .unwrap_err();
-    assert!(matches!(error, SdJwtVpError::EnvelopeBindingMismatch));
+    assert!((IdentityReason::from(error) == IdentityReason::from(SdJwtVpError::EnvelopeBindingMismatch)));
 }
 
 #[test]
@@ -146,7 +140,7 @@ fn sd_jwt_vp_rejects_envelope_signed_by_another_issuer() {
         holder_binding_for_nonce("nonce-123"),
     )
     .unwrap_err();
-    assert!(matches!(error, SdJwtVpError::Crypto));
+    assert!((IdentityReason::from(error) == IdentityReason::from(SdJwtVpError::Crypto)));
 }
 
 #[test]
@@ -186,7 +180,7 @@ fn sd_jwt_vp_accepts_only_the_hashed_nonce_encoding() {
         decoded_binding,
     )
     .unwrap_err();
-    assert!(matches!(error, SdJwtVpError::Crypto));
+    assert!((IdentityReason::from(error) == IdentityReason::from(SdJwtVpError::Crypto)));
 
     verify_sd_jwt_vp_with_binding(
         &vp,
@@ -215,5 +209,5 @@ fn sd_jwt_vp_rejects_zero_verifier_time() {
 
     let error =
         verify_sd_jwt_vp(&vp, &issued.envelope, &issuer_jwk, &issuer_pub, None, 0).unwrap_err();
-    assert!(matches!(error, SdJwtVpError::Crypto));
+    assert!((IdentityReason::from(error) == IdentityReason::from(SdJwtVpError::Crypto)));
 }

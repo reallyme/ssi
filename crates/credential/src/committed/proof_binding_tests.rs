@@ -7,6 +7,7 @@
 use super::p256_coordinates;
 use crate::committed::error::VcError;
 use crate::committed::model::{PublicKeyRepresentation, RawPublicKeySerialization};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[test]
 fn p256_raw_key_serialization_must_match_the_encoded_point() {
@@ -25,7 +26,10 @@ fn p256_raw_key_serialization_must_match_the_encoded_point() {
             bytes: compressed,
         },
     ] {
-        assert_eq!(p256_coordinates(&key), Err(VcError::InvalidCredential));
+        assert_eq!(
+            (p256_coordinates(&key)).err().map(IdentityReason::from),
+            Some(IdentityReason::from(VcError::InvalidCredential))
+        );
     }
 }
 
@@ -50,5 +54,8 @@ fn p256_uncompressed_key_must_be_a_real_curve_point() {
         serialization: RawPublicKeySerialization::Sec1Uncompressed,
         bytes: invalid.to_vec(),
     };
-    assert_eq!(p256_coordinates(&invalid), Err(VcError::InvalidCredential));
+    assert_eq!(
+        (p256_coordinates(&invalid)).err().map(IdentityReason::from),
+        Some(IdentityReason::from(VcError::InvalidCredential))
+    );
 }

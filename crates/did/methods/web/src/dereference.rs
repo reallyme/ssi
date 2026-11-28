@@ -5,6 +5,7 @@
 //! Pure, local did:web DID URL dereferencing.
 
 use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::GuardedBytes;
 use serde_json::Value;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -34,7 +35,7 @@ pub enum DidWebDereferenceKind {
 pub struct DidWebDereferenceResult {
     /// Selected resource kind.
     pub kind: DidWebDereferenceKind,
-    resource_json: Vec<u8>,
+    resource_json: GuardedBytes,
 }
 
 impl DidWebDereferenceResult {
@@ -54,7 +55,6 @@ impl core::fmt::Debug for DidWebDereferenceResult {
 impl Zeroize for DidWebDereferenceResult {
     fn zeroize(&mut self) {
         self.resource_json.zeroize();
-        self.resource_json.clear();
     }
 }
 
@@ -83,7 +83,7 @@ pub fn dereference_did_web_document(
     if suffix.is_empty() {
         return Ok(DidWebDereferenceResult {
             kind: DidWebDereferenceKind::Document,
-            resource_json: document.as_bytes().to_vec(),
+            resource_json: document.as_bytes().to_vec().into(),
         });
     }
     if !suffix.starts_with('#') || suffix.len() == 1 {
@@ -93,11 +93,11 @@ pub fn dereference_did_web_document(
         DidWebErrorReason::UnresolvedRelationshipReference,
     ))?;
     let guarded = LegacyJsonValue::from_json_value(resource);
-    let mut resource_json = identity_core_primitives::encode_json::encode_guarded_json(&guarded)
+    let resource_json = identity_core_primitives::encode_json::encode_guarded_json(&guarded)
         .map_err(|_| DidWebError::new(DidWebErrorReason::InvalidDocument))?;
     Ok(DidWebDereferenceResult {
         kind: DidWebDereferenceKind::Fragment,
-        resource_json: core::mem::take(&mut *resource_json),
+        resource_json,
     })
 }
 

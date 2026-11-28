@@ -20,6 +20,8 @@ pub mod parse;
 /// Opaque verified CRL evidence.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod parsed_crl;
+#[cfg(not(target_arch = "wasm32"))]
+mod read_crl_der;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use checker::{CrlChecker, DEFAULT_CRL_ALLOWED_SKEW_SECS, DEFAULT_MAX_CRL_AGE_SECS};

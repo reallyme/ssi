@@ -43,9 +43,21 @@ const COSE_CRV_SECP256K1: i64 = 8;
 pub(crate) fn resolve_device_key_algorithm(
     device_key_cose_key_cbor: &[u8],
 ) -> Result<Algorithm, MdocEnvelopeError> {
-    let key = cose_key_from_slice(device_key_cose_key_cbor).map_err(|_| invalid_device_key())?;
+    let key = cose_key_from_slice(device_key_cose_key_cbor).map_err(|error| {
+        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            invalid_device_key().into(),
+        ))
+    })?;
     let declared = cose_key_signature_algorithm(&key)
-        .map_err(|_| invalid_device_key())?
+        .map_err(|error| {
+            MdocEnvelopeError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+                    error.reason(),
+                    invalid_device_key().into(),
+                ),
+            )
+        })?
         .map(|algorithm| algorithm.crypto_algorithm())
         .transpose()
         .map_err(|_| invalid_device_key())?;

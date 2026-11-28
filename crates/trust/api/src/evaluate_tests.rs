@@ -39,7 +39,7 @@ fn purpose_without_a_trusted_list_is_invalid_input() {
 }
 
 #[test]
-fn qualified_purposes_require_leaf_and_intermediate_status() {
+fn qualified_purposes_require_leaf_and_intermediate_status() -> Result<(), TrustApiError> {
     let required = CertificateStatusPolicy {
         leaf: StatusRequirement::Required,
         intermediates: StatusRequirement::Required,
@@ -51,7 +51,7 @@ fn qualified_purposes_require_leaf_and_intermediate_status() {
         AuthorizationPurpose::QsealSigner,
     ] {
         assert_eq!(
-            core_context_for_authorization(purpose).status_policy,
+            core_context_for_authorization(purpose)?.status_policy,
             required
         );
     }
@@ -59,11 +59,12 @@ fn qualified_purposes_require_leaf_and_intermediate_status() {
         reallyme_trust_core::TrustEvaluationContext::default().status_policy,
         CertificateStatusPolicy::default()
     );
+    Ok(())
 }
 
 #[test]
-fn qualified_purposes_select_their_certificate_profiles() {
-    let qwac = policy_for_authorization(Some(AuthorizationPurpose::QwacTlsServer));
+fn qualified_purposes_select_their_certificate_profiles() -> Result<(), TrustApiError> {
+    let qwac = policy_for_authorization(Some(AuthorizationPurpose::QwacTlsServer))?;
     assert_eq!(
         qwac.required_leaf_eku_any_of,
         vec![ExtendedKeyUsagePurpose::ServerAuthentication]
@@ -76,10 +77,11 @@ fn qualified_purposes_select_their_certificate_profiles() {
         vec![QcType::WebAuthentication]
     );
 
-    let qseal = policy_for_authorization(Some(AuthorizationPurpose::QsealSigner));
+    let qseal = policy_for_authorization(Some(AuthorizationPurpose::QsealSigner))?;
     assert!(qseal.required_leaf_eku_any_of.is_empty());
     assert!(qseal
         .required_policy_any_of
         .contains(&CertificatePolicyId::QcpLegalPerson));
     assert_eq!(qseal.required_qc_type_any_of, vec![QcType::ElectronicSeal]);
+    Ok(())
 }

@@ -6,6 +6,7 @@
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
+use reallyme_jose::api::contract::JoseExternalJwsAlgorithm;
 use reallyme_jose::jws::{compact_jws_signing_parts, external_jws_algorithm};
 use url::{Host, Url};
 
@@ -34,9 +35,37 @@ pub fn validate_token(value: &str) -> OauthResult<()> {
 
 /// Validates that a JOSE `alg` is a supported asymmetric signature algorithm.
 pub fn validate_asymmetric_jose_alg(alg: &str) -> OauthResult<()> {
-    external_jws_algorithm(alg)
-        .map(|_| ())
-        .map_err(|_| OauthError::new(Reason::InvalidString))
+    let selected = external_jws_algorithm(alg).map_err(|error| {
+        let context = OauthError::new(Reason::InvalidString);
+        OauthError::with_upstream(
+            context.reason(),
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                error.reason(),
+                context.into(),
+            ),
+        )
+    })?;
+    // JOSE's provider contract also supports symmetric MACs. OAuth proof and
+    // attestation boundaries require an asymmetric signature independently of
+    // which additional providers the shared library makes available.
+    if matches!(
+        selected,
+        JoseExternalJwsAlgorithm::JOSE_EXTERNAL_JWS_ALGORITHM_ES256
+            | JoseExternalJwsAlgorithm::JOSE_EXTERNAL_JWS_ALGORITHM_ES384
+            | JoseExternalJwsAlgorithm::JOSE_EXTERNAL_JWS_ALGORITHM_ES512
+            | JoseExternalJwsAlgorithm::JOSE_EXTERNAL_JWS_ALGORITHM_ES256K
+            | JoseExternalJwsAlgorithm::JOSE_EXTERNAL_JWS_ALGORITHM_EDDSA
+            | JoseExternalJwsAlgorithm::JOSE_EXTERNAL_JWS_ALGORITHM_PS256
+            | JoseExternalJwsAlgorithm::JOSE_EXTERNAL_JWS_ALGORITHM_PS384
+            | JoseExternalJwsAlgorithm::JOSE_EXTERNAL_JWS_ALGORITHM_PS512
+            | JoseExternalJwsAlgorithm::JOSE_EXTERNAL_JWS_ALGORITHM_RS256
+            | JoseExternalJwsAlgorithm::JOSE_EXTERNAL_JWS_ALGORITHM_RS384
+            | JoseExternalJwsAlgorithm::JOSE_EXTERNAL_JWS_ALGORITHM_RS512
+    ) {
+        Ok(())
+    } else {
+        Err(OauthError::new(Reason::InvalidString))
+    }
 }
 
 /// Validates a compact JWT shape without parsing claims.
@@ -47,7 +76,16 @@ pub fn validate_compact_jwt(value: &str) -> OauthResult<()> {
     }
     compact_jws_signing_parts(value)
         .map(|_| ())
-        .map_err(|_| OauthError::new(Reason::InvalidString))
+        .map_err(|error| {
+            let context = OauthError::new(Reason::InvalidString);
+            OauthError::with_upstream(
+                context.reason(),
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+                    error.reason(),
+                    context.into(),
+                ),
+            )
+        })
 }
 
 /// Validates an HTTPS URL. Loopback HTTP is only for explicit local adapters.

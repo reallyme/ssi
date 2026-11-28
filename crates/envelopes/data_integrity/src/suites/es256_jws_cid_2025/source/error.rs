@@ -10,6 +10,10 @@ use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityC
 #[derive(Debug, Clone, Copy, Error, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Es256JwsCid2025Error {
+    /// Component-owned failure with an explicit SSI interpretation.
+    #[error("upstream component failure")]
+    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
+
     /// The DID document or signing inputs are structurally unusable.
     #[error("invalid input")]
     InvalidInput,
@@ -62,6 +66,10 @@ pub enum Es256JwsCid2025Error {
     #[error("bad signature encoding")]
     BadSignatureEncoding,
 
+    /// Signature creation failed.
+    #[error("signing failed")]
+    SignFailed,
+
     /// Signature verification failed.
     #[error("verification failed")]
     VerifyFailed,
@@ -70,6 +78,7 @@ pub enum Es256JwsCid2025Error {
 impl From<Es256JwsCid2025Error> for IdentityCoreErrorReason {
     fn from(reason: Es256JwsCid2025Error) -> Self {
         match reason {
+            Es256JwsCid2025Error::Upstream(failure) => failure.context(),
             Es256JwsCid2025Error::InvalidInput => {
                 IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_ES256_JWS_CID_2025_INVALID_INPUT
             }
@@ -109,6 +118,9 @@ impl From<Es256JwsCid2025Error> for IdentityCoreErrorReason {
             Es256JwsCid2025Error::BadSignatureEncoding => {
                 IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_ES256_JWS_CID_2025_BAD_SIGNATURE_ENCODING
             }
+            Es256JwsCid2025Error::SignFailed => {
+                IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_ES256_JWS_CID_2025_SIGN_FAILED
+            }
             Es256JwsCid2025Error::VerifyFailed => {
                 IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_ES256_JWS_CID_2025_VERIFY_FAILED
             }
@@ -119,3 +131,52 @@ impl From<Es256JwsCid2025Error> for IdentityCoreErrorReason {
 #[cfg(test)]
 #[path = "error_proto_error_tests.rs"]
 mod proto_error_tests;
+
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for Es256JwsCid2025Error {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        match self {
+            Self::Upstream(failure) => Some(*failure),
+            Self::InvalidInput
+            | Self::BadProofType
+            | Self::BadCryptosuite
+            | Self::MissingVerificationMethod
+            | Self::MissingJws
+            | Self::VerificationMethodNotAllowed
+            | Self::VerificationMethodNotFound
+            | Self::InvalidMultikey
+            | Self::WrongAlgorithm
+            | Self::MalformedJws
+            | Self::BadJwsHeader
+            | Self::PayloadMismatch
+            | Self::BadSignatureEncoding
+            | Self::SignFailed
+            | Self::VerifyFailed => None,
+        }
+    }
+}
+
+impl Es256JwsCid2025Error {
+    /// Reinterprets a local operation without discarding component provenance.
+    pub fn from_component(
+        source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
+        context: Self,
+    ) -> Self {
+        match source.upstream_failure() {
+            Some(failure) => Self::Upstream(failure.with_context(reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(context))),
+            None => context,
+        }
+    }
+}
+
+impl From<Es256JwsCid2025Error>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: Es256JwsCid2025Error) -> Self {
+        if let Some(failure) =
+            reallyme_ssi_proto::upstream_failure::StackErrorSource::upstream_failure(&error)
+        {
+            return failure.into();
+        }
+        reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(error).into()
+    }
+}

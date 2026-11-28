@@ -5,7 +5,7 @@
 //! ISO 18013-5 Mobile Security Object CBOR projection.
 
 use super::{
-    cbor_value_to_bytes, digest_id_from_cbor, expect_array, expect_map, expect_text, map_get,
+    digest_id_from_cbor, encode_value_to_bytes, expect_array, expect_map, expect_text, map_get,
     mso_status, DeviceKeyAuthorizations, DeviceKeyInfo, MdocEnvelopeError, MdocInvalidInputReason,
     MobileSecurityObject, OffsetDateTime, Rfc3339, ValidityInfo, Value, ValueDigests,
     DEVICE_KEY_INFO_KEYS, KEY_AUTHORIZATION_KEYS, MAX_MDOC_ELEMENTS_PER_NAMESPACE,
@@ -158,13 +158,13 @@ fn device_key_info_from_cbor(
         key_authorizations: None,
         key_info_cbor: None,
     };
-    result.device_key_cose_key_cbor = cbor_value_to_bytes(device_key)?;
+    result.device_key_cose_key_cbor = encode_value_to_bytes(device_key)?;
     result.key_authorizations = map_get(entries, "keyAuthorizations")
         .map(key_authorizations_from_cbor)
         .transpose()?;
     if let Some(value) = map_get(entries, "keyInfo") {
         expect_map(value, reason)?;
-        result.key_info_cbor = Some(cbor_value_to_bytes(value)?);
+        result.key_info_cbor = Some(encode_value_to_bytes(value)?);
         if result
             .key_info_cbor
             .as_ref()

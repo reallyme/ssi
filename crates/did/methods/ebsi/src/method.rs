@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_codec::multibase::{base58btc_decode, base58btc_encode};
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 
@@ -14,7 +15,6 @@ const EBSI_V1_ENVELOPE_LEN: usize = EBSI_V1_PAYLOAD_LEN + 1;
 // Seventeen bytes require at most 24 base58btc digits. Bounding before decode
 // prevents an attacker from making the base-conversion workspace grow without limit.
 const MAX_EBSI_V1_BASE58_DIGITS: usize = 24;
-const BASE58_ALPHABET: &[u8; 58] = b"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
 /// EBSI method identifier versions supported by this crate.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,7 +65,7 @@ pub enum DidEbsiErrorReason {
     UnsupportedVersion,
     /// The decoded payload length does not match the version envelope.
     InvalidPayloadLength,
-    /// Checked arithmetic failed while converting between bases.
+    /// The identifier envelope size overflowed.
     ArithmeticOverflow,
     /// A registry document was malformed or violated the legal-entity profile.
     InvalidDocument,
@@ -209,7 +209,8 @@ pub fn generate_did_ebsi(version: EbsiDidVersion, payload: &[u8]) -> Result<Stri
 
     Ok(format!(
         "{DID_EBSI_PREFIX}{BASE58BTC_MULTIBASE_PREFIX}{}",
-        base58_encode(&bytes)?
+        base58btc_encode(&bytes)
+            .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::InvalidBase58))?
     ))
 }
 
@@ -238,11 +239,16 @@ pub fn parse_did_ebsi(did: &str) -> Result<EbsiDidIdentifier, DidEbsiError> {
         return Err(DidEbsiError::new(DidEbsiErrorReason::NonCanonicalEncoding));
     }
 
-    let decoded = base58_decode(encoded)?;
+    let decoded = base58btc_decode(encoded)
+        .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::InvalidBase58))?;
     if decoded.len() != EBSI_V1_ENVELOPE_LEN {
         return Err(DidEbsiError::new(DidEbsiErrorReason::InvalidPayloadLength));
     }
-    if base58_encode(&decoded)?.as_str() != encoded {
+    if base58btc_encode(&decoded)
+        .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::InvalidBase58))?
+        .as_str()
+        != encoded
+    {
         return Err(DidEbsiError::new(DidEbsiErrorReason::NonCanonicalEncoding));
     }
     let (version_byte, payload) = decoded
@@ -263,105 +269,6 @@ pub fn parse_did_ebsi(did: &str) -> Result<EbsiDidIdentifier, DidEbsiError> {
 /// Return true when the DID is a syntactically valid did:ebsi identifier.
 pub fn is_valid_did_ebsi(did: &str) -> bool {
     parse_did_ebsi(did).is_ok()
-}
-
-fn base58_encode(input: &[u8]) -> Result<String, DidEbsiError> {
-    if input.is_empty() {
-        return Err(DidEbsiError::new(DidEbsiErrorReason::EmptyIdentifier));
-    }
-
-    let mut digits = vec![0u8];
-    for byte in input {
-        let mut carry = u32::from(*byte);
-        for digit in &mut digits {
-            let value = u32::from(*digit)
-                .checked_mul(256)
-                .and_then(|current| current.checked_add(carry))
-                .ok_or(DidEbsiError::new(DidEbsiErrorReason::ArithmeticOverflow))?;
-            *digit = u8::try_from(value % 58)
-                .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::ArithmeticOverflow))?;
-            carry = value / 58;
-        }
-
-        while carry > 0 {
-            digits.push(
-                u8::try_from(carry % 58)
-                    .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::ArithmeticOverflow))?,
-            );
-            carry /= 58;
-        }
-    }
-
-    let mut out = String::new();
-    for byte in input {
-        if *byte == 0 {
-            out.push('1');
-        } else {
-            break;
-        }
-    }
-
-    for digit in digits.iter().rev() {
-        let index = usize::from(*digit);
-        let ch = BASE58_ALPHABET
-            .get(index)
-            .ok_or(DidEbsiError::new(DidEbsiErrorReason::InvalidBase58))?;
-        out.push(char::from(*ch));
-    }
-
-    Ok(out)
-}
-
-fn base58_decode(input: &str) -> Result<Vec<u8>, DidEbsiError> {
-    if input.is_empty() {
-        return Err(DidEbsiError::new(DidEbsiErrorReason::EmptyIdentifier));
-    }
-
-    let mut bytes = vec![0u8];
-    for ch in input.bytes() {
-        let mut carry = u32::from(
-            base58_value(ch).ok_or(DidEbsiError::new(DidEbsiErrorReason::InvalidBase58))?,
-        );
-        for byte in &mut bytes {
-            let value = u32::from(*byte)
-                .checked_mul(58)
-                .and_then(|current| current.checked_add(carry))
-                .ok_or(DidEbsiError::new(DidEbsiErrorReason::ArithmeticOverflow))?;
-            *byte = u8::try_from(value & 0xff)
-                .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::ArithmeticOverflow))?;
-            carry = value >> 8;
-        }
-
-        while carry > 0 {
-            bytes.push(
-                u8::try_from(carry & 0xff)
-                    .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::ArithmeticOverflow))?,
-            );
-            carry >>= 8;
-        }
-    }
-
-    for ch in input.bytes() {
-        if ch == b'1' {
-            bytes.push(0);
-        } else {
-            break;
-        }
-    }
-
-    bytes.reverse();
-    Ok(bytes)
-}
-
-fn base58_value(byte: u8) -> Option<u8> {
-    let mut index = 0u8;
-    for candidate in BASE58_ALPHABET {
-        if *candidate == byte {
-            return Some(index);
-        }
-        index = index.checked_add(1)?;
-    }
-    None
 }
 
 #[cfg(test)]

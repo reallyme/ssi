@@ -24,7 +24,7 @@ fn attestation_client_authentication_rejects_missing_or_non_public_cnf_jwk(
     }
     .sign(&TestSigner)?;
 
-    for invalid_key in invalid_keys {
+    for (case_index, invalid_key) in invalid_keys.into_iter().enumerate() {
         let attestation = client_attestation(invalid_key)?;
         let auth = AttestationClientAuthentication::new(
             attestation.as_str().to_owned(),
@@ -47,7 +47,8 @@ fn attestation_client_authentication_rejects_missing_or_non_public_cnf_jwk(
 
         assert_eq!(
             result.err().map(|error| error.reason()),
-            Some(Reason::InvalidClientAttestation)
+            Some(Reason::InvalidClientAttestation),
+            "invalid JWK fixture case {case_index}"
         );
         assert!(!verifier.pop_signature_checked.get());
         assert!(!verifier.replay_checked.get());

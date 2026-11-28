@@ -6,6 +6,7 @@
 //! Tests for the bounded DER projection boundary.
 
 use reallyme_codec::base64::base64_to_bytes;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use reallyme_trust_x509::{
     certificate_subject_public_key_info, parse_subject_public_key_info_der,
     validate_certificate_der, validate_x509_name_der, X509Error,
@@ -30,8 +31,10 @@ fn certificate_projection_accepts_complete_der_and_rejects_trailing_bytes() {
 #[test]
 fn malformed_der_fails_with_the_stable_typed_error() {
     assert_eq!(
-        parse_subject_public_key_info_der(&[0x30, 0x01, 0x00]),
-        Err(X509Error::InvalidDer),
+        (parse_subject_public_key_info_der(&[0x30, 0x01, 0x00]))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(X509Error::InvalidDer)),
     );
     assert!(!validate_x509_name_der(&[]));
     assert!(!validate_x509_name_der(&[0xff]));

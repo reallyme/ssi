@@ -21,6 +21,7 @@ use reallyme_did_api::{
     CreateConfig,
 };
 use reallyme_did_types::Service;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde_json::json;
 use zeroize::Zeroize;
 
@@ -83,8 +84,10 @@ fn discover_messaging_pre_keys_returns_transcript_bound_snapshot() {
 
     // A non-genesis document cannot be authenticated without its history.
     assert_eq!(
-        discover_messaging_pre_keys(&doc2).err(),
-        Some(DidApiError::MessagingPreKeyDiscoveryInvalid)
+        (discover_messaging_pre_keys(&doc2).err()).map(IdentityReason::from),
+        Some(IdentityReason::from(
+            DidApiError::MessagingPreKeyDiscoveryInvalid
+        ))
     );
 
     let chain = [doc1, doc2];
@@ -161,8 +164,12 @@ fn messaging_discovery_rejects_a_chain_that_does_not_extend_the_pinned_head() {
     };
 
     assert_eq!(
-        discover_messaging_pre_keys_from_chain(&chain, trusted_head, 2),
-        Err(DidApiError::MessagingPreKeyDiscoveryInvalid)
+        (discover_messaging_pre_keys_from_chain(&chain, trusted_head, 2))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(
+            DidApiError::MessagingPreKeyDiscoveryInvalid
+        ))
     );
 }
 
@@ -208,7 +215,10 @@ fn designate_messaging_pre_keys_rejects_non_hybrid_set() {
     )
     .unwrap_err();
 
-    assert_eq!(err, DidApiError::MessagingPreKeyDesignationInvalid);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(DidApiError::MessagingPreKeyDesignationInvalid)
+    );
 }
 
 #[test]
@@ -226,5 +236,8 @@ fn discover_messaging_pre_keys_rejects_non_hybrid_pre_key_set() {
 
     let err = discover_messaging_pre_keys(&doc).unwrap_err();
 
-    assert_eq!(err, DidApiError::MessagingPreKeyDiscoveryInvalid);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(DidApiError::MessagingPreKeyDiscoveryInvalid)
+    );
 }

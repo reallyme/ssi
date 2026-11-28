@@ -44,7 +44,14 @@ impl IssuerAuthSigner for CoseIssuerAuthSigner<'_> {
     fn sign_issuer_auth(&self, mso_cbor: &[u8]) -> Result<Vec<u8>, MdocEnvelopeError> {
         cose_sign1(self.alg, mso_cbor, self.private_key, self.kid)
             .map(|signed| signed.to_vec())
-            .map_err(|_| MdocEnvelopeError::Signing)
+            .map_err(|error| {
+                MdocEnvelopeError::Upstream(
+                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+                        error.reason(),
+                        (MdocEnvelopeError::Signing).into(),
+                    ),
+                )
+            })
     }
 }
 
@@ -93,17 +100,38 @@ impl IssuerAuthSigner for CoseX5ChainIssuerAuthSigner<'_> {
             options,
         )
         .map(|signed| signed.to_vec())
-        .map_err(|_| MdocEnvelopeError::Signing)
+        .map_err(|error| {
+            MdocEnvelopeError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+                    error.reason(),
+                    (MdocEnvelopeError::Signing).into(),
+                ),
+            )
+        })
     }
 }
 
 /// Validate issuerAuth and return the signed MobileSecurityObject payload.
+///
+/// The resolver retains its primitive-based interface. COSE registrations that
+/// require a separate curve policy reject before it is called. Use
+/// [`validate_x5chain_issuer_auth_with_policy`] for certificate-bound ISO suites.
 pub fn validate_issuer_auth(
     issuer_auth: &[u8],
     issuer_public_key_resolver: impl Fn(Algorithm, &[u8]) -> Option<Vec<u8>>,
 ) -> Result<Zeroizing<Vec<u8>>, MdocEnvelopeError> {
-    cose_verify1(issuer_auth, issuer_public_key_resolver)
-        .map_err(|_| MdocEnvelopeError::InvalidSignature)
+    cose_verify1(issuer_auth, |algorithm, kid| {
+        // A primitive-only resolver cannot authorize a curve-dependent legacy
+        // registration. Explicit ISO suites use the separate policy API.
+        let primitive = algorithm.crypto_algorithm().ok()?;
+        issuer_public_key_resolver(primitive, kid)
+    })
+    .map_err(|error| {
+        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            (MdocEnvelopeError::InvalidSignature).into(),
+        ))
+    })
 }
 
 /// Verified issuerAuth payload and leaf-first RFC 9360 certificate path.
@@ -217,7 +245,12 @@ fn authenticate_with_policy(
             Some(std::mem::take(&mut *validated.public_key))
         },
     )
-    .map_err(|_| MdocEnvelopeError::InvalidSignature)?;
+    .map_err(|error| {
+        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+            error.reason(),
+            (MdocEnvelopeError::InvalidSignature).into(),
+        ))
+    })?;
     // Establish SSI's protected receipt before any subsequent MSO or time
     // validation can fail. Certificate ownership is transferred, never cloned.
     let mut receipt = ValidatedX5ChainIssuerAuth {
@@ -275,8 +308,9 @@ fn unverified_mso_signing_time(
     issuer_auth: &[u8],
     profile: crate::MdocValidationProfile,
 ) -> Result<u64, MdocEnvelopeError> {
-    let issuer_auth = crate::cbor::cbor_bytes_to_value(issuer_auth)
-        .map_err(|_| MdocEnvelopeError::InvalidSignature)?;
+    let issuer_auth = crate::cbor::cbor_bytes_to_value(issuer_auth).map_err(|source| {
+        MdocEnvelopeError::from_component(source, MdocEnvelopeError::InvalidSignature)
+    })?;
     let body = match issuer_auth.as_value() {
         Value::Tag(18, body) => body.as_ref(),
         value => value,
@@ -287,7 +321,8 @@ fn unverified_mso_signing_time(
     let [_, _, Value::Bytes(payload), _] = fields.as_slice() else {
         return Err(MdocEnvelopeError::InvalidSignature);
     };
-    let mso = crate::cbor::decode_mso_cbor_with_profile(payload, profile)
-        .map_err(|_| MdocEnvelopeError::InvalidSignature)?;
+    let mso = crate::cbor::decode_mso_cbor_with_profile(payload, profile).map_err(|source| {
+        MdocEnvelopeError::from_component(source, MdocEnvelopeError::InvalidSignature)
+    })?;
     Ok(mso.validity_info.signed)
 }

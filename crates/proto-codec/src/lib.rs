@@ -4,6 +4,8 @@
 
 //! Bounded codecs and domain conversions for standards-level SSI protobufs.
 
+mod map_forwarding_error;
+
 /// Compression-error mapping owned by the SSI protobuf boundary.
 pub mod compression;
 /// DID document mappings and bounded protobuf transport.

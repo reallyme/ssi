@@ -124,3 +124,75 @@ fn provenance_text_rejects_control_and_bidi_characters() {
         ))
     );
 }
+
+#[test]
+fn provenance_proto_round_trip_preserves_every_field() {
+    use reallyme_ssi_proto::generated::proto::identity::audit::v1 as pb;
+    let original = provenance();
+    let wire = pb::VerificationProvenance::try_from(&original).unwrap();
+    assert_eq!(VerificationProvenance::try_from(wire).unwrap(), original);
+}
+
+#[test]
+fn provenance_proto_rejects_missing_nested_records_and_invalid_fields() {
+    use reallyme_ssi_proto::generated::proto::identity::audit::v1 as pb;
+    let original = provenance();
+    let mut wire = pb::VerificationProvenance::try_from(&original).unwrap();
+    wire.standards_versions = Default::default();
+    assert_eq!(
+        VerificationProvenance::try_from(wire),
+        Err(VerificationProvenanceError::Missing(
+            VerificationProvenanceField::StandardsVersions
+        ))
+    );
+    let mut wire = pb::VerificationProvenance::try_from(&original).unwrap();
+    wire.resolvers = Default::default();
+    assert_eq!(
+        VerificationProvenance::try_from(wire),
+        Err(VerificationProvenanceError::Missing(
+            VerificationProvenanceField::Resolvers
+        ))
+    );
+    let mut wire = pb::VerificationProvenance::try_from(&original).unwrap();
+    wire.trace_id = "x"
+        .repeat(MAX_PROVENANCE_TEXT_BYTES.checked_add(1).unwrap())
+        .into();
+    assert_eq!(
+        VerificationProvenance::try_from(wire),
+        Err(VerificationProvenanceError::TooLarge(
+            VerificationProvenanceField::TraceId
+        ))
+    );
+    let mut wire = pb::VerificationProvenance::try_from(&original).unwrap();
+    wire.policy_id = "unsafe\u{202e}identifier".into();
+    assert_eq!(
+        VerificationProvenance::try_from(wire),
+        Err(VerificationProvenanceError::InvalidCharacters(
+            VerificationProvenanceField::PolicyId
+        ))
+    );
+    let mut invalid = provenance();
+    invalid.valid_at_unix = invalid.evaluated_at_unix.checked_add(1).unwrap();
+    assert_eq!(
+        pb::VerificationProvenance::try_from(&invalid).err(),
+        Some(VerificationProvenanceError::InvalidTimeOrder)
+    );
+}
+
+#[test]
+fn generated_provenance_redacts_and_clears_text() {
+    use reallyme_ssi_proto::generated::proto::identity::audit::v1 as pb;
+    use zeroize::{Zeroize, ZeroizeOnDrop};
+    fn assert_drop_guard<T: ZeroizeOnDrop>() {}
+    assert_drop_guard::<pb::VerificationProvenance>();
+    assert_drop_guard::<pb::StandardsVersions>();
+    assert_drop_guard::<pb::VerificationResolvers>();
+    let value = provenance();
+    let mut wire = pb::VerificationProvenance::try_from(&value).unwrap();
+    let debug = format!("{wire:?}");
+    assert!(!debug.contains(&value.policy_id));
+    assert!(!debug.contains(&value.trace_id));
+    wire.zeroize();
+    assert!(wire.policy_id.is_empty());
+    assert!(wire.trace_id.is_empty());
+}

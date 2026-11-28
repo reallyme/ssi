@@ -152,7 +152,14 @@ fn verify_child_signed_by_issuer(
             tbs,
             signature,
         )
-        .map_err(|_| X509Error::SignatureFailed(X509SignatureFailure::InvalidSignature));
+        .map_err(|error| {
+            X509Error::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    (X509Error::SignatureFailed(X509SignatureFailure::InvalidSignature)).into(),
+                ),
+            )
+        });
     }
 
     let hash = ecdsa_hash(oid).ok_or(X509Error::SignatureFailed(
@@ -193,6 +200,6 @@ fn verify_child_signed_by_issuer(
         } else {
             X509SignatureFailure::InvalidSignature
         };
-        X509Error::SignatureFailed(reason)
+        X509Error::from_component(error, X509Error::SignatureFailed(reason))
     })
 }

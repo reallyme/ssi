@@ -4,6 +4,7 @@
 
 use core::mem::ManuallyDrop;
 use core::ptr;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 use serde_json::Value;
 
@@ -92,7 +93,10 @@ fn array_reconstruction_selects_the_original_or_committed_json_value() {
     kani::cover!(matches!(&result, Ok(ArrayValue::Visible(_))));
     kani::cover!(matches!(&result, Ok(ArrayValue::Disclosed(_))));
     kani::cover!(matches!(&result, Ok(ArrayValue::Hidden)));
-    kani::cover!(matches!(&result, Err(IetfSdJwtVcError::InvalidDisclosure)));
+    kani::cover!(
+        (result.as_ref().err().copied().map(IdentityReason::from)
+            == Some(IdentityReason::from(IetfSdJwtVcError::InvalidDisclosure)))
+    );
 }
 
 #[kani::proof]

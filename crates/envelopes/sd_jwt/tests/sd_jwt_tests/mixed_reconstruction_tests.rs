@@ -6,6 +6,7 @@ use reallyme_sd_jwt::{
     create_array_element_disclosure, create_object_property_disclosure, digest_disclosure,
     verify_sd_jwt, Disclosure, SdJwtEnvelopeError, SdJwtHashAlgorithm, SdJwtVerificationOptions,
 };
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde_json::{json, Value};
 
 use super::{gen_ed25519, sign_dc_sd_jwt, TestKey, VERIFY_NOW_UNIX};
@@ -76,7 +77,12 @@ fn signed_mixed_tree_matches_the_reference_for_every_disclosure_subset_and_order
                     if let Ok(expected) = &expected {
                         assert_eq!(result?.resolved_payload(), expected);
                     } else {
-                        assert_eq!(result.err(), Some(SdJwtEnvelopeError::UnmatchedDisclosure));
+                        assert_eq!(
+                            (result.err()).map(IdentityReason::from),
+                            Some(IdentityReason::from(
+                                SdJwtEnvelopeError::UnmatchedDisclosure
+                            ))
+                        );
                     }
                 }
             }

@@ -2,11 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::Serialize;
 use zeroize::Zeroize;
 
 /// SHA-256 digest binding an authenticated or prepared artifact to exact bytes.
-#[derive(Clone, Copy, Eq, Hash, PartialEq, Serialize, Zeroize)]
+#[derive(Clone, Copy, Eq, Hash, PartialEq, Zeroize)]
 pub struct ArtifactDigest([u8; 32]);
 
 impl ArtifactDigest {
@@ -36,5 +35,13 @@ impl ArtifactDigest {
 impl core::fmt::Debug for ArtifactDigest {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         formatter.write_str("ArtifactDigest(<redacted>)")
+    }
+}
+
+impl serde::Serialize for ArtifactDigest {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        reallyme_ssi_proto::generated::legacy_registration::ArtifactDigest::default()
+            .with_value(self.0.to_vec())
+            .serialize(serializer)
     }
 }

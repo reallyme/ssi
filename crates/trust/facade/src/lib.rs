@@ -17,6 +17,8 @@
 //! source-specific trust services can be added without coupling their state or
 //! policy to certificate verification.
 
+mod map_facade_error;
+
 /// Certificate path evaluation and its portable verification backend.
 pub mod certificate;
 

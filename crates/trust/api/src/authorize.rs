@@ -120,6 +120,7 @@ fn decision_scope_matches(decision: &TrustDecision, purpose: AuthorizationPurpos
         AuthorizationPurpose::QsealSigner => {
             (CoreTrustPurpose::QsealSigner, CoreTrustPolicyId::EuQsealV1)
         }
+        _ => return false,
     };
     decision.evidence().purpose == expected.0 && decision.evidence().policy_id == expected.1
 }
@@ -257,6 +258,7 @@ fn qualified_certificate_purpose(
         AuthorizationPurpose::QwacTlsServer => Some(QualifiedCertificatePurpose::Website),
         AuthorizationPurpose::QsealSigner => Some(QualifiedCertificatePurpose::ElectronicSeal),
         AuthorizationPurpose::QeaaIssuer => None,
+        _ => None,
     }
 }
 

@@ -234,14 +234,19 @@ pub fn build_create_options(
 
             vm.algorithm = Some(alg_to_did_alg_str(alg).to_string());
 
-            let (public, secret) =
-                generate_keypair_for_algorithm(alg).map_err(|_| DidApiError::EngineFailure)?;
+            let (public, secret) = generate_keypair_for_algorithm(alg).map_err(|source| {
+                DidApiError::from_component(source, DidApiError::EngineFailure)
+            })?;
 
-            let multikey = public_key_to_multikey_for_algorithm(alg, &public)
-                .map_err(|_| DidApiError::EngineFailure)?;
+            let multikey =
+                public_key_to_multikey_for_algorithm(alg, &public).map_err(|source| {
+                    DidApiError::from_component(source, DidApiError::EngineFailure)
+                })?;
 
             ks.put_key_zeroizing(&vm.id, secret, multikey.clone())
-                .map_err(|_| DidApiError::EngineFailure)?;
+                .map_err(|source| {
+                    DidApiError::from_component(source, DidApiError::EngineFailure)
+                })?;
             vm.public_key_multibase = multikey;
         }
 
@@ -258,14 +263,14 @@ pub fn build_create_options(
         .ok_or(DidApiError::MissingVerificationMethods)?;
 
     for (id, alg) in vms {
-        let (public, secret) =
-            generate_keypair_for_algorithm(alg).map_err(|_| DidApiError::EngineFailure)?;
+        let (public, secret) = generate_keypair_for_algorithm(alg)
+            .map_err(|source| DidApiError::from_component(source, DidApiError::EngineFailure))?;
 
         let multikey = public_key_to_multikey_for_algorithm(alg, &public)
-            .map_err(|_| DidApiError::EngineFailure)?;
+            .map_err(|source| DidApiError::from_component(source, DidApiError::EngineFailure))?;
 
         ks.put_key_zeroizing(&id, secret, multikey.clone())
-            .map_err(|_| DidApiError::EngineFailure)?;
+            .map_err(|source| DidApiError::from_component(source, DidApiError::EngineFailure))?;
 
         opts.controller_keys.push(VerificationMethod {
             id,
@@ -320,9 +325,20 @@ pub fn create_did(cfg: CreateConfig, did: &str) -> Result<(DIDDocument, KeySet),
             .ok()
             .and_then(|key| (!key.is_empty()).then_some(key.to_vec()))
     })
-    .map_err(|err| match err {
-        DidCoreError::PolicyViolation => DidApiError::PolicyViolation,
-        _ => DidApiError::EngineFailure,
+    .map_err(|err| {
+        let context = match &err {
+            DidCoreError::PolicyViolation => DidApiError::PolicyViolation,
+            DidCoreError::Upstream(_)
+            | DidCoreError::InvalidCanonicalState(_)
+            | DidCoreError::HashingFailed
+            | DidCoreError::InvalidCid
+            | DidCoreError::InternalInvariant
+            | DidCoreError::MissingPrivateKey => DidApiError::EngineFailure,
+            // The engine owns this externally extensible enum. Origin still
+            // flows through its exhaustive StackErrorSource implementation.
+            _ => DidApiError::EngineFailure,
+        };
+        DidApiError::from_component(err, context)
     })?;
 
     Ok((res.document, ks))

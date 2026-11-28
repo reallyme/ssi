@@ -24,19 +24,41 @@ pub enum CompactJwsVerificationErrorReason {
 #[error("compact JWS verification failed")]
 pub struct CompactJwsVerificationError {
     reason: CompactJwsVerificationErrorReason,
+    upstream: Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure>,
 }
 
 impl CompactJwsVerificationError {
     /// Creates a backend error from its stable reason.
     #[must_use]
     pub const fn new(reason: CompactJwsVerificationErrorReason) -> Self {
-        Self { reason }
+        Self {
+            reason,
+            upstream: None,
+        }
+    }
+
+    /// Retains a component-owned reason through the injected verifier boundary.
+    #[must_use]
+    pub const fn with_upstream(
+        reason: CompactJwsVerificationErrorReason,
+        upstream: reallyme_ssi_proto::upstream_failure::UpstreamFailure,
+    ) -> Self {
+        Self {
+            reason,
+            upstream: Some(upstream),
+        }
     }
 
     /// Returns the stable reason without backend text or input material.
     #[must_use]
     pub const fn reason(self) -> CompactJwsVerificationErrorReason {
         self.reason
+    }
+}
+
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for CompactJwsVerificationError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        self.upstream
     }
 }
 
@@ -81,13 +103,17 @@ pub enum JadesErrorReason {
 #[error("JAdES validation failed")]
 pub struct JadesError {
     reason: JadesErrorReason,
+    upstream: Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure>,
 }
 
 impl JadesError {
     /// Creates an error from its stable, non-sensitive reason.
     #[must_use]
     pub const fn new(reason: JadesErrorReason) -> Self {
-        Self { reason }
+        Self {
+            reason,
+            upstream: None,
+        }
     }
 
     /// Returns the stable reason.
@@ -146,5 +172,38 @@ impl From<JadesErrorReason> for IdentityCoreErrorReason {
                 Self::IDENTITY_CORE_ERROR_REASON_JADES_RESOURCE_LIMIT
             }
         }
+    }
+}
+
+impl JadesError {
+    pub(crate) fn with_upstream(
+        reason: JadesErrorReason,
+        upstream: reallyme_ssi_proto::upstream_failure::UpstreamFailure,
+    ) -> Self {
+        Self {
+            reason,
+            upstream: Some(upstream),
+        }
+    }
+}
+impl From<JadesError> for IdentityCoreErrorReason {
+    fn from(error: JadesError) -> Self {
+        error.reason.into()
+    }
+}
+impl From<JadesError>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: JadesError) -> Self {
+        match error.upstream {
+            Some(failure) => failure.into(),
+            None => IdentityCoreErrorReason::from(error).into(),
+        }
+    }
+}
+
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for JadesError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        self.upstream
     }
 }

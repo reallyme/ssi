@@ -6,6 +6,8 @@ syntax = "proto3";
 
 package identity.trust.revocation.legacy.v1;
 
+import "identity/json/legacy/v1/wire_options.proto";
+
 option java_multiple_files = true;
 option java_package = "me.really.identity.trust.revocation.legacy.v1";
 option swift_prefix = "ReallyMeIdentityProto";
@@ -22,8 +24,7 @@ message LegacyCompositeRevocationPolicy {
   bool prefer_ocsp = 1;
   bool prefer_crl = 2;
   bool prefer_statuslist = 3;
-  // The case-sensitive label of the Rust failover policy.
-  string soft_fail = 4 [debug_redact = true];
+  string soft_fail = 4 [(identity.json.legacy.v1.legacy_enum_domain) = "identity.trust.revocation.legacy.v1.SoftFailMode", (identity.json.legacy.v1.legacy_serde_enum) = true];
   uint64 now_unix = 5;
   LegacyOcspPolicy ocsp = 6;
 }
@@ -32,6 +33,33 @@ message LegacyCompositeRevocationPolicy {
 message LegacyRevocationEvidenceMeta {
   uint64 fetched_at_unix = 1;
   optional uint64 expires_at_unix = 2;
-  // The case-sensitive label of the evidence source.
-  string source = 3 [debug_redact = true];
+  string source = 3 [(identity.json.legacy.v1.legacy_enum_domain) = "identity.trust.revocation.legacy.v1.RevocationSource", (identity.json.legacy.v1.legacy_serde_enum) = true];
+}
+
+// SoftFailMode is shared across diagnostic and SDK boundaries.
+enum SoftFailMode {
+  option (identity.json.legacy.v1.legacy_serde_name) = "SoftFailMode";
+  SOFT_FAIL_MODE_UNSPECIFIED = 0;
+  // Treat unavailable/expired/invalid evidence as terminal failure.
+  SOFT_FAIL_MODE_STRICT = 1 [(identity.json.legacy.v1.legacy_json_name) = "Strict", (identity.json.legacy.v1.legacy_serde_index) = 0];
+  // Try the next configured source only when the current source reports
+  // `Unavailable` (no evidence could be obtained).
+  //
+  // Evidence that was obtained but is expired, not yet valid, malformed,
+  // badly signed, or reported as unknown remains terminal.
+  SOFT_FAIL_MODE_FALLBACK_ON_UNAVAILABLE = 2 [(identity.json.legacy.v1.legacy_json_name) = "FallbackOnUnavailable", (identity.json.legacy.v1.legacy_serde_index) = 1];
+  // Try the next configured source when evidence is unavailable or invalid.
+  SOFT_FAIL_MODE_FALLBACK = 3 [(identity.json.legacy.v1.legacy_json_name) = "Fallback", (identity.json.legacy.v1.legacy_serde_index) = 2];
+}
+
+// RevocationSource is shared across diagnostic and SDK boundaries.
+enum RevocationSource {
+  option (identity.json.legacy.v1.legacy_serde_name) = "RevocationSource";
+  REVOCATION_SOURCE_UNSPECIFIED = 0;
+  // OCSP evidence.
+  REVOCATION_SOURCE_OCSP = 1 [(identity.json.legacy.v1.legacy_json_name) = "Ocsp", (identity.json.legacy.v1.legacy_serde_index) = 0];
+  // CRL evidence.
+  REVOCATION_SOURCE_CRL = 2 [(identity.json.legacy.v1.legacy_json_name) = "Crl", (identity.json.legacy.v1.legacy_serde_index) = 1];
+  // VC status-list evidence.
+  REVOCATION_SOURCE_STATUS_LIST = 3 [(identity.json.legacy.v1.legacy_json_name) = "StatusList", (identity.json.legacy.v1.legacy_serde_index) = 2];
 }

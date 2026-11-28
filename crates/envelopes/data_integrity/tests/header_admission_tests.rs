@@ -12,6 +12,7 @@ use reallyme_data_integrity::suites::es256_jws_cid_2025::{
     sign_es256_jws_cid_2025, verify_es256_jws_cid_2025, Es256JwsCid2025Error,
 };
 use reallyme_did_types::{DIDDocument, VerificationMethod};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[test]
 fn generated_payload_preserves_escaping_and_headers_keep_strict_admission() {
@@ -66,8 +67,10 @@ fn generated_payload_preserves_escaping_and_headers_keep_strict_admission() {
             bytes_to_base64url(invalid.as_bytes())
         ));
         assert_eq!(
-            verify_es256_jws_cid_2025(&document),
-            Err(Es256JwsCid2025Error::BadJwsHeader)
+            (verify_es256_jws_cid_2025(&document))
+                .err()
+                .map(IdentityReason::from),
+            Some(IdentityReason::from(Es256JwsCid2025Error::BadJwsHeader))
         );
     }
 }

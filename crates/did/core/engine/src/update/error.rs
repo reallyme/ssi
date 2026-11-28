@@ -9,6 +9,9 @@ use thiserror::Error;
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[non_exhaustive]
 pub enum UpdateError {
+    /// Upstream component rejected the authorized update operation.
+    #[error("upstream component failure")]
+    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
     /// The proposed document sequence does not advance exactly once.
     #[error("invalid update sequence")]
     InvalidSequence,
@@ -45,6 +48,7 @@ pub enum UpdateError {
 impl From<UpdateError> for IdentityCoreErrorReason {
     fn from(error: UpdateError) -> Self {
         match error {
+            UpdateError::Upstream(failure) => failure.context(),
             UpdateError::PolicyViolation => Self::IDENTITY_CORE_ERROR_REASON_POLICY_VIOLATION,
             UpdateError::UnknownVerificationMethod => {
                 Self::IDENTITY_CORE_ERROR_REASON_DID_INVALID_VERIFICATION_METHOD
@@ -55,7 +59,47 @@ impl From<UpdateError> for IdentityCoreErrorReason {
             UpdateError::InvalidDomainVerification => {
                 Self::IDENTITY_CORE_ERROR_REASON_DID_INVALID_DOCUMENT
             }
-            _ => Self::IDENTITY_CORE_ERROR_REASON_DID_INVALID_UPDATE_POLICY,
+            UpdateError::InvalidSequence
+            | UpdateError::InvalidPrev
+            | UpdateError::MissingRotatedKey
+            | UpdateError::InvalidState => {
+                Self::IDENTITY_CORE_ERROR_REASON_DID_INVALID_UPDATE_POLICY
+            }
         }
+    }
+}
+
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for UpdateError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        match self {
+            Self::Upstream(failure) => Some(*failure),
+            Self::InvalidSequence
+            | Self::InvalidPrev
+            | Self::MissingRotatedKey
+            | Self::UnknownVerificationMethod
+            | Self::UnsatisfiedRequiredAlgorithm
+            | Self::InvalidDomainVerification
+            | Self::PolicyViolation
+            | Self::InvalidState => None,
+        }
+    }
+}
+impl UpdateError {
+    /// Retains origin when reinterpreting an engine operation as an update failure.
+    pub(crate) fn from_component(
+        source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
+        context: Self,
+    ) -> Self {
+        match source.upstream_failure() {
+            Some(failure) => Self::Upstream(failure.with_context(context.into())),
+            None => context,
+        }
+    }
+}
+impl From<UpdateError>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: UpdateError) -> Self {
+        match reallyme_ssi_proto::upstream_failure::StackErrorSource::upstream_failure(&error) { Some(failure) => failure.into(), None => reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(error).into() }
     }
 }

@@ -24,6 +24,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Checkout release-readiness runner
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,6 +46,11 @@ jobs:
 
       - name: Run release readiness checks
         run: node .release-readiness/scripts/run-consumer-check.mjs
+
+      - name: Reject excluded tracked and historical paths
+        run: |
+          python3 scripts/check_repository_privacy.py --history HEAD
+          python3 scripts/update_archive_exclusions.py --check
 
       - name: Record verified source
         id: verified

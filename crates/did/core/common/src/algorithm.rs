@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use core::str::FromStr;
-use serde::{Deserialize, Serialize};
 
 use crate::IdentityCoreError;
 
@@ -19,7 +18,7 @@ use crate::IdentityCoreError;
 ///
 /// All external representations MUST be handled by
 /// `algorithm_map.rs`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Algorithm {
     /// Ed25519 signing keys.
@@ -98,5 +97,24 @@ impl TryFrom<&str> for Algorithm {
 impl From<Algorithm> for &'static str {
     fn from(a: Algorithm) -> Self {
         a.canonical_name()
+    }
+}
+
+// Wire labels and their canonical cryptographic identities are schema-owned.
+impl serde::Serialize for Algorithm {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let value = reallyme_ssi_proto::generated::legacy_disclosure_policy::LegacyAlgorithmJsonLabel::from_crypto_algorithm_identifier(&self.to_proto())
+            .ok_or_else(|| serde::ser::Error::custom(IdentityCoreError::AlgorithmNotAllowed))?;
+        value.serialize_legacy(serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Algorithm {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = reallyme_ssi_proto::generated::legacy_disclosure_policy::LegacyAlgorithmJsonLabel::deserialize_legacy(deserializer)?;
+        let canonical = value
+            .crypto_algorithm_identifier()
+            .ok_or_else(|| serde::de::Error::custom(IdentityCoreError::AlgorithmNotAllowed))?;
+        Self::from_proto(&canonical).map_err(serde::de::Error::custom)
     }
 }

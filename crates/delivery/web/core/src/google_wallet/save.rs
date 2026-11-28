@@ -12,9 +12,6 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 /// Required scheme prefix for the Google Wallet save URL.
 const REQUIRED_SAVE_URL_PREFIX_SCHEME: &str = "https://";
 
-/// Number of dot-separated segments in a compact JWS.
-const COMPACT_JWS_SEGMENTS: usize = 3;
-
 /// Config for building Google Wallet "Save" URLs.
 #[derive(Debug, Clone)]
 pub struct GoogleWalletSaveConfig {
@@ -129,21 +126,34 @@ fn validate_save_url_prefix(prefix: &str, limits: &WebLimits) -> Result<(), WebD
 /// Require the signer output to be a compact JWS of three non-empty
 /// base64url segments, so it cannot alter the URL structure.
 fn validate_compact_jws_charset(jwt: &str) -> Result<(), WebDeliveryError> {
-    let mut segments = 0_usize;
-    for segment in jwt.split('.') {
-        segments = segments
-            .checked_add(1)
-            .ok_or(WebDeliveryError::SigningFailed)?;
-        if segment.is_empty()
-            || !segment
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
-        {
-            return Err(WebDeliveryError::SigningFailed);
-        }
-    }
-    if segments != COMPACT_JWS_SEGMENTS {
-        return Err(WebDeliveryError::SigningFailed);
-    }
-    Ok(())
+    use envelopes_jwt::api::contract::{
+        JoseJwsTransportCharacterPolicy as Characters, JoseJwsTransportFrameBudgets,
+        JoseJwsTransportMemberPolicy, JoseJwsTransportPolicy,
+    };
+    use envelopes_jwt::jws::transport::{
+        frame_compact_jws_unauthenticated, FrameCompactJwsRequest,
+    };
+
+    let limit = u64::try_from(jwt.len()).map_err(|_| WebDeliveryError::SigningFailed)?;
+    let member = || {
+        JoseJwsTransportMemberPolicy::default()
+            .with_characters(Characters::JOSE_JWS_TRANSPORT_CHARACTER_POLICY_BASE64URL_ALPHABET)
+    };
+    let policy = JoseJwsTransportPolicy::default()
+        .with_protected_header(member())
+        .with_payload(member())
+        .with_signature(member());
+    let budgets = JoseJwsTransportFrameBudgets::default().with_max_input_bytes(limit);
+    frame_compact_jws_unauthenticated(&FrameCompactJwsRequest {
+        compact: jwt,
+        policy: &policy,
+        budgets: &budgets,
+    })
+    .map(|_| ())
+    .map_err(|error| {
+        WebDeliveryError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.stack_reason(),
+            (WebDeliveryError::SigningFailed).into(),
+        ))
+    })
 }

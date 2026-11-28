@@ -187,8 +187,7 @@ fn digest_parts(parts: &[&[u8]]) -> Result<Vec<u8>, ClaimsError> {
 fn validate_domain_tags(tags: &DomainTags) -> Result<(), ClaimsError> {
     validate_required_label(tags.clm.as_str(), MAX_COMMITMENT_DOMAIN_TAG_BYTES)?;
     validate_required_label(tags.leaf.as_str(), MAX_COMMITMENT_DOMAIN_TAG_BYTES)?;
-    validate_required_label(tags.node.as_str(), MAX_COMMITMENT_DOMAIN_TAG_BYTES)
-        .map_err(|_| ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentDomainTags))?;
+    validate_required_label(tags.node.as_str(), MAX_COMMITMENT_DOMAIN_TAG_BYTES).map_err(|source| ClaimsError::from_component(source, ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidCommitmentDomainTags)))?;
     if tags.clm == tags.leaf || tags.clm == tags.node || tags.leaf == tags.node {
         return Err(ClaimsError::InvalidInput(
             ClaimsInvalidReason::InvalidCommitmentDomainTags,

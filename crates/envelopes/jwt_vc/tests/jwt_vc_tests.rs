@@ -15,6 +15,7 @@ use reallyme_crypto::core::Algorithm;
 use reallyme_crypto::dispatch::{generate_keypair, sign};
 use reallyme_crypto::jwk::{ed25519_public_key_to_jwk, Jwk, JwkOptions};
 use reallyme_jose::jwt::{encode_signed_jwt_with_header_options, JwtHeaderEncodeOptions};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde::Serialize;
 
 const CANONICAL_CREDENTIAL_CBOR: &[u8] = &[0xA1, 0x61, b'a', 0x01];
@@ -156,7 +157,10 @@ fn jwt_vc_rejects_empty_canonical_credential_bytes() {
 
     let err = issue_jwt_vc(&input).expect_err("empty credential bytes must fail");
 
-    assert_eq!(err, JwtVcEnvelopeError::InvalidInput);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(JwtVcEnvelopeError::InvalidInput)
+    );
 }
 
 #[test]
@@ -174,7 +178,10 @@ fn jwt_vc_rejects_malformed_noncanonical_duplicate_and_trailing_credential_cbor(
     ] {
         let error = validate_jwt_vc_claims(&payload_with_credential_bytes(credential))
             .expect_err("invalid canonical credential CBOR must fail");
-        assert_eq!(error, JwtVcEnvelopeError::InvalidCredentialCbor);
+        assert_eq!(
+            IdentityReason::from(error),
+            IdentityReason::from(JwtVcEnvelopeError::InvalidCredentialCbor)
+        );
     }
 }
 
@@ -186,7 +193,10 @@ fn jwt_vc_rejects_oversized_credential_before_base64url_decoding() {
     let error = validate_jwt_vc_claims(&payload)
         .expect_err("encoded credential over the decoded-byte limit must fail");
 
-    assert_eq!(error, JwtVcEnvelopeError::ResourceLimit);
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(JwtVcEnvelopeError::ResourceLimit)
+    );
 }
 
 #[test]
@@ -196,13 +206,19 @@ fn jwt_vc_rejects_empty_issuer_or_subject() {
     empty_issuer.issuer = "";
     let issuer_err =
         issue_jwt_vc(&empty_issuer).expect_err("empty issuer must fail before signing");
-    assert_eq!(issuer_err, JwtVcEnvelopeError::InvalidInput);
+    assert_eq!(
+        IdentityReason::from(issuer_err),
+        IdentityReason::from(JwtVcEnvelopeError::InvalidInput)
+    );
 
     let mut empty_subject = issue_input(&key);
     empty_subject.subject = "";
     let subject_err =
         issue_jwt_vc(&empty_subject).expect_err("empty subject must fail before signing");
-    assert_eq!(subject_err, JwtVcEnvelopeError::InvalidInput);
+    assert_eq!(
+        IdentityReason::from(subject_err),
+        IdentityReason::from(JwtVcEnvelopeError::InvalidInput)
+    );
 }
 
 #[test]
@@ -213,7 +229,10 @@ fn jwt_vc_rejects_empty_proto_transport_bytes() {
 
     let err = issue_jwt_vc(&input).expect_err("empty proto transport bytes must fail");
 
-    assert_eq!(err, JwtVcEnvelopeError::InvalidInput);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(JwtVcEnvelopeError::InvalidInput)
+    );
 }
 
 #[test]
@@ -231,7 +250,10 @@ fn jwt_vc_rejects_invalid_temporal_window() {
 
     let err = validate_jwt_vc_claims(&payload).expect_err("invalid temporal window must fail");
 
-    assert_eq!(err, JwtVcEnvelopeError::InvalidPayload);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(JwtVcEnvelopeError::InvalidPayload)
+    );
 }
 
 #[test]
@@ -243,7 +265,10 @@ fn jwt_vc_rejects_wrong_issuer_key() {
     let err = verify_jwt_vc(&jwt, &key.jwk, &wrong.public, &options())
         .expect_err("wrong issuer public key must fail closed");
 
-    assert_eq!(err, JwtVcEnvelopeError::Jwt);
+    assert_eq!(
+        IdentityReason::from(err),
+        IdentityReason::from(JwtVcEnvelopeError::Jwt)
+    );
 }
 
 #[test]
@@ -265,7 +290,10 @@ fn jwt_vc_rejects_missing_and_unrelated_typ_values() {
         let jwt = sign_with_typ(&valid_payload(), &key, typ);
         let error = verify_jwt_vc(&jwt, &key.jwk, &key.public, &options())
             .expect_err("missing or unrelated typ must fail closed");
-        assert_eq!(error, JwtVcEnvelopeError::Jwt);
+        assert_eq!(
+            IdentityReason::from(error),
+            IdentityReason::from(JwtVcEnvelopeError::Jwt)
+        );
     }
 }
 
@@ -289,7 +317,10 @@ fn jwt_vc_rejects_a_foreign_payload_even_with_legacy_jwt_typ() {
     let error = verify_jwt_vc(&jwt, &key.jwk, &key.public, &options())
         .expect_err("generic JWT payload must not cross the JWT-VC boundary");
 
-    assert_eq!(error, JwtVcEnvelopeError::Jwt);
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(JwtVcEnvelopeError::Jwt)
+    );
 }
 
 #[test]
@@ -306,7 +337,10 @@ fn jwt_vc_rejects_expired_credential() {
     )
     .expect_err("expired JWT-VC must fail closed");
 
-    assert_eq!(error, JwtVcEnvelopeError::CredentialExpired);
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(JwtVcEnvelopeError::CredentialExpired)
+    );
 }
 
 #[test]
@@ -337,7 +371,10 @@ fn jwt_vc_rejects_not_yet_valid_credential() {
     )
     .expect_err("not-yet-valid JWT-VC must fail closed");
 
-    assert_eq!(error, JwtVcEnvelopeError::CredentialNotYetValid);
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(JwtVcEnvelopeError::CredentialNotYetValid)
+    );
 }
 
 #[test]
@@ -364,7 +401,10 @@ fn jwt_vc_rejects_future_issued_at() {
     let error = verify_jwt_vc(&jwt, &key.jwk, &key.public, &options())
         .expect_err("future iat beyond skew must fail closed");
 
-    assert_eq!(error, JwtVcEnvelopeError::InvalidTemporalClaim);
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(JwtVcEnvelopeError::InvalidTemporalClaim)
+    );
 }
 
 #[test]
@@ -383,7 +423,10 @@ fn jwt_vc_rejects_negative_numeric_dates() {
         let jwt = sign_malformed_temporal_claims(&payload, &key);
         let error = verify_jwt_vc(&jwt, &key.jwk, &key.public, &options())
             .expect_err("negative NumericDate must fail closed");
-        assert_eq!(error, JwtVcEnvelopeError::InvalidTemporalClaim);
+        assert_eq!(
+            IdentityReason::from(error),
+            IdentityReason::from(JwtVcEnvelopeError::InvalidTemporalClaim)
+        );
     }
 }
 
@@ -409,7 +452,10 @@ fn jwt_vc_rejects_non_integer_expiry() {
     let error = verify_jwt_vc(&jwt, &key.jwk, &key.public, &options())
         .expect_err("non-integer NumericDate must fail closed");
 
-    assert_eq!(error, JwtVcEnvelopeError::Jwt);
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(JwtVcEnvelopeError::Jwt)
+    );
 }
 
 #[test]
@@ -434,7 +480,10 @@ fn jwt_vc_rejects_invalid_verification_options() {
     for case in cases {
         let error = verify_jwt_vc(&jwt, &key.jwk, &key.public, &case)
             .expect_err("invalid verification options must fail closed");
-        assert_eq!(error, JwtVcEnvelopeError::InvalidVerificationTime);
+        assert_eq!(
+            IdentityReason::from(error),
+            IdentityReason::from(JwtVcEnvelopeError::InvalidVerificationTime)
+        );
     }
 }
 
@@ -463,5 +512,8 @@ fn jwt_vc_issue_rejects_negative_numeric_dates() {
 
     let error = issue_jwt_vc(&input).expect_err("negative nbf must fail before signing");
 
-    assert_eq!(error, JwtVcEnvelopeError::InvalidTemporalClaim);
+    assert_eq!(
+        IdentityReason::from(error),
+        IdentityReason::from(JwtVcEnvelopeError::InvalidTemporalClaim)
+    );
 }

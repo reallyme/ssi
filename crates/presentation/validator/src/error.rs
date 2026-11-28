@@ -9,6 +9,10 @@ use thiserror::Error;
 /// Typed VP validation errors.
 #[derive(Debug, Error)]
 pub enum VpValidationError {
+    /// Shared component failure retained with its presentation interpretation.
+    #[error("presentation component failure")]
+    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
+
     /// The claimset is not supported by the selected verifier policy.
     #[error("unsupported claimset")]
     UnsupportedClaimset,
@@ -41,6 +45,7 @@ pub enum VpValidationError {
 impl From<&VpValidationError> for IdentityCoreErrorReason {
     fn from(error: &VpValidationError) -> Self {
         match error {
+            VpValidationError::Upstream(failure) => failure.context(),
             VpValidationError::UnsupportedClaimset => {
                 Self::IDENTITY_CORE_ERROR_REASON_UNSUPPORTED_FORMAT
             }
@@ -62,6 +67,32 @@ impl From<&VpValidationError> for IdentityCoreErrorReason {
             VpValidationError::PolicyRejected(_) => {
                 Self::IDENTITY_CORE_ERROR_REASON_PRESENTATION_POLICY_NOT_SATISFIED
             }
+        }
+    }
+}
+
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for VpValidationError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        match self {
+            Self::Upstream(failure) => Some(*failure),
+            Self::UnsupportedClaimset
+            | Self::InvalidBinding
+            | Self::StatusCheckFailed
+            | Self::QeaaRequired
+            | Self::MissingCredentialEnvelope
+            | Self::UnsupportedPolicyDecision
+            | Self::PolicyRejected(_) => None,
+        }
+    }
+}
+
+impl From<VpValidationError>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: VpValidationError) -> Self {
+        match error {
+            VpValidationError::Upstream(failure) => failure.into(),
+            local => IdentityCoreErrorReason::from(&local).into(),
         }
     }
 }

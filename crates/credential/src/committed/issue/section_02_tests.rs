@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::jcs_utf8_bytes;
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use crate::committed::error::VcError;
 
 #[test]
@@ -26,5 +27,5 @@ fn claim_values_use_rfc8785_number_and_utf16_key_ordering() {
 fn claim_integer_outside_jcs_safe_range_has_a_typed_failure() {
     let value = serde_json::json!(9_007_199_254_740_992_u64);
 
-    assert_eq!(jcs_utf8_bytes(&value), Err(VcError::ClaimValueNotCanonical));
+    assert_eq!((jcs_utf8_bytes(&value)).err().map(IdentityReason::from), Some(IdentityReason::from(VcError::ClaimValueNotCanonical)));
 }

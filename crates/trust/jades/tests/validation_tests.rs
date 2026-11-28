@@ -68,6 +68,83 @@ impl CompactJwsVerifier for TestJwsVerifier {
 
 struct UnusedCertificateVerifier;
 
+#[test]
+fn authenticator_preserves_component_failure_reasons() {
+    use reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError;
+    use reallyme_ssi_proto::upstream_failure::{
+        JoseErrorReason, StackErrorSource, UpstreamFailure,
+    };
+
+    struct RejectingVerifier(CompactJwsVerificationError);
+    impl CompactJwsVerifier for RejectingVerifier {
+        fn verify(
+            &self,
+            _compact: &str,
+            _algorithm: JadesSignatureAlgorithm,
+            _key: JadesVerificationKey<'_>,
+        ) -> Result<AuthenticatedCompactJws, CompactJwsVerificationError> {
+            Err(self.0)
+        }
+    }
+
+    let certificate = signing_certificate();
+    let compact = compact(&x5c_with_thumbprint_header(&certificate));
+    let policy = JadesPolicy::default();
+    for (backend_reason, policy_reason) in [
+        (
+            CompactJwsVerificationErrorReason::InvalidInput,
+            JadesErrorReason::InvalidSignature,
+        ),
+        (
+            CompactJwsVerificationErrorReason::InvalidSignature,
+            JadesErrorReason::InvalidSignature,
+        ),
+        (
+            CompactJwsVerificationErrorReason::BackendFailure,
+            JadesErrorReason::InvalidSignature,
+        ),
+        (
+            CompactJwsVerificationErrorReason::UnsupportedAlgorithm,
+            JadesErrorReason::UnsupportedSignatureAlgorithm,
+        ),
+    ] {
+        let origin = UpstreamFailure::jose(
+            JoseErrorReason::JOSE_ERROR_REASON_JWS_INVALID_SIGNATURE,
+            JadesErrorReason::InvalidSignature.into(),
+        );
+        for upstream in [None, Some(origin)] {
+            let backend = match upstream {
+                Some(failure) => {
+                    CompactJwsVerificationError::with_upstream(backend_reason, failure)
+                }
+                None => CompactJwsVerificationError::new(backend_reason),
+            };
+            let error = authenticate_compact_jades(
+                JadesAuthenticationInput {
+                    compact: &compact,
+                    expected_signing_certificate: &certificate,
+                    evaluation_time: OffsetDateTime::from_unix_timestamp(SIGNING_TIME).unwrap(),
+                    policy: &policy,
+                },
+                &RejectingVerifier(backend),
+            )
+            .err()
+            .expect("backend rejects authentication");
+            assert_eq!(error.reason(), policy_reason);
+            assert_eq!(
+                error.upstream_failure(),
+                upstream.map(|failure| failure.with_context(policy_reason.into()))
+            );
+            let forwarded: IdentityStackError = error.into();
+            let expected: IdentityStackError = match upstream {
+                Some(failure) => failure.into(),
+                None => reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(policy_reason).into(),
+            };
+            assert_eq!(forwarded, expected);
+        }
+    }
+}
+
 impl SignatureVerifier for UnusedCertificateVerifier {
     fn verify_chain(
         &self,

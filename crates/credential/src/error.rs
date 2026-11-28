@@ -241,6 +241,10 @@ pub enum CredentialInvalidReason {
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 #[non_exhaustive]
 pub enum CredentialError {
+    /// Component-owned failure with an explicit SSI interpretation.
+    #[error("upstream component failure")]
+    Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure),
+
     /// Credential model input is malformed.
     #[error("invalid credential")]
     InvalidInput(CredentialInvalidReason),
@@ -412,6 +416,7 @@ impl From<CredentialInvalidReason> for IdentityCoreErrorReason {
 impl From<CredentialError> for IdentityCoreErrorReason {
     fn from(error: CredentialError) -> Self {
         match error {
+            CredentialError::Upstream(failure) => failure.context(),
             CredentialError::InvalidInput(reason) => reason.into(),
             CredentialError::Claims(error) => error.into(),
             CredentialError::Qeaa => Self::IDENTITY_CORE_ERROR_REASON_AUDIT_EVIDENCE_INVALID,
@@ -427,3 +432,47 @@ impl From<CredentialError> for IdentityCoreErrorReason {
 #[cfg(test)]
 #[path = "error_proto_error_tests.rs"]
 mod proto_error_tests;
+
+impl reallyme_ssi_proto::upstream_failure::StackErrorSource for CredentialError {
+    fn upstream_failure(&self) -> Option<reallyme_ssi_proto::upstream_failure::UpstreamFailure> {
+        match self {
+            Self::Upstream(failure) => Some(*failure),
+            Self::Claims(source) => {
+                reallyme_ssi_proto::upstream_failure::StackErrorSource::upstream_failure(source)
+            }
+            Self::InvalidInput(..)
+            | Self::Qeaa
+            | Self::Canonical(..)
+            | Self::Signature(..)
+            | Self::Status(..)
+            | Self::Validity(..)
+            | Self::Proto(..) => None,
+        }
+    }
+}
+
+impl CredentialError {
+    /// Reinterprets a local operation without discarding component provenance.
+    pub fn from_component(
+        source: impl reallyme_ssi_proto::upstream_failure::StackErrorSource,
+        context: Self,
+    ) -> Self {
+        match source.upstream_failure() {
+            Some(failure) => Self::Upstream(failure.with_context(reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(context))),
+            None => context,
+        }
+    }
+}
+
+impl From<CredentialError>
+    for reallyme_ssi_proto::generated::proto::reallyme::identity::common::v1::IdentityStackError
+{
+    fn from(error: CredentialError) -> Self {
+        if let Some(failure) =
+            reallyme_ssi_proto::upstream_failure::StackErrorSource::upstream_failure(&error)
+        {
+            return failure.into();
+        }
+        reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason::from(error).into()
+    }
+}

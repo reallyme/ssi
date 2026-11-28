@@ -11,7 +11,9 @@
 //! deterministic metadata screening. Passing this screen is not a trust,
 //! signature, certificate-path, issuer, or status-verification result.
 
+mod convert_provenance;
 mod error;
+mod map_provenance_error;
 mod model;
 mod provenance;
 mod screen_text;

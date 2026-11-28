@@ -11,12 +11,9 @@ fn issuance_bounds_key_info_and_issuer_element_names() {
         kid: None,
     };
     let config = valid_config().with_key_info_cbor(vec![0_u8; MAX_MDOC_KEY_INFO_BYTES + 1]);
-    assert_eq!(
-        build_mso_mdoc(&config, &sample_elements(), &signer).err(),
-        Some(MdocEnvelopeError::InvalidInput(
+    assert_eq!((build_mso_mdoc(&config, &sample_elements(), &signer).err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
             MdocInvalidInputReason::KeyInfoTooLarge
-        ))
-    );
+        ))));
 
     let mut maximum_identifier_element = element_for_namespace(
         "n".repeat(MAX_MDOC_IDENTIFIER_BYTES),
@@ -39,11 +36,8 @@ fn issuance_bounds_key_info_and_issuer_element_names() {
         ),
     ] {
         element.random = vec![7; 16];
-        assert_eq!(
-            build_mso_mdoc(&valid_config(), &[element], &signer).err(),
-            Some(MdocEnvelopeError::InvalidInput(
+        assert_eq!((build_mso_mdoc(&valid_config(), &[element], &signer).err()).map(IdentityReason::from), Some(IdentityReason::from(MdocEnvelopeError::InvalidInput(
                 MdocInvalidInputReason::IdentifierTooLong
-            ))
-        );
+            ))));
     }
 }

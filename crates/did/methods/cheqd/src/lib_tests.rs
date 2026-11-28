@@ -111,3 +111,39 @@ fn did_cheqd_rejects_alphanumeric_values_that_are_not_sixteen_byte_base58() {
         );
     }
 }
+
+#[test]
+fn did_cheqd_admits_exactly_sixteen_decoded_indy_bytes() -> Result<(), Box<dyn std::error::Error>> {
+    for length in [15, 16, 17] {
+        let identifier = reallyme_codec::multibase::base58btc_encode(&vec![0xff; length])?;
+        let did = format!("did:cheqd:{identifier}");
+        let result = parse_did_cheqd(&did);
+        if length == 16 {
+            assert_eq!(result?.kind, CheqdIdentifierKind::IndyStyle);
+        } else {
+            assert_eq!(
+                result.err().map(|error| error.reason),
+                Some(DidCheqdErrorReason::InvalidUniqueIdentifier)
+            );
+        }
+    }
+    // A leading zero byte contributes a leading '1' in canonical Base58btc.
+    let mut bytes = [0xff; 16];
+    bytes[0] = 0;
+    let identifier = reallyme_codec::multibase::base58btc_encode(&bytes)?;
+    assert!(identifier.starts_with('1'));
+    let did = generate_did_cheqd(Some("mainnet"), &identifier)?;
+    assert_eq!(parse_did_cheqd(&did)?.unique_id, identifier);
+    Ok(())
+}
+
+#[test]
+fn did_cheqd_rejects_non_ascii_and_oversized_indy_identifiers() {
+    for identifier in ["é".repeat(11), "2".repeat(10_000)] {
+        let did = format!("did:cheqd:{identifier}");
+        assert_eq!(
+            parse_did_cheqd(&did).err().map(|error| error.reason),
+            Some(DidCheqdErrorReason::InvalidUniqueIdentifier)
+        );
+    }
+}

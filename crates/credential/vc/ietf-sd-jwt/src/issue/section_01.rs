@@ -192,8 +192,7 @@ impl IetfSdJwtIssueOutput {
     ///
     /// Shape: `<issuer-signed-jwt>~<disclosure>~...~`
     pub fn to_compact(&self) -> Result<Zeroizing<String>, IetfSdJwtVcError> {
-        let capacity = compact_capacity(&self.issuer_signed_jwt, &self.disclosures, None)
-            .ok_or(IetfSdJwtVcError::InvalidCompactFormat)?;
+        let capacity = compact_capacity(&self.issuer_signed_jwt, &self.disclosures, None)?;
         let mut out = Zeroizing::new(String::with_capacity(capacity));
         out.push_str(&self.issuer_signed_jwt);
         out.push('~');
@@ -263,7 +262,7 @@ struct OsSaltRng;
 
 impl SaltRng for OsSaltRng {
     fn fill_bytes(&mut self, out: &mut [u8]) -> Result<(), IetfSdJwtVcError> {
-        fill_secure_random(out, RngOutputKind::Generic).map_err(|_| IetfSdJwtVcError::InvalidInput)
+        fill_secure_random(out, RngOutputKind::Generic).map_err(|error| { IetfSdJwtVcError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(error.reason(), (IetfSdJwtVcError::InvalidInput).into())) })
     }
 }
 
@@ -451,7 +450,6 @@ pub(crate) fn issue_ietf_sd_jwt_vc_with_signer_and_rng<R: SaltRng>(
 fn checked_issue_output(
     output: IetfSdJwtIssueOutput,
 ) -> Result<IetfSdJwtIssueOutput, IetfSdJwtVcError> {
-    compact_capacity(&output.issuer_signed_jwt, &output.disclosures, None)
-        .ok_or(IetfSdJwtVcError::InvalidCompactFormat)?;
+    compact_capacity(&output.issuer_signed_jwt, &output.disclosures, None)?;
     Ok(output)
 }

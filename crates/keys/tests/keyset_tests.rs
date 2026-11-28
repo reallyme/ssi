@@ -5,6 +5,7 @@
 #![allow(missing_docs, clippy::expect_used, clippy::unwrap_used)]
 //! Test coverage for this crate.
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::collections::BTreeMap;
 
 use reallyme_codec::multikey::encode_multikey;
@@ -55,16 +56,20 @@ fn missing_keys_return_typed_errors() {
     let key_set = KeySet::new();
 
     assert_eq!(
-        key_set
-            .get_private("#missing")
-            .expect_err("missing private key should fail"),
-        KeySetError::MissingPrivateKey
+        IdentityReason::from(
+            key_set
+                .get_private("#missing")
+                .expect_err("missing private key should fail")
+        ),
+        IdentityReason::from(KeySetError::MissingPrivateKey)
     );
     assert_eq!(
-        key_set
-            .get_public("#missing")
-            .expect_err("missing public key should fail"),
-        KeySetError::MissingPublicKey
+        IdentityReason::from(
+            key_set
+                .get_public("#missing")
+                .expect_err("missing public key should fail")
+        ),
+        IdentityReason::from(KeySetError::MissingPublicKey)
     );
 }
 
@@ -74,40 +79,52 @@ fn invalid_inputs_are_rejected() {
     let public = public_key(1);
 
     assert_eq!(
-        key_set
-            .put_key("", private_key(1), public.clone())
-            .expect_err("empty verification method id should fail"),
-        KeySetError::InvalidVerificationMethodId
+        IdentityReason::from(
+            key_set
+                .put_key("", private_key(1), public.clone())
+                .expect_err("empty verification method id should fail")
+        ),
+        IdentityReason::from(KeySetError::InvalidVerificationMethodId)
     );
     assert_eq!(
-        key_set
-            .put_key("#bad", Vec::new(), public.clone())
-            .expect_err("empty private key should fail"),
-        KeySetError::InvalidPrivateKeyMaterial
+        IdentityReason::from(
+            key_set
+                .put_key("#bad", Vec::new(), public.clone())
+                .expect_err("empty private key should fail")
+        ),
+        IdentityReason::from(KeySetError::InvalidPrivateKeyMaterial)
     );
     assert_eq!(
-        key_set
-            .put_key("#bad", private_key(1), "not-multibase")
-            .expect_err("non-multibase public key should fail"),
-        KeySetError::InvalidPublicKeyMultibase
+        IdentityReason::from(
+            key_set
+                .put_key("#bad", private_key(1), "not-multibase")
+                .expect_err("non-multibase public key should fail")
+        ),
+        IdentityReason::from(KeySetError::InvalidPublicKeyMultibase)
     );
     assert_eq!(
-        key_set
-            .put_public("#bad\n", public.clone())
-            .expect_err("control characters in ids should fail"),
-        KeySetError::InvalidVerificationMethodId
+        IdentityReason::from(
+            key_set
+                .put_public("#bad\n", public.clone())
+                .expect_err("control characters in ids should fail")
+        ),
+        IdentityReason::from(KeySetError::InvalidVerificationMethodId)
     );
     assert_eq!(
-        key_set
-            .put_public("#bidi\u{202e}", public)
-            .expect_err("format controls in ids should fail"),
-        KeySetError::InvalidVerificationMethodId
+        IdentityReason::from(
+            key_set
+                .put_public("#bidi\u{202e}", public)
+                .expect_err("format controls in ids should fail")
+        ),
+        IdentityReason::from(KeySetError::InvalidVerificationMethodId)
     );
     assert_eq!(
-        key_set
-            .put_public("#bad-public", "zzzz")
-            .expect_err("invalid base58/multikey public key should fail"),
-        KeySetError::InvalidPublicKeyMultibase
+        IdentityReason::from(
+            key_set
+                .put_public("#bad-public", "zzzz")
+                .expect_err("invalid base58/multikey public key should fail")
+        ),
+        IdentityReason::from(KeySetError::InvalidPublicKeyMultibase)
     );
 }
 
@@ -121,22 +138,28 @@ fn oversized_inputs_are_rejected() {
     let oversized_public_key = format!("z{}", "a".repeat(32 * 1024));
 
     assert_eq!(
-        key_set
-            .put_key(oversized_id, private_key(1), public.clone())
-            .expect_err("oversized verification method id should fail"),
-        KeySetError::InvalidVerificationMethodId
+        IdentityReason::from(
+            key_set
+                .put_key(oversized_id, private_key(1), public.clone())
+                .expect_err("oversized verification method id should fail")
+        ),
+        IdentityReason::from(KeySetError::InvalidVerificationMethodId)
     );
     assert_eq!(
-        key_set
-            .put_key("#large-private", oversized_private_key, public)
-            .expect_err("oversized private key should fail"),
-        KeySetError::InvalidPrivateKeyMaterial
+        IdentityReason::from(
+            key_set
+                .put_key("#large-private", oversized_private_key, public)
+                .expect_err("oversized private key should fail")
+        ),
+        IdentityReason::from(KeySetError::InvalidPrivateKeyMaterial)
     );
     assert_eq!(
-        key_set
-            .put_public("#large-public", oversized_public_key)
-            .expect_err("oversized public key should fail"),
-        KeySetError::InvalidPublicKeyMultibase
+        IdentityReason::from(
+            key_set
+                .put_public("#large-public", oversized_public_key)
+                .expect_err("oversized public key should fail")
+        ),
+        IdentityReason::from(KeySetError::InvalidPublicKeyMultibase)
     );
 }
 
@@ -150,10 +173,12 @@ fn put_public_only_stores_public_key() {
         .expect("valid public key should insert");
 
     assert_eq!(
-        key_set
-            .get_private("#k1")
-            .expect_err("public-only entry should not have private material"),
-        KeySetError::MissingPrivateKey
+        IdentityReason::from(
+            key_set
+                .get_private("#k1")
+                .expect_err("public-only entry should not have private material")
+        ),
+        IdentityReason::from(KeySetError::MissingPrivateKey)
     );
     assert_eq!(
         key_set.get_public("#k1").expect("public key should exist"),
@@ -243,16 +268,20 @@ fn trim_to_vms_removes_unlisted_keys() {
     );
 
     assert_eq!(
-        key_set
-            .get_private("#k2")
-            .expect_err("trimmed private key should be missing"),
-        KeySetError::MissingPrivateKey
+        IdentityReason::from(
+            key_set
+                .get_private("#k2")
+                .expect_err("trimmed private key should be missing")
+        ),
+        IdentityReason::from(KeySetError::MissingPrivateKey)
     );
     assert_eq!(
-        key_set
-            .get_public("#k2")
-            .expect_err("trimmed public key should be missing"),
-        KeySetError::MissingPublicKey
+        IdentityReason::from(
+            key_set
+                .get_public("#k2")
+                .expect_err("trimmed public key should be missing")
+        ),
+        IdentityReason::from(KeySetError::MissingPublicKey)
     );
 }
 
@@ -272,8 +301,8 @@ fn trim_to_vms_resolves_absolute_did_url_to_local_fragment() {
 
     assert!(key_set.get_private("#k1").is_ok());
     assert_eq!(
-        key_set.get_private("#k2"),
-        Err(KeySetError::MissingPrivateKey)
+        (key_set.get_private("#k2")).err().map(IdentityReason::from),
+        Some(IdentityReason::from(KeySetError::MissingPrivateKey))
     );
 }
 
@@ -307,10 +336,12 @@ fn export_and_import_roundtrip() {
     );
 
     assert_eq!(
-        imported
-            .get_private("#k2")
-            .expect_err("public-only key should not gain private material"),
-        KeySetError::MissingPrivateKey
+        IdentityReason::from(
+            imported
+                .get_private("#k2")
+                .expect_err("public-only key should not gain private material")
+        ),
+        IdentityReason::from(KeySetError::MissingPrivateKey)
     );
     assert_eq!(
         imported
@@ -334,8 +365,10 @@ fn import_rejects_invalid_private_base64() {
     };
 
     assert_eq!(
-        KeySet::import(exported).expect_err("malformed base64 should fail import"),
-        KeySetError::InvalidPrivateKeyEncoding
+        IdentityReason::from(
+            KeySet::import(exported).expect_err("malformed base64 should fail import")
+        ),
+        IdentityReason::from(KeySetError::InvalidPrivateKeyEncoding)
     );
 }
 
@@ -344,16 +377,22 @@ fn key_pair_mismatches_are_rejected_without_partial_insertion() {
     let mut key_set = KeySet::new();
 
     assert_eq!(
-        key_set.put_key("#k1", private_key(1), public_key(2)),
-        Err(KeySetError::KeyPairMismatch)
+        (key_set.put_key("#k1", private_key(1), public_key(2)))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(KeySetError::KeyPairMismatch))
     );
     assert_eq!(
-        key_set.private_key("#k1").map(|_| ()),
-        Err(KeySetError::MissingPrivateKey)
+        (key_set.private_key("#k1").map(|_| ()))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(KeySetError::MissingPrivateKey))
     );
     assert_eq!(
-        key_set.public_key("#k1").map(|_| ()),
-        Err(KeySetError::MissingPublicKey)
+        (key_set.public_key("#k1").map(|_| ()))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(KeySetError::MissingPublicKey))
     );
 }
 
@@ -369,8 +408,10 @@ fn import_requires_and_validates_the_public_half_of_every_private_key() {
     };
 
     assert_eq!(
-        KeySet::import(without_public).expect_err("missing public half must fail"),
-        KeySetError::MissingPublicKey
+        IdentityReason::from(
+            KeySet::import(without_public).expect_err("missing public half must fail")
+        ),
+        IdentityReason::from(KeySetError::MissingPublicKey)
     );
 
     let private = BTreeMap::from([(
@@ -383,8 +424,10 @@ fn import_requires_and_validates_the_public_half_of_every_private_key() {
     };
 
     assert_eq!(
-        KeySet::import(mismatched).expect_err("mismatched key pair must fail"),
-        KeySetError::KeyPairMismatch
+        IdentityReason::from(
+            KeySet::import(mismatched).expect_err("mismatched key pair must fail")
+        ),
+        IdentityReason::from(KeySetError::KeyPairMismatch)
     );
 }
 
@@ -400,8 +443,10 @@ fn replacing_public_material_removes_a_stale_private_half() {
         .expect("replacement public key should insert");
 
     assert_eq!(
-        key_set.private_key("#k1").map(|_| ()),
-        Err(KeySetError::MissingPrivateKey)
+        (key_set.private_key("#k1").map(|_| ()))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(KeySetError::MissingPrivateKey))
     );
     assert_eq!(
         key_set.get_public("#k1").expect("public key should exist"),
@@ -484,20 +529,30 @@ fn rejected_put_key_leaves_no_private_material_behind() {
     let mut key_set = KeySet::new();
 
     assert_eq!(
-        key_set.put_key("bad id\n", private_key(40), public_key(40)),
-        Err(KeySetError::InvalidVerificationMethodId)
+        (key_set.put_key("bad id\n", private_key(40), public_key(40)))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(
+            KeySetError::InvalidVerificationMethodId
+        ))
     );
     assert_eq!(
-        key_set.put_key("#k1", private_key(1), "not-a-multikey"),
-        Err(KeySetError::InvalidPublicKeyMultibase)
+        (key_set.put_key("#k1", private_key(1), "not-a-multikey"))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(KeySetError::InvalidPublicKeyMultibase))
     );
     assert_eq!(
-        key_set.private_key("#k1").map(|_| ()),
-        Err(KeySetError::MissingPrivateKey)
+        (key_set.private_key("#k1").map(|_| ()))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(KeySetError::MissingPrivateKey))
     );
     assert_eq!(
-        key_set.public_key("#k1").map(|_| ()),
-        Err(KeySetError::MissingPublicKey)
+        (key_set.public_key("#k1").map(|_| ()))
+            .err()
+            .map(IdentityReason::from),
+        Some(IdentityReason::from(KeySetError::MissingPublicKey))
     );
 }
 
@@ -546,5 +601,8 @@ fn raw_key_export_requires_string_maps_and_bounds_both_directions() {
         "#key".to_owned(),
         ExportedPrivateKey::new("x".repeat(21_849)),
     );
-    assert_eq!(exported.to_json(), Err(KeySetError::SerializationFailed));
+    assert_eq!(
+        (exported.to_json()).err().map(IdentityReason::from),
+        Some(IdentityReason::from(KeySetError::SerializationFailed))
+    );
 }

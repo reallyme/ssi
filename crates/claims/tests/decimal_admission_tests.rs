@@ -5,6 +5,7 @@
 //! Reject decimal precision loss at the original JSON byte boundary.
 
 use reallyme_credential_claims::{claim_value_from_json_slice, ClaimsError, ClaimsInvalidReason};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[test]
 fn reject_precision_lost_before_binary64_normalization() {
@@ -16,10 +17,10 @@ fn reject_precision_lost_before_binary64_normalization() {
         br#"{"value":1.0000000000000001}"#,
     ] {
         assert_eq!(
-            claim_value_from_json_slice(input).err(),
-            Some(ClaimsError::InvalidInput(
+            ((claim_value_from_json_slice(input).err()).map(IdentityReason::from)),
+            Some(IdentityReason::from(ClaimsError::InvalidInput(
                 ClaimsInvalidReason::InvalidDecimal
-            ))
+            )))
         );
     }
 }

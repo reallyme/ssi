@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { upstreamCheckoutPinFailures } from "./check_upstream_checkout_pins.mjs";
 import { wasmBindgenCliPinFailures } from "./check_wasm_bindgen_cli_pin.mjs";
 import { hasGuardedSpkiOwnership } from "./check_guarded_spki_ownership.mjs";
+import { repositorySourcePaths } from "./privacy/repository_files.mjs";
 
 const releaseReadinessCoreUrl = process.env.RELEASE_READINESS_CORE_URL;
 if (typeof releaseReadinessCoreUrl !== "string" || releaseReadinessCoreUrl.length === 0) {
@@ -182,6 +183,12 @@ shared.assertWorkflowPolicy({
   runSteps: [
     {
       job: "crates-package",
+      name: "Reject excluded tracked and historical paths",
+      run: "python3 scripts/check_repository_privacy.py --history HEAD",
+      workingDirectory: "reallyme/ssi",
+    },
+    {
+      job: "crates-package",
       name: "Verify publication dependency order",
       run: "node scripts/publish_crates_in_order.mjs order",
       workingDirectory: "reallyme/ssi",
@@ -221,6 +228,12 @@ shared.assertWorkflowPolicy({
   },
   runSteps: [
     {
+      job: "publish",
+      name: "Reject excluded tracked and historical paths",
+      run: "python3 scripts/check_repository_privacy.py --history HEAD",
+      workingDirectory: "reallyme/ssi",
+    },
+    {
       job: "verify-preflight",
       name: "Match release inputs to workflow head and crate versions",
       run: "node scripts/verify_release_source.mjs",
@@ -235,8 +248,13 @@ shared.assertWorkflowPolicy({
     {
       job: "publish",
       name: "Publish crates in reviewed dependency order",
-      run: "node scripts/publish_crates_in_order.mjs publish",
+      run: "publication_status=0\nnode scripts/publish_crates_in_order.mjs publish || publication_status=$?\nprintf 'exit_code=%s\\n' \"$publication_status\" >> \"$GITHUB_OUTPUT\"",
       workingDirectory: "reallyme/ssi",
+    },
+    {
+      job: "publish",
+      name: "Require successful crate publication",
+      run: 'test "$PUBLICATION_EXIT_CODE" -eq 0',
     },
   ],
 });
@@ -248,6 +266,41 @@ shared.assertWorkflowPolicy({
       job: "secret-scan",
       name: "Scan complete Git history",
       run: "scripts/run_gitleaks.sh",
+    },
+  ],
+});
+shared.assertWorkflowPolicy({
+  path: ".github/workflows/release-readiness.yml",
+  jobs: { verify: { needs: [] } },
+  runSteps: [{
+    job: "verify",
+    name: "Reject excluded tracked and historical paths",
+    run: "python3 scripts/check_repository_privacy.py --history HEAD\npython3 scripts/update_archive_exclusions.py --check",
+  }],
+});
+shared.assertWorkflowPolicy({
+  path: ".github/workflows/repository-privacy.yml",
+  jobs: { "excluded-paths": { needs: [] } },
+  runSteps: [
+    {
+      job: "excluded-paths",
+      name: "Test source-inventory privacy boundaries",
+      run: "node --test scripts/privacy/tests/repository_files.test.mjs",
+    },
+    {
+      job: "excluded-paths",
+      name: "Test privacy safeguards against invalid inputs",
+      run: "python3 -m unittest discover -s scripts/privacy/tests -p 'test_*.py'",
+    },
+    {
+      job: "excluded-paths",
+      name: "Reject ignored tracked and historical paths",
+      run: "python3 scripts/check_repository_privacy.py --history HEAD",
+    },
+    {
+      job: "excluded-paths",
+      name: "Verify source-archive exclusion policy",
+      run: "python3 scripts/update_archive_exclusions.py --check",
     },
   ],
 });
@@ -632,6 +685,7 @@ function readText(path) {
 const headerPolicyExtensions = new Set([
   ".js",
   ".mjs",
+  ".py",
   ".proto",
   ".rs",
   ".sh",
@@ -648,42 +702,16 @@ const byteExactUpstreamVectorPrefixes = [
   "crates/envelopes/sd_jwt/tests/vectors/sd-jwt-rfc9901/",
 ];
 
-const findHeaderPolicyFiles = (relativeDir = "") => {
-  const absoluteDir = resolve(root, relativeDir);
-  const files = [];
-
-  for (const entry of readdirSync(absoluteDir)) {
-    if ([".git", ".release-readiness", "target", "node_modules"].includes(entry)) {
-      continue;
-    }
-    const relativeEntry = relativeDir.length === 0 ? entry : `${relativeDir}/${entry}`;
-    const absoluteEntry = resolve(root, relativeEntry);
-    if (statSync(absoluteEntry).isDirectory()) {
-      if (
-        byteExactUpstreamVectorPrefixes.some(
-          (prefix) => `${relativeEntry}/` === prefix,
-        )
-      ) {
-        // Imported conformance vectors retain their upstream bytes so their
-        // recorded digests and cross-repository provenance remain meaningful.
-        continue;
-      }
-      files.push(...findHeaderPolicyFiles(relativeEntry));
-      continue;
-    }
-
-    const extensionIndex = entry.lastIndexOf(".");
-    const extension = extensionIndex === -1 ? "" : entry.slice(extensionIndex);
-    if (
-      headerPolicyExtensions.has(extension) &&
-      !generatedRustPrefixes.some((prefix) => relativeEntry.startsWith(`${prefix}/`))
-    ) {
-      files.push(relativeEntry);
-    }
-  }
-
-  return files;
-};
+// Source checks must never traverse ignored private storage. Privacy checks
+// reject force-added excluded paths independently; header checks read only the
+// public source inventory, including new files awaiting staging.
+const findHeaderPolicyFiles = () => repositorySourcePaths(root).filter((path) => {
+  const extensionIndex = path.lastIndexOf(".");
+  const extension = extensionIndex === -1 ? "" : path.slice(extensionIndex);
+  return headerPolicyExtensions.has(extension) &&
+    !byteExactUpstreamVectorPrefixes.some((prefix) => path.startsWith(prefix)) &&
+    !generatedRustPrefixes.some((prefix) => path.startsWith(`${prefix}/`));
+});
 
 const findCargoManifests = (relativeDir) => {
   const absoluteDir = resolve(root, relativeDir);
@@ -1288,7 +1316,7 @@ for (const needle of requiredBoundedNextestNeedles) {
 }
 const rustCiWorkflow = ".github/workflows/rust-ci.yml";
 assertContains(rustCiWorkflow, "toolchain: 1.100.0");
-assertContains(rustCiWorkflow, "cargo +nightly-2026-09-15 fuzz build");
+assertContains(rustCiWorkflow, "cargo +nightly-2026-11-19 fuzz build");
 assertContains(rustCiWorkflow, "cargo-mutants@27.1.0");
 assertContains(rustCiWorkflow, "MUTATION_PACKAGE: ${{ matrix.package }}");
 assertContains(rustCiWorkflow, "MUTATION_FILE: ${{ matrix.file }}");
@@ -1752,14 +1780,17 @@ assertContains("scripts/proto-workspace.sh", '"me-id/protos"');
 assertContains("scripts/check-proto-contract.sh", "reallyme.crypto.v1.CryptoAlgorithmIdentifier");
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity.common.v1");
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity_core.v1");
+assertContains(".github/workflows/rust-ci.yml", "node --test scripts/*.test.mjs scripts/architecture/tests/*.test.mjs");
 assertContains("Cargo.toml", 'reallyme-codec = { version = "0.4.6"');
 assertContains("Cargo.toml", 'reallyme-crypto = { version = "0.4.6"');
 assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "0.4.6"');
 assertContains("crates/proto/Cargo.toml", "reallyme-crypto-proto/generated");
-assertContains("Cargo.toml", 'reallyme-cose = { version = "0.3.1"');
-assertContains("Cargo.toml", 'reallyme-jose = { version = "0.6.0"');
-assertContains("Cargo.toml", 'reallyme-jose-proto = { version = "0.6.0"');
-assertContains("Cargo.toml", 'envelopes-jwt = { package = "reallyme-jose", version = "0.6.0"');
+assertContains("Cargo.toml", 'reallyme-cose = { version = "0.4.0"');
+assertContains("Cargo.toml", 'reallyme-cose-proto = { version = "0.4.0"');
+assertContains("fuzz/Cargo.toml", 'reallyme-cose = { version = "0.4.0"');
+assertContains("Cargo.toml", 'reallyme-jose = { version = "0.7.0"');
+assertContains("Cargo.toml", 'reallyme-jose-proto = { version = "0.7.0"');
+assertContains("Cargo.toml", 'envelopes-jwt = { package = "reallyme-jose", version = "0.7.0"');
 for (const dependency of [
   "reallyme-codec",
   "reallyme-cose",
@@ -1780,8 +1811,9 @@ assertContains("crates/presentation/api/src/report.rs", "TryFrom<EnumValue<prese
 assertContains("crates/proto/proto/identity/trust/v1/trust.proto", "message TrustDecision");
 assertContains("crates/proto/proto/identity/trust/v1/trust.proto", "enum TrustDecisionFailure");
 assertContains("crates/proto/proto/identity/trust/v1/trust.proto", "enum AuthorizationPurpose");
-assertContains("crates/trust/api/src/dto.rs", "TryFrom<EnumValue<trust_pb::TrustDecisionFailure>>");
-assertContains("crates/trust/api/src/dto.rs", "impl From<&TrustDecision> for trust_pb::TrustDecision");
+assertContains("crates/trust/facade/src/dto.rs", "TryFrom<EnumValue<trust_pb::TrustDecisionFailure>>");
+assertContains("crates/trust/facade/src/dto.rs", "impl From<&TrustDecision> for trust_pb::TrustDecision");
+assertContains("crates/trust/api/src/dto.rs", "pub use reallyme_trust::dto::{");
 assertContains("scripts/check-protos-fresh.sh", "scripts/generate-protos.sh");
 assertContains("scripts/check-protos-fresh.sh", 'diff -qr "${SNAPSHOT_DIR}/keys" "${PRIVATE_KEYS_DIR}"');
 assertContains("scripts/check-protos-fresh.sh", "crates/proto/src/generated/buffa");
