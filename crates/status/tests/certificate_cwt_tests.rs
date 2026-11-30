@@ -5,6 +5,8 @@
 #![cfg(any(feature = "native", feature = "wasm"))]
 #![allow(missing_docs, clippy::unwrap_used, clippy::indexing_slicing)]
 
+#[path = "certificate_cwt/identifier_schema.rs"]
+mod identifier_schema;
 #[path = "certificate_cwt/limits.rs"]
 mod limits;
 #[path = "certificate_cwt/support.rs"]

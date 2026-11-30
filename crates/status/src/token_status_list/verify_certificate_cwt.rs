@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_cose::containers::{CertificateValidator, SignatureSuite};
 use reallyme_cose::CoseSignatureAlgorithm;
 use zeroize::Zeroizing;
 
@@ -42,6 +43,50 @@ pub fn verify_token_status_list_cwt_with_x5chain<'a>(
         certificate_path_resolver,
         now_unix,
     )?;
+    verify_payload(
+        signed_payload,
+        expected_status_list_uri,
+        now_unix,
+        freshness,
+    )
+}
+
+/// Verify a certificate-backed status CWT under one explicit ISO signature suite.
+///
+/// Supports ES256/P-256, ES384/P-384 and ES512/P-521. The certificate validator
+/// must validate the original path, purpose and validity at `now_unix`, and
+/// bind its selected original leaf DER to the effective validated key and suite.
+/// Shared COSE verification checks the exact wire registration, key curve and
+/// protected certificate binding. Requires tag 18, attached content, protected
+/// media type, matching publication URI, mandatory expiry and a fresh one-bit list.
+pub fn verify_token_status_list_cwt_with_x5chain_and_suite<'a>(
+    input: impl Into<RetrievedStatusCwt<'a>>,
+    expected_suite: SignatureSuite,
+    certificate_validator: &dyn CertificateValidator,
+    expected_status_list_uri: &str,
+    now_unix: u64,
+    freshness: TokenStatusListFreshnessPolicy,
+) -> Result<VerifiedTokenStatusList, TokenStatusListError> {
+    let signed_payload = super::authenticate_certificate_cwt_with_suite::authenticate(
+        input.into().bytes()?,
+        ListKind::Status,
+        expected_suite,
+        certificate_validator,
+    )?;
+    verify_payload(
+        signed_payload,
+        expected_status_list_uri,
+        now_unix,
+        freshness,
+    )
+}
+
+fn verify_payload(
+    signed_payload: Zeroizing<Vec<u8>>,
+    expected_status_list_uri: &str,
+    now_unix: u64,
+    freshness: TokenStatusListFreshnessPolicy,
+) -> Result<VerifiedTokenStatusList, TokenStatusListError> {
     let root = read::payload(&signed_payload)?;
     if integer_member(&root, IDENTIFIER_LIST)?.is_some() {
         return Err(invalid());

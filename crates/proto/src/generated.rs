@@ -248,3 +248,25 @@ pub mod proto {
         pub use reallyme_crypto_proto::generated::proto::reallyme::crypto;
     }
 }
+
+/// Guarded owners for embedding the canonical error schema in private messages.
+#[doc(hidden)]
+#[allow(missing_docs)]
+#[allow(
+    clippy::derivable_impls,
+    reason = "Generated numeric-default enums preserve their wire defaults."
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/guarded_common/reallyme.identity.common.v1.mod.rs"]
+pub mod guarded_common;
+
+/// Cleanup-compatible owners for the canonical public EUDI reports and requirements.
+#[doc(hidden)]
+#[allow(missing_docs)]
+#[allow(
+    clippy::derivable_impls,
+    reason = "Generated numeric-default enums preserve their wire defaults."
+)]
+#[cfg(feature = "generated")]
+#[path = "generated/guarded_eudi/identity.eudi.v1.mod.rs"]
+pub mod guarded_eudi;

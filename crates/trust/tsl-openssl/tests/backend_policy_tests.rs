@@ -40,13 +40,13 @@ fn verify_tsl_xml_openssl(
     verify_tsl_xml_openssl_with_status(xml, trust_roots, now, policy, &GoodStatus)
 }
 
-fn signer_certificate() -> envelopes_x509::X509Certificate {
-    parse_cert_pem(SIGNER_CERT_PEM).expect("test certificate must parse")
+fn signer_certificate() -> Result<envelopes_x509::X509Certificate, envelopes_x509::X509Error> {
+    parse_cert_pem(SIGNER_CERT_PEM)
 }
 
 #[test]
-fn native_without_explicit_xmlsec_provider_fails_closed() {
-    let signer = signer_certificate();
+fn native_without_explicit_xmlsec_provider_fails_closed() -> Result<(), envelopes_x509::X509Error> {
+    let signer = signer_certificate()?;
     let result = verify_tsl_xml_openssl(
         SIGNED_TSL_XML,
         &[signer],
@@ -55,13 +55,16 @@ fn native_without_explicit_xmlsec_provider_fails_closed() {
     );
 
     assert!(matches!(result, Err(TslOpenSslError::BackendUnavailable)));
+    Ok(())
 }
 
 #[test]
-fn caller_cannot_widen_the_tsl_signer_algorithm_set() {
-    let signer = signer_certificate();
-    let mut policy = X509Policy::default();
-    policy.allowed_public_key_algorithms = vec![PublicKeyAlgorithm::Other];
+fn caller_cannot_widen_the_tsl_signer_algorithm_set() -> Result<(), envelopes_x509::X509Error> {
+    let signer = signer_certificate()?;
+    let policy = X509Policy {
+        allowed_public_key_algorithms: vec![PublicKeyAlgorithm::Other],
+        ..X509Policy::default()
+    };
 
     let result = verify_tsl_xml_openssl(
         SIGNED_TSL_XML,
@@ -71,11 +74,13 @@ fn caller_cannot_widen_the_tsl_signer_algorithm_set() {
     );
 
     assert!(matches!(result, Err(TslOpenSslError::TrustFailure(_))));
+    Ok(())
 }
 
 #[test]
-fn maximum_trust_root_count_reaches_the_selected_backend() {
-    let roots = vec![signer_certificate(); MAX_TSL_TRUST_ROOTS];
+fn maximum_trust_root_count_reaches_the_selected_backend() -> Result<(), envelopes_x509::X509Error>
+{
+    let roots = vec![signer_certificate()?; MAX_TSL_TRUST_ROOTS];
     let result = verify_tsl_xml_openssl(
         SIGNED_TSL_XML,
         &roots,
@@ -84,6 +89,7 @@ fn maximum_trust_root_count_reaches_the_selected_backend() {
     );
 
     assert!(matches!(result, Err(TslOpenSslError::BackendUnavailable)));
+    Ok(())
 }
 
 #[test]
@@ -102,8 +108,8 @@ fn empty_trust_roots_fail_before_xml_processing() {
 }
 
 #[test]
-fn excessive_trust_roots_fail_before_xml_processing() {
-    let roots = vec![signer_certificate(); MAX_TSL_TRUST_ROOTS + 1];
+fn excessive_trust_roots_fail_before_xml_processing() -> Result<(), envelopes_x509::X509Error> {
+    let roots = vec![signer_certificate()?; MAX_TSL_TRUST_ROOTS + 1];
     let result = verify_tsl_xml_openssl(
         "not XML",
         &roots,
@@ -117,11 +123,12 @@ fn excessive_trust_roots_fail_before_xml_processing() {
             TslTrustRootErrorReason::TooManyTrustRoots
         ))
     ));
+    Ok(())
 }
 
 #[test]
-fn oversized_trust_root_der_fails_before_xml_processing() {
-    let mut root = signer_certificate();
+fn oversized_trust_root_der_fails_before_xml_processing() -> Result<(), envelopes_x509::X509Error> {
+    let mut root = signer_certificate()?;
     root.der = vec![0_u8; MAX_TSL_TRUST_ROOT_DER_BYTES + 1];
     let result = verify_tsl_xml_openssl(
         "not XML",
@@ -136,11 +143,13 @@ fn oversized_trust_root_der_fails_before_xml_processing() {
             TslTrustRootErrorReason::CertificateDerTooLarge
         ))
     ));
+    Ok(())
 }
 
 #[test]
-fn aggregate_pem_budget_fails_before_xml_or_openssl_processing() {
-    let mut root = signer_certificate();
+fn aggregate_pem_budget_fails_before_xml_or_openssl_processing(
+) -> Result<(), envelopes_x509::X509Error> {
+    let mut root = signer_certificate()?;
     root.der = vec![0_u8; MAX_TSL_TRUST_ROOT_DER_BYTES];
     let roots = vec![root; MAX_TSL_TRUST_ROOTS];
     let result = verify_tsl_xml_openssl(
@@ -156,4 +165,5 @@ fn aggregate_pem_budget_fails_before_xml_or_openssl_processing() {
             TslTrustRootErrorReason::PemBundleTooLarge
         ))
     ));
+    Ok(())
 }

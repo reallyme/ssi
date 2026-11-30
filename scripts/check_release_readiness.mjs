@@ -99,7 +99,7 @@ function assertPublicApiEvolution() {
 shared.assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
   // The shared validation package has its own version, independent of SSI.
-  version: "0.9.9",
+  version: "0.9.10",
 });
 const releaseReadinessConfig = JSON.parse(shared.readText(".github/release-readiness.json"));
 shared.assertWorkflowActionsPinned({
@@ -414,6 +414,8 @@ shared.assertRepositoryShapePolicy({
 const generatedRustPrefixes = [
   "crates/proto/src/generated/buffa",
   "crates/proto/src/generated/guarded_did",
+  "crates/proto/src/generated/guarded_common",
+  "crates/proto/src/generated/guarded_eudi",
   "crates/keys/src/generated",
 ];
 
@@ -1371,7 +1373,7 @@ for (const workflow of [
   ".github/workflows/crates-release.yml",
 ]) {
   assertContains(workflow, "repository: reallyme/release-readiness");
-  assertContains(workflow, "ref: 16aab5287de498e858ff3b85d9e66d7c9f7ebb74");
+  assertContains(workflow, "ref: f1bfe27f6a732adb9e8dc65252dd4070f34470da");
 }
 assertExists(".github/workflows/crates-package-preflight.yml");
 assertExists(".github/workflows/crates-release.yml");

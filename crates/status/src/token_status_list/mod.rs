@@ -39,6 +39,8 @@ pub use verify_jwt::{verify_token_status_list_jwt, verify_token_status_list_jwt_
 #[cfg(any(feature = "native", feature = "wasm"))]
 mod authenticate_certificate_cwt;
 #[cfg(any(feature = "native", feature = "wasm"))]
+mod authenticate_certificate_cwt_with_suite;
+#[cfg(any(feature = "native", feature = "wasm"))]
 mod certificate_list_model;
 #[cfg(any(feature = "native", feature = "wasm"))]
 mod read_certificate_cwt;
@@ -54,9 +56,13 @@ pub use certificate_list_model::{
     MAX_IDENTIFIER_LIST_METADATA_ENTRIES,
 };
 #[cfg(any(feature = "native", feature = "wasm"))]
-pub use verify_certificate_cwt::verify_token_status_list_cwt_with_x5chain;
+pub use verify_certificate_cwt::{
+    verify_token_status_list_cwt_with_x5chain, verify_token_status_list_cwt_with_x5chain_and_suite,
+};
 #[cfg(any(feature = "native", feature = "wasm"))]
-pub use verify_identifier_cwt::verify_identifier_list_cwt_with_x5chain;
+pub use verify_identifier_cwt::{
+    verify_identifier_list_cwt_with_x5chain, verify_identifier_list_cwt_with_x5chain_and_suite,
+};
 
 #[cfg(any(feature = "native", feature = "wasm"))]
 pub use model::{MAX_COMPRESSED_STATUS_BYTES, MAX_TOKEN_STATUS_CWT_BYTES};

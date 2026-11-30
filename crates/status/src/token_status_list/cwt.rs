@@ -146,7 +146,9 @@ pub fn issue_token_status_list_cwt_with_signer(
 /// `freshness` bounds how long after `iat` the list is accepted, honoring a
 /// shorter `ttl` claim; see [`TokenStatusListFreshnessPolicy`].
 /// The resolver receives the primitive selected by COSE's checked registration
-/// conversion. Curve-dependent legacy registrations reject before key lookup.
+/// conversion. Curve-dependent legacy registrations reject before key lookup;
+/// certificate-backed ISO suites use
+/// [`super::verify_certificate_cwt::verify_token_status_list_cwt_with_x5chain_and_suite`].
 pub fn verify_token_status_list_cwt(
     cwt: &[u8],
     expected_algorithm: CoseSignatureAlgorithm,

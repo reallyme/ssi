@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_codec::cbor::general::{Frame, MajorType};
+use reallyme_cose::containers::{CertificateValidator, SignatureSuite};
 use reallyme_cose::CoseSignatureAlgorithm;
 use zeroize::Zeroizing;
 
@@ -38,6 +39,40 @@ pub fn verify_identifier_list_cwt_with_x5chain<'a>(
         certificate_path_resolver,
         now_unix,
     )?;
+    verify_payload(payload, expected_identifier_list_uri, now_unix, freshness)
+}
+
+/// Verify a certificate-backed identifier CWT under one explicit ISO signature suite.
+///
+/// Supports ES256/P-256, ES384/P-384 and ES512/P-521 without inferring a curve
+/// from a legacy registration. The certificate validator must authenticate the
+/// original leaf-first path, purpose and validity at `now_unix`, and bind the
+/// selected original leaf DER to its effective validated key and suite. COSE
+/// checks that selection against the received protected chain and exact suite.
+/// All retrieval, media-type, claims, expiry and freshness gates are retained.
+pub fn verify_identifier_list_cwt_with_x5chain_and_suite<'a>(
+    input: impl Into<RetrievedStatusCwt<'a>>,
+    expected_suite: SignatureSuite,
+    certificate_validator: &dyn CertificateValidator,
+    expected_identifier_list_uri: &str,
+    now_unix: u64,
+    freshness: TokenStatusListFreshnessPolicy,
+) -> Result<VerifiedIdentifierList, TokenStatusListError> {
+    let payload = super::authenticate_certificate_cwt_with_suite::authenticate(
+        input.into().bytes()?,
+        ListKind::Identifier,
+        expected_suite,
+        certificate_validator,
+    )?;
+    verify_payload(payload, expected_identifier_list_uri, now_unix, freshness)
+}
+
+fn verify_payload(
+    payload: Zeroizing<Vec<u8>>,
+    expected_identifier_list_uri: &str,
+    now_unix: u64,
+    freshness: TokenStatusListFreshnessPolicy,
+) -> Result<VerifiedIdentifierList, TokenStatusListError> {
     let (subject, time, count) = {
         let root = read::payload(&payload)?;
         let (subject, time) = read::common(&root, expected_identifier_list_uri)?;
@@ -67,7 +102,20 @@ fn identifiers<'a>(root: &Frame<'a>) -> Result<Frame<'a>, TokenStatusListError> 
         return Err(invalid());
     }
     let claim = integer_member(root, IDENTIFIER_LIST)?.ok_or_else(invalid)?;
-    read::text_members_only(&claim, &["identifiers"])?;
+    if claim.header().major_type() != MajorType::Map {
+        return Err(invalid());
+    }
+    // DIS 12.3.6.4 reserves text-labelled extensions. The exact payload owner
+    // retains them as authenticated data, without granting retrieval authority.
+    let mut members = claim.children().map_err(|_| invalid())?;
+    while let Some(key) = members.next() {
+        let key = key.map_err(|_| invalid())?;
+        let name = read::text(&key, super::model::MAX_STATUS_URI_BYTES)?;
+        let value = members.next().ok_or_else(invalid)?.map_err(|_| invalid())?;
+        if name.as_str() == "aggregation_uri" {
+            let _ = read::text(&value, super::model::MAX_STATUS_URI_BYTES)?;
+        }
+    }
     text_member(&claim, "identifiers")?.ok_or_else(invalid)
 }
 
@@ -91,7 +139,13 @@ fn validate_identifiers(map: &Frame<'_>) -> Result<usize, TokenStatusListError> 
         let mut metadata_count = 0_usize;
         let mut metadata = value.children().map_err(|_| invalid())?;
         while let Some(key) = metadata.next() {
-            let _ = key.map_err(|_| invalid())?;
+            let key = key.map_err(|_| invalid())?;
+            if !matches!(
+                key.header().major_type(),
+                MajorType::Unsigned | MajorType::Negative | MajorType::Text
+            ) {
+                return Err(invalid());
+            }
             let _ = metadata
                 .next()
                 .ok_or_else(invalid)?

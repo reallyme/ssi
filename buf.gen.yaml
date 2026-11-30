@@ -333,3 +333,55 @@ plugins:
     strategy: all
     types:
       - identity.keys.v1.KeySetExport
+
+  # Private consumers share the canonical error schema with guarded ownership.
+  - local: protoc-gen-reallyme-buffa
+    out: crates/proto/src/generated/guarded_common
+    strategy: all
+    types:
+      - reallyme.identity.common.v1.IdentityStackError
+    opt:
+      - views=false
+      - json=true
+      - deny_unknown_json_fields=true
+      - unknown_fields=false
+      - zeroize_in=.reallyme.identity.common.v1
+      - custom_type_impls=false
+      - string_type_custom_in=.reallyme.identity.common.v1=::buffa_types::sensitive::SecretString
+      - json_policy_type=::buffa_types::sensitive::SecretString
+  - local: protoc-gen-reallyme-buffa-packaging
+    out: crates/proto/src/generated/guarded_common
+    strategy: all
+    types:
+      - reallyme.identity.common.v1.IdentityStackError
+
+  # Embedding consumers use cleanup owners without changing public report compatibility.
+  - local: protoc-gen-reallyme-buffa
+    out: crates/proto/src/generated/guarded_eudi
+    strategy: all
+    types:
+      - identity.eudi.v1.EudiCatalogueValidation
+      - identity.eudi.v1.EudiPidValidation
+      - identity.eudi.v1.EudiRequirementControl
+      - identity.eudi.v1.EudiRequirementReference
+      - identity.eudi.v1.EudiRequirementRegistrySummary
+    opt:
+      - views=true
+      - json=true
+      - deny_unknown_json_fields=true
+      - unknown_fields=false
+      - zeroize_in=.identity.eudi.v1
+      - custom_type_impls=false
+      - bytes_type_custom_in=.identity.eudi.v1=crate::GuardedBytes
+      - string_type_custom_in=.identity.eudi.v1=::buffa_types::sensitive::SecretString
+      - json_policy_type=::buffa_types::sensitive::SecretString
+      - deny_view_json=.identity.eudi.v1
+  - local: protoc-gen-reallyme-buffa-packaging
+    out: crates/proto/src/generated/guarded_eudi
+    strategy: all
+    types:
+      - identity.eudi.v1.EudiCatalogueValidation
+      - identity.eudi.v1.EudiPidValidation
+      - identity.eudi.v1.EudiRequirementControl
+      - identity.eudi.v1.EudiRequirementReference
+      - identity.eudi.v1.EudiRequirementRegistrySummary

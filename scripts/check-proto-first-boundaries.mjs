@@ -108,6 +108,27 @@ rejectPath("crates/presentation/proto");
 // nested message and every generated package owned by this repository.
 checkArchitecture(root, "proto");
 requirePath("crates/proto/src/generated.rs");
+requirePath("crates/proto/src/generated/guarded_common/reallyme.identity.common.v1.mod.rs");
+requireText("crates/proto/src/generated/guarded_common/reallyme.identity.common.v1.errors.rs",
+  "impl ::buffa::sensitive::ZeroizeOnDrop for IdentityStackError {}");
+rejectText("crates/proto/src/generated/guarded_common/reallyme.identity.common.v1.errors.rs",
+  "__buffa_unknown_fields");
+
+requirePath("crates/proto/src/generated/guarded_eudi/identity.eudi.v1.mod.rs");
+requireText("crates/proto/src/generated/guarded_eudi/identity.eudi.v1.catalogue.rs",
+  "impl ::buffa::sensitive::ZeroizeOnDrop for EudiCatalogueValidation {}");
+rejectText("crates/proto/src/generated/guarded_eudi/identity.eudi.v1.catalogue.rs", "__buffa_unknown_fields");
+requireText("crates/proto/src/generated/guarded_eudi/identity.eudi.v1.pid.rs",
+  "impl ::buffa::sensitive::ZeroizeOnDrop for EudiPidValidation {}");
+rejectText("crates/proto/src/generated/guarded_eudi/identity.eudi.v1.pid.rs", "__buffa_unknown_fields");
+requireText("crates/proto/src/generated/guarded_eudi/identity.eudi.v1.requirements.rs",
+  "impl ::buffa::sensitive::ZeroizeOnDrop for EudiRequirementControl {}");
+requireText("crates/proto/src/generated/guarded_eudi/identity.eudi.v1.requirements.rs",
+  "impl ::buffa::sensitive::ZeroizeOnDrop for EudiRequirementReference {}");
+requireText("crates/proto/src/generated/guarded_eudi/identity.eudi.v1.requirements.rs",
+  "impl ::buffa::sensitive::ZeroizeOnDrop for EudiRequirementRegistrySummary {}");
+rejectText("crates/proto/src/generated/guarded_eudi/identity.eudi.v1.requirements.rs", "__buffa_unknown_fields");
+
 requirePath("crates/proto/src/generated/guarded_did/meid.did.v1.mod.rs");
 requireText("buf.gen.yaml", "zeroize_in=.meid.did.v1");
 requireText("buf.gen.yaml", "borrowed_views_only_in=.meid.did.v1");

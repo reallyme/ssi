@@ -369,6 +369,94 @@ fn modern_cwt_registrations_preserve_primitive_resolver_arguments() {
 }
 
 #[test]
+fn curve_dependent_cwt_registrations_do_not_invoke_primitive_resolvers() {
+    for (registration, curve, primitive, original) in [
+        (
+            CoseSignatureAlgorithm::Es384,
+            reallyme_cose::iso18013::Iso18013SignatureCurve::P384,
+            Algorithm::P384,
+            include_bytes!("fixtures/certificate-cwt/384-index-active.cwt").as_slice(),
+        ),
+        (
+            CoseSignatureAlgorithm::Es512,
+            reallyme_cose::iso18013::Iso18013SignatureCurve::P521,
+            Algorithm::P521,
+            include_bytes!("fixtures/certificate-cwt/521-index-active.cwt").as_slice(),
+        ),
+    ] {
+        // Remove only the certificate header and re-sign with the fixture's
+        // public test scalar. The raw-key profile then reaches the algorithm
+        // gate instead of rejecting a prohibited embedded certificate first.
+        use ciborium::value::Value;
+        let mut envelope: Value = ciborium::de::from_reader(original).unwrap();
+        let fields = envelope.as_tag_mut().unwrap().1.as_array_mut().unwrap();
+        let mut headers: Value =
+            ciborium::de::from_reader(fields.first().unwrap().as_bytes().unwrap().as_slice())
+                .unwrap();
+        headers
+            .as_map_mut()
+            .unwrap()
+            .retain(|(key, _)| *key != Value::Integer(33.into()));
+        let mut protected = zeroize::Zeroizing::new(Vec::new());
+        ciborium::ser::into_writer(&headers, &mut *protected).unwrap();
+        let structure = reallyme_cose::sign1::build_sign1_signature_structure(
+            &protected,
+            &[],
+            fields.get(2).unwrap().as_bytes().unwrap(),
+            4096,
+        )
+        .unwrap();
+        let mut scalar = zeroize::Zeroizing::new(vec![
+            0;
+            curve
+                .signature_length()
+                .unwrap()
+                .checked_div(2)
+                .unwrap()
+        ]);
+        *scalar.last_mut().unwrap() = 2;
+        let (public, private) =
+            reallyme_crypto::dispatch::derive_keypair(primitive, &scalar).unwrap();
+        let signature = zeroize::Zeroizing::new(
+            reallyme_crypto::dispatch::sign(primitive, &private, &structure).unwrap(),
+        );
+        reallyme_crypto::dispatch::verify(primitive, &public, &structure, &signature).unwrap();
+        let signature = reallyme_cose::containers::signature_to_cose(
+            curve,
+            reallyme_cose::containers::SignatureEncoding::EcdsaDer,
+            &signature,
+        )
+        .unwrap();
+        *fields.first_mut().unwrap() = Value::Bytes(protected.to_vec());
+        *fields.get_mut(3).unwrap() = Value::Bytes(signature.to_vec());
+        let mut cwt = zeroize::Zeroizing::new(Vec::new());
+        ciborium::ser::into_writer(&envelope, &mut *cwt).unwrap();
+        let calls = std::cell::Cell::new(0_usize);
+        let failure = reallyme_credential_status::verify_token_status_list_cwt(
+            &cwt,
+            registration,
+            |_, _| {
+                calls.set(calls.get().checked_add(1).unwrap());
+                None
+            },
+            "https://status.example.test/list",
+            1_700_000_002,
+            TokenStatusListFreshnessPolicy::default(),
+        )
+        .unwrap_err();
+        use reallyme_ssi_proto::upstream_failure::{StackErrorSource, UpstreamFailure};
+        assert_eq!(
+            failure.upstream_failure(),
+            Some(UpstreamFailure::cose(
+                reallyme_cose::CoseError::UnsupportedAlgorithm.reason(),
+                TokenStatusListError::Authentication.into(),
+            ))
+        );
+        assert_eq!(calls.get(), 0);
+    }
+}
+
+#[test]
 fn cwt_verifier_rejects_wrong_authenticated_type() {
     let (public_key, private_key) =
         generate_keypair(Algorithm::Ed25519).expect("fixture key generation");

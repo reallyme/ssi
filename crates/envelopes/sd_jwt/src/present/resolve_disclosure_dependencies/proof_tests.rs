@@ -248,12 +248,13 @@ fn disclosure_pass_schedule_caps_total_slot_visits() {
     const MAX_SLOT_VISITS: usize = 65_536;
     let width: usize = kani::any();
     let result = disclosure_pass_schedule(width);
+    let rejected = result.is_err();
     if width > MAX_SD_JWT_DISCLOSURES {
         assert!(
             ((result).err().map(IdentityReason::from)
                 == Some(IdentityReason::from(SdJwtEnvelopeError::TooManyDisclosures)))
         );
-        kani::cover!(width == MAX_SD_JWT_DISCLOSURES + 1 && result.is_err());
+        kani::cover!(width == MAX_SD_JWT_DISCLOSURES + 1 && rejected);
         return;
     }
 

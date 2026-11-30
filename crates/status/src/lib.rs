@@ -33,8 +33,9 @@ pub use token_status_list::{
 pub use token_status_list::{
     issue_token_status_list_cwt, issue_token_status_list_cwt_with_signer,
     issue_token_status_list_jwt, issue_token_status_list_jwt_with_signer,
-    verify_identifier_list_cwt_with_x5chain, verify_token_status_list_cwt,
-    verify_token_status_list_cwt_with_x5chain, verify_token_status_list_jwt,
+    verify_identifier_list_cwt_with_x5chain, verify_identifier_list_cwt_with_x5chain_and_suite,
+    verify_token_status_list_cwt, verify_token_status_list_cwt_with_x5chain,
+    verify_token_status_list_cwt_with_x5chain_and_suite, verify_token_status_list_jwt,
     verify_token_status_list_jwt_with_x5c, RetrievedStatusCwt, RevocationStatus,
     VerifiedIdentifierList, IDENTIFIER_LIST_CWT_MEDIA_TYPE, MAX_COMPRESSED_STATUS_BYTES,
     MAX_IDENTIFIER_LIST_ENTRIES, MAX_IDENTIFIER_LIST_IDENTIFIER_BYTES,
