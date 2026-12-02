@@ -17,6 +17,10 @@ use super::{
 };
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn path_search_work_steps_are_bounded_across_anchor_searches() {
     let before: usize = kani::any();
     let mut steps = before;
@@ -48,6 +52,10 @@ use crate::{
 };
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 // Source and snapshot comparisons can each inspect all 32 identifier bytes.
 #[kani::unwind(33)]
 fn direct_trust_requires_exact_certificate_purpose_policy_and_snapshot() {
@@ -117,6 +125,10 @@ fn direct_trust_requires_exact_certificate_purpose_policy_and_snapshot() {
 type SourceResult = Result<(), StatusCheckError>;
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn certificate_status_policy_maps_all_source_outcomes() {
     let cert = ManuallyDrop::new(certificate_context([0, 0], false));
     let requirement = kani::any();
@@ -165,6 +177,10 @@ fn certificate_status_policy_maps_all_source_outcomes() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn status_requirements_follow_certificate_positions() {
     let length: usize = kani::any();
     kani::assume(length > 0 && length <= MAX_X509_CHAIN_CERTIFICATES);
@@ -213,6 +229,10 @@ fn status_requirements_follow_certificate_positions() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn status_rejection_precedes_indeterminate_at_each_fold_step() {
     let prior: TrustOutcome = kani::any();
     let next: TrustOutcome = kani::any();
@@ -323,6 +343,10 @@ fn certificate_context([head, tail]: [u8; 2], has_tail: bool) -> X509Certificate
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(7)]
 fn candidate_materialization_preserves_path_order_and_configured_anchor() {
     use super::{
@@ -383,6 +407,10 @@ fn candidate_materialization_preserves_path_order_and_configured_anchor() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn rejected_or_unavailable_path_signatures_skip_status_evaluation() {
     use super::{status_after_path_authentication, SignatureVerifyError};
 

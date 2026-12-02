@@ -43,6 +43,10 @@ impl Graph {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(6)]
 fn authenticated_queue_preserves_validation_order_on_branching_dags() {
     // Edges go from lower to higher topological ID. The scan ranks are a

@@ -12,6 +12,10 @@ use super::{credential_status_from_proto, sha256_from_slice, timestamp_from_prot
 use crate::{CredentialError, CredentialProtoField, CredentialProtoReason};
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(34)]
 fn protobuf_status_preserves_identity_index_and_purpose() {
     let id: [u8; 32] = kani::any();
@@ -57,6 +61,10 @@ fn protobuf_status_preserves_identity_index_and_purpose() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn protobuf_status_digest_length_must_match_exactly() {
     // Length rejection is independent of the bytes. Exercise the same
     // conversion the adapter uses before it interprets the status purpose.
@@ -76,6 +84,10 @@ fn protobuf_status_digest_length_must_match_exactly() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn protobuf_timestamp_rejects_fractional_values_without_truncation() {
     let timestamp = Timestamp {
         seconds: kani::any(),

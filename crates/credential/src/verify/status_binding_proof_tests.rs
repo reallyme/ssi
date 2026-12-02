@@ -15,6 +15,10 @@ use super::{
 };
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 // The list identity includes 32 opaque bytes, compared with the signed pointer.
 #[kani::unwind(34)]
 fn status_list_binding_preserves_pointer_and_authenticated_signer() {

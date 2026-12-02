@@ -6,6 +6,10 @@ use super::{effective_trust_deadline, MAX_ATTESTATION_TRUST_EVIDENCE_AGE_SECONDS
 use crate::error::{OauthError, Reason};
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn receipt_freshness_enforces_both_deadlines() {
     let evaluated_at: i64 = kani::any();
     let receipt_deadline: i64 = kani::any();

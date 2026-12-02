@@ -12,6 +12,10 @@ use core::cell::Cell;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(5)]
 fn device_document_authenticates_the_issuer_key_transcript_and_claims_in_order() {
     let issuer_ok: bool = kani::any();
@@ -117,6 +121,10 @@ fn device_document_authenticates_the_issuer_key_transcript_and_claims_in_order()
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(8)]
 fn issuer_item_digests_are_scoped_to_namespace_and_identifier() {
     let expected: [u8; 2] = kani::any();
@@ -145,6 +153,10 @@ fn issuer_item_digests_are_scoped_to_namespace_and_identifier() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(6)]
 fn device_claims_require_authenticated_namespace_or_element_authorization() {
     let entire_namespace: bool = kani::any();

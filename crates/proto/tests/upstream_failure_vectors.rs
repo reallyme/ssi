@@ -34,9 +34,8 @@ struct Case {
 #[test]
 #[allow(clippy::expect_used, clippy::panic)]
 fn upstream_reason_codes_survive_context_changes() {
-    let vectors: Vectors =
-        serde_json::from_str(include_str!("../../../vectors/failure-mapping.json"))
-            .expect("valid failure vectors");
+    let vectors: Vectors = serde_json::from_str(include_str!("fixtures/failure-mapping.json"))
+        .expect("valid failure vectors");
     let context = IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_INPUT;
     let changed_context = IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_SIGNATURE;
     let mut checked = 0;

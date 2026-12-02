@@ -9,6 +9,10 @@ use super::{
 use crate::{StatusListAlgorithm, StatusListSignature};
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(8)]
 fn authenticated_list_entry_distinguishes_revocation_suspension_and_bounds() {
     let index: u64 = kani::any();

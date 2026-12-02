@@ -10,6 +10,10 @@ use super::{
 const INVALID: Result<(), SdJwtEnvelopeError> = Err(SdJwtEnvelopeError::InvalidKeyBindingJwt);
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(34)]
 fn issuer_confirmation_binds_both_verification_key_representations() {
     let issuer_thumbprint: [u8; 32] = kani::any();
@@ -45,6 +49,10 @@ fn issuer_confirmation_binds_both_verification_key_representations() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(5)]
 fn holder_context_requires_both_authenticated_claims_to_match() {
     let sd_hash: Option<[u8; 2]> = kani::any();
@@ -73,6 +81,10 @@ fn holder_context_requires_both_authenticated_claims_to_match() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn holder_maximum_age_rejects_expired_or_overflowing_times() {
     let issued_at: u64 = kani::any();
     let now: u64 = kani::any();

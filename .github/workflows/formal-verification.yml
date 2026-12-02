@@ -23,23 +23,23 @@ jobs:
       matrix:
         include:
           - package: reallyme-credential
-            features: proto
+            features: native,proto
             harnesses: 9
           - package: reallyme-openid-oauth
-            features: ''
+            features: native
             harnesses: 1
           - package: reallyme-vp-api
             features: ''
             harnesses: 4
           - package: reallyme-trust-core
-            features: ''
+            features: native
             harnesses: 7
           - package: reallyme-revocation
-            features: ''
+            features: native
             harnesses: 1
           - package: reallyme-credential-status
             features: native
-            harnesses: 2
+            harnesses: 3
           - package: reallyme-mdoc
             features: native
             harnesses: 3
@@ -50,10 +50,10 @@ jobs:
             features: ''
             harnesses: 1
           - package: reallyme-data-integrity
-            features: ''
+            features: native
             harnesses: 1
           - package: identity-credential-trust-api
-            features: ''
+            features: native
             harnesses: 1
           - package: reallyme-sd-jwt
             features: native

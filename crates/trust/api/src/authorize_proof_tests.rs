@@ -5,6 +5,10 @@
 use super::select_effective_state;
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(7)]
 fn trusted_list_policy_selects_the_newest_state_at_the_evaluation_time() {
     let current: (i64, u32) = kani::any();

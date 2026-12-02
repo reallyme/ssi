@@ -6,6 +6,10 @@ use super::{select_key_binding, SdJwtEnvelopeError};
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn holder_binding_selection_requires_issuer_confirmation_and_complete_policy() {
     let issuer_bound: bool = kani::any();
     let verifier_requires_binding: bool = kani::any();

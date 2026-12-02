@@ -8,6 +8,10 @@ use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityC
 use super::{resolve_assertion_method, Es256JwsCid2025Error, VerificationMethod};
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(8)]
 fn assertion_method_must_be_authorized_in_the_document_being_verified() {
     let authorized: bool = kani::any();

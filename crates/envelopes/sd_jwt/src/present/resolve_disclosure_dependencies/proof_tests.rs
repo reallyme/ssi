@@ -16,6 +16,10 @@ struct Disclosure {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(5)]
 fn nested_disclosures_require_a_path_to_an_issuer_digest() {
     let root: u8 = kani::any();
@@ -97,6 +101,10 @@ fn nested_disclosures_require_a_path_to_an_issuer_digest() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(5)]
 fn a_duplicate_digest_error_stops_disclosure_processing() {
     let duplicate_at_first: bool = kani::any();
@@ -131,6 +139,10 @@ fn symbolic_disclosure() -> Disclosure {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(6)]
 fn disclosure_retry_requires_a_strict_decrease_in_pending_slots() {
     const SLOTS: usize = 4;
@@ -193,6 +205,10 @@ fn disclosure_retry_requires_a_strict_decrease_in_pending_slots() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(6)]
 fn disclosure_dependencies_stop_at_the_first_stalled_pass() {
     const LINKS: usize = 4;
@@ -244,6 +260,10 @@ fn disclosure_dependencies_stop_at_the_first_stalled_pass() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn disclosure_pass_schedule_caps_total_slot_visits() {
     const MAX_SLOT_VISITS: usize = 65_536;
     let width: usize = kani::any();

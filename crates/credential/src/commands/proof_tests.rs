@@ -11,6 +11,10 @@ use super::{
 const MAX_COMMAND_CHECKS: usize = 22;
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(24)]
 fn credential_allow_requires_authenticated_signature_and_satisfied_mandatory_checks() {
     let results: [CredentialCheckResult; MAX_COMMAND_CHECKS] =

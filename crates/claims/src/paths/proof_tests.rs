@@ -6,6 +6,10 @@ use super::ClaimPathSegment;
 use crate::values::select_path_claim;
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(5)]
 fn numeric_fields_and_array_indices_cannot_select_each_others_values() {
     let object: bool = kani::any();

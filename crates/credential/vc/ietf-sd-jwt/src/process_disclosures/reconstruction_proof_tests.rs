@@ -14,6 +14,10 @@ use super::{
 };
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 // Root policy can compare all seven non-selectively disclosable names.
 #[kani::unwind(8)]
 fn object_reconstruction_does_not_overwrite_an_existing_claim() {
@@ -48,6 +52,10 @@ fn object_reconstruction_does_not_overwrite_an_existing_claim() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(5)]
 fn array_reconstruction_selects_the_original_or_committed_json_value() {
     let visible: bool = kani::any();
@@ -100,6 +108,10 @@ fn array_reconstruction_selects_the_original_or_committed_json_value() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn digest_registration_rejects_empty_and_previously_registered_commitments() {
     let empty: bool = kani::any();
     let previously_registered: bool = kani::any();

@@ -17,6 +17,10 @@ use crate::OcspPolicy;
 type SourceResult = Result<(), StatusCheckError>;
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(3)]
 fn composite_enforces_revocation_fallback_policy() {
     let now_unix: u64 = kani::any();

@@ -15,6 +15,7 @@ default = []
 # native consumer. Apple and Android SDK artifacts must remain cross-compilable
 # and fail closed when the explicitly packaged XMLSec backend is unavailable.
 native = [
+    "reallyme-trust/native",
     "reallyme-trust-core/native",
     "dep:identity-trust-openssl",
     "dep:identity-trust-tsl-openssl",
@@ -29,6 +30,7 @@ xmlsec-ffi = ["native", "identity-trust-tsl-openssl/xmlsec-ffi"]
 
 # Optional WASM helper surface used by browser-targeted adapters.
 wasm = [
+    "reallyme-trust/wasm",
     "reallyme-trust-core/wasm",
     "dep:identity-trust-wasm",
     "identity-trust-wasm/wasm",

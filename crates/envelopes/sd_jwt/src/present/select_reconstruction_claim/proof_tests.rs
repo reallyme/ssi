@@ -25,6 +25,10 @@ enum MixedCommitment {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(5)]
 fn mixed_disclosures_select_a_leaf_only_through_both_authenticated_ancestors() {
     use MixedCommitment::{ArrayItem, Group, Leaf};
@@ -73,6 +77,10 @@ fn mixed_disclosures_select_a_leaf_only_through_both_authenticated_ancestors() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(5)]
 fn structural_metadata_is_limited_to_its_issuer_tree_position() {
     let position: ValuePosition = kani::any();
@@ -131,6 +139,10 @@ fn structural_metadata_is_limited_to_its_issuer_tree_position() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(16)]
 fn object_reconstruction_preserves_members_and_protects_registered_root_claims() {
     let at_root: bool = kani::any();
@@ -201,6 +213,10 @@ fn object_reconstruction_preserves_members_and_protects_registered_root_claims()
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(4)]
 fn only_a_matching_disclosure_kind_can_supply_a_reconstructed_value() {
     let supplied: bool = kani::any();

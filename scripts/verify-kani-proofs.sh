@@ -14,7 +14,7 @@ fi
 results="$RUNNER_TEMP/verification.json"
 # Keep the proof command below the job budget so failed runs can upload evidence.
 CARGO_NET_OFFLINE=true timeout --verbose --kill-after=15s 20m \
-  cargo kani "${args[@]}" --output-format terse -Z unstable-options \
+  cargo kani "${args[@]}" --output-format terse -Z unstable-options -Z stubbing \
   --harness-timeout 6m --export-json "$results" 2>&1 | tee "$RUNNER_TEMP/verification.log"
 sha256sum --check --strict "$RUNNER_TEMP/workspace-lock.sha256"
 # A missing harness or unreachable coverage goal can otherwise leave

@@ -8,6 +8,10 @@ use super::{
 };
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn credential_holder_binding_requires_both_inputs_for_issuer_bound_tokens() {
     let issuer_bound: bool = kani::any();
     let jwt: Option<u8> = kani::any();
@@ -37,6 +41,10 @@ fn credential_holder_binding_requires_both_inputs_for_issuer_bound_tokens() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(5)]
 fn credential_holder_binding_requires_all_transaction_claims() {
     let actual: [[u8; 2]; 3] = kani::any();
@@ -65,6 +73,10 @@ fn credential_holder_binding_requires_all_transaction_claims() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn credential_holder_binding_enforces_both_issuance_time_boundaries() {
     let issued: u64 = kani::any();
     let now: u64 = kani::any();

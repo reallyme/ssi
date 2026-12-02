@@ -16,6 +16,10 @@ enum CommitmentSource {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(6)]
 fn retry_scans_are_bounded_by_authenticated_dependency_depth() {
     let sources: [CommitmentSource; SLOTS] = kani::any();

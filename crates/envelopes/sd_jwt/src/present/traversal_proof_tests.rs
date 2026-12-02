@@ -8,6 +8,10 @@ use super::{
 };
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(4)]
 fn validation_charges_siblings_and_revealed_subtrees_to_one_budget() {
     let initial: usize = kani::any();
@@ -60,6 +64,10 @@ fn validation_charges_siblings_and_revealed_subtrees_to_one_budget() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn reconstructed_depth_includes_the_path_from_the_issuer_root() {
     let parent_depth: usize = kani::any();
     let max_depth: usize = kani::any();
@@ -87,6 +95,10 @@ fn reconstructed_depth_includes_the_path_from_the_issuer_root() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(5)]
 fn revealed_subtree_merge_rejects_a_digest_registered_by_any_earlier_tree() {
     let issuer: u8 = kani::any();

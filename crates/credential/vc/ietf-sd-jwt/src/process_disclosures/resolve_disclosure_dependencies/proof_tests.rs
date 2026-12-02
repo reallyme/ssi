@@ -9,6 +9,10 @@ use super::{
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(6)]
 fn disclosure_retry_requires_a_strict_decrease_in_pending_slots() {
     const SLOTS: usize = 4;
@@ -70,6 +74,10 @@ fn disclosure_retry_requires_a_strict_decrease_in_pending_slots() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(6)]
 fn disclosure_dependencies_stop_at_the_first_stalled_pass() {
     const LINKS: usize = 4;
@@ -120,6 +128,10 @@ fn disclosure_dependencies_stop_at_the_first_stalled_pass() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn disclosure_pass_schedule_caps_total_slot_visits() {
     const MAX_SLOT_VISITS: usize = 65_536;
     let width: usize = kani::any();

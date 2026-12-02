@@ -8,6 +8,10 @@ use super::{
 use crate::{disclosure::DisclosedClaim, PredicateOperand};
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(17)]
 fn policy_requires_the_exact_claim_mode_and_authenticated_operand() {
     const REQUIRED: &str = "/claims/a/0";

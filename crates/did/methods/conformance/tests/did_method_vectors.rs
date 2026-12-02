@@ -17,7 +17,7 @@ use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityC
 use serde_json::Value;
 use thiserror::Error;
 
-const DID_METHOD_VECTORS: &str = include_str!("../../../../../vectors/did-methods.json");
+const DID_METHOD_VECTORS: &str = include_str!("fixtures/did-methods.json");
 
 #[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
 enum VectorTestError {

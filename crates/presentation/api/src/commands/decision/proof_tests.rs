@@ -13,6 +13,10 @@ use super::{
 const MAX_COMMAND_CHECKS: usize = 15;
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(17)]
 fn decision_matches_policy_for_command_sized_reports() {
     let results: [PresentationCheckResult; MAX_COMMAND_CHECKS] =
@@ -51,6 +55,10 @@ fn decision_matches_policy_for_command_sized_reports() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(5)]
 fn requested_issuer_trust_cannot_be_replaced_by_a_passing_signature() {
     let mut signature = symbolic_check(PresentationCheckName::Signature);

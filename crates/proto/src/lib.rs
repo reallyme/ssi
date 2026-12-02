@@ -7,6 +7,11 @@
 //! This crate is message-only. Domain validation, bounded decoding, provider
 //! policy, dispatch, and platform adapters belong to separate layers.
 
+/// Verification-only memory-observation model.
+#[cfg(all(kani, feature = "generated"))]
+#[doc(hidden)]
+pub mod model_optimization_barrier;
+
 /// Generated protobuf boundary.
 ///
 /// Buffa owns its internal bounds checks and emits arithmetic/index operations

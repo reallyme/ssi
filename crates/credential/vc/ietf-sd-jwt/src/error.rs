@@ -7,7 +7,7 @@ use thiserror::Error;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 
 /// Typed failures returned by IETF SD-JWT VC operations.
-#[derive(Debug, Error)]
+#[derive(Clone, Copy, Debug, Error)]
 pub enum IetfSdJwtVcError {
     /// Component-owned failure retained with its local protocol interpretation.
     #[error("upstream component failure")]

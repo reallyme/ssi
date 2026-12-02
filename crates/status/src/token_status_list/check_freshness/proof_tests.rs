@@ -9,6 +9,10 @@ use super::{
 use crate::TokenStatusListPayload;
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn token_freshness_enforces_exclusive_deadlines() {
     let now: u64 = kani::any();
     let policy = TokenStatusListFreshnessPolicy {
@@ -92,4 +96,19 @@ fn freshness_spec(
         return Err(TokenStatusListError::Expired);
     }
     Ok(())
+}
+
+#[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
+fn zeroize_barrier_model_preserves_memory_erasure() {
+    use zeroize::Zeroize;
+
+    let mut bytes: [u8; 4] = kani::any();
+    let contained_data = bytes.iter().any(|value| *value != 0);
+    bytes.zeroize();
+    assert_eq!(bytes, [0; 4]);
+    kani::cover!(contained_data && bytes == [0; 4]);
 }

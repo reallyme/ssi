@@ -13,6 +13,10 @@ use crate::{
 };
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(5)]
 fn requested_credential_checks_preserve_mandatory_blockers() {
     let name: CredentialCheckName = kani::any();
@@ -92,6 +96,10 @@ fn requested_credential_checks_preserve_mandatory_blockers() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(6)]
 fn holder_evidence_is_mapped_before_credential_acceptance() {
     let evidence: Option<bool> = kani::any();
@@ -157,6 +165,10 @@ enum StatusEvidence {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(6)]
 fn adverse_status_evidence_blocks_a_valid_issuer_signature() {
     let now: i64 = kani::any();
@@ -225,6 +237,10 @@ fn adverse_status_evidence_blocks_a_valid_issuer_signature() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(8)]
 fn missing_local_evidence_and_invalid_time_block_credential_acceptance() {
     let valid_from: i64 = kani::any();

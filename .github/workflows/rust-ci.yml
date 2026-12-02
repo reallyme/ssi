@@ -453,8 +453,11 @@ jobs:
         working-directory: reallyme/ssi
         run: |
           set -euo pipefail
+          # The compatibility crate only re-exports the shared implementation.
+          # Compile its facade, then run the owner's full CRL regression suite.
+          cargo test --locked -p identity-revocation-crl-openssl --all-features --no-run
           for package in \
-            identity-revocation-crl-openssl \
+            reallyme-revocation \
             identity-revocation-ocsp-openssl \
             identity-trust-openssl \
             identity-trust-tsl-openssl; do

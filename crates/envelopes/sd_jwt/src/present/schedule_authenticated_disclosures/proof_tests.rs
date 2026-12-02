@@ -6,6 +6,10 @@ use super::{schedule_once, QueueEntry, SdJwtEnvelopeError};
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(5)]
 fn an_authenticated_slot_is_emitted_at_most_once() {
     const WIDTH: usize = 3;
@@ -56,6 +60,10 @@ fn an_authenticated_slot_is_emitted_at_most_once() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 fn authenticated_child_priority_matches_the_next_retry_visit() {
     let parent: Option<(usize, usize)> = kani::any();
     let slot: usize = kani::any();

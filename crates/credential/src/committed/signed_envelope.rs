@@ -222,3 +222,7 @@ fn take_bytes(value: GuardedBytes) -> Vec<u8> {
 #[cfg(test)]
 #[path = "signed_envelope_wire_tests.rs"]
 mod wire_tests;
+
+#[cfg(test)]
+#[path = "signed_envelope_bounds_tests.rs"]
+mod bounds_tests;

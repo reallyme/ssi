@@ -9,6 +9,10 @@ use super::super::{
 use super::{decision_from_checks, PresentationCheckOutcome, PresentationDecision};
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(5)]
 fn adverse_status_survives_presentation_report_filtering() {
     let status = kani::any::<bool>().then(|| PresentationStatusFact {
@@ -70,6 +74,10 @@ fn adverse_status_survives_presentation_report_filtering() {
 }
 
 #[kani::proof]
+#[kani::stub(
+    reallyme_ssi_proto::model_optimization_barrier::original,
+    reallyme_ssi_proto::model_optimization_barrier::observe
+)]
 #[kani::unwind(5)]
 fn negative_trust_evidence_survives_presentation_report_filtering() {
     let name = if kani::any() {

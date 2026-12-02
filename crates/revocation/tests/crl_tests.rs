@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! Tests for OpenSSL-backed CRL parsing.
+
 #![cfg(all(feature = "crl-openssl", not(target_arch = "wasm32")))]
 #![allow(
     clippy::indexing_slicing,
@@ -11,7 +13,6 @@
     clippy::print_stdout,
     clippy::print_stderr
 )]
-//! Tests for OpenSSL-backed CRL parsing.
 
 #[path = "support/crl_builder.rs"]
 mod crl_builder;

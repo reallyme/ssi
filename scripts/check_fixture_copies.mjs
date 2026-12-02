@@ -10,6 +10,8 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const copies = [
+  ["vectors/failure-mapping.json", "crates/proto/tests/fixtures/failure-mapping.json"],
+  ["vectors/did-methods.json", "crates/did/methods/conformance/tests/fixtures/did-methods.json"],
   ["crates/trust/x509/tests/fixtures/qwac_server_auth_cert.der.b64", "crates/eudi/rp-registration/tests/vectors/qwac_server_auth_cert.der.b64"],
   ["vectors/claims/catalog-sources.json", "crates/claims/tests/fixtures/catalog-sources.json"],
   ["vectors/claims/normalization.json", "crates/claims/tests/fixtures/normalization.json"],
