@@ -188,6 +188,12 @@ shared.assertWorkflowPolicy({
   },
   runSteps: [
     {
+      job: "verify-source-sha",
+      name: "Install cargo-outdated",
+      run: "cargo install cargo-outdated --version '=0.20.0' --locked",
+      workingDirectory: "reallyme/ssi",
+    },
+    {
       job: "crates-package",
       name: "Reject excluded tracked and historical paths",
       run: "python3 scripts/check_repository_privacy.py --history HEAD",
