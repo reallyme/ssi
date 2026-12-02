@@ -4,13 +4,20 @@
 
 [package]
 name = "reallyme-architecture-inspector"
-version = "0.1.0"
+version = "0.8.0"
 edition = "2021"
 rust-version = "1.100"
 license = "MIT OR Apache-2.0"
 publish = false
 
 [workspace]
+
+# Whole-repository parsing must fit the bounded inspector runtime. Retain
+# development assertions and overflow checks while optimizing the parser.
+[profile.dev]
+opt-level = 1
+debug-assertions = true
+overflow-checks = true
 
 [dependencies]
 proc-macro2 = { version = "=1.0.107", features = ["span-locations"] }

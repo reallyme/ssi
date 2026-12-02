@@ -18,6 +18,7 @@ use crate::attestation_client_auth::{AttestationPopClaims, SHA_256_BYTES};
 use crate::bind_attested_client_key::AttestedClientKey;
 use crate::error::{OauthError, OauthResult, Reason};
 use crate::jwt::CompactJwt;
+use crate::ClientInstanceStatus;
 
 mod freshness;
 mod proto;
@@ -111,6 +112,12 @@ impl VerifiedAttestationClientAuthentication {
     #[must_use]
     pub fn trust_evidence(&self) -> &WalletAttestationTrustEvidence {
         &self.verified_attestation.trust_evidence
+    }
+
+    /// Returns the verified WIA status reference to bind to issuance authorization.
+    #[must_use]
+    pub fn client_instance_status(&self) -> Option<&ClientInstanceStatus> {
+        self.verified_attestation.client_instance_status()
     }
 
     /// Projects the atomic receipt into the canonical protobuf contract.
@@ -404,6 +411,7 @@ pub struct VerifiedClientAttestation {
     client_attestation_sha256: [u8; SHA_256_BYTES],
     attested_client_key: AttestedClientKey,
     trust_evidence: WalletAttestationTrustEvidence,
+    client_instance_status: Option<ClientInstanceStatus>,
 }
 
 impl fmt::Debug for VerifiedClientAttestation {
@@ -423,10 +431,12 @@ impl VerifiedClientAttestation {
             return Err(OauthError::new(Reason::InvalidAttestationReceipt));
         }
         let attested_client_key = AttestedClientKey::from_client_attestation(client_attestation)?;
+        let client_instance_status = ClientInstanceStatus::parse(client_attestation)?;
         Ok(Self {
             client_attestation_sha256,
             attested_client_key,
             trust_evidence,
+            client_instance_status,
         })
     }
 
@@ -440,6 +450,12 @@ impl VerifiedClientAttestation {
     #[must_use]
     pub fn trust_evidence(&self) -> &WalletAttestationTrustEvidence {
         &self.trust_evidence
+    }
+
+    /// Returns the authenticated WIA revocation reference, if present.
+    #[must_use]
+    pub const fn client_instance_status(&self) -> Option<&ClientInstanceStatus> {
+        self.client_instance_status.as_ref()
     }
 
     pub(crate) fn validate_trust_evidence_freshness(
@@ -457,6 +473,7 @@ impl Zeroize for VerifiedClientAttestation {
         self.client_attestation_sha256.zeroize();
         self.attested_client_key.zeroize();
         self.trust_evidence.zeroize();
+        self.client_instance_status.zeroize();
     }
 }
 

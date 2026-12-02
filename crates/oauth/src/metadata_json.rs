@@ -80,16 +80,26 @@ fn strings_from_projection(list: &LegacyMetadataStringList) -> Vec<String> {
 pub(super) fn from_projection<E: de::Error>(
     wire: &LegacyAuthorizationServerMetadata,
 ) -> Result<AuthorizationServerMetadata, E> {
-    // Decode grant enums before copying identifiers. A rejected grant leaves
-    // all received strings under the generated wiping owner.
+    // Servers may offer grants this client cannot exercise. Preserve the
+    // presence of the list so an explicit list never activates RFC 8414's
+    // omitted-list authorization-code default.
     let grants = wire
         .grant_types_supported
         .as_option()
         .map(|list| {
-            list.values
-                .iter()
-                .map(|label| GrantType::deserialize(de::value::StrDeserializer::<E>::new(label)))
-                .collect::<Result<Vec<_>, E>>()
+            let mut supported = Vec::new();
+            for label in &list.values {
+                crate::validation::validate_token(label).map_err(E::custom)?;
+                if label.bytes().any(|byte| !byte.is_ascii_graphic()) {
+                    return Err(E::custom("invalid grant type"));
+                }
+                if let Ok(grant) =
+                    GrantType::deserialize(de::value::StrDeserializer::<E>::new(label))
+                {
+                    supported.push(grant);
+                }
+            }
+            Ok(supported)
         })
         .transpose()?;
     Ok(AuthorizationServerMetadata {

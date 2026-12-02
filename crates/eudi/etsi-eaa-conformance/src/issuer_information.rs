@@ -119,6 +119,24 @@ impl IssuerInformationSummary {
 pub fn validate_issuer_information(
     entries: &[IssuerInformationEntry<'_>],
 ) -> core::result::Result<IssuerInformationSummary, IssuerInformationError> {
+    validate_issuer_information_for(entries, false)
+}
+
+/// Validates issuer information for the EU profile under Regulation 2026/1731.
+///
+/// Annex XI requires the provider registration certificate and voids the
+/// registrar-dataset requirements. This function validates the container.
+/// Provider-registration trust and credential authorization remain separate.
+pub fn validate_eu_issuer_information(
+    entries: &[IssuerInformationEntry<'_>],
+) -> core::result::Result<IssuerInformationSummary, IssuerInformationError> {
+    validate_issuer_information_for(entries, true)
+}
+
+fn validate_issuer_information_for(
+    entries: &[IssuerInformationEntry<'_>],
+    require_registration_certificate: bool,
+) -> Result<IssuerInformationSummary, IssuerInformationError> {
     if entries.is_empty() {
         return Err(IssuerInformationError::new(
             IssuerInformationErrorReason::EmptyIssuerInformation,
@@ -138,7 +156,7 @@ pub fn validate_issuer_information(
             IssuerInformationError::new(IssuerInformationErrorReason::InvalidFormat)
         })?;
         match entry.format {
-            REGISTRAR_DATASET_FORMAT => {
+            REGISTRAR_DATASET_FORMAT if !require_registration_certificate => {
                 let count = validate_registrar_dataset(entry.data)?;
                 registrar_dataset_count =
                     registrar_dataset_count.checked_add(1).ok_or_else(|| {
@@ -155,7 +173,13 @@ pub fn validate_issuer_information(
                     })?;
             }
             REGISTRATION_CERTIFICATE_FORMAT => {
-                if entry.data.is_null() {
+                if entry.data.is_null()
+                    || (require_registration_certificate
+                        && entry
+                            .data
+                            .as_str()
+                            .is_none_or(|value| value.trim().is_empty()))
+                {
                     return Err(IssuerInformationError::new(
                         IssuerInformationErrorReason::InvalidRegistrationCertificate,
                     ));
@@ -171,7 +195,12 @@ pub fn validate_issuer_information(
             _ => {}
         }
     }
-    if registrar_dataset_count == 0 {
+    if require_registration_certificate && registration_certificate_count == 0 {
+        return Err(IssuerInformationError::new(
+            IssuerInformationErrorReason::InvalidRegistrationCertificate,
+        ));
+    }
+    if !require_registration_certificate && registrar_dataset_count == 0 {
         return Err(IssuerInformationError::new(
             IssuerInformationErrorReason::MissingRegistrarDataset,
         ));

@@ -68,3 +68,37 @@ enum WrpEntitlement {
   // Legacy JSON value "https://uri.etsi.org/19475/Entitlement/ESig_ESeal_Creation_Provider".
   WRP_ENTITLEMENT_ESIGNATURE_ESEAL_CREATION_PROVIDER = 10 [(identity.json.legacy.v1.legacy_json_name) = "https://uri.etsi.org/19475/Entitlement/ESig_ESeal_Creation_Provider", (identity.json.legacy.v1.legacy_serde_index) = 9];
 }
+
+// TS5 lifecycle labels retain their established lowercase JSON spelling.
+enum ServiceRegistrationStatus {
+  option (identity.json.legacy.v1.legacy_serde_name) = "ServiceRegistrationStatus";
+  SERVICE_REGISTRATION_STATUS_UNSPECIFIED = 0;
+  SERVICE_REGISTRATION_STATUS_ACTIVE = 1 [(identity.json.legacy.v1.legacy_json_name) = "active", (identity.json.legacy.v1.legacy_serde_index) = 0];
+  SERVICE_REGISTRATION_STATUS_SUSPENDED = 2 [(identity.json.legacy.v1.legacy_json_name) = "suspended", (identity.json.legacy.v1.legacy_serde_index) = 1];
+  SERVICE_REGISTRATION_STATUS_REVOKED = 3 [(identity.json.legacy.v1.legacy_json_name) = "revoked", (identity.json.legacy.v1.legacy_serde_index) = 2];
+}
+
+message LegacyServiceRegistrationLifecycle {
+  ServiceRegistrationStatus status = 1 [(identity.json.legacy.v1.legacy_serde_enum) = true];
+  string created_at = 2 [debug_redact = true];
+  optional string suspended_at = 3 [debug_redact = true];
+  optional string revoked_at = 4 [debug_redact = true];
+}
+
+// TS5 v1.6 uses typed identifiers; v1.6.1 also admits a certificate identifier.
+// The compatibility JSON is the untagged array-or-string representation.
+message LegacyServiceReferenceIdentifier {
+  oneof kind {
+    LegacyServiceReferenceIdentifiers typed = 1 [debug_redact = true];
+    string certificate_identifier = 2 [debug_redact = true];
+  }
+}
+
+message LegacyServiceReferenceIdentifiers {
+  repeated LegacyRegistrationIdentifier values = 1 [debug_redact = true];
+}
+
+message LegacyRegistrationIdentifier {
+  string identifier = 1 [debug_redact = true];
+  string kind = 2 [json_name = "type", debug_redact = true];
+}

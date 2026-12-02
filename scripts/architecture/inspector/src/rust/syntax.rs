@@ -102,7 +102,14 @@ pub(super) fn mapping_source(item: &syn::ItemImpl) -> Option<String> {
     let syn::PathArguments::AngleBracketed(arguments) = &segment.arguments else {
         return None;
     };
-    let Some(syn::GenericArgument::Type(syn::Type::Path(source))) = arguments.args.first() else {
+    let Some(syn::GenericArgument::Type(source)) = arguments.args.first() else {
+        return None;
+    };
+    let source = match source {
+        syn::Type::Reference(reference) => reference.elem.as_ref(),
+        other => other,
+    };
+    let syn::Type::Path(source) = source else {
         return None;
     };
     let syn::Type::Path(target) = item.self_ty.as_ref() else {

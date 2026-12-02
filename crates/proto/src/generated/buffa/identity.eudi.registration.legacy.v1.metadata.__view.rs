@@ -628,3 +628,729 @@ impl<'a> ::buffa::MessageName for MsoMdocMetadataView<'a> {
 ::buffa::impl_default_view_instance!(MsoMdocMetadataView);
 ::buffa::impl_view_reborrow!(MsoMdocMetadataView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(MsoMdocMetadataView);
+#[derive(Clone, Default)]
+pub struct LegacyServiceRegistrationLifecycleView<'a> {
+    /// Field 1: `status`
+    pub status: ::buffa::EnumValue<super::super::ServiceRegistrationStatus>,
+    /// Field 2: `created_at`
+    pub created_at: &'a str,
+    /// Field 3: `suspended_at`
+    pub suspended_at: ::core::option::Option<&'a str>,
+    /// Field 4: `revoked_at`
+    pub revoked_at: ::core::option::Option<&'a str>,
+}
+impl<'a> ::core::fmt::Debug for LegacyServiceRegistrationLifecycleView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyServiceRegistrationLifecycleView")
+            .field("status", &::core::format_args!("[REDACTED]"))
+            .field("created_at", &::core::format_args!("[REDACTED]"))
+            .field("suspended_at", &::core::format_args!("[REDACTED]"))
+            .field("revoked_at", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for LegacyServiceRegistrationLifecycleView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop
+for LegacyServiceRegistrationLifecycleView<'a> {}
+impl<'a> ::core::ops::Drop for LegacyServiceRegistrationLifecycleView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for LegacyServiceRegistrationLifecycleView<'a> {
+    type Owned = super::super::LegacyServiceRegistrationLifecycle;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.status = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.created_at = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.suspended_at = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.revoked_at = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::LegacyServiceRegistrationLifecycle,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::LegacyServiceRegistrationLifecycle,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::LegacyServiceRegistrationLifecycle as ::core::default::Default>::default();
+        __owned.status = self.status;
+        __owned.created_at = ::buffa::ProtoString::copy_from_str(self.created_at);
+        __owned.suspended_at = self
+            .suspended_at
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.revoked_at = self.revoked_at.map(::buffa::ProtoString::copy_from_str);
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for LegacyServiceRegistrationLifecycleView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        {
+            let val = self.status.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        if !self.created_at.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.created_at) as u64;
+        }
+        if let ::core::option::Option::Some(ref v) = self.suspended_at {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(ref v) = self.revoked_at {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        {
+            let val = self.status.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(1u32, val, buf);
+            }
+        }
+        if !self.created_at.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.created_at, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.suspended_at {
+            ::buffa::types::put_string_field(3u32, v, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.revoked_at {
+            ::buffa::types::put_string_field(4u32, v, buf);
+        }
+    }
+}
+impl<'a> ::buffa::MessageName for LegacyServiceRegistrationLifecycleView<'a> {
+    const PACKAGE: &'static str = "identity.eudi.registration.legacy.v1";
+    const NAME: &'static str = "LegacyServiceRegistrationLifecycle";
+    const FULL_NAME: &'static str = "identity.eudi.registration.legacy.v1.LegacyServiceRegistrationLifecycle";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.eudi.registration.legacy.v1.LegacyServiceRegistrationLifecycle";
+}
+::buffa::impl_default_view_instance!(LegacyServiceRegistrationLifecycleView);
+::buffa::impl_view_reborrow!(LegacyServiceRegistrationLifecycleView);
+::buffa::unsafe_impl_view_lifetime_parametric!(LegacyServiceRegistrationLifecycleView);
+/// TS5 v1.6 uses typed identifiers; v1.6.1 also admits a certificate identifier.
+/// The compatibility JSON is the untagged array-or-string representation.
+#[derive(Clone, Default)]
+pub struct LegacyServiceReferenceIdentifierView<'a> {
+    pub kind: ::core::option::Option<
+        super::super::__buffa::view::oneof::legacy_service_reference_identifier::Kind<'a>,
+    >,
+}
+impl<'a> ::core::fmt::Debug for LegacyServiceReferenceIdentifierView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyServiceReferenceIdentifierView")
+            .field("kind", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for LegacyServiceReferenceIdentifierView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::LegacyServiceReferenceIdentifiersView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for LegacyServiceReferenceIdentifierView<'a> {}
+impl<'a> ::core::ops::Drop for LegacyServiceReferenceIdentifierView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for LegacyServiceReferenceIdentifierView<'a> {
+    type Owned = super::super::LegacyServiceReferenceIdentifier;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::legacy_service_reference_identifier::Kind::Typed(
+                        ref mut existing,
+                    ),
+                ) = view.kind
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.kind = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::legacy_service_reference_identifier::Kind::Typed(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::LegacyServiceReferenceIdentifiersView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.kind = ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::legacy_service_reference_identifier::Kind::CertificateIdentifier(
+                        ::buffa::types::borrow_str(&mut cur)?,
+                    ),
+                );
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::LegacyServiceReferenceIdentifier,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::LegacyServiceReferenceIdentifier,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::LegacyServiceReferenceIdentifier as ::core::default::Default>::default();
+        __owned.kind = match self.kind.as_ref() {
+            ::core::option::Option::Some(v) => {
+                ::core::option::Option::Some(
+                    match v {
+                        super::super::__buffa::view::oneof::legacy_service_reference_identifier::Kind::Typed(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::legacy_service_reference_identifier::Kind::Typed(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::legacy_service_reference_identifier::Kind::CertificateIdentifier(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::legacy_service_reference_identifier::Kind::CertificateIdentifier(
+                                ::buffa::ProtoString::copy_from_str(v),
+                            )
+                        }
+                    },
+                )
+            }
+            ::core::option::Option::None => ::core::option::Option::None,
+        };
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for LegacyServiceReferenceIdentifierView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(ref v) = self.kind {
+            match v {
+                super::super::__buffa::view::oneof::legacy_service_reference_identifier::Kind::Typed(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::legacy_service_reference_identifier::Kind::CertificateIdentifier(
+                    x,
+                ) => {
+                    size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
+                }
+            }
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(ref v) = self.kind {
+            match v {
+                super::super::__buffa::view::oneof::legacy_service_reference_identifier::Kind::Typed(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                super::super::__buffa::view::oneof::legacy_service_reference_identifier::Kind::CertificateIdentifier(
+                    x,
+                ) => {
+                    ::buffa::types::put_string_field(2u32, x, buf);
+                }
+            }
+        }
+    }
+}
+impl<'a> ::buffa::MessageName for LegacyServiceReferenceIdentifierView<'a> {
+    const PACKAGE: &'static str = "identity.eudi.registration.legacy.v1";
+    const NAME: &'static str = "LegacyServiceReferenceIdentifier";
+    const FULL_NAME: &'static str = "identity.eudi.registration.legacy.v1.LegacyServiceReferenceIdentifier";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.eudi.registration.legacy.v1.LegacyServiceReferenceIdentifier";
+}
+::buffa::impl_default_view_instance!(LegacyServiceReferenceIdentifierView);
+::buffa::impl_view_reborrow!(LegacyServiceReferenceIdentifierView);
+::buffa::unsafe_impl_view_lifetime_parametric!(LegacyServiceReferenceIdentifierView);
+#[derive(Clone, Default)]
+pub struct LegacyServiceReferenceIdentifiersView<'a> {
+    /// Field 1: `values`
+    pub values: ::buffa::sensitive::RepeatedView<
+        'a,
+        super::super::__buffa::view::LegacyRegistrationIdentifierView<'a>,
+    >,
+}
+impl<'a> ::core::fmt::Debug for LegacyServiceReferenceIdentifiersView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyServiceReferenceIdentifiersView")
+            .field("values", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for LegacyServiceReferenceIdentifiersView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::LegacyRegistrationIdentifierView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.values);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop
+for LegacyServiceReferenceIdentifiersView<'a> {}
+impl<'a> ::core::ops::Drop for LegacyServiceReferenceIdentifiersView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for LegacyServiceReferenceIdentifiersView<'a> {
+    type Owned = super::super::LegacyServiceReferenceIdentifiers;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                ctx.register_element_memory(
+                    ::core::mem::size_of::<
+                        super::super::__buffa::view::LegacyRegistrationIdentifierView,
+                    >(),
+                )?;
+                view.values
+                    .push(
+                        <super::super::__buffa::view::LegacyRegistrationIdentifierView as ::buffa::MessageView>::decode_view_ctx(
+                            sub,
+                            __sub_ctx,
+                        )?,
+                    );
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::LegacyServiceReferenceIdentifiers,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::LegacyServiceReferenceIdentifiers,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::LegacyServiceReferenceIdentifiers as ::core::default::Default>::default();
+        __owned.values = self
+            .values
+            .iter()
+            .map(|v| v.to_owned_from_source(__buffa_src))
+            .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?;
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for LegacyServiceReferenceIdentifiersView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        for v in &self.values {
+            let __slot = __cache.reserve();
+            let inner_size = v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        for v in &self.values {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            v.write_to(__cache, buf);
+        }
+    }
+}
+impl<'a> ::buffa::MessageName for LegacyServiceReferenceIdentifiersView<'a> {
+    const PACKAGE: &'static str = "identity.eudi.registration.legacy.v1";
+    const NAME: &'static str = "LegacyServiceReferenceIdentifiers";
+    const FULL_NAME: &'static str = "identity.eudi.registration.legacy.v1.LegacyServiceReferenceIdentifiers";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.eudi.registration.legacy.v1.LegacyServiceReferenceIdentifiers";
+}
+::buffa::impl_default_view_instance!(LegacyServiceReferenceIdentifiersView);
+::buffa::impl_view_reborrow!(LegacyServiceReferenceIdentifiersView);
+::buffa::unsafe_impl_view_lifetime_parametric!(LegacyServiceReferenceIdentifiersView);
+#[derive(Clone, Default)]
+pub struct LegacyRegistrationIdentifierView<'a> {
+    /// Field 1: `identifier`
+    pub identifier: &'a str,
+    /// Field 2: `kind`
+    pub kind: &'a str,
+}
+impl<'a> ::core::fmt::Debug for LegacyRegistrationIdentifierView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyRegistrationIdentifierView")
+            .field("identifier", &::core::format_args!("[REDACTED]"))
+            .field("kind", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for LegacyRegistrationIdentifierView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for LegacyRegistrationIdentifierView<'a> {}
+impl<'a> ::core::ops::Drop for LegacyRegistrationIdentifierView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for LegacyRegistrationIdentifierView<'a> {
+    type Owned = super::super::LegacyRegistrationIdentifier;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.identifier = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.kind = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::LegacyRegistrationIdentifier,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::LegacyRegistrationIdentifier,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::LegacyRegistrationIdentifier as ::core::default::Default>::default();
+        __owned.identifier = ::buffa::ProtoString::copy_from_str(self.identifier);
+        __owned.kind = ::buffa::ProtoString::copy_from_str(self.kind);
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for LegacyRegistrationIdentifierView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.identifier.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.identifier) as u64;
+        }
+        if !self.kind.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.kind) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.identifier.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.identifier, buf);
+        }
+        if !self.kind.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.kind, buf);
+        }
+    }
+}
+impl<'a> ::buffa::MessageName for LegacyRegistrationIdentifierView<'a> {
+    const PACKAGE: &'static str = "identity.eudi.registration.legacy.v1";
+    const NAME: &'static str = "LegacyRegistrationIdentifier";
+    const FULL_NAME: &'static str = "identity.eudi.registration.legacy.v1.LegacyRegistrationIdentifier";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.eudi.registration.legacy.v1.LegacyRegistrationIdentifier";
+}
+::buffa::impl_default_view_instance!(LegacyRegistrationIdentifierView);
+::buffa::impl_view_reborrow!(LegacyRegistrationIdentifierView);
+::buffa::unsafe_impl_view_lifetime_parametric!(LegacyRegistrationIdentifierView);

@@ -62,6 +62,8 @@ impl JwtSigner for TestSigner {
 struct TestVerifier {
     replay_checked: Cell<bool>,
     pop_signature_checked: Cell<bool>,
+    verified_status_index: Cell<Option<u64>>,
+    accept_current_status: bool,
 }
 
 impl TestVerifier {
@@ -69,6 +71,8 @@ impl TestVerifier {
         Self {
             replay_checked: Cell::new(false),
             pop_signature_checked: Cell::new(false),
+            verified_status_index: Cell::new(None),
+            accept_current_status: false,
         }
     }
 }
@@ -117,6 +121,20 @@ impl AttestationClientAuthenticationVerifier for TestVerifier {
     ) -> Result<(), OauthError> {
         self.pop_signature_checked.set(true);
         self.verify(protected_header, signing_input, signature)
+    }
+
+    fn verify_client_instance_status(
+        &self,
+        _verified_attestation: &VerifiedClientAttestation,
+        status: &reallyme_openid_oauth::ClientInstanceStatus,
+        _current_time: i64,
+    ) -> Result<(), OauthError> {
+        self.verified_status_index.set(Some(status.index()));
+        if self.accept_current_status {
+            Ok(())
+        } else {
+            Err(OauthError::new(Reason::InvalidClientAttestation))
+        }
     }
 
     fn check_replay(

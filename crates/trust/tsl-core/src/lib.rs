@@ -20,6 +20,7 @@
 //!
 /// Typed errors for portable TSL parsing.
 pub mod error;
+mod map_extra_error_to_proto;
 /// Normalized TSL and trust-service models.
 pub mod model;
 /// Portable XML parser for LOTL and national TSL documents.

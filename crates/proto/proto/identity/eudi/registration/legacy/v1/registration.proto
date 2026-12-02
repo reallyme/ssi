@@ -1,0 +1,100 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.eudi.registration.legacy.v1;
+
+import "identity/eudi/registration/legacy/v1/metadata.proto";
+import "identity/json/legacy/v1/wire_options.proto";
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.eudi.registration.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Normalized, validated registration records preserve the legacy JSON contract.
+// Version-specific signed input remains an external protocol projection.
+message LegacyWalletRelyingParty {
+  option (identity.json.legacy.v1.legacy_serde_message_name) = "WalletRelyingParty";
+  optional bool is_psb = 1 [json_name = "isPSB"];
+  LegacySupervisoryAuthority supervisory_authority = 2 [(identity.json.legacy.v1.legacy_serde_skip_unset) = true, debug_redact = true];
+  optional string trade_name = 3 [debug_redact = true];
+  string registry_uri = 4 [json_name = "registryURI", debug_redact = true];
+  repeated LegacyWalletRelyingPartyService services = 5 [debug_redact = true];
+  repeated LegacyPolicyReference policy = 6 [(identity.json.legacy.v1.legacy_serde_skip_empty) = true, debug_redact = true];
+  optional int64 provider_type = 7;
+  optional string x5c = 8 [debug_redact = true];
+}
+
+message LegacyWalletRelyingPartyService {
+  option (identity.json.legacy.v1.legacy_serde_message_name) = "WalletRelyingPartyService";
+  string service_trade_name = 1 [debug_redact = true];
+  optional string service_identifier = 2 [debug_redact = true];
+  optional string support_uri = 3 [json_name = "supportURI", debug_redact = true];
+  optional string email = 4 [debug_redact = true];
+  optional string phone = 5 [debug_redact = true];
+  repeated LegacyLocalizedTextList service_descriptions = 6 [json_name = "srvDescription", (identity.json.legacy.v1.legacy_serde_skip_empty) = true, debug_redact = true];
+  repeated LegacyIntendedUse intended_uses = 7 [debug_redact = true];
+  repeated WrpEntitlement entitlements = 8 [(identity.json.legacy.v1.legacy_serde_enum) = true, (identity.json.legacy.v1.legacy_serde_max_entries) = 128, (identity.json.legacy.v1.legacy_serde_skip_empty) = true];
+  repeated string sub_entitlements = 9 [(identity.json.legacy.v1.legacy_serde_skip_empty) = true, debug_redact = true];
+  repeated LegacyProvidedAttestation provides_attestations = 10 [(identity.json.legacy.v1.legacy_serde_skip_empty) = true, debug_redact = true];
+  repeated LegacyWalletRelyingPartyService uses_intermediaries = 11 [(identity.json.legacy.v1.legacy_serde_skip_empty) = true, debug_redact = true];
+  bool is_intermediary = 12 [(identity.json.legacy.v1.legacy_serde_skip_false) = true];
+  repeated string served_wrp_services = 13 [(identity.json.legacy.v1.legacy_serde_skip_empty) = true, debug_redact = true];
+  LegacyServiceRegistrationLifecycle lifecycle = 14 [(identity.json.legacy.v1.legacy_serde_flatten) = true, debug_redact = true];
+}
+
+message LegacyIntendedUse {
+  option (identity.json.legacy.v1.legacy_serde_message_name) = "IntendedUse";
+  repeated LegacyLocalizedText purpose = 1 [debug_redact = true];
+  repeated LegacyPolicyReference privacy_policy = 2 [debug_redact = true];
+  string intended_use_identifier = 3 [debug_redact = true];
+  optional string created_at = 4 [debug_redact = true];
+  optional string revoked_at = 5 [debug_redact = true];
+  repeated LegacyCredentialRequest credentials = 6 [debug_redact = true];
+}
+
+message LegacyCredentialRequest {
+  option (identity.json.legacy.v1.legacy_serde_message_name) = "CredentialRequest";
+  string format = 1;
+  CredentialMetadata meta = 2 [debug_redact = true];
+  repeated LegacyClaimPath claims = 3 [debug_redact = true];
+}
+
+message LegacyLocalizedText {
+  option (identity.json.legacy.v1.legacy_serde_message_name) = "LocalizedText";
+  string lang = 1;
+  string content = 2 [debug_redact = true];
+}
+
+message LegacyLocalizedTextList {
+  option (identity.json.legacy.v1.legacy_serde_transparent) = true;
+  repeated LegacyLocalizedText values = 1 [debug_redact = true];
+}
+
+message LegacyProvidedAttestation {
+  option (identity.json.legacy.v1.legacy_serde_message_name) = "ProvidedAttestation";
+  string format = 1;
+  string kind = 2 [json_name = "type", debug_redact = true];
+}
+
+message LegacySupervisoryAuthority {
+  option (identity.json.legacy.v1.legacy_serde_message_name) = "SupervisoryAuthority";
+  string country = 1 [debug_redact = true];
+  string name = 2 [debug_redact = true];
+  repeated string email = 3 [(identity.json.legacy.v1.legacy_serde_skip_empty) = true, debug_redact = true];
+  repeated string form_uri = 4 [json_name = "formURI", (identity.json.legacy.v1.legacy_serde_skip_empty) = true, debug_redact = true];
+  repeated string phone = 5 [(identity.json.legacy.v1.legacy_serde_skip_empty) = true, debug_redact = true];
+}
+
+message LegacyPolicyReference {
+  option (identity.json.legacy.v1.legacy_serde_message_name) = "PolicyReference";
+  string policy_uri = 1 [json_name = "policyURI", debug_redact = true];
+  string kind = 2 [json_name = "type"];
+}
+
+message LegacyClaimPath {
+  option (identity.json.legacy.v1.legacy_serde_message_name) = "ClaimPath";
+  string path = 1 [debug_redact = true];
+}

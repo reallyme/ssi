@@ -19,6 +19,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 use crate::json::StrictValue;
 
 mod project;
+mod reference_json;
 mod validate;
 
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
@@ -59,6 +60,30 @@ pub(crate) struct RawWalletRelyingPartyV1_6 {
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawServiceV1_6 {
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    status: Option<super::ServiceRegistrationStatus>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    created_at: Option<GuardedJsonString>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    suspended_at: Option<GuardedJsonString>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    revoked_at: Option<GuardedJsonString>,
     service_trade_name: GuardedJsonString,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     service_identifier: Option<GuardedJsonString>,
@@ -95,6 +120,14 @@ struct RawServiceV1_6 {
     served_wrp_services: Option<Vec<RawServiceReference>>,
 }
 
+fn deserialize_present<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    T::deserialize(deserializer).map(Some)
+}
+
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawIntendedUseV1_6 {
@@ -120,9 +153,7 @@ struct RawProvidedAttestationV1_6 {
     format: GuardedJsonString,
     #[serde(rename = "type")]
     kind: GuardedJsonString,
-    // The v1.6 prose and JSON Schema use `trustedAuthorities`; the OpenAPI
-    // artifact currently says `trustAuthorities`. The data-model spelling is
-    // intentionally selected here rather than accepting both silently.
+    // The v1.6.1 OpenAPI erratum aligns this spelling with the data model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     trusted_authorities: Option<Vec<RawTrustAuthority>>,
 }
@@ -139,10 +170,16 @@ struct RawTrustAuthority {
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RawServiceReference {
-    identifier: Vec<RawIdentifier>,
+    identifier: RawServiceReferenceIdentifier,
     service_identifier: GuardedJsonString,
     #[serde(rename = "registryURI")]
     registry_uri: GuardedJsonString,
+}
+
+#[derive(Zeroize, ZeroizeOnDrop)]
+enum RawServiceReferenceIdentifier {
+    Typed(Vec<RawIdentifier>),
+    CertificateIdentifier(GuardedJsonString),
 }
 
 #[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]

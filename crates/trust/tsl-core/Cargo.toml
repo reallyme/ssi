@@ -18,7 +18,7 @@ quick-xml = { version = "0.42.0", features = ["serialize"] }
 zeroize = { workspace = true, features = ["derive"] }
 time = { workspace = true, features = ["parsing"] }
 url = { workspace = true }
-codec-base64 = { package = "reallyme-codec-base64", version = "0.4.6" }
+codec-base64 = { package = "reallyme-codec-base64", version = "0.4.7" }
 
 [dev-dependencies]
 reallyme-crypto = { workspace = true, features = ["sha2"] }

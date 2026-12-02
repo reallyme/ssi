@@ -19,6 +19,7 @@ include = [
     "/tests/**/*",
     "/tools/generate_legacy_projections.rs",
     "/tools/generate_legacy_oauth.rs",
+    "/tools/generate_legacy_registration.rs",
     "/tools/generate_legacy_jades.rs",
     "/tools/generate_legacy_mdoc.rs",
     "/tools/generate_legacy_sd_jwt.rs",

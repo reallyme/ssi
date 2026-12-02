@@ -125,6 +125,52 @@ fn authenticates_exact_chain_time_and_p256_signature() {
 }
 
 #[test]
+fn accepts_equivalent_status_list_media_types_and_rejects_other_types_before_trust() {
+    let (public_key, private_key) =
+        generate_keypair(Algorithm::P256).expect("fixture key generation");
+    let chain = [TEST_LEAF_DER.to_vec(), TEST_ISSUER_DER.to_vec()];
+    let encoded_chain: Vec<String> = chain.iter().map(|der| bytes_to_base64(der)).collect();
+    let claims = claims();
+
+    for media_type in [
+        "application/statuslist+jwt",
+        "APPLICATION/STATUSLIST+JWT",
+        "StatusList+JWT",
+    ] {
+        let header = serde_json::json!({
+            "alg": "ES256",
+            "typ": media_type,
+            "x5c": encoded_chain,
+        });
+        let token = sign_x5c_jwt_with_header(&claims, &private_key, &header.to_string());
+        verify_x5c_fixture(
+            &token,
+            &public_key,
+            &claims.sub,
+            1_800_000_100,
+            TokenStatusListFreshnessPolicy::default(),
+        )
+        .expect("equivalent protected media type must verify");
+    }
+
+    for media_type in [
+        "",
+        "application/statuslist+cwt",
+        "text/statuslist+jwt",
+        "application/statuslist+jwt; charset=utf-8",
+        "statuslist+jwt ",
+    ] {
+        let header = serde_json::json!({
+            "alg": "ES256",
+            "typ": media_type,
+            "x5c": encoded_chain,
+        });
+        let token = sign_x5c_jwt_with_header(&claims, &private_key, &header.to_string());
+        assert_invalid_header_before_resolution(&token);
+    }
+}
+
+#[test]
 fn rejects_untrusted_and_tampered_chains() {
     let (public_key, private_key) =
         generate_keypair(Algorithm::P256).expect("fixture key generation");

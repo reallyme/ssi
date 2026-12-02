@@ -14,12 +14,13 @@ mod generate_legacy_did;
 mod generate_legacy_jades;
 mod generate_legacy_mdoc;
 mod generate_legacy_oauth;
+mod generate_legacy_registration;
 mod generate_legacy_sd_jwt;
 mod generate_legacy_values;
 mod generate_signed_transport_fields;
 
 const SD_JWT_SCHEMA: &str = "identity/credential/legacy/v1/sd_jwt.proto";
-const SCHEMAS: [&str; 21] = [
+const SCHEMAS: [&str; 22] = [
     "identity/credential/mdoc/legacy/v1/mdoc.proto",
     "identity/did/document/legacy/v1/document.proto",
     "identity/trust/jades/legacy/v1/header.proto",
@@ -34,6 +35,7 @@ const SCHEMAS: [&str; 21] = [
     "identity/credential/legacy/v1/jwt_payload.proto",
     SD_JWT_SCHEMA,
     "identity/eudi/registration/legacy/v1/metadata.proto",
+    "identity/eudi/registration/legacy/v1/registration.proto",
     "identity/did/attestation/legacy/v1/core_attestation.proto",
     "identity/did/projection/legacy/v1/projection_binding.proto",
     "identity/did/validation/legacy/v1/diagnostic.proto",
@@ -73,6 +75,7 @@ enum GenerationError {
     UnsupportedSdJwtSchema,
     UnsupportedJadesSchema,
     UnsupportedLegacyValueSchema,
+    UnsupportedRegistrationSchema,
     WriteLegacyValueBindings,
 }
 
@@ -192,7 +195,7 @@ fn main() -> Result<(), GenerationError> {
     let config = generate_legacy_mdoc::configure(configure_jwt_claims_json(
         configure_projection_json(configure_registration_json(config)),
     ));
-    let config = config
+    let config = generate_legacy_registration::configure(config, &descriptors)?
         .message_attribute(
             ".identity.eudi.registration.legacy.v1.ArtifactDigest",
             "#[serde(transparent)]",
@@ -414,9 +417,18 @@ fn configure_projection_json(config: buffa_build::Config) -> buffa_build::Config
 }
 
 fn configure_registration_json(config: buffa_build::Config) -> buffa_build::Config {
-    let mut config = config
-        .message_attribute(REGISTRATION_PACKAGE, SERIALIZE)
-        .bytes_type_custom_in("crate::GuardedBytes", &[REGISTRATION_PACKAGE]);
+    let mut config = config.bytes_type_custom_in("crate::GuardedBytes", &[REGISTRATION_PACKAGE]);
+    for message in [
+        "ArtifactDigest",
+        "CredentialMetadata",
+        "DcSdJwtMetadata",
+        "MsoMdocMetadata",
+        "LegacyRegistrationBinding",
+        "LegacyWrprcSemanticClaims",
+        "LegacyServiceRegistrationLifecycle",
+    ] {
+        config = config.message_attribute(format!("{REGISTRATION_PACKAGE}.{message}"), SERIALIZE);
+    }
     for field in [
         "national_register_reference_digest",
         "registration_snapshot_digest",

@@ -124,10 +124,11 @@ impl serde::Serialize for ProtocolProfile {
     }
 }
 
-// Keep the semantic enum independent of the schema's legacy wire spelling.
-impl serde::Serialize for WrpEntitlement {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let value = match self {
+impl WrpEntitlement {
+    pub(in crate::model) const fn to_projection(
+        self,
+    ) -> reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement {
+        match self {
             Self::ServiceProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_SERVICE_PROVIDER,
             Self::QualifiedEaaProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_QUALIFIED_EAA_PROVIDER,
             Self::NonQualifiedEaaProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_NON_QUALIFIED_EAA_PROVIDER,
@@ -138,7 +139,12 @@ impl serde::Serialize for WrpEntitlement {
             Self::RemoteQualifiedEsealDeviceProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_REMOTE_QUALIFIED_ESEAL_DEVICE_PROVIDER,
             Self::RemoteQualifiedEsignatureDeviceProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_REMOTE_QUALIFIED_ESIGNATURE_DEVICE_PROVIDER,
             Self::EsignatureEsealCreationProvider => reallyme_ssi_proto::generated::legacy_registration::WrpEntitlement::WRP_ENTITLEMENT_ESIGNATURE_ESEAL_CREATION_PROVIDER,
-        };
-        value.serialize_legacy(serializer)
+        }
+    }
+}
+
+impl serde::Serialize for WrpEntitlement {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.to_projection().serialize_legacy(serializer)
     }
 }

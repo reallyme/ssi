@@ -162,7 +162,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -182,7 +182,7 @@ jobs:
         env:
           RUST_TEST_THREADS: 2
           RUSTDOCFLAGS: -D warnings
-        run: cargo +1.100.0 test --locked --workspace --all-features
+        run: cargo +1.100.1 test --locked --workspace --all-features
 
   fuzz-build:
     name: Build fuzz targets
@@ -262,10 +262,10 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
 
       - name: Install cargo-mutants
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-mutants@27.1.0
 
@@ -304,7 +304,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
 
       - name: Install Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -317,7 +317,7 @@ jobs:
           workspaces: reallyme/ssi
 
       - name: Install cargo-semver-checks
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-semver-checks@0.51.0
 
@@ -341,7 +341,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown
 
@@ -353,7 +353,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/jose
-          ref: c9a73a4f4aabc7ac0759709b47de47a928848b22
+          ref: 1e8403601c288fcfbb527a9be1376b8b3c6f1136
           path: reallyme/jose
           persist-credentials: false
 
@@ -361,7 +361,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/cose
-          ref: 577d44519b19f49246ceabe880d2ac84352382fd
+          ref: 66bbedf989bafedd1300754147d05fed81c93279
           path: reallyme/cose
           persist-credentials: false
 
@@ -369,7 +369,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: f1bfe27f6a732adb9e8dc65252dd4070f34470da
+          ref: 6846528ed9ada3f1d2a0d34004b01e9a8dcf053d
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
@@ -388,7 +388,7 @@ jobs:
         run: node scripts/check_public_release_graph.mjs
 
       - name: Install nextest
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-nextest@0.9.152
 
@@ -526,6 +526,10 @@ jobs:
           cargo test --locked -p reallyme-mdoc --lib --test issuer_suite_tests
           --no-default-features --features wasm --target wasm32-unknown-unknown
 
+      - name: Build architecture syntax inspector
+        working-directory: reallyme/ssi
+        run: cargo build --locked --manifest-path scripts/architecture/inspector/Cargo.toml
+
       - name: Check shared dependency boundaries
         working-directory: reallyme/ssi
         run: node scripts/check-shared-dependency-boundaries.mjs
@@ -546,25 +550,25 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
 
       - name: Install cargo-deny
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
-          tool: cargo-deny@0.22.0
+          tool: cargo-deny@0.22.2
           fallback: none
 
       - name: Dependency policy
-        run: cargo +1.100.0 deny --locked --workspace --all-features --config deny.toml check advisories licenses sources
+        run: cargo +1.100.1 deny --locked --workspace --all-features --config deny.toml check advisories licenses sources
 
       - name: Dependency version policy
-        run: cargo +1.100.0 deny --locked --workspace --all-features --config deny.toml check bans
+        run: cargo +1.100.1 deny --locked --workspace --all-features --config deny.toml check bans
 
       - name: Fuzz dependency policy
         run: cargo deny --locked --manifest-path fuzz/Cargo.toml --config fuzz/deny.toml check
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-audit@0.23.0
 
@@ -588,7 +592,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
 
       - name: Install Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -605,7 +609,7 @@ jobs:
         run: node scripts/check_public_release_graph.mjs
 
       - name: Install nextest
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-nextest@0.9.152
 
@@ -626,7 +630,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
 
       - name: Install Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -707,7 +711,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
           targets: ${{ matrix.target }}
 
       - name: Type-check fail-closed OCSP lane for mobile targets

@@ -99,7 +99,7 @@ function assertPublicApiEvolution() {
 shared.assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
   // The shared validation package has its own version, independent of SSI.
-  version: "0.9.10",
+  version: "0.9.12",
 });
 const releaseReadinessConfig = JSON.parse(shared.readText(".github/release-readiness.json"));
 shared.assertWorkflowActionsPinned({
@@ -118,6 +118,12 @@ shared.assertWorkflowPolicy({
     rust: { needs: ["rust-checks", "dependency-review", "workspace-tests", "release-tests", "package-archives", "msrv", "fuzz-build", "security-mutations", "semver", "platform-boundaries"] },
   },
   runSteps: [
+    {
+      job: "rust-checks",
+      name: "Build architecture syntax inspector",
+      run: "cargo build --locked --manifest-path scripts/architecture/inspector/Cargo.toml",
+      workingDirectory: "reallyme/ssi",
+    },
     {
       job: "rust-checks",
       name: "Format",
@@ -438,14 +444,15 @@ shared.assertRustSourcePolicy({
 });
 // Rust is the only source lane owned by this repository. Platform SDK source is
 // validated in the repository that owns each SDK.
-// These two workflows must preserve the pinned package's exact bytes.
-const standardWorkflowHeaders = new Map([
+// Shared generated and vendored files retain their owner's exact headers.
+const standardPackageHeaders = new Map([
+  [".github/dependabot.yml", "generated"],
   [".github/workflows/ci.yml", "generated"],
   [".github/workflows/cla.yaml", "vendored"],
 ]);
 shared.assertSpdxHeaders({
   exclusions: [
-    ...Array.from(standardWorkflowHeaders, ([path, reason]) => ({ path, reason })),
+    ...Array.from(standardPackageHeaders, ([path, reason]) => ({ path, reason })),
     ...generatedRustPrefixes.map((path) => ({ path, reason: "generated" })),
     {
       path: "crates/credential/vc/ietf-sd-jwt/tests/demos.rs",
@@ -611,7 +618,7 @@ const requiredCiNeedles = [
   "select(.features.wasm != null)",
   "cargo doc --locked --workspace --no-deps --all-features",
   "node scripts/check_conformance_coverage.mjs",
-  "cargo +1.100.0 deny --locked --workspace --all-features --config deny.toml check bans",
+  "cargo +1.100.1 deny --locked --workspace --all-features --config deny.toml check bans",
   "scripts/audit_committed_lockfiles.sh",
 ];
 
@@ -919,7 +926,7 @@ for (const path of findHeaderPolicyFiles()) {
   const expectedCopyright =
     path === thirdPartyOnlySource
       ? "SPDX-FileCopyrightText: Copyright (c) 2024 DSR Corporation, Denver, Colorado."
-      : standardWorkflowHeaders.has(path)
+      : standardPackageHeaders.has(path)
         ? "SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited"
         : "SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved";
   const expectedLicense = apacheOnlySources.has(path)
@@ -1317,7 +1324,7 @@ for (const needle of requiredBoundedNextestNeedles) {
   assertContains("scripts/run_bounded_nextest.mjs", needle);
 }
 const rustCiWorkflow = ".github/workflows/rust-ci.yml";
-assertContains(rustCiWorkflow, "toolchain: 1.100.0");
+assertContains(rustCiWorkflow, "toolchain: 1.100.1");
 assertContains(rustCiWorkflow, "cargo +nightly-2026-11-19 fuzz build");
 assertContains(rustCiWorkflow, "cargo-mutants@27.1.0");
 assertContains(rustCiWorkflow, "MUTATION_PACKAGE: ${{ matrix.package }}");
@@ -1325,6 +1332,17 @@ assertContains(rustCiWorkflow, "MUTATION_FILE: ${{ matrix.file }}");
 assertContains(rustCiWorkflow, "MUTATION_EXAMINE: ${{ matrix.examine }}");
 assertContains(rustCiWorkflow, '--examine-re "$MUTATION_EXAMINE"');
 const protoCiWorkflow = ".github/workflows/protobuf-ci.yml";
+shared.assertWorkflowRunStep(
+  protoCiWorkflow,
+  "Validate architecture syntax inspector",
+  [
+    "cargo fmt --manifest-path scripts/architecture/inspector/Cargo.toml --check",
+    "cargo clippy --locked --manifest-path scripts/architecture/inspector/Cargo.toml --all-targets --all-features -- -D warnings",
+    "cargo build --locked --manifest-path scripts/architecture/inspector/Cargo.toml",
+  ].join("\n"),
+  "verify",
+  "reallyme/ssi",
+);
 for (const check of [
   "scripts/lint-protos.sh",
   "scripts/check-proto-contract.sh",
@@ -1373,7 +1391,7 @@ for (const workflow of [
   ".github/workflows/crates-release.yml",
 ]) {
   assertContains(workflow, "repository: reallyme/release-readiness");
-  assertContains(workflow, "ref: f1bfe27f6a732adb9e8dc65252dd4070f34470da");
+  assertContains(workflow, "ref: 6846528ed9ada3f1d2a0d34004b01e9a8dcf053d");
 }
 assertExists(".github/workflows/crates-package-preflight.yml");
 assertExists(".github/workflows/crates-release.yml");
@@ -1414,7 +1432,7 @@ assertContains(packagePreflightWorkflow, "ref: ${{ github.sha }}");
 assertContains(packagePreflightWorkflow, "fetch-depth: 0");
 assertContains(packagePreflightWorkflow, "persist-credentials: false");
 assertContains(packagePreflightWorkflow, "node-version: '26'");
-assertContains(packagePreflightWorkflow, "toolchain: 1.100.0");
+assertContains(packagePreflightWorkflow, "toolchain: 1.100.1");
 assertContains(packagePreflightWorkflow, "node scripts/verify_release_source.mjs");
 assertContains(packagePreflightWorkflow, "node scripts/write_release_attestation.mjs");
 assertContains(packagePreflightWorkflow, "- name: Show release form inputs");
@@ -1440,7 +1458,7 @@ for (const duplicatedCiCommand of [
   "cargo clippy",
   "scripts/run_bounded_nextest.mjs",
   "cargo doc",
-  "cargo +1.100.0 deny --locked --workspace --all-features --config deny.toml check bans",
+  "cargo +1.100.1 deny --locked --workspace --all-features --config deny.toml check bans",
   "node --test scripts/*.test.mjs",
   "cargo-fuzz",
   "protoc-gen-reallyme-buffa",
@@ -1466,7 +1484,7 @@ assertContains(releaseWorkflow, "verify-preflight:");
 assertContains(releaseWorkflow, "ref: ${{ github.sha }}");
 assertContains(releaseWorkflow, "persist-credentials: false");
 assertContains(releaseWorkflow, "node-version: '26'");
-assertContains(releaseWorkflow, "toolchain: 1.100.0");
+assertContains(releaseWorkflow, "toolchain: 1.100.1");
 assertContains(releaseWorkflow, "RELEASE_SHA: ${{ inputs.source_sha }}");
 assertContains(releaseWorkflow, "RELEASE_VERSION: ${{ inputs.version }}");
 assertNotContains(releaseWorkflow, "RELEASE_SOURCE_DERIVE_VERSION");
@@ -1720,9 +1738,10 @@ assertContains("scripts/generate_conformance_reports.mjs", "Cargo.lock does not 
 assertContains("scripts/generate_conformance_reports.mjs", "reallyme.ssi.conformance.bundle.v1");
 assertContains(
   "conformance/dependencies.lock.json",
-  '"version": "0.4.6"',
+  '"version": "0.5.1"',
 );
 assertContains(".github/workflows/crates-package-preflight.yml", "default: 0.8.0");
+assertContains("scripts/architecture/inspector/Cargo.toml", 'version = "0.8.0"');
 assertContains(".github/workflows/crates-package-preflight.yml", "Generate clean SSI conformance evidence");
 assertContains(".github/workflows/crates-package-preflight.yml", "reallyme-ssi-conformance-${{ inputs.version }}-${{ github.sha }}");
 assertContains(".github/workflows/crates-release.yml", "Download reviewed conformance evidence");
@@ -1783,16 +1802,16 @@ assertContains("scripts/check-proto-contract.sh", "reallyme.crypto.v1.CryptoAlgo
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity.common.v1");
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity_core.v1");
 assertContains(".github/workflows/rust-ci.yml", "node --test scripts/*.test.mjs scripts/architecture/tests/*.test.mjs");
-assertContains("Cargo.toml", 'reallyme-codec = { version = "0.4.6"');
-assertContains("Cargo.toml", 'reallyme-crypto = { version = "0.4.6"');
-assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "0.4.6"');
+assertContains("Cargo.toml", 'reallyme-codec = { version = "0.4.7"');
+assertContains("Cargo.toml", 'reallyme-crypto = { version = "0.5.1"');
+assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "0.5.1"');
 assertContains("crates/proto/Cargo.toml", "reallyme-crypto-proto/generated");
-assertContains("Cargo.toml", 'reallyme-cose = { version = "0.4.0"');
-assertContains("Cargo.toml", 'reallyme-cose-proto = { version = "0.4.0"');
-assertContains("fuzz/Cargo.toml", 'reallyme-cose = { version = "0.4.0"');
-assertContains("Cargo.toml", 'reallyme-jose = { version = "0.7.0"');
-assertContains("Cargo.toml", 'reallyme-jose-proto = { version = "0.7.0"');
-assertContains("Cargo.toml", 'envelopes-jwt = { package = "reallyme-jose", version = "0.7.0"');
+assertContains("Cargo.toml", 'reallyme-cose = { version = "0.5.1"');
+assertContains("Cargo.toml", 'reallyme-cose-proto = { version = "0.5.1"');
+assertContains("fuzz/Cargo.toml", 'reallyme-cose = { version = "0.5.1"');
+assertContains("Cargo.toml", 'reallyme-jose = { version = "0.8.0"');
+assertContains("Cargo.toml", 'reallyme-jose-proto = { version = "0.8.0"');
+assertContains("Cargo.toml", 'envelopes-jwt = { package = "reallyme-jose", version = "0.8.0"');
 for (const dependency of [
   "reallyme-codec",
   "reallyme-cose",

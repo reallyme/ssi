@@ -432,6 +432,7 @@ fn validate_intended_use_query(
     };
     let registered = record.services().iter().any(|service| {
         service.registered_service_identifier() == Some(query.service_id)
+            && service.is_active_at(evaluation_time)
             && service.intended_uses().iter().any(|intended_use| {
                 intended_use.intended_use_identifier() == query.intended_use_id
                     && intended_use_is_active(

@@ -5,6 +5,23 @@
 All workspace packages, internal dependency requirements, and the standalone
 fuzz workspace advance together to 0.8.0.
 
+- Map all public Token Status List, trust facade, protobuf forwarding, issuance
+  provider, provenance, JSON boundary, and X.509 projection/syntax errors to
+  schema-defined SSI reasons. Preserve component domains and reason codes
+  through credential, DID, presentation, and envelope error wrappers. Require
+  exhaustive mappings for local enums and verify failure wire vectors with
+  independent Rust and protobuf consumers. Callers matching the new `Upstream`
+  variants can use `IdentityCoreErrorReason` for the protocol interpretation or
+  `IdentityStackError` for the component-owned failure.
+
+- Guard partial mdoc JSON projections, DID fragment serialization, and SD-JWT
+  disclosure transformation and reconstruction. Serialize generated JSON into
+  exact-size wiping buffers and protect authenticated payloads before semantic
+  verification. Define the complete legacy Merkle key-binding payload in protobuf,
+  preserving its existing JSON bytes and the shared extension's field name.
+  Protect temporary SD-JWT digest comparisons and serialize SIOP's generated
+  JWK thumbprint record into an exact-size wiping allocation.
+
 - Admit did:jwk, did:web, EBSI documents, and ION initial-state JSON through the
   generated guarded graph. Preserve exact identifier/document bytes and existing
   validation policy while clearing object keys, values, and public-key scratch

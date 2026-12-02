@@ -393,3 +393,41 @@ fn provider_and_issuer_policies_retain_their_general_policy_types() {
         .push(privacy_policy);
     parse_value(&value).expect("multiple localized privacy statements remain valid");
 }
+
+#[test]
+fn ts5_errata_preserves_service_lifecycle_and_rejects_inactive_services() {
+    let evaluation = super::parse_iso_calendar_date("2026-11-20")
+        .expect("fixture date")
+        .midnight()
+        .assume_utc();
+    for (label, expected) in [
+        ("active", super::ServiceRegistrationStatus::Active),
+        ("suspended", super::ServiceRegistrationStatus::Suspended),
+        ("revoked", super::ServiceRegistrationStatus::Revoked),
+    ] {
+        let mut record = document_value();
+        record["services"][0]["status"] = serde_json::json!(label);
+        record["services"][0]["createdAt"] = serde_json::json!("2026-11-19");
+        assert!(
+            parse_value(&record).is_err(),
+            "v1.6.1 requires a string identifier"
+        );
+        record["services"][0]["usesIntermediaries"][0]["identifier"] =
+            serde_json::json!("MT-C-456");
+        let validated = parse_value(&record).expect("complete lifecycle");
+        let service = &validated.services()[0];
+        assert_eq!(service.registration_status(), Some(expected));
+        assert_eq!(service.is_active_at(evaluation), label == "active");
+
+        let mut future_creation = record.clone();
+        future_creation["services"][0]["createdAt"] = serde_json::json!("2026-11-21");
+        let future = parse_value(&future_creation).expect("scheduled service creation");
+        assert!(!future.services()[0].is_active_at(evaluation));
+
+        let mut before_creation = record.clone();
+        before_creation["services"][0]["revokedAt"] = serde_json::json!("2026-11-18");
+        assert!(parse_value(&before_creation).is_err());
+        record["services"][0]["createdAt"] = Value::Null;
+        assert!(parse_value(&record).is_err());
+    }
+}

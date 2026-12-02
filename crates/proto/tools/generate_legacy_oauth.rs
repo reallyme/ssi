@@ -21,6 +21,10 @@ pub(super) fn configure(mut config: buffa_build::Config) -> buffa_build::Config 
         "AuthorizationServerMetadata",
         "ClientAttestationHeader",
         "ClientAttestationTemporalClaims",
+        "ClientInstanceStatusClaims",
+        "ClientInstanceStatus",
+        "ClientInstanceStatusReference",
+        "ClientInstanceStatusList",
     ] {
         config = config.message_attribute(
             format!("{OAUTH_PACKAGE}.Legacy{name}"),
@@ -28,6 +32,10 @@ pub(super) fn configure(mut config: buffa_build::Config) -> buffa_build::Config 
         );
     }
     config = config
+        .field_attribute(
+            format!("{OAUTH_PACKAGE}.LegacyClientInstanceStatusClaims.client_status"),
+            "#[serde(default, deserialize_with = \"crate::legacy_present::deserialize_message\")]",
+        )
         .message_attribute(
             format!("{OAUTH_PACKAGE}.LegacyDpopHeader"),
             "#[serde(deny_unknown_fields)]",
@@ -66,6 +74,15 @@ pub(super) fn configure(mut config: buffa_build::Config) -> buffa_build::Config 
                 "{OAUTH_PACKAGE}.LegacyPkceChallenge.code_challenge_method"
             )],
         );
+    for field in [
+        "LegacyClientInstanceStatus.status",
+        "LegacyClientInstanceStatusReference.status_list",
+    ] {
+        config = config.field_attribute(
+            format!("{OAUTH_PACKAGE}.{field}"),
+            "#[serde(deserialize_with = \"crate::legacy_present::deserialize_message\")]",
+        );
+    }
     for path in [
         "LegacyDpopHeader.jwk",
         "LegacyClientAttestationConfirmation.jwk",

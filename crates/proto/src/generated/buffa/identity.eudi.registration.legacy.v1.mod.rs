@@ -2,6 +2,7 @@
 // Modified by ReallyMe Technologies Limited.
 
 include!("identity.eudi.registration.legacy.v1.metadata.rs");
+include!("identity.eudi.registration.legacy.v1.registration.rs");
 include!("identity.eudi.registration.legacy.v1.digest_material.rs");
 #[allow(
     non_camel_case_types,
@@ -21,6 +22,7 @@ pub mod __buffa {
         #[allow(unused_imports)]
         use super::*;
         include!("identity.eudi.registration.legacy.v1.metadata.__view.rs");
+        include!("identity.eudi.registration.legacy.v1.registration.__view.rs");
         include!("identity.eudi.registration.legacy.v1.digest_material.__view.rs");
         pub mod oneof {
             #[allow(unused_imports)]
@@ -41,7 +43,35 @@ pub use self::__buffa::view::CredentialMetadataView;
 #[doc(inline)]
 pub use self::__buffa::view::DcSdJwtMetadataView;
 #[doc(inline)]
+pub use self::__buffa::view::LegacyClaimPathView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyCredentialRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyIntendedUseView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyLocalizedTextListView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyLocalizedTextView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyPolicyReferenceView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyProvidedAttestationView;
+#[doc(inline)]
 pub use self::__buffa::view::LegacyRegistrationBindingView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyRegistrationIdentifierView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyServiceReferenceIdentifierView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyServiceReferenceIdentifiersView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyServiceRegistrationLifecycleView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacySupervisoryAuthorityView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyWalletRelyingPartyServiceView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyWalletRelyingPartyView;
 #[doc(inline)]
 pub use self::__buffa::view::LegacyWrprcSemanticClaimsView;
 #[doc(inline)]

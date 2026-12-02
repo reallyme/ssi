@@ -54,6 +54,20 @@ against deployment-controlled trust at the supplied time, and returns the
 actual authenticated leaf key as `Zeroizing<Vec<u8>>`. The presented chain
 provides no trust anchor. Unprotected chains and raw-key substitution reject.
 
+For an explicit ISO curve-bound policy, use
+`verify_token_status_list_cwt_with_x5chain_and_suite` or
+`verify_identifier_list_cwt_with_x5chain_and_suite`. Each takes a shared COSE
+`containers::SignatureSuite` and `&dyn containers::CertificateValidator` in place
+of the algorithm and key-resolver callback. Select exactly ES256/P-256,
+ES384/P-384 or ES512/P-521 using `SignatureSuite::iso`. Configure the validator
+for the supplied verification time; it must authenticate the original path,
+purpose and effective key, returning the original selected leaf DER together
+with its stable curve-bound `VerificationKey` capability. Shared COSE checks
+the received protected chain against that selection and authenticates the exact
+legacy registration, protected bytes and payload. It never replaces a legacy
+registration with a fully specified modern identifier or infers a curve from it.
+The existing generic algorithm entry points retain their supported algorithms.
+
 Both APIs require a matching publication `sub`, unsigned `iat`, mandatory `exp`,
 and valid optional `ttl`. Expiry is exclusive. Freshness is bounded by the
 smaller of `ttl` and the local maximum age; `Expired`, `Stale`, `NotYetValid`,
@@ -67,7 +81,10 @@ byte-string `lst`. Use `VerifiedTokenStatusList::revocation_status(index)` for
 `RevocationStatus::Active` or `RevocationStatus::Revoked`. Invalid indices reject.
 
 The identifier-list API authenticates claim 65530 and rejects claim 65533.
-Its `identifiers` map has byte-string keys and bounded metadata maps. A
+Its `identifiers` map has byte-string keys and bounded metadata maps whose keys
+must be text strings or integers. Optional `aggregation_uri` must be bounded
+text; bounded unknown text-labelled RFU fields remain uninterpreted authenticated
+data in the original payload. The library performs no aggregation retrieval. A
 `VerifiedIdentifierList` retains the exact signed payload in a zeroizing owner;
 `status(identifier)` returns `Revoked` for presence and `Active` for absence.
 Identifiers are compared as exact bytes. The limits are 4096 identifiers, 256

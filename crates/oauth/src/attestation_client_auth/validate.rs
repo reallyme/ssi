@@ -67,6 +67,16 @@ pub fn validate_attestation_client_authentication(
             Ok(claims)
         },
     )?;
+    if let Some(status) = verified_attestation.client_instance_status() {
+        if status.expires_at() <= context.current_time {
+            return Err(OauthError::new(Reason::InvalidClientAttestation));
+        }
+        verifier.verify_client_instance_status(
+            &verified_attestation,
+            status,
+            context.current_time,
+        )?;
+    }
     verifier
         .check_replay(&verified_attestation, &claims.jti, claims.iat)
         .map_err(|_| OauthError::new(Reason::AttestationReplay))?;

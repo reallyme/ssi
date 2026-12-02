@@ -52,6 +52,8 @@ pub(crate) struct PathFact {
 pub(crate) enum Rule {
     LocalEnum,
     LocalType,
+    PublicError,
+    PublicSerializedRecord,
     ErrorMapping,
     MacroDefinition,
     Include,

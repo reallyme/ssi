@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::Serialize;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::{BoundedText, ClaimPath, CredentialMetadata};
@@ -12,8 +11,7 @@ use crate::{RegistrationError, RegistrationErrorReason};
 const MAX_CREDENTIAL_REQUEST_JSON_BYTES: usize = 64 * 1_024;
 
 /// Strict TS5 credential request.
-#[derive(Serialize, Zeroize, ZeroizeOnDrop)]
-#[serde(rename_all = "camelCase")]
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct CredentialRequest {
     format: BoundedText,
     meta: CredentialMetadata,

@@ -4,7 +4,6 @@
 
 use core::fmt::{Debug, Formatter};
 
-use serde::Serialize;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::{
@@ -15,30 +14,20 @@ use crate::json::deserialize_strict;
 use crate::RegistrationError;
 
 /// Strict TS5 Wallet Relying Party record.
-#[derive(Serialize, Zeroize, ZeroizeOnDrop)]
-#[serde(rename_all = "camelCase")]
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct WalletRelyingParty {
-    #[serde(rename = "isPSB", skip_serializing_if = "Option::is_none")]
     pub(super) is_psb: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) supervisory_authority: Option<SupervisoryAuthority>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) trade_name: Option<BoundedText>,
-    #[serde(rename = "registryURI")]
     pub(super) registry_uri: BoundedText,
     pub(super) services: Vec<WalletRelyingPartyService>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) policy: Vec<PolicyReference>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) provider_type: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) x5c: Option<BoundedText>,
-    #[serde(skip)]
     pub(super) source_profile: ProtocolProfile,
     /// Canonical v1.6 source bytes preserve the complete validated document
     /// for a lossless write round-trip. The v1.5 representation remains
     /// derived from the typed fields and stores no duplicate source bytes.
-    #[serde(skip)]
     pub(super) canonical_source: Vec<u8>,
 }
 

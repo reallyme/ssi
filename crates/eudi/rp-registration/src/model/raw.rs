@@ -289,6 +289,7 @@ impl RawService {
             uses_intermediaries: intermediaries,
             is_intermediary: self.is_intermediary,
             served_wrp_services: texts(core::mem::take(&mut self.served_wrp_services))?,
+            lifecycle: None,
             profile_specific_material: Vec::new(),
         })
     }

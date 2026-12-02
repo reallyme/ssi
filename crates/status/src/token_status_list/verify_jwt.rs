@@ -24,7 +24,8 @@ use super::issue_jwt::validate_claims;
 use super::model::{
     TokenStatusListClaims, TokenStatusListError, TokenStatusListFreshnessPolicy,
     VerifiedTokenStatusList, MAX_TOKEN_STATUS_X5C_CERTIFICATES,
-    MAX_TOKEN_STATUS_X5C_CERTIFICATE_BYTES, MAX_TOKEN_STATUS_X5C_CHAIN_BYTES, STATUS_LIST_JWT_TYPE,
+    MAX_TOKEN_STATUS_X5C_CERTIFICATE_BYTES, MAX_TOKEN_STATUS_X5C_CHAIN_BYTES,
+    STATUS_LIST_JWT_MEDIA_TYPE, STATUS_LIST_JWT_TYPE,
 };
 
 const ACCEPTED_TYPES: &[&str] = &[STATUS_LIST_JWT_TYPE];
@@ -211,7 +212,12 @@ fn parse_x5c_protected_header(jwt: &str) -> Result<Zeroizing<Vec<Vec<u8>>>, Toke
     }
     let header: X5cProtectedHeader = serde_json::from_slice(&protected)
         .map_err(|_| TokenStatusListError::InvalidCertificateChain)?;
-    if header.0.alg.as_ref() != "ES256" || header.0.typ.as_ref() != STATUS_LIST_JWT_TYPE {
+    // JOSE permits the application/ shorthand and ASCII case-insensitive media
+    // types. Apply that same admission rule before resolving a certificate path.
+    let media_type = header.0.typ.as_ref();
+    let valid_type = STATUS_LIST_JWT_TYPE.eq_ignore_ascii_case(media_type)
+        || STATUS_LIST_JWT_MEDIA_TYPE.eq_ignore_ascii_case(media_type);
+    if header.0.alg.as_ref() != "ES256" || !valid_type {
         return Err(TokenStatusListError::InvalidCertificateChain);
     }
     let encoded_chain = &header.0.x5c;

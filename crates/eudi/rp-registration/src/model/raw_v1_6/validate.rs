@@ -15,7 +15,7 @@ use super::super::{
 };
 use super::{
     RawIdentifier, RawLegalPerson, RawLocalizedTextV1_6, RawNaturalPerson, RawPolicyV1_6,
-    RawServiceReference, RawSupervisoryAuthority, RawTrustAuthority,
+    RawServiceReference, RawServiceReferenceIdentifier, RawSupervisoryAuthority, RawTrustAuthority,
 };
 use crate::json::StrictValue;
 use crate::{RegistrationError, RegistrationErrorReason};
@@ -82,10 +82,18 @@ impl RawSupervisoryAuthority {
 }
 
 impl RawServiceReference {
-    pub(super) fn validate(&self) -> Result<(), RegistrationError> {
-        validate_items(&self.identifier, true)?;
-        for identifier in &self.identifier {
-            identifier.validate()?;
+    pub(super) fn validate(&self, has_lifecycle: bool) -> Result<(), RegistrationError> {
+        match &self.identifier {
+            RawServiceReferenceIdentifier::Typed(identifiers) if !has_lifecycle => {
+                validate_items(identifiers, true)?;
+                for identifier in identifiers {
+                    identifier.validate()?;
+                }
+            }
+            RawServiceReferenceIdentifier::CertificateIdentifier(identifier) if has_lifecycle => {
+                validate_text(identifier)?;
+            }
+            _ => return Err(reason(RegistrationErrorReason::InvalidField)),
         }
         validate_text(&self.service_identifier)?;
         let _registry_uri = uri_text_owned(self.registry_uri.clone())?;

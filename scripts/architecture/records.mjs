@@ -34,6 +34,8 @@ export function applyRecords(findings, register, today, evidenceExists = () => t
       failures.push({ ...finding, reason: `${record.status}-architecture-review`, record: record.id });
     } else if (record.status === "approved" && (![record.approvedBy, record.decision].every((value) => typeof value === "string" && value.trim()) || !validDate(record.approvedOn) || record.approvedOn > today || !evidenceExists(record.decision))) {
       failures.push({ ...finding, reason: "missing-approval-evidence" });
+    } else if (record.status === "policy-binding" && record.rule === "public-serialized-record") {
+      failures.push({ ...finding, reason: "schema-owned-serialized-record-required" });
     } else if (record.status === "policy-binding" && !["external-wire", "generated-adapter", "open-json", "parser-owner", "host-macro"].includes(record.basis)) {
       failures.push({ ...finding, reason: "invalid-policy-binding" });
     }

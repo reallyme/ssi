@@ -5,7 +5,8 @@
 #![allow(clippy::expect_used)]
 
 use reallyme_etsi_eaa_conformance::{
-    validate_issuer_information, IssuerInformationEntry, IssuerInformationErrorReason,
+    validate_eu_issuer_information, validate_issuer_information, IssuerInformationEntry,
+    IssuerInformationErrorReason,
 };
 use serde_json::{json, Value};
 
@@ -86,6 +87,25 @@ fn rejects_missing_registrar_dataset_with_stable_reason() {
         error.reason(),
         IssuerInformationErrorReason::MissingRegistrarDataset
     );
+}
+
+#[test]
+fn eu_profile_requires_a_registration_certificate_and_accepts_it_without_a_dataset() {
+    let certificate = json!("opaque-profile-defined-registration-certificate");
+    let summary = validate_eu_issuer_information(&[IssuerInformationEntry {
+        format: "registration_cert",
+        data: &certificate,
+    }])
+    .expect("the EU profile permits a registration certificate without a registrar dataset");
+    assert_eq!(summary.registrar_dataset_count(), 0);
+    assert_eq!(summary.registration_certificate_count(), 1);
+
+    let dataset = registrar_dataset();
+    assert!(validate_eu_issuer_information(&[IssuerInformationEntry {
+        format: "registrar_dataset",
+        data: &dataset,
+    }])
+    .is_err());
 }
 
 #[test]

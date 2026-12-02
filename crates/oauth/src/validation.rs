@@ -101,7 +101,8 @@ pub fn validate_https_url(value: &str, allow_loopback_http: bool) -> OauthResult
     if value.as_bytes().contains(&b'\\') {
         return Err(OauthError::new(Reason::InvalidUrl));
     }
-    let url = Url::parse(value).map_err(|_| OauthError::new(Reason::InvalidUrl))?;
+    let owner = crate::guard_parsed_url::ParsedUrlOwner::parse(value)?;
+    let url = owner.as_url()?;
     if !url.username().is_empty()
         || url.password().is_some()
         || url.host().is_none()
@@ -111,7 +112,7 @@ pub fn validate_https_url(value: &str, allow_loopback_http: bool) -> OauthResult
     }
     match url.scheme() {
         "https" => Ok(()),
-        "http" if allow_loopback_http && is_loopback(&url) => Ok(()),
+        "http" if allow_loopback_http && is_loopback(url) => Ok(()),
         _ => Err(OauthError::new(Reason::InvalidUrl)),
     }
 }
@@ -119,7 +120,8 @@ pub fn validate_https_url(value: &str, allow_loopback_http: bool) -> OauthResult
 /// Validates an RFC 8414 issuer identifier.
 pub fn validate_issuer_identifier(value: &str) -> OauthResult<()> {
     validate_public_https_url(value)?;
-    let url = Url::parse(value).map_err(|_| OauthError::new(Reason::InvalidUrl))?;
+    let owner = crate::guard_parsed_url::ParsedUrlOwner::parse(value)?;
+    let url = owner.as_url()?;
     if url.query().is_some() || url.fragment().is_some() {
         return Err(OauthError::new(Reason::InvalidUrl));
     }
@@ -152,7 +154,8 @@ pub fn validate_optional_https_url(value: &Option<String>) -> OauthResult<()> {
 /// HTTP adapter immediately before connection.
 pub(crate) fn validate_public_https_url(value: &str) -> OauthResult<()> {
     validate_https_url(value, false)?;
-    let url = Url::parse(value).map_err(|_| OauthError::new(Reason::InvalidUrl))?;
+    let owner = crate::guard_parsed_url::ParsedUrlOwner::parse(value)?;
+    let url = owner.as_url()?;
     match url.host() {
         Some(Host::Ipv4(address)) if !is_public_ip(IpAddr::V4(address)) => {
             Err(OauthError::new(Reason::InvalidUrl))
@@ -271,21 +274,20 @@ pub fn normalize_uri_without_query_or_fragment(value: &str) -> OauthResult<Strin
     if value.as_bytes().contains(&b'\\') {
         return Err(OauthError::new(Reason::InvalidUrl));
     }
-    let mut url = Url::parse(value).map_err(|_| OauthError::new(Reason::InvalidUrl))?;
+    let owner = crate::guard_parsed_url::ParsedUrlOwner::parse(value)?;
+    let url = owner.as_url()?;
 
-    // RFC 9449 §4.3(9) compares `htu` after ignoring both components. Strip
-    // them before the shared URL policy runs; that policy intentionally rejects
-    // fragments for every other OAuth URL boundary.
-    url.set_query(None);
-    url.set_fragment(None);
-    validate_https_url(url.as_str(), false)?;
-
-    if let Some(host) = url.host_str() {
-        let normalized_host = host.to_ascii_lowercase();
-        url.set_host(Some(&normalized_host))
-            .map_err(|_| OauthError::new(Reason::InvalidUrl))?;
-    }
-    Ok(url.to_string())
+    // WHATWG parsing already canonicalizes HTTPS hosts. RFC 9449 §4.3(9)
+    // ignores query and fragment, so borrow that prefix of the canonical
+    // serialization instead of invoking setters that copy its private buffer.
+    // A literal '?' or '#' begins an omitted component of that serialization.
+    let serialized = url.as_str();
+    let end = serialized.find(['?', '#']).unwrap_or(serialized.len());
+    let normalized = serialized
+        .get(..end)
+        .ok_or_else(|| OauthError::new(Reason::InvalidUrl))?;
+    validate_https_url(normalized, false)?;
+    Ok(normalized.to_owned())
 }
 
 fn is_loopback(url: &Url) -> bool {

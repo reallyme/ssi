@@ -12,6 +12,7 @@ mod digest;
 mod document;
 mod error;
 mod json;
+mod map_error_to_proto;
 mod model;
 #[cfg(any(feature = "native", feature = "wasm"))]
 mod registry;
@@ -24,8 +25,8 @@ pub use error::{RegistrationError, RegistrationErrorReason};
 pub use model::{
     BoundedText, ClaimPath, CredentialMetadata, CredentialRequest, DcSdJwtMetadata, IntendedUse,
     LocalizedText, MsoMdocMetadata, PolicyReference, ProtocolProfile, ProvidedAttestation,
-    RegistryPagination, RegistryPayload, RegistryPayloadShape, SupervisoryAuthority,
-    WalletRelyingParty, WalletRelyingPartyService, WrpEntitlement,
+    RegistryPagination, RegistryPayload, RegistryPayloadShape, ServiceRegistrationStatus,
+    SupervisoryAuthority, WalletRelyingParty, WalletRelyingPartyService, WrpEntitlement,
 };
 #[cfg(any(feature = "native", feature = "wasm"))]
 pub use registry::{

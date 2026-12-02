@@ -195,10 +195,11 @@ shipped as independent SSI runtimes.
 
 ## Development
 
-The Rust workspace uses committed protobuf bindings and resolves its external
-dependencies from crates.io. Install a C compiler and make the OpenSSL-backed
-XMLSec 1.3.0 or later available to `pkg-config` as `xmlsec1-openssl`. From an SSI
-checkout, run:
+The Rust workspace uses committed protobuf bindings. During the Crypto 0.5
+upgrade, place the compatible JOSE 0.8.0 source at `../jose`. Cargo resolves
+the remaining external dependencies from crates.io. Install a C compiler and
+make OpenSSL-backed XMLSec 1.3.0 or later available to `pkg-config` as
+`xmlsec1-openssl`. From an SSI checkout, run:
 
 ```sh
 cargo check --locked --workspace --no-default-features --features native
@@ -217,8 +218,8 @@ checkout layout required by CI:
 `me-id/protos` supplies imported protobuf contracts for linting, generation,
 freshness, and wire-compatibility checks. The JOSE and COSE checkouts supply the
 pinned upstream conformance suites exercised by the complete repository gate.
-Published foundational crates—`reallyme-crypto`, `reallyme-codec`,
-`reallyme-jose`, and `reallyme-cose`—remain version-pinned dependencies.
+The workspace pins the `reallyme-crypto`, `reallyme-codec`,
+`reallyme-jose`, and `reallyme-cose` versions.
 
 Check out the `reallyme/release-readiness` package at the SHA pinned by
 `release-readiness.yml` into `.release-readiness`, then run the repository gate and core

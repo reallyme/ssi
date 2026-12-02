@@ -42,7 +42,7 @@ fn metadata_preserves_absent_empty_and_null_option_behavior() {
 fn metadata_retains_invalid_json_and_domain_error_distinctions() {
     for invalid in [
         r#"{"issuer":"https://issuer.example","response_types_supported":["code",null]}"#,
-        r#"{"issuer":"https://issuer.example","grant_types_supported":["authorization_code","unknown"]}"#,
+        r#"{"issuer":"https://issuer.example","grant_types_supported":["authorization_code","invalid grant"]}"#,
         r#"{"issuer":"https://issuer.example","require_pushed_authorization_requests":"false"}"#,
         r#"{"issuer":"https://issuer.example","issuer":"https://other.example"}"#,
     ] {
@@ -67,5 +67,23 @@ fn metadata_retains_invalid_json_and_domain_error_distinctions() {
     assert_eq!(
         metadata.to_json().unwrap(),
         r#"{"issuer":"https://issuer.example","grant_types_supported":["authorization_code"]}"#
+    );
+}
+
+#[test]
+fn metadata_uses_supported_grants_from_an_explicit_list() {
+    let metadata = AuthorizationServerMetadata::parse_json(
+        r#"{"issuer":"https://issuer.example","grant_types_supported":["implicit","authorization_code","https://as.example/custom"]}"#,
+    ).unwrap();
+    assert_eq!(
+        metadata.grant_types_supported,
+        Some(vec![reallyme_openid_oauth::GrantType::AuthorizationCode])
+    );
+    let unsupported = AuthorizationServerMetadata::parse_json(
+        r#"{"issuer":"https://issuer.example","grant_types_supported":["implicit"]}"#,
+    );
+    assert_eq!(
+        unsupported.unwrap_err().reason(),
+        Reason::MissingRequiredValue
     );
 }

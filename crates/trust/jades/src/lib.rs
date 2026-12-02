@@ -12,6 +12,7 @@
 mod certificate;
 mod error;
 mod header;
+mod map_extra_error_to_proto;
 mod model;
 mod time_policy;
 mod validate;

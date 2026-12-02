@@ -22,9 +22,9 @@ members = ["."]
 [dependencies]
 identity-trust-tsl-xmlsec = { version = "0.8.0", path = "../crates/trust/tsl-xmlsec", default-features = false }
 reallyme-trust-jades = { version = "0.8.0", path = "../crates/trust/jades", default-features = false, features = ["native"] }
-reallyme-codec = { version = "0.4.6", default-features = false, features = ["base64url", "multikey"] }
-reallyme-crypto = { version = "0.4.6", default-features = false, features = ["native", "jwk"] }
-reallyme-cose = { version = "0.4.0", default-features = false, features = ["native"] }
+reallyme-codec = { version = "0.4.7", default-features = false, features = ["base64url", "multikey"] }
+reallyme-crypto = { version = "0.5.1", default-features = false, features = ["native", "jwk"] }
+reallyme-cose = { version = "0.5.1", default-features = false, features = ["native"] }
 time = "0.3.55"
 reallyme-mdoc = { version = "0.8.0", path = "../crates/envelopes/mdoc", default-features = false }
 identity-trust-tsl-core = { version = "0.8.0", path = "../crates/trust/tsl-core" }

@@ -102,6 +102,17 @@ if (
 ) {
   fail("Cargo.lock does not resolve the pinned published crypto package");
 }
+// Release evidence follows the authenticated registry resolution rather than
+// duplicating versions that can drift when compatible patches advance.
+function publishedVersion(packageName) {
+  const packages = metadata.packages.filter((item) => item.name === packageName);
+  if (packages.length !== 1 || !packages[0].source?.startsWith("registry+")) {
+    fail("conformance dependencies must resolve to unique published packages");
+  }
+  return packages[0].version;
+}
+const joseVersion = publishedVersion("reallyme-jose");
+const coseVersion = publishedVersion("reallyme-cose");
 const cargoLockSha256 = createHash("sha256")
   .update(readFileSync(resolve(root, "Cargo.lock")))
   .digest("hex");
@@ -424,11 +435,11 @@ const buildReport = (definition) => {
       },
       "reallyme-jose": {
         source: "crates.io",
-        version: "0.5.0",
+        version: joseVersion,
       },
       "reallyme-cose": {
         source: "crates.io",
-        version: "0.3.0",
+        version: coseVersion,
       },
     },
     specification_sources: sources.map((source) => source.id),

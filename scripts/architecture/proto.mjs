@@ -30,8 +30,10 @@ export function descriptorIndex(descriptors, ownedFiles) {
     for (const message of file.messageType ?? []) visit(message, file.package, file.name);
   }
   for (const field of fields.values()) {
-    const domain = field.options?.[ENUM_DOMAIN_OPTION];
+    const domain = field.options?.[ENUM_DOMAIN_OPTION] ??
+      (field.type === "TYPE_ENUM" && field.options?.[SERDE_ENUM_OPTION] === true ? field.typeName?.replace(/^\./u, "") : undefined);
     if (domain !== undefined) {
+      field.legacyValueDomain = domain;
       field.legacyEnumValues = enums.get(domain)?.value?.map((value) =>
         [value.name, value.number ?? 0, value.options?.[JSON_NAME_OPTION] ?? null,
           value.options?.[SERDE_INDEX_OPTION] ?? null, value.options?.[CRYPTO_ALGORITHM_OPTION] ?? null]);
@@ -45,15 +47,19 @@ export function fieldFingerprint(field) {
   // Wire identity and the value domain matter; source line numbers and
   // descriptor serialization order do not.
   const value = [field.number, field.type, field.typeName ?? null, field.label, field.jsonName, field.oneofIndex ?? null, field.proto3Optional ?? false];
-  const domain = field.options?.[ENUM_DOMAIN_OPTION];
+  const domain = field.legacyValueDomain ?? field.options?.[ENUM_DOMAIN_OPTION];
   if (domain !== undefined) value.push(domain, field.legacyEnumValues ?? null,
     field.legacyEnumContainerName ?? null, field.options?.[SERDE_ENUM_OPTION] ?? false,
     field.options?.[MAX_ENTRIES_OPTION] ?? null);
+  for (const option of ["legacy_serde_skip_empty", "legacy_serde_skip_false", "legacy_serde_flatten", "legacy_serde_skip_unset"]) {
+    const key = `[identity.json.legacy.v1.${option}]`;
+    if (field.options?.[key] !== undefined) value.push(key, field.options[key]);
+  }
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 
 function validLegacyDomain(index, field) {
-  const domain = field.options?.[ENUM_DOMAIN_OPTION];
+  const domain = field.legacyValueDomain ?? field.options?.[ENUM_DOMAIN_OPTION];
   if (typeof domain !== "string" || !index.enums.has(domain)) return false;
   const values = index.enums.get(domain).value ?? [];
   const labels = new Set();
@@ -130,6 +136,10 @@ export function protoFindings(index, repositoryFiles, policy) {
     let valid = binding.legacy === true
       ? field?.type === "TYPE_STRING" && field.options?.[ENUM_DOMAIN_OPTION] === target && validLegacyDomain(index, field)
       : type && field?.type === type && field.typeName === "." + target;
+    if (field?.type === "TYPE_ENUM" && field.options?.[SERDE_ENUM_OPTION] === true) {
+      valid = valid && validLegacyDomain(index, field);
+    }
+    if (binding.fingerprint !== undefined && field && binding.fingerprint !== fieldFingerprint(field)) valid = false;
     if (binding.canonicalAlgorithm !== undefined) {
       const canonical = index.messages.get(binding.canonicalAlgorithm);
       const identities = new Set();

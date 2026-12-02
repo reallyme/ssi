@@ -333,7 +333,7 @@ fn validate_response(
     })
 }
 
-const fn map_provider_error(error: DidEbsiRegistryProviderError) -> DidEbsiError {
+pub(crate) const fn map_provider_error(error: DidEbsiRegistryProviderError) -> DidEbsiError {
     match error.reason {
         DidEbsiRegistryProviderErrorReason::Unavailable => {
             DidEbsiError::new(DidEbsiErrorReason::ProviderUnavailable)

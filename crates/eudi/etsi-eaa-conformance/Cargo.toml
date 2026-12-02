@@ -31,6 +31,7 @@ native = []
 wasm = []
 
 [dependencies]
+reallyme-ssi-proto = { workspace = true }
 reallyme-codec = { workspace = true, features = ["base64"] }
 email_address = { workspace = true }
 serde = { workspace = true }

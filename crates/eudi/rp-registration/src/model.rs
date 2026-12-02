@@ -5,6 +5,7 @@
 mod authorize_request;
 mod describe_intended_use;
 mod describe_service;
+mod legacy_json;
 mod parse_date;
 mod parse_relying_party;
 mod payload;
@@ -16,7 +17,8 @@ mod validation;
 
 pub use authorize_request::CredentialRequest;
 pub use describe_intended_use::IntendedUse;
-pub use describe_service::WalletRelyingPartyService;
+pub(crate) use describe_service::ServiceRegistrationLifecycle;
+pub use describe_service::{ServiceRegistrationStatus, WalletRelyingPartyService};
 pub(crate) use parse_date::{parse_iso_calendar_date, parse_registration_date};
 pub use parse_relying_party::WalletRelyingParty;
 pub use payload::{

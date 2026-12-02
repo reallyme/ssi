@@ -9,10 +9,10 @@ export const REQUIRED_PUBLIC_ERRORS = Object.freeze([
   "TokenStatusListError", "TrustApiError", "ProtobufForwardingError",
   "CredentialIssueProviderError", "VerificationProvenanceError", "JsonBoundaryError",
   "ProjectionError", "GeneralNameSyntaxError",
+  "RegistrationError", "ConformanceError", "CatalogueError", "IssuerInformationError",
 ]);
 
-export function rustFindings(facts) {
-  const findings = [];
+function runtimeContexts(facts) {
   const byPath = new Map(facts.rust.map((entry) => [entry.path, entry]));
   const parents = new Map();
   const edges = [];
@@ -41,6 +41,12 @@ export function rustFindings(facts) {
       if (!testFiles.has(child) && edges.filter((edge) => edge.child === child).every((edge) => edge.test || testFiles.has(edge.parent))) { testFiles.add(child); changed = true; }
     }
   }
+  return { byPath, parents, testFiles };
+}
+
+export function rustFindings(facts) {
+  const findings = [];
+  const { byPath, parents, testFiles } = runtimeContexts(facts);
   function imports(file, visited = new Set()) {
     if (visited.has(file.path)) throw new TypeError("cyclic Rust include graph");
     visited.add(file.path);
@@ -67,6 +73,9 @@ export function rustFindings(facts) {
       switch (observation.rule) {
         case "serde-model":
           relevant = observation.detail.some((name) => ["Serialize", "Deserialize"].includes(resolve(name).at(-1)));
+          break;
+        case "public-serialized-record":
+          relevant = observation.detail.some((name) => resolve(name).at(-1) === "Serialize");
           break;
         case "serde-adapter":
           relevant = ["Serialize", "Deserialize"].includes(resolve(observation.detail[0]).at(-1));
@@ -100,19 +109,46 @@ export function rustFindings(facts) {
       if (relevant) findings.push({ rule: observation.rule, path: file.path, symbol: observation.symbol, line: observation.line, fingerprint: fingerprint(observation), detail: observation.detail });
     }
   }
-  // Multiple operations in one function are one review unit. Its complete
-  // token fingerprint changes if another JSON field or framing step is added.
-  return [...new Map(findings.map((entry) => [`${entry.rule}:${entry.path}:${entry.symbol}`, entry])).values()];
+  return coalesceFindings(findings);
+}
+
+export function coalesceFindings(findings) {
+  const groups = new Map();
+  for (const entry of findings) {
+    const key = JSON.stringify([entry.rule, entry.path, entry.symbol]);
+    const group = groups.get(key) ?? [];
+    group.push(entry);
+    groups.set(key, group);
+  }
+  return [...groups.values()].map((group) => {
+    const entry = group.at(-1);
+    // Separate serialization and deserialization impls share one type-level
+    // binding. Both bodies must invalidate it; repeated calls in a single
+    // function contribute that complete function body only once.
+    const fingerprints = [...new Set(group.map((value) => value.fingerprint))].sort();
+    return fingerprints.length === 1 ? entry : {
+      ...entry, fingerprint: fingerprint({ tokens: JSON.stringify(fingerprints) }),
+    };
+  });
 }
 
 export function errorMappingFacts(facts, required) {
+  const { testFiles } = runtimeContexts(facts);
   const directories = facts.manifests.map((entry) => dirname(entry.path)).sort((left, right) => right.length - left.length);
   const owner = (path) => directories.find((entry) => path.startsWith(`${entry}/`)) ?? ".";
   const declarations = new Map();
   const mappings = new Set();
+  const publicErrors = new Set();
   for (const file of facts.rust) {
+    if (testFiles.has(file.path)) continue;
     const resolve = aliasesFor(file);
     for (const observation of file.observations.filter((entry) => !entry.test_only)) {
+      // Displayable field/category enums can derive Error for typed formatting;
+      // their enclosing boundary error owns the contextual protobuf mapping.
+      if (observation.rule === "public-error" && observation.symbol.endsWith("Error") && file.path.startsWith("crates/") && file.path.includes("/src/") &&
+          observation.detail.some((name) => resolve(name, observation.symbol).join("::") === "thiserror::Error")) {
+        publicErrors.add(`${owner(file.path)}:${observation.symbol.split("::").at(-1)}`);
+      }
       if (["local-type", "local-enum"].includes(observation.rule)) declarations.set(`${owner(file.path)}:${observation.symbol.split("::").at(-1)}`, file.path);
       if (observation.rule !== "error-mapping") continue;
       const [source, target, trait] = observation.detail[0].split("|");
@@ -123,7 +159,8 @@ export function errorMappingFacts(facts, required) {
   for (const name of required) {
     const keys = [...declarations.keys()].filter((key) => key.endsWith(`:${name}`));
     if (!keys.length) findings.push({ rule: "error-mapping", path: "crates", symbol: name, reason: "missing-public-error-declaration" });
-    for (const key of keys) if (!mappings.has(key)) findings.push({ rule: "error-mapping", path: declarations.get(key), symbol: name, reason: "missing-protobuf-reason-mapping" });
+    for (const key of keys) publicErrors.add(key);
   }
+  for (const key of publicErrors) if (!mappings.has(key)) findings.push({ rule: "error-mapping", path: declarations.get(key), symbol: key.split(":").at(-1), reason: "missing-protobuf-reason-mapping" });
   return { findings, checked: [...mappings].filter((key) => declarations.has(key)).length };
 }

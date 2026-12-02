@@ -97,6 +97,11 @@
       "purpose": "Describe crate ownership, protocol boundaries, and the supported identity architecture."
     },
     {
+      "path": "docs/ARCHITECTURE_CHECKS.md",
+      "kind": "guide",
+      "purpose": "Explain architecture-boundary checks, policy records, and how maintainers resolve violations."
+    },
+    {
       "path": "docs/CRATES_RELEASE.md",
       "kind": "guide",
       "purpose": "Explain the supported crate release procedure, package set, and provenance verification."
@@ -105,6 +110,11 @@
       "path": "docs/FORMAL_VERIFICATION.md",
       "kind": "guide",
       "purpose": "Describe the formal verification models, covered invariants, and reproducible verification commands."
+    },
+    {
+      "path": "docs/REPOSITORY_PRIVACY.md",
+      "kind": "guide",
+      "purpose": "Explain local privacy-hook installation and the repository and publication privacy boundaries."
     },
     {
       "path": "vectors/ietf-sd-jwt/array_data_types/disclosures.md",

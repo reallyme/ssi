@@ -13,6 +13,7 @@ mod dereference;
 mod did_url;
 mod document;
 mod jwk;
+mod map_extra_error_to_proto;
 mod method;
 mod registry;
 mod registry_transition;

@@ -241,4 +241,6 @@ crates/envelopes/sd_jwt/tests/vectors/sd-jwt-rfc9901/** whitespace=-blank-at-eof
 "/.release-readiness/**" export-ignore
 "/mutants.out*" export-ignore
 "/mutants.out*/**" export-ignore
+"/.cargo/config.toml" export-ignore
+"/.cargo/config.toml/**" export-ignore
 # END repository privacy archive exclusions

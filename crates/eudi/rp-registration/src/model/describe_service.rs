@@ -2,48 +2,35 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::Serialize;
+use time::OffsetDateTime;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::{BoundedText, IntendedUse, LocalizedText, ProvidedAttestation, WrpEntitlement};
 
+#[path = "describe_service/json.rs"]
+mod json;
+
 /// Strict TS5 `WalletRelyingPartyService` representation.
-#[derive(Serialize, Zeroize, ZeroizeOnDrop)]
-#[serde(rename_all = "camelCase")]
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct WalletRelyingPartyService {
     pub(super) service_trade_name: BoundedText,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) service_identifier: Option<BoundedText>,
-    #[serde(rename = "supportURI", skip_serializing_if = "Option::is_none")]
     pub(super) support_uri: Option<BoundedText>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) email: Option<BoundedText>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) phone: Option<BoundedText>,
-    #[serde(
-        rename = "srvDescription",
-        default,
-        skip_serializing_if = "Vec::is_empty"
-    )]
     pub(super) service_descriptions: Vec<Vec<LocalizedText>>,
     pub(super) intended_uses: Vec<IntendedUse>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) entitlements: Vec<WrpEntitlement>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) sub_entitlements: Vec<BoundedText>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) provides_attestations: Vec<ProvidedAttestation>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) uses_intermediaries: Vec<WalletRelyingPartyService>,
-    #[serde(default, skip_serializing_if = "is_false")]
     pub(super) is_intermediary: bool,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) served_wrp_services: Vec<BoundedText>,
+    pub(super) lifecycle: Option<ServiceRegistrationLifecycle>,
     /// Canonical v1.6 service bytes retain fields that have no v1.5 analogue.
     /// They are included in application-level definition digests so a change
     /// to a trust authority, issuer policy, or cross-registry reference cannot
     /// disappear during projection into the common workflow model.
-    #[serde(skip)]
     pub(super) profile_specific_material: Vec<u8>,
 }
 
@@ -138,6 +125,26 @@ impl WalletRelyingPartyService {
         &self.served_wrp_services
     }
 
+    /// Returns the explicit service registration status from TS5 v1.6.1.
+    #[must_use]
+    pub const fn registration_status(&self) -> Option<ServiceRegistrationStatus> {
+        match &self.lifecycle {
+            Some(lifecycle) => Some(lifecycle.status),
+            None => None,
+        }
+    }
+
+    /// Checks whether the service can authorize an intended use at this time.
+    /// Legacy records have no explicit service-level lifecycle.
+    #[must_use]
+    pub fn is_active_at(&self, time: OffsetDateTime) -> bool {
+        self.lifecycle.as_ref().is_none_or(|lifecycle| {
+            lifecycle.status == ServiceRegistrationStatus::Active
+                && super::parse_iso_calendar_date(lifecycle.created_at.expose())
+                    .is_ok_and(|created| created.midnight().assume_utc() <= time)
+        })
+    }
+
     /// Returns canonical profile-specific bytes for security-sensitive
     /// definition binding. Empty bytes identify the v1.5 representation.
     #[must_use]
@@ -146,6 +153,22 @@ impl WalletRelyingPartyService {
     }
 }
 
-const fn is_false(value: &bool) -> bool {
-    !*value
+/// TS5 v1.6.1 service lifecycle state.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Zeroize)]
+#[non_exhaustive]
+pub enum ServiceRegistrationStatus {
+    /// The registrar reports an active service.
+    Active,
+    /// The registrar has suspended the service.
+    Suspended,
+    /// The registrar has revoked the service.
+    Revoked,
+}
+
+#[derive(Zeroize, ZeroizeOnDrop)]
+pub(crate) struct ServiceRegistrationLifecycle {
+    pub(super) status: ServiceRegistrationStatus,
+    pub(super) created_at: BoundedText,
+    pub(super) suspended_at: Option<BoundedText>,
+    pub(super) revoked_at: Option<BoundedText>,
 }

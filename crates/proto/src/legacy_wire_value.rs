@@ -44,6 +44,40 @@ impl<E: LegacyWireValue> serde::Serialize for SchemaEnum<E> {
     }
 }
 
+pub(crate) fn serialize_enum<E: LegacyWireValue + buffa::Enumeration, S: Serializer>(
+    value: &buffa::EnumValue<E>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    let value = value
+        .as_known()
+        .ok_or_else(|| serde::ser::Error::custom(LegacyValueErrorReason::Unsupported))?;
+    serialize(&value, serializer)
+}
+
+pub(crate) fn serialize_enum_many<
+    E: LegacyWireValue + buffa::Enumeration,
+    S: Serializer,
+    const LIMIT: usize,
+>(
+    values: &[buffa::EnumValue<E>],
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    use serde::ser::SerializeSeq;
+    if values.len() > LIMIT {
+        return Err(serde::ser::Error::custom(
+            LegacyValueErrorReason::ResourceLimit,
+        ));
+    }
+    let mut sequence = serializer.serialize_seq(Some(values.len()))?;
+    for value in values {
+        let value = value
+            .as_known()
+            .ok_or_else(|| serde::ser::Error::custom(LegacyValueErrorReason::Unsupported))?;
+        sequence.serialize_element(&SchemaEnum(value))?;
+    }
+    sequence.end()
+}
+
 pub(crate) fn serialize_many_bound<E: LegacyWireValue, S: Serializer, const LIMIT: usize>(
     values: &[crate::GuardedJsonString],
     serializer: S,

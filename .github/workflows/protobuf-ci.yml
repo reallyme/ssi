@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: me-id/protos
-          ref: 4be77725510185b29964ffdce7a62942179aaff8
+          ref: c32d8122785183222b9151d73e12251d2fa73641
           path: me-id/protos
           persist-credentials: false
 
@@ -43,7 +43,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
           components: rustfmt, clippy
 
       - name: Install Buf
@@ -66,15 +66,16 @@ jobs:
         working-directory: reallyme/ssi
         run: sh scripts/check-proto-contract.sh
 
-      - name: Test architecture checks against invalid fixtures
-        working-directory: reallyme/ssi
-        run: node --test scripts/architecture/tests/*.test.mjs
-
       - name: Validate architecture syntax inspector
         working-directory: reallyme/ssi
         run: |
           cargo fmt --manifest-path scripts/architecture/inspector/Cargo.toml --check
           cargo clippy --locked --manifest-path scripts/architecture/inspector/Cargo.toml --all-targets --all-features -- -D warnings
+          cargo build --locked --manifest-path scripts/architecture/inspector/Cargo.toml
+
+      - name: Test architecture checks against invalid fixtures
+        working-directory: reallyme/ssi
+        run: node --test scripts/architecture/tests/*.test.mjs
 
       - name: Check proto-first repository boundaries
         working-directory: reallyme/ssi

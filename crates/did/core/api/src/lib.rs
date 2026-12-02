@@ -4,6 +4,8 @@
 
 //! Ergonomic Rust API for ReallyMe DID generation, update, validation, and proto transport.
 
+mod map_extra_error_to_proto;
+
 /// SDK command request types and provider-gated DID operations.
 pub mod commands;
 /// DID creation API.

@@ -1430,3 +1430,675 @@ impl<'a> ::buffa::MessageName for LegacyClientAttestationTemporalClaimsView<'a> 
 ::buffa::unsafe_impl_view_lifetime_parametric!(
     LegacyClientAttestationTemporalClaimsView
 );
+/// TS3 client_status is independent of the containing JWT's expiration.
+/// JSON admission requires every nested member and forbids explicit null.
+#[derive(Clone, Default)]
+pub struct LegacyClientInstanceStatusClaimsView<'a> {
+    /// Field 1: `client_status`
+    pub client_status: ::buffa::MessageFieldView<
+        super::super::__buffa::view::LegacyClientInstanceStatusView<'a>,
+    >,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for LegacyClientInstanceStatusClaimsView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyClientInstanceStatusClaimsView")
+            .field("client_status", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for LegacyClientInstanceStatusClaimsView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::LegacyClientInstanceStatusView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.client_status);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for LegacyClientInstanceStatusClaimsView<'a> {}
+impl<'a> ::core::ops::Drop for LegacyClientInstanceStatusClaimsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for LegacyClientInstanceStatusClaimsView<'a> {
+    type Owned = super::super::LegacyClientInstanceStatusClaims;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.client_status.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.client_status = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::LegacyClientInstanceStatusView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::LegacyClientInstanceStatusClaims,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::LegacyClientInstanceStatusClaims,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::LegacyClientInstanceStatusClaims as ::core::default::Default>::default();
+        __owned.client_status = match self.client_status.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::LegacyClientInstanceStatus,
+                    ::buffa::Inline<super::super::LegacyClientInstanceStatus>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for LegacyClientInstanceStatusClaimsView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.client_status.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.client_status.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+}
+impl<'a> ::buffa::MessageName for LegacyClientInstanceStatusClaimsView<'a> {
+    const PACKAGE: &'static str = "identity.oauth.legacy.v1";
+    const NAME: &'static str = "LegacyClientInstanceStatusClaims";
+    const FULL_NAME: &'static str = "identity.oauth.legacy.v1.LegacyClientInstanceStatusClaims";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.oauth.legacy.v1.LegacyClientInstanceStatusClaims";
+}
+::buffa::impl_default_view_instance!(LegacyClientInstanceStatusClaimsView);
+::buffa::impl_view_reborrow!(LegacyClientInstanceStatusClaimsView);
+::buffa::unsafe_impl_view_lifetime_parametric!(LegacyClientInstanceStatusClaimsView);
+#[derive(Clone, Default)]
+pub struct LegacyClientInstanceStatusView<'a> {
+    /// Field 1: `exp`
+    pub exp: i64,
+    /// Field 2: `status`
+    pub status: ::buffa::MessageFieldView<
+        super::super::__buffa::view::LegacyClientInstanceStatusReferenceView<'a>,
+    >,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for LegacyClientInstanceStatusView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyClientInstanceStatusView")
+            .field("exp", &::core::format_args!("[REDACTED]"))
+            .field("status", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for LegacyClientInstanceStatusView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::LegacyClientInstanceStatusReferenceView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.exp);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for LegacyClientInstanceStatusView<'a> {}
+impl<'a> ::core::ops::Drop for LegacyClientInstanceStatusView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for LegacyClientInstanceStatusView<'a> {
+    type Owned = super::super::LegacyClientInstanceStatus;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.exp = ::buffa::types::decode_int64(&mut cur)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.status.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.status = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::LegacyClientInstanceStatusReferenceView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::LegacyClientInstanceStatus,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::LegacyClientInstanceStatus,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::LegacyClientInstanceStatus as ::core::default::Default>::default();
+        __owned.exp = self.exp;
+        __owned.status = match self.status.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::LegacyClientInstanceStatusReference,
+                    ::buffa::Inline<super::super::LegacyClientInstanceStatusReference>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for LegacyClientInstanceStatusView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.exp != 0i64 {
+            size += 1u64 + ::buffa::types::int64_encoded_len(self.exp) as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self.status.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.exp != 0i64 {
+            ::buffa::types::put_int64_field(1u32, self.exp, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.status.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                2u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+}
+impl<'a> ::buffa::MessageName for LegacyClientInstanceStatusView<'a> {
+    const PACKAGE: &'static str = "identity.oauth.legacy.v1";
+    const NAME: &'static str = "LegacyClientInstanceStatus";
+    const FULL_NAME: &'static str = "identity.oauth.legacy.v1.LegacyClientInstanceStatus";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.oauth.legacy.v1.LegacyClientInstanceStatus";
+}
+::buffa::impl_default_view_instance!(LegacyClientInstanceStatusView);
+::buffa::impl_view_reborrow!(LegacyClientInstanceStatusView);
+::buffa::unsafe_impl_view_lifetime_parametric!(LegacyClientInstanceStatusView);
+#[derive(Clone, Default)]
+pub struct LegacyClientInstanceStatusReferenceView<'a> {
+    /// Field 1: `status_list`
+    pub status_list: ::buffa::MessageFieldView<
+        super::super::__buffa::view::LegacyClientInstanceStatusListView<'a>,
+    >,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for LegacyClientInstanceStatusReferenceView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyClientInstanceStatusReferenceView")
+            .field("status_list", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for LegacyClientInstanceStatusReferenceView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::LegacyClientInstanceStatusListView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_list);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop
+for LegacyClientInstanceStatusReferenceView<'a> {}
+impl<'a> ::core::ops::Drop for LegacyClientInstanceStatusReferenceView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for LegacyClientInstanceStatusReferenceView<'a> {
+    type Owned = super::super::LegacyClientInstanceStatusReference;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.status_list.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.status_list = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::LegacyClientInstanceStatusListView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::LegacyClientInstanceStatusReference,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::LegacyClientInstanceStatusReference,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::LegacyClientInstanceStatusReference as ::core::default::Default>::default();
+        __owned.status_list = match self.status_list.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::LegacyClientInstanceStatusList,
+                    ::buffa::Inline<super::super::LegacyClientInstanceStatusList>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for LegacyClientInstanceStatusReferenceView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.status_list.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.status_list.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+}
+impl<'a> ::buffa::MessageName for LegacyClientInstanceStatusReferenceView<'a> {
+    const PACKAGE: &'static str = "identity.oauth.legacy.v1";
+    const NAME: &'static str = "LegacyClientInstanceStatusReference";
+    const FULL_NAME: &'static str = "identity.oauth.legacy.v1.LegacyClientInstanceStatusReference";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.oauth.legacy.v1.LegacyClientInstanceStatusReference";
+}
+::buffa::impl_default_view_instance!(LegacyClientInstanceStatusReferenceView);
+::buffa::impl_view_reborrow!(LegacyClientInstanceStatusReferenceView);
+::buffa::unsafe_impl_view_lifetime_parametric!(LegacyClientInstanceStatusReferenceView);
+#[derive(Clone, Default)]
+pub struct LegacyClientInstanceStatusListView<'a> {
+    /// Field 1: `idx`
+    pub idx: u64,
+    /// Field 2: `uri`
+    pub uri: &'a str,
+}
+impl<'a> ::core::fmt::Debug for LegacyClientInstanceStatusListView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyClientInstanceStatusListView")
+            .field("idx", &::core::format_args!("[REDACTED]"))
+            .field("uri", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for LegacyClientInstanceStatusListView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.idx);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for LegacyClientInstanceStatusListView<'a> {}
+impl<'a> ::core::ops::Drop for LegacyClientInstanceStatusListView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for LegacyClientInstanceStatusListView<'a> {
+    type Owned = super::super::LegacyClientInstanceStatusList;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.idx = ::buffa::types::decode_uint64(&mut cur)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.uri = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::LegacyClientInstanceStatusList,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::LegacyClientInstanceStatusList,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::LegacyClientInstanceStatusList as ::core::default::Default>::default();
+        __owned.idx = self.idx;
+        __owned.uri = ::buffa::ProtoString::copy_from_str(self.uri);
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for LegacyClientInstanceStatusListView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.idx != 0u64 {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(self.idx) as u64;
+        }
+        if !self.uri.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.uri) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.idx != 0u64 {
+            ::buffa::types::put_uint64_field(1u32, self.idx, buf);
+        }
+        if !self.uri.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.uri, buf);
+        }
+    }
+}
+impl<'a> ::buffa::MessageName for LegacyClientInstanceStatusListView<'a> {
+    const PACKAGE: &'static str = "identity.oauth.legacy.v1";
+    const NAME: &'static str = "LegacyClientInstanceStatusList";
+    const FULL_NAME: &'static str = "identity.oauth.legacy.v1.LegacyClientInstanceStatusList";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.oauth.legacy.v1.LegacyClientInstanceStatusList";
+}
+::buffa::impl_default_view_instance!(LegacyClientInstanceStatusListView);
+::buffa::impl_view_reborrow!(LegacyClientInstanceStatusListView);
+::buffa::unsafe_impl_view_lifetime_parametric!(LegacyClientInstanceStatusListView);

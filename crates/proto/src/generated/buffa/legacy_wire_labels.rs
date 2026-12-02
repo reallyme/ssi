@@ -1099,6 +1099,53 @@ impl crate::generated::legacy_registration::WrpEntitlement {
 }
 
 impl crate::legacy_wire_value::LegacyWireValue
+    for crate::generated::legacy_registration::ServiceRegistrationStatus
+{
+    const TYPE_NAME: &'static str = "ServiceRegistrationStatus";
+    const NAMES: &'static [&'static str] = &["active", "suspended", "revoked"];
+    const LABELS: &'static [(Self, &'static str, u32)] = &[
+        (Self::SERVICE_REGISTRATION_STATUS_ACTIVE, "active", 0),
+        (Self::SERVICE_REGISTRATION_STATUS_SUSPENDED, "suspended", 1),
+        (Self::SERVICE_REGISTRATION_STATUS_REVOKED, "revoked", 2),
+    ];
+}
+impl crate::generated::legacy_registration::ServiceRegistrationStatus {
+    /// Established legacy JSON spelling declared by the schema.
+    pub const SERVICE_REGISTRATION_STATUS_ACTIVE_JSON_NAME: &'static str = "active";
+    /// Stable unit-variant ordinal of the legacy Serde projection.
+    pub const SERVICE_REGISTRATION_STATUS_ACTIVE_SERDE_INDEX: u32 = 0;
+    /// Established legacy JSON spelling declared by the schema.
+    pub const SERVICE_REGISTRATION_STATUS_SUSPENDED_JSON_NAME: &'static str = "suspended";
+    /// Stable unit-variant ordinal of the legacy Serde projection.
+    pub const SERVICE_REGISTRATION_STATUS_SUSPENDED_SERDE_INDEX: u32 = 1;
+    /// Established legacy JSON spelling declared by the schema.
+    pub const SERVICE_REGISTRATION_STATUS_REVOKED_JSON_NAME: &'static str = "revoked";
+    /// Stable unit-variant ordinal of the legacy Serde projection.
+    pub const SERVICE_REGISTRATION_STATUS_REVOKED_SERDE_INDEX: u32 = 2;
+    /// Resolve an exact legacy label without allocating or accepting unknown values.
+    pub fn from_legacy_json_name(value: &str) -> Option<Self> {
+        crate::legacy_wire_value::parse(value)
+    }
+    /// Borrow the legacy spelling of a supported enum value.
+    pub fn legacy_json_name(self) -> Option<&'static str> {
+        crate::legacy_wire_value::name(self)
+    }
+    /// Serialize through the schema's legacy JSON projection.
+    pub fn serialize_legacy<S: ::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        crate::legacy_wire_value::serialize(self, serializer)
+    }
+    /// Decode the established enum admission shape without retaining untrusted labels.
+    pub fn deserialize_legacy<'de, D: ::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Self, D::Error> {
+        crate::legacy_wire_value::deserialize(deserializer)
+    }
+}
+
+impl crate::legacy_wire_value::LegacyWireValue
     for crate::generated::legacy_oauth::CodeChallengeMethod
 {
     const TYPE_NAME: &'static str = "CodeChallengeMethod";

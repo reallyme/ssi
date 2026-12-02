@@ -7,6 +7,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { upstreamTestNames } from "./upstream_test_names.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -108,7 +109,6 @@ for (const source of externalSources) {
   }
 }
 
-const testFunctionPattern = /#\[[^\]]*(?:test|wasm_bindgen_test)[^\]]*\][\s\S]*?\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/gu;
 const results = [];
 
 for (const { execution, sources } of executions.values()) {
@@ -137,6 +137,10 @@ for (const { execution, sources } of executions.values()) {
   }
   const discovered = new Map();
   for (const path of files) {
+    const sourceText = git(sourceRoot, ["show", `${execution.source_commit}:${path}`]);
+    const testNames = upstreamTestNames(sourceText);
+    // Shared support modules have no test inventory to assign to a binary.
+    if (testNames.length === 0) continue;
     const relativeTestPath = path.slice(testPrefix.length);
     const firstComponent = relativeTestPath.split("/", 1)[0];
     let testBinary;
@@ -157,13 +161,10 @@ for (const { execution, sources } of executions.values()) {
       }
       [testBinary] = owners;
     }
-    const sourceText = git(sourceRoot, ["show", `${execution.source_commit}:${path}`]);
-    let match = testFunctionPattern.exec(sourceText);
-    while (match !== null) {
-      const locations = discovered.get(match[1]) ?? [];
+    for (const name of testNames) {
+      const locations = discovered.get(name) ?? [];
       locations.push({ path, test_binary: testBinary });
-      discovered.set(match[1], locations);
-      match = testFunctionPattern.exec(sourceText);
+      discovered.set(name, locations);
     }
   }
 

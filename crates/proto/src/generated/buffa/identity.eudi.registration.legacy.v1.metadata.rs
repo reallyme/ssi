@@ -319,6 +319,107 @@ impl ::buffa::Enumeration for WrpEntitlement {
         ]
     }
 }
+/// TS5 lifecycle labels retain their established lowercase JSON spelling.
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[repr(i32)]
+pub enum ServiceRegistrationStatus {
+    SERVICE_REGISTRATION_STATUS_UNSPECIFIED = 0i32,
+    SERVICE_REGISTRATION_STATUS_ACTIVE = 1i32,
+    SERVICE_REGISTRATION_STATUS_SUSPENDED = 2i32,
+    SERVICE_REGISTRATION_STATUS_REVOKED = 3i32,
+}
+impl ServiceRegistrationStatus {
+    ///Idiomatic alias for [`Self::SERVICE_REGISTRATION_STATUS_UNSPECIFIED`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Unspecified: Self = Self::SERVICE_REGISTRATION_STATUS_UNSPECIFIED;
+    ///Idiomatic alias for [`Self::SERVICE_REGISTRATION_STATUS_ACTIVE`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Active: Self = Self::SERVICE_REGISTRATION_STATUS_ACTIVE;
+    ///Idiomatic alias for [`Self::SERVICE_REGISTRATION_STATUS_SUSPENDED`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Suspended: Self = Self::SERVICE_REGISTRATION_STATUS_SUSPENDED;
+    ///Idiomatic alias for [`Self::SERVICE_REGISTRATION_STATUS_REVOKED`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Revoked: Self = Self::SERVICE_REGISTRATION_STATUS_REVOKED;
+}
+impl ::core::default::Default for ServiceRegistrationStatus {
+    fn default() -> Self {
+        Self::SERVICE_REGISTRATION_STATUS_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for ServiceRegistrationStatus {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
+impl ::buffa::Enumeration for ServiceRegistrationStatus {
+    fn from_i32(value: i32) -> ::core::option::Option<Self> {
+        match value {
+            0i32 => {
+                ::core::option::Option::Some(
+                    Self::SERVICE_REGISTRATION_STATUS_UNSPECIFIED,
+                )
+            }
+            1i32 => {
+                ::core::option::Option::Some(Self::SERVICE_REGISTRATION_STATUS_ACTIVE)
+            }
+            2i32 => {
+                ::core::option::Option::Some(Self::SERVICE_REGISTRATION_STATUS_SUSPENDED)
+            }
+            3i32 => {
+                ::core::option::Option::Some(Self::SERVICE_REGISTRATION_STATUS_REVOKED)
+            }
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn to_i32(&self) -> i32 {
+        *self as i32
+    }
+    fn proto_name(&self) -> &'static str {
+        match self {
+            Self::SERVICE_REGISTRATION_STATUS_UNSPECIFIED => {
+                "SERVICE_REGISTRATION_STATUS_UNSPECIFIED"
+            }
+            Self::SERVICE_REGISTRATION_STATUS_ACTIVE => {
+                "SERVICE_REGISTRATION_STATUS_ACTIVE"
+            }
+            Self::SERVICE_REGISTRATION_STATUS_SUSPENDED => {
+                "SERVICE_REGISTRATION_STATUS_SUSPENDED"
+            }
+            Self::SERVICE_REGISTRATION_STATUS_REVOKED => {
+                "SERVICE_REGISTRATION_STATUS_REVOKED"
+            }
+        }
+    }
+    fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
+        match name {
+            "SERVICE_REGISTRATION_STATUS_UNSPECIFIED" => {
+                ::core::option::Option::Some(
+                    Self::SERVICE_REGISTRATION_STATUS_UNSPECIFIED,
+                )
+            }
+            "SERVICE_REGISTRATION_STATUS_ACTIVE" => {
+                ::core::option::Option::Some(Self::SERVICE_REGISTRATION_STATUS_ACTIVE)
+            }
+            "SERVICE_REGISTRATION_STATUS_SUSPENDED" => {
+                ::core::option::Option::Some(Self::SERVICE_REGISTRATION_STATUS_SUSPENDED)
+            }
+            "SERVICE_REGISTRATION_STATUS_REVOKED" => {
+                ::core::option::Option::Some(Self::SERVICE_REGISTRATION_STATUS_REVOKED)
+            }
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn values() -> &'static [Self] {
+        &[
+            Self::SERVICE_REGISTRATION_STATUS_UNSPECIFIED,
+            Self::SERVICE_REGISTRATION_STATUS_ACTIVE,
+            Self::SERVICE_REGISTRATION_STATUS_SUSPENDED,
+            Self::SERVICE_REGISTRATION_STATUS_REVOKED,
+        ]
+    }
+}
 /// The legacy JSON scalar is exactly 32 numeric octets.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
@@ -867,5 +968,692 @@ impl ::buffa::Message for MsoMdocMetadata {
     fn clear(&mut self) {
         ::buffa::sensitive::Zeroize::zeroize(self);
         self.doctype_value = ::core::default::Default::default();
+    }
+}
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LegacyServiceRegistrationLifecycle {
+    /// Field 1: `status`
+    #[serde(
+        serialize_with = "crate::legacy_wire_value::serialize_enum::<crate::generated::legacy_registration::ServiceRegistrationStatus, _>"
+    )]
+    pub status: ::buffa::EnumValue<ServiceRegistrationStatus>,
+    /// Field 2: `created_at`
+    pub created_at: crate::GuardedJsonString,
+    /// Field 3: `suspended_at`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub suspended_at: ::core::option::Option<crate::GuardedJsonString>,
+    /// Field 4: `revoked_at`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub revoked_at: ::core::option::Option<crate::GuardedJsonString>,
+}
+impl ::core::fmt::Debug for LegacyServiceRegistrationLifecycle {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyServiceRegistrationLifecycle")
+            .field("status", &::core::format_args!("[REDACTED]"))
+            .field("created_at", &::core::format_args!("[REDACTED]"))
+            .field("suspended_at", &::core::format_args!("[REDACTED]"))
+            .field("revoked_at", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl LegacyServiceRegistrationLifecycle {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.eudi.registration.legacy.v1.LegacyServiceRegistrationLifecycle";
+}
+impl LegacyServiceRegistrationLifecycle {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::status`] to `value`, consuming and returning `self`.
+    pub fn with_status(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::EnumValue<ServiceRegistrationStatus>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
+        self.status = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::created_at`] to `value`, consuming and returning `self`.
+    pub fn with_created_at(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedJsonString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.created_at);
+        self.created_at = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::suspended_at`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_suspended_at(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedJsonString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.suspended_at);
+        self.suspended_at = ::core::option::Option::Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::revoked_at`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_revoked_at(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedJsonString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.revoked_at);
+        self.revoked_at = ::core::option::Option::Some(value.into());
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+};
+impl ::buffa::sensitive::Zeroize for LegacyServiceRegistrationLifecycle {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.created_at);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.suspended_at);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.revoked_at);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for LegacyServiceRegistrationLifecycle {}
+impl ::core::ops::Drop for LegacyServiceRegistrationLifecycle {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(LegacyServiceRegistrationLifecycle);
+impl ::buffa::MessageName for LegacyServiceRegistrationLifecycle {
+    const PACKAGE: &'static str = "identity.eudi.registration.legacy.v1";
+    const NAME: &'static str = "LegacyServiceRegistrationLifecycle";
+    const FULL_NAME: &'static str = "identity.eudi.registration.legacy.v1.LegacyServiceRegistrationLifecycle";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.eudi.registration.legacy.v1.LegacyServiceRegistrationLifecycle";
+}
+impl ::buffa::Message for LegacyServiceRegistrationLifecycle {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        {
+            let val = self.status.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        if !self.created_at.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.created_at) as u64;
+        }
+        if let ::core::option::Option::Some(ref v) = self.suspended_at {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(ref v) = self.revoked_at {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        {
+            let val = self.status.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(1u32, val, buf);
+            }
+        }
+        if !self.created_at.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.created_at, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.suspended_at {
+            ::buffa::types::put_string_field(3u32, v, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.revoked_at {
+            ::buffa::types::put_string_field(4u32, v, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.status = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.created_at = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.suspended_at = ::core::option::Option::Some(
+                    ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                );
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.revoked_at = ::core::option::Option::Some(
+                    ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                );
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.status = ::buffa::EnumValue::from(0);
+        self.created_at = ::core::default::Default::default();
+        self.suspended_at = ::core::option::Option::None;
+        self.revoked_at = ::core::option::Option::None;
+    }
+}
+/// TS5 v1.6 uses typed identifiers; v1.6.1 also admits a certificate identifier.
+/// The compatibility JSON is the untagged array-or-string representation.
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize)]
+#[serde(transparent)]
+pub struct LegacyServiceReferenceIdentifier {
+    #[serde(serialize_with = "crate::legacy_wire_value::serialize_required")]
+    pub kind: ::core::option::Option<
+        __buffa::oneof::legacy_service_reference_identifier::Kind,
+    >,
+}
+impl ::core::fmt::Debug for LegacyServiceReferenceIdentifier {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyServiceReferenceIdentifier")
+            .field("kind", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl LegacyServiceReferenceIdentifier {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.eudi.registration.legacy.v1.LegacyServiceReferenceIdentifier";
+}
+impl LegacyServiceReferenceIdentifier {
+    /// Sets this oneof, wiping an earlier value before replacement.
+    #[must_use]
+    pub fn with_kind(
+        mut self,
+        value: __buffa::oneof::legacy_service_reference_identifier::Kind,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+        self.kind = ::core::option::Option::Some(value);
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<LegacyServiceReferenceIdentifiers>();
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+};
+impl ::buffa::sensitive::Zeroize for LegacyServiceReferenceIdentifier {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for LegacyServiceReferenceIdentifier {}
+impl ::core::ops::Drop for LegacyServiceReferenceIdentifier {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(LegacyServiceReferenceIdentifier);
+impl ::buffa::MessageName for LegacyServiceReferenceIdentifier {
+    const PACKAGE: &'static str = "identity.eudi.registration.legacy.v1";
+    const NAME: &'static str = "LegacyServiceReferenceIdentifier";
+    const FULL_NAME: &'static str = "identity.eudi.registration.legacy.v1.LegacyServiceReferenceIdentifier";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.eudi.registration.legacy.v1.LegacyServiceReferenceIdentifier";
+}
+impl ::buffa::Message for LegacyServiceReferenceIdentifier {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(ref v) = self.kind {
+            match v {
+                __buffa::oneof::legacy_service_reference_identifier::Kind::Typed(x) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                __buffa::oneof::legacy_service_reference_identifier::Kind::CertificateIdentifier(
+                    x,
+                ) => {
+                    size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
+                }
+            }
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(ref v) = self.kind {
+            match v {
+                __buffa::oneof::legacy_service_reference_identifier::Kind::Typed(x) => {
+                    ::buffa::types::put_len_delimited_header(
+                        1u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                __buffa::oneof::legacy_service_reference_identifier::Kind::CertificateIdentifier(
+                    x,
+                ) => {
+                    ::buffa::types::put_string_field(2u32, x, buf);
+                }
+            }
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                if let ::core::option::Option::Some(
+                    __buffa::oneof::legacy_service_reference_identifier::Kind::Typed(
+                        ref mut existing,
+                    ),
+                ) = self.kind
+                {
+                    ::buffa::Message::merge_length_delimited(&mut **existing, buf, ctx)?;
+                } else {
+                    let mut val = ::core::default::Default::default();
+                    ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
+                    self.kind = ::core::option::Option::Some(
+                        __buffa::oneof::legacy_service_reference_identifier::Kind::Typed(
+                            ::buffa::alloc::boxed::Box::new(val),
+                        ),
+                    );
+                }
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.kind = ::core::option::Option::Some(
+                    __buffa::oneof::legacy_service_reference_identifier::Kind::CertificateIdentifier(
+                        ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                    ),
+                );
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.kind = ::core::option::Option::None;
+    }
+}
+pub mod legacy_service_reference_identifier {
+    #[allow(unused_imports)]
+    use super::*;
+    #[doc(inline)]
+    pub use super::__buffa::oneof::legacy_service_reference_identifier::Kind;
+    #[doc(inline)]
+    pub use super::__buffa::view::oneof::legacy_service_reference_identifier::Kind as KindView;
+}
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(transparent)]
+pub struct LegacyServiceReferenceIdentifiers {
+    /// Field 1: `values`
+    pub values: ::buffa::sensitive::List<LegacyRegistrationIdentifier>,
+}
+impl ::core::fmt::Debug for LegacyServiceReferenceIdentifiers {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyServiceReferenceIdentifiers")
+            .field("values", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl LegacyServiceReferenceIdentifiers {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.eudi.registration.legacy.v1.LegacyServiceReferenceIdentifiers";
+}
+impl LegacyServiceReferenceIdentifiers {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::values`] to `value`, consuming and returning `self`.
+    pub fn with_values(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::sensitive::List<LegacyRegistrationIdentifier>,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.values);
+        self.values = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<LegacyRegistrationIdentifier>();
+    __requires_wipe_owner::<::buffa::sensitive::List<LegacyRegistrationIdentifier>>();
+};
+impl ::buffa::sensitive::Zeroize for LegacyServiceReferenceIdentifiers {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.values);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for LegacyServiceReferenceIdentifiers {}
+impl ::core::ops::Drop for LegacyServiceReferenceIdentifiers {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(LegacyServiceReferenceIdentifiers);
+impl ::buffa::MessageName for LegacyServiceReferenceIdentifiers {
+    const PACKAGE: &'static str = "identity.eudi.registration.legacy.v1";
+    const NAME: &'static str = "LegacyServiceReferenceIdentifiers";
+    const FULL_NAME: &'static str = "identity.eudi.registration.legacy.v1.LegacyServiceReferenceIdentifiers";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.eudi.registration.legacy.v1.LegacyServiceReferenceIdentifiers";
+}
+impl ::buffa::Message for LegacyServiceReferenceIdentifiers {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        for v in self.values.iter() {
+            let __slot = __cache.reserve();
+            let inner_size = v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        for v in self.values.iter() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            v.write_to(__cache, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let mut elem = ::core::default::Default::default();
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&elem),
+                )?;
+                ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
+                self.values.push(elem);
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        ::buffa::ProtoList::clear(&mut self.values);
+    }
+}
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LegacyRegistrationIdentifier {
+    /// Field 1: `identifier`
+    pub identifier: crate::GuardedJsonString,
+    /// Field 2: `kind`
+    #[serde(rename = "type")]
+    pub kind: crate::GuardedJsonString,
+}
+impl ::core::fmt::Debug for LegacyRegistrationIdentifier {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyRegistrationIdentifier")
+            .field("identifier", &::core::format_args!("[REDACTED]"))
+            .field("kind", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl LegacyRegistrationIdentifier {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.eudi.registration.legacy.v1.LegacyRegistrationIdentifier";
+}
+impl LegacyRegistrationIdentifier {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::identifier`] to `value`, consuming and returning `self`.
+    pub fn with_identifier(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedJsonString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.identifier);
+        self.identifier = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::kind`] to `value`, consuming and returning `self`.
+    pub fn with_kind(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedJsonString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+        self.kind = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+};
+impl ::buffa::sensitive::Zeroize for LegacyRegistrationIdentifier {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.identifier);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for LegacyRegistrationIdentifier {}
+impl ::core::ops::Drop for LegacyRegistrationIdentifier {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(LegacyRegistrationIdentifier);
+impl ::buffa::MessageName for LegacyRegistrationIdentifier {
+    const PACKAGE: &'static str = "identity.eudi.registration.legacy.v1";
+    const NAME: &'static str = "LegacyRegistrationIdentifier";
+    const FULL_NAME: &'static str = "identity.eudi.registration.legacy.v1.LegacyRegistrationIdentifier";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.eudi.registration.legacy.v1.LegacyRegistrationIdentifier";
+}
+impl ::buffa::Message for LegacyRegistrationIdentifier {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.identifier.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.identifier) as u64;
+        }
+        if !self.kind.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.kind) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.identifier.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.identifier, buf);
+        }
+        if !self.kind.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.kind, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.identifier = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.kind = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.identifier = ::core::default::Default::default();
+        self.kind = ::core::default::Default::default();
     }
 }

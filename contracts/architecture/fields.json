@@ -2346,6 +2346,204 @@
       "fingerprint": "f61b8ec544bafdabbf80c51f4f8311fd40a03efbc4a8a73c4b90c618536c5d25",
       "semantics": "text",
       "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyRegistrationIdentifier.identifier",
+      "fingerprint": "717e5b9b900a09a9a9423fc8024a8d7c7711f6f0e9b2c3a0ec57c5743e8b7892",
+      "semantics": "text",
+      "rationale": "Bounded identifying text or a validated date/URI; generated owners protect both successful and partial decoding."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyRegistrationIdentifier.kind",
+      "fingerprint": "902f70dcb07f2a1b8af8d241d5549f87423fc872ffb185aa504a4640106973f7",
+      "semantics": "external-vocabulary",
+      "rationale": "The TS5 identifier type is an external extensible vocabulary, validated by the registration profile."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyServiceReferenceIdentifier.certificate_identifier",
+      "fingerprint": "5928ffd2bcc06109648fd731322808c186f1c1d07830b8bf66e2af89c356d421",
+      "semantics": "text",
+      "rationale": "Bounded identifying text or a validated date/URI; generated owners protect both successful and partial decoding."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyServiceRegistrationLifecycle.created_at",
+      "fingerprint": "0eaecfecbdc6bdb0f6552927c4d304865fea0c6e68199a73d0b4edf552e4cadf",
+      "semantics": "text",
+      "rationale": "Bounded identifying text or a validated date/URI; generated owners protect both successful and partial decoding."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyServiceRegistrationLifecycle.revoked_at",
+      "fingerprint": "a36aad0d8286e68c190edd47141f2b5e80af8710e700f9538e67dec46076d645",
+      "semantics": "text",
+      "rationale": "Bounded identifying text or a validated date/URI; generated owners protect both successful and partial decoding."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyServiceRegistrationLifecycle.suspended_at",
+      "fingerprint": "da74f628b4d5a9718631eb9ff9273c52f19567033193ab5396349392f6b0df22",
+      "semantics": "text",
+      "rationale": "Bounded identifying text or a validated date/URI; generated owners protect both successful and partial decoding."
+    },
+    {
+      "field": "identity.oauth.legacy.v1.LegacyClientInstanceStatusList.uri",
+      "fingerprint": "1f3977ef84ef250600c31e02922fe0837efe2ff1be10ba77f63ae5eeecaa2429",
+      "semantics": "text",
+      "rationale": "Bounded identifying text or a validated date/URI; generated owners protect both successful and partial decoding."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWalletRelyingParty.trade_name",
+      "fingerprint": "d6c7e63e7f52df8aa5f89e38c8a3f642d2a27604af938310a458c935fead28fa",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWalletRelyingParty.registry_uri",
+      "fingerprint": "35c164b4c08f35d9f992f51319dc550e82e92a9ae6034c8703ceee31bca7d7a8",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWalletRelyingParty.x5c",
+      "fingerprint": "991b551d44f666acde2e613fd18da23a436b0eaec6cd6fbb85c03333ffb96e5b",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWalletRelyingPartyService.service_trade_name",
+      "fingerprint": "6466791784901e3b55932afbd109703a8c3282a904001d6debf140952977c164",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWalletRelyingPartyService.service_identifier",
+      "fingerprint": "a66d2bf426249ef8536d9e97edbf22419d3eecb04659fd52a17dbdddba7b737f",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWalletRelyingPartyService.support_uri",
+      "fingerprint": "757ee229adae8568d0bbbfdd9a69e318bf62f8434176a7dff7f34a21cf923889",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWalletRelyingPartyService.email",
+      "fingerprint": "db3ea16f8f9647f56503e1b3acbcbcb47480672cd44fa3df9eb3a3639cff594d",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWalletRelyingPartyService.phone",
+      "fingerprint": "602a0b8156fb4bfe7f8920acd4eb6c1bd1684e5f8d17d3b53126f1d42585cd24",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWalletRelyingPartyService.sub_entitlements",
+      "fingerprint": "704153f92b067c498b47d16b5aae53fb64bcd97144c1a7264c3a0920ff55b690",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWalletRelyingPartyService.served_wrp_services",
+      "fingerprint": "ad6f90b7418c67fb46eee7a0dc953a8e4586c627d83a361ccd5bf35c7d5f7b2a",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyIntendedUse.intended_use_identifier",
+      "fingerprint": "ac3a9ddf5c9b1a0fd662c4e0e42c3859459ed5053a32dd2a1e06c91d5a727efe",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyIntendedUse.created_at",
+      "fingerprint": "fb29fcbe896f0f51f7f3edd29bb461217614f1b37ca884eefdc503c6ec9ca8f4",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyIntendedUse.revoked_at",
+      "fingerprint": "a1736f98d695768e14bd4b7bdc333be9f0a7a6188597e0fbd0c59927c4d256c6",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyCredentialRequest.format",
+      "fingerprint": "048bd6cab367475aeeca9f52ed9a1e295959616ea461d9704c607aabd1fbbfb0",
+      "semantics": "external-vocabulary",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyLocalizedText.lang",
+      "fingerprint": "654033873a0281390faf5519a5419ee1c957850e19b2c82978a1b658a201bce0",
+      "semantics": "external-vocabulary",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyLocalizedText.content",
+      "fingerprint": "5a704e5bff7f4f6982e4529b8b85264e38ce26d3cee283cf662922363d5da18d",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyProvidedAttestation.format",
+      "fingerprint": "048bd6cab367475aeeca9f52ed9a1e295959616ea461d9704c607aabd1fbbfb0",
+      "semantics": "external-vocabulary",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyProvidedAttestation.kind",
+      "fingerprint": "902f70dcb07f2a1b8af8d241d5549f87423fc872ffb185aa504a4640106973f7",
+      "semantics": "external-vocabulary",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacySupervisoryAuthority.country",
+      "fingerprint": "cb24b78787772609a2ba2876ce1dd8ff2d1801d900331cad5eee409a41c6865e",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacySupervisoryAuthority.name",
+      "fingerprint": "3ac854ca67f5df5f77c2ad8f87afd16b0023e5e85af9f6479392116322c03eb5",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacySupervisoryAuthority.email",
+      "fingerprint": "0e279ce41705b9e45d6a1c89c82eae83283d41e5a9f881097355f94e0b685eb4",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacySupervisoryAuthority.form_uri",
+      "fingerprint": "a8f25de12010c0158be95b8ff7f6fe250040a087b0c2abb4c2d52fdf14ea9d65",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacySupervisoryAuthority.phone",
+      "fingerprint": "3750019929575e457819d9caab8d983f94909dc9f7ed489d7de6fb8b367d7368",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyPolicyReference.policy_uri",
+      "fingerprint": "e9a3121d1ce5e786e9e7f1f89fbe0e22d64ebadd46a7fcf5ef1a18c39820cf5e",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyPolicyReference.kind",
+      "fingerprint": "902f70dcb07f2a1b8af8d241d5549f87423fc872ffb185aa504a4640106973f7",
+      "semantics": "external-vocabulary",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyClaimPath.path",
+      "fingerprint": "593571729669dcdec620227badc7becca88252a6654a9b011737f8114ffe4539",
+      "semantics": "text",
+      "rationale": "The generated guarded registration record owns this bounded text or external vocabulary and its declared legacy JSON member name."
     }
   ],
   "enums": [
@@ -2385,6 +2583,16 @@
       "field": "identity.presentation.policy.legacy.v1.LegacyRequiredClaim.mode",
       "enum": "identity.credential.v1.DisclosureMode",
       "legacy": true
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyServiceRegistrationLifecycle.status",
+      "enum": "identity.eudi.registration.legacy.v1.ServiceRegistrationStatus",
+      "fingerprint": "00b9daa5024fc93535e7c222716f46aae18612690e9c2d0bb71da4269e5ef82f"
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.LegacyWalletRelyingPartyService.entitlements",
+      "enum": "identity.eudi.registration.legacy.v1.WrpEntitlement",
+      "fingerprint": "7cbfc872545a9c86abd784d5ff78205893fde0fc905aa8bcdae6e452f4585194"
     }
   ],
   "uniqueEnums": [

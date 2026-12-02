@@ -66,19 +66,19 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: f1bfe27f6a732adb9e8dc65252dd4070f34470da
+          ref: 6846528ed9ada3f1d2a0d34004b01e9a8dcf053d
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
 
       - name: Install dependency maintenance tools
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
-          tool: cargo-audit@0.23.0,cargo-outdated@0.19.0
+          tool: cargo-audit@0.23.0,cargo-outdated@0.20.0
           fallback: none
 
       - name: Verify release candidate
@@ -147,7 +147,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -155,7 +155,7 @@ jobs:
           workspaces: reallyme/ssi
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-audit@0.23.0
 
@@ -171,7 +171,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: f1bfe27f6a732adb9e8dc65252dd4070f34470da
+          ref: 6846528ed9ada3f1d2a0d34004b01e9a8dcf053d
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 

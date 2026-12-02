@@ -138,3 +138,6 @@ llms.txt
 LLMS.txt
 /.release-readiness/
 /mutants.out*/
+
+# Local dependency source overrides.
+/.cargo/config.toml

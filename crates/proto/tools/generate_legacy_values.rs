@@ -74,7 +74,10 @@ fn crypto_algorithm<M: Message>(options: &M) -> Result<Option<String>, Generatio
     Ok(result)
 }
 
-fn label<M: Message>(options: &M, number: u32) -> Result<Option<String>, GenerationError> {
+pub(super) fn label<M: Message>(
+    options: &M,
+    number: u32,
+) -> Result<Option<String>, GenerationError> {
     let fields = UnknownFields::decode_from_slice(&options.encode_to_vec())
         .map_err(|_| GenerationError::UnsupportedLegacyValueSchema)?;
     let mut found = None;
@@ -271,11 +274,17 @@ pub(super) fn configure_fields(
             if number(options, SERDE_ENUM_OPTION)? != Some(1) {
                 continue;
             }
-            if field.r#type != Some(buffa_descriptor::generated::descriptor::field_descriptor_proto::Type::TYPE_STRING) {
-                return Err(GenerationError::UnsupportedLegacyValueSchema);
+            use buffa_descriptor::generated::descriptor::field_descriptor_proto::Type;
+            let typed = field.r#type == Some(Type::TYPE_ENUM);
+            let domain = match field.r#type {
+                Some(Type::TYPE_STRING) => label(options, ENUM_DOMAIN_OPTION)?,
+                Some(Type::TYPE_ENUM) => field
+                    .type_name
+                    .as_deref()
+                    .map(|name| name.trim_start_matches('.').to_owned()),
+                _ => None,
             }
-            let domain = label(options, ENUM_DOMAIN_OPTION)?
-                .ok_or(GenerationError::UnsupportedLegacyValueSchema)?;
+            .ok_or(GenerationError::UnsupportedLegacyValueSchema)?;
             let (package, enumeration) = domain
                 .rsplit_once('.')
                 .ok_or(GenerationError::UnsupportedLegacyValueSchema)?;
@@ -298,7 +307,13 @@ pub(super) fn configure_fields(
                 let limit = number(options, SERDE_MAX_ENTRIES_OPTION)?
                     .filter(|limit| *limit > 0 && *limit <= MAX_SCHEMA_ENUM_LIST_ENTRIES)
                     .ok_or(GenerationError::UnsupportedLegacyValueSchema)?;
-                format!("#[serde(serialize_with = \"crate::legacy_wire_value::serialize_many_bound::<{ty}, _, {limit}>\", deserialize_with = \"crate::legacy_wire_value::deserialize_many_bound::<{ty}, _, {limit}>\")]")
+                if typed {
+                    format!("#[serde(serialize_with = \"crate::legacy_wire_value::serialize_enum_many::<{ty}, _, {limit}>\")]")
+                } else {
+                    format!("#[serde(serialize_with = \"crate::legacy_wire_value::serialize_many_bound::<{ty}, _, {limit}>\", deserialize_with = \"crate::legacy_wire_value::deserialize_many_bound::<{ty}, _, {limit}>\")]")
+                }
+            } else if typed {
+                format!("#[serde(serialize_with = \"crate::legacy_wire_value::serialize_enum::<{ty}, _>\")]")
             } else {
                 format!("#[serde(serialize_with = \"crate::legacy_wire_value::serialize_bound::<{ty}, _>\", deserialize_with = \"crate::legacy_wire_value::deserialize_bound::<{ty}, _>\")]")
             };

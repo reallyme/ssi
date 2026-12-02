@@ -2,21 +2,17 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::Serialize;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::{BoundedText, CredentialRequest, LocalizedText, PolicyReference};
 
 /// Strict TS5 intended-use record.
-#[derive(Serialize, Zeroize, ZeroizeOnDrop)]
-#[serde(rename_all = "camelCase")]
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct IntendedUse {
     pub(super) purpose: Vec<LocalizedText>,
     pub(super) privacy_policy: Vec<PolicyReference>,
     pub(super) intended_use_identifier: BoundedText,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) created_at: Option<BoundedText>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) revoked_at: Option<BoundedText>,
     pub(super) credentials: Vec<CredentialRequest>,
 }

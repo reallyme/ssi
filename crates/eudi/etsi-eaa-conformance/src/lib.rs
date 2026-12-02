@@ -13,6 +13,7 @@ mod error;
 mod eu_status;
 mod issuance;
 mod issuer_information;
+mod map_error_to_proto;
 mod model;
 mod pid;
 mod pid_claims;
@@ -41,8 +42,8 @@ pub use issuance::{
     ReusePolicyOption,
 };
 pub use issuer_information::{
-    validate_issuer_information, IssuerInformationEntry, IssuerInformationError,
-    IssuerInformationErrorReason, IssuerInformationSummary,
+    validate_eu_issuer_information, validate_issuer_information, IssuerInformationEntry,
+    IssuerInformationError, IssuerInformationErrorReason, IssuerInformationSummary,
 };
 pub use model::{
     AttestationCategory, AttestationCategorySignal, AttestationFormat, AttestationIdentifier,

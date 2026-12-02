@@ -13,9 +13,11 @@
 pub mod attestation_client_auth;
 mod attestation_trust_receipt;
 mod bind_attested_client_key;
+mod client_instance_status;
 mod client_response;
 pub mod dpop;
 pub mod error;
+mod guard_parsed_url;
 pub mod jwt;
 pub mod metadata;
 mod metadata_url;
@@ -35,6 +37,7 @@ pub use attestation_client_auth::{
     WalletAttestationTrustEvidence, MAX_ATTESTATION_TRUST_EVIDENCE_AGE_SECONDS,
     OAUTH_CLIENT_ATTESTATION_HEADER, OAUTH_CLIENT_ATTESTATION_POP_HEADER,
 };
+pub use client_instance_status::ClientInstanceStatus;
 pub use client_response::{
     evaluate_dpop_nonce_response, parse_attestation_challenge_header,
     parse_attestation_challenge_response, validate_authorization_response_issuer,

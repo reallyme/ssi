@@ -277,6 +277,21 @@ pub trait AttestationClientAuthenticationVerifier {
         signature: &[u8],
     ) -> OauthResult<()>;
 
+    /// Verifies the current revocation result for the exact signed WIA reference.
+    ///
+    /// Implementations must authenticate the status-list signer for the wallet
+    /// provider and reject stale, suspended, revoked, or unavailable evidence.
+    /// A verifier without status-list support fails closed when a WIA includes
+    /// this claim.
+    fn verify_client_instance_status(
+        &self,
+        _verified_attestation: &VerifiedClientAttestation,
+        _status: &crate::ClientInstanceStatus,
+        _current_time: i64,
+    ) -> OauthResult<()> {
+        Err(OauthError::new(Reason::InvalidClientAttestation))
+    }
+
     /// Enforces PoP replay protection for the validated `jti`.
     fn check_replay(
         &self,

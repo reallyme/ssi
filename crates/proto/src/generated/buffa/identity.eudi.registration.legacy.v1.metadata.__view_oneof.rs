@@ -42,3 +42,37 @@ pub mod credential_metadata {
         }
     }
 }
+pub mod legacy_service_reference_identifier {
+    #[allow(unused_imports)]
+    use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for Kind<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::Typed(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::CertificateIdentifier(_) => {}
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Kind<'a> {}
+    impl<'a> ::core::ops::Drop for Kind<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
+    #[derive(Clone)]
+    pub enum Kind<'a> {
+        Typed(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::LegacyServiceReferenceIdentifiersView<
+                    'a,
+                >,
+            >,
+        ),
+        CertificateIdentifier(&'a str),
+    }
+    impl<'a> ::core::fmt::Debug for Kind<'a> {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Kind([REDACTED])")
+        }
+    }
+}

@@ -54,3 +54,23 @@ message LegacyClientAttestationTemporalClaims {
   int64 exp = 1 [debug_redact = true];
   optional int64 iat = 2 [debug_redact = true];
 }
+
+// TS3 client_status is independent of the containing JWT's expiration.
+// JSON admission requires every nested member and forbids explicit null.
+message LegacyClientInstanceStatusClaims {
+  LegacyClientInstanceStatus client_status = 1 [debug_redact = true];
+}
+
+message LegacyClientInstanceStatus {
+  int64 exp = 1 [debug_redact = true];
+  LegacyClientInstanceStatusReference status = 2 [debug_redact = true];
+}
+
+message LegacyClientInstanceStatusReference {
+  LegacyClientInstanceStatusList status_list = 1 [debug_redact = true];
+}
+
+message LegacyClientInstanceStatusList {
+  uint64 idx = 1 [debug_redact = true];
+  string uri = 2 [debug_redact = true];
+}

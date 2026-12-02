@@ -1497,3 +1497,590 @@ impl ::buffa::Message for LegacyClientAttestationTemporalClaims {
         self.iat = ::core::option::Option::None;
     }
 }
+/// TS3 client_status is independent of the containing JWT's expiration.
+/// JSON admission requires every nested member and forbids explicit null.
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(rename = "ClientInstanceStatusClaims")]
+pub struct LegacyClientInstanceStatusClaims {
+    /// Field 1: `client_status`
+    #[serde(default, deserialize_with = "crate::legacy_present::deserialize_message")]
+    pub client_status: ::buffa::MessageField<
+        LegacyClientInstanceStatus,
+        ::buffa::Inline<LegacyClientInstanceStatus>,
+    >,
+}
+impl ::core::fmt::Debug for LegacyClientInstanceStatusClaims {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyClientInstanceStatusClaims")
+            .field("client_status", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl LegacyClientInstanceStatusClaims {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.oauth.legacy.v1.LegacyClientInstanceStatusClaims";
+}
+impl LegacyClientInstanceStatusClaims {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::client_status`] to `value`, consuming and returning `self`.
+    pub fn with_client_status(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                LegacyClientInstanceStatus,
+                ::buffa::Inline<LegacyClientInstanceStatus>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.client_status);
+        self.client_status = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<LegacyClientInstanceStatus>();
+};
+impl ::buffa::sensitive::Zeroize for LegacyClientInstanceStatusClaims {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.client_status);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for LegacyClientInstanceStatusClaims {}
+impl ::core::ops::Drop for LegacyClientInstanceStatusClaims {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(LegacyClientInstanceStatusClaims);
+impl ::buffa::MessageName for LegacyClientInstanceStatusClaims {
+    const PACKAGE: &'static str = "identity.oauth.legacy.v1";
+    const NAME: &'static str = "LegacyClientInstanceStatusClaims";
+    const FULL_NAME: &'static str = "identity.oauth.legacy.v1.LegacyClientInstanceStatusClaims";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.oauth.legacy.v1.LegacyClientInstanceStatusClaims";
+}
+impl ::buffa::Message for LegacyClientInstanceStatusClaims {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.client_status.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.client_status.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.client_status.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.client_status = ::buffa::MessageField::none();
+    }
+}
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(rename = "ClientInstanceStatus")]
+pub struct LegacyClientInstanceStatus {
+    /// Field 1: `exp`
+    pub exp: i64,
+    /// Field 2: `status`
+    #[serde(deserialize_with = "crate::legacy_present::deserialize_message")]
+    pub status: ::buffa::MessageField<
+        LegacyClientInstanceStatusReference,
+        ::buffa::Inline<LegacyClientInstanceStatusReference>,
+    >,
+}
+impl ::core::fmt::Debug for LegacyClientInstanceStatus {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyClientInstanceStatus")
+            .field("exp", &::core::format_args!("[REDACTED]"))
+            .field("status", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl LegacyClientInstanceStatus {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.oauth.legacy.v1.LegacyClientInstanceStatus";
+}
+impl LegacyClientInstanceStatus {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::exp`] to `value`, consuming and returning `self`.
+    pub fn with_exp(mut self, value: i64) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.exp);
+        self.exp = value;
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::status`] to `value`, consuming and returning `self`.
+    pub fn with_status(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                LegacyClientInstanceStatusReference,
+                ::buffa::Inline<LegacyClientInstanceStatusReference>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
+        self.status = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<LegacyClientInstanceStatusReference>();
+};
+impl ::buffa::sensitive::Zeroize for LegacyClientInstanceStatus {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.exp);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for LegacyClientInstanceStatus {}
+impl ::core::ops::Drop for LegacyClientInstanceStatus {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(LegacyClientInstanceStatus);
+impl ::buffa::MessageName for LegacyClientInstanceStatus {
+    const PACKAGE: &'static str = "identity.oauth.legacy.v1";
+    const NAME: &'static str = "LegacyClientInstanceStatus";
+    const FULL_NAME: &'static str = "identity.oauth.legacy.v1.LegacyClientInstanceStatus";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.oauth.legacy.v1.LegacyClientInstanceStatus";
+}
+impl ::buffa::Message for LegacyClientInstanceStatus {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.exp != 0i64 {
+            size += 1u64 + ::buffa::types::int64_encoded_len(self.exp) as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self.status.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.exp != 0i64 {
+            ::buffa::types::put_int64_field(1u32, self.exp, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.status.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                2u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.exp = ::buffa::types::decode_int64(buf)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.status.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.exp = 0i64;
+        self.status = ::buffa::MessageField::none();
+    }
+}
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(rename = "ClientInstanceStatusReference")]
+pub struct LegacyClientInstanceStatusReference {
+    /// Field 1: `status_list`
+    #[serde(deserialize_with = "crate::legacy_present::deserialize_message")]
+    pub status_list: ::buffa::MessageField<
+        LegacyClientInstanceStatusList,
+        ::buffa::Inline<LegacyClientInstanceStatusList>,
+    >,
+}
+impl ::core::fmt::Debug for LegacyClientInstanceStatusReference {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyClientInstanceStatusReference")
+            .field("status_list", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl LegacyClientInstanceStatusReference {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.oauth.legacy.v1.LegacyClientInstanceStatusReference";
+}
+impl LegacyClientInstanceStatusReference {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::status_list`] to `value`, consuming and returning `self`.
+    pub fn with_status_list(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                LegacyClientInstanceStatusList,
+                ::buffa::Inline<LegacyClientInstanceStatusList>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_list);
+        self.status_list = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<LegacyClientInstanceStatusList>();
+};
+impl ::buffa::sensitive::Zeroize for LegacyClientInstanceStatusReference {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_list);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for LegacyClientInstanceStatusReference {}
+impl ::core::ops::Drop for LegacyClientInstanceStatusReference {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(LegacyClientInstanceStatusReference);
+impl ::buffa::MessageName for LegacyClientInstanceStatusReference {
+    const PACKAGE: &'static str = "identity.oauth.legacy.v1";
+    const NAME: &'static str = "LegacyClientInstanceStatusReference";
+    const FULL_NAME: &'static str = "identity.oauth.legacy.v1.LegacyClientInstanceStatusReference";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.oauth.legacy.v1.LegacyClientInstanceStatusReference";
+}
+impl ::buffa::Message for LegacyClientInstanceStatusReference {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.status_list.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.status_list.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.status_list.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.status_list = ::buffa::MessageField::none();
+    }
+}
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(rename = "ClientInstanceStatusList")]
+pub struct LegacyClientInstanceStatusList {
+    /// Field 1: `idx`
+    pub idx: u64,
+    /// Field 2: `uri`
+    pub uri: crate::GuardedJsonString,
+}
+impl ::core::fmt::Debug for LegacyClientInstanceStatusList {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("LegacyClientInstanceStatusList")
+            .field("idx", &::core::format_args!("[REDACTED]"))
+            .field("uri", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl LegacyClientInstanceStatusList {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.oauth.legacy.v1.LegacyClientInstanceStatusList";
+}
+impl LegacyClientInstanceStatusList {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::idx`] to `value`, consuming and returning `self`.
+    pub fn with_idx(mut self, value: u64) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.idx);
+        self.idx = value;
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::uri`] to `value`, consuming and returning `self`.
+    pub fn with_uri(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedJsonString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.uri);
+        self.uri = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+};
+impl ::buffa::sensitive::Zeroize for LegacyClientInstanceStatusList {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.idx);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.uri);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for LegacyClientInstanceStatusList {}
+impl ::core::ops::Drop for LegacyClientInstanceStatusList {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(LegacyClientInstanceStatusList);
+impl ::buffa::MessageName for LegacyClientInstanceStatusList {
+    const PACKAGE: &'static str = "identity.oauth.legacy.v1";
+    const NAME: &'static str = "LegacyClientInstanceStatusList";
+    const FULL_NAME: &'static str = "identity.oauth.legacy.v1.LegacyClientInstanceStatusList";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.oauth.legacy.v1.LegacyClientInstanceStatusList";
+}
+impl ::buffa::Message for LegacyClientInstanceStatusList {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.idx != 0u64 {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(self.idx) as u64;
+        }
+        if !self.uri.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.uri) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.idx != 0u64 {
+            ::buffa::types::put_uint64_field(1u32, self.idx, buf);
+        }
+        if !self.uri.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.uri, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.idx = ::buffa::types::decode_uint64(buf)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.uri = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.idx = 0u64;
+        self.uri = ::core::default::Default::default();
+    }
+}

@@ -11,8 +11,8 @@ use super::super::validation::{
     validate_v1_6_metadata,
 };
 use super::super::{
-    BoundedText, CredentialRequest, IntendedUse, ProvidedAttestation, WalletRelyingParty,
-    WalletRelyingPartyService, WrpEntitlement,
+    parse_iso_calendar_date, BoundedText, CredentialRequest, IntendedUse, ProvidedAttestation,
+    ServiceRegistrationLifecycle, WalletRelyingParty, WalletRelyingPartyService, WrpEntitlement,
 };
 use super::validate::{
     capacity_error, reason, validate_claim_segments, validate_country, validate_localized_text,
@@ -84,6 +84,7 @@ impl RawWalletRelyingPartyV1_6 {
 impl RawServiceV1_6 {
     fn validate(mut self) -> Result<WalletRelyingPartyService, RegistrationError> {
         let mut profile_specific_material = Zeroizing::new(canonical_json(&self)?);
+        let lifecycle = self.take_lifecycle()?;
         validate_items(&self.service_descriptions, true)?;
         validate_optional_items(self.intended_uses.as_deref(), false)?;
         validate_optional_items(self.entitlements.as_deref(), false)?;
@@ -108,7 +109,7 @@ impl RawServiceV1_6 {
             return Err(reason(RegistrationErrorReason::MissingField));
         }
         for reference in uses_intermediaries.iter().chain(served_wrp_services.iter()) {
-            reference.validate()?;
+            reference.validate(lifecycle.is_some())?;
         }
         let entitlements = validate_entitlements(self.entitlements.take().unwrap_or_default())?;
         // Entitlements belong to regular service registrations; an intermediary
@@ -194,8 +195,50 @@ impl RawServiceV1_6 {
             uses_intermediaries: Vec::new(),
             is_intermediary: self.is_intermediary,
             served_wrp_services: Vec::new(),
+            lifecycle,
             profile_specific_material: core::mem::take(&mut *profile_specific_material),
         })
+    }
+    fn take_lifecycle(
+        &mut self,
+    ) -> Result<Option<ServiceRegistrationLifecycle>, RegistrationError> {
+        let Some(status) = self.status else {
+            if self.created_at.is_some() || self.suspended_at.is_some() || self.revoked_at.is_some()
+            {
+                return Err(reason(RegistrationErrorReason::MissingField));
+            }
+            return Ok(None);
+        };
+        if self.service_identifier.is_none() {
+            return Err(reason(RegistrationErrorReason::MissingField));
+        }
+        if self.revoked_at.is_some() && status != super::super::ServiceRegistrationStatus::Revoked {
+            return Err(reason(RegistrationErrorReason::SemanticBindingMismatch));
+        }
+        let created_at = self
+            .created_at
+            .take()
+            .ok_or_else(|| reason(RegistrationErrorReason::MissingField))?;
+        let created = parse_iso_calendar_date(created_at.as_str())?;
+        for date in [&self.suspended_at, &self.revoked_at].into_iter().flatten() {
+            if parse_iso_calendar_date(date.as_str())? < created {
+                return Err(reason(RegistrationErrorReason::InvalidValidityInterval));
+            }
+        }
+        Ok(Some(ServiceRegistrationLifecycle {
+            status,
+            created_at: BoundedText::try_from_owned(created_at)?,
+            suspended_at: self
+                .suspended_at
+                .take()
+                .map(BoundedText::try_from_owned)
+                .transpose()?,
+            revoked_at: self
+                .revoked_at
+                .take()
+                .map(BoundedText::try_from_owned)
+                .transpose()?,
+        }))
     }
 }
 

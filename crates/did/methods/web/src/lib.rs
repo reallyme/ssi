@@ -12,6 +12,7 @@ mod dereference;
 mod did_url;
 mod document;
 mod error;
+mod map_extra_error_to_proto;
 mod method;
 mod provider;
 mod resolution;

@@ -45,6 +45,14 @@ pub use self::__buffa::view::LegacyClientAttestationHeaderView;
 #[doc(inline)]
 pub use self::__buffa::view::LegacyClientAttestationTemporalClaimsView;
 #[doc(inline)]
+pub use self::__buffa::view::LegacyClientInstanceStatusClaimsView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyClientInstanceStatusListView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyClientInstanceStatusReferenceView;
+#[doc(inline)]
+pub use self::__buffa::view::LegacyClientInstanceStatusView;
+#[doc(inline)]
 pub use self::__buffa::view::LegacyDpopClaimsView;
 #[doc(inline)]
 pub use self::__buffa::view::LegacyDpopHeaderView;

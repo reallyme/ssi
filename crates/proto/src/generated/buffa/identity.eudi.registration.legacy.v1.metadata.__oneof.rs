@@ -59,3 +59,52 @@ pub mod credential_metadata {
         }
     }
 }
+pub mod legacy_service_reference_identifier {
+    #[allow(unused_imports)]
+    use super::*;
+    #[derive(Clone, PartialEq)]
+    #[derive(::serde::Serialize)]
+    #[serde(untagged)]
+    pub enum Kind {
+        Typed(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::LegacyServiceReferenceIdentifiers,
+            >,
+        ),
+        CertificateIdentifier(crate::GuardedJsonString),
+    }
+    impl ::core::fmt::Debug for Kind {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Kind([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Kind {
+        fn zeroize(&mut self) {
+            match self {
+                Self::Typed(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
+                Self::CertificateIdentifier(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
+                }
+            }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Kind {}
+    impl ::core::ops::Drop for Kind {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
+    impl ::buffa::Oneof for Kind {}
+    impl ::core::convert::From<super::super::super::LegacyServiceReferenceIdentifiers>
+    for Kind {
+        fn from(v: super::super::super::LegacyServiceReferenceIdentifiers) -> Self {
+            Self::Typed(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::LegacyServiceReferenceIdentifiers>
+    for ::core::option::Option<Kind> {
+        fn from(v: super::super::super::LegacyServiceReferenceIdentifiers) -> Self {
+            Self::Some(Kind::from(v))
+        }
+    }
+}

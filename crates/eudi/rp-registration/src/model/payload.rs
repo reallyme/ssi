@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use serde::Serialize;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::{BoundedText, WalletRelyingParty};
@@ -70,7 +69,7 @@ impl RegistryPagination {
 }
 
 /// Localized text in a TS5 registration record.
-#[derive(Serialize, Zeroize, ZeroizeOnDrop)]
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct LocalizedText {
     pub(super) lang: BoundedText,
     pub(super) content: BoundedText,
@@ -91,10 +90,9 @@ impl LocalizedText {
 }
 
 /// Attestation type provided by a registered WRP service.
-#[derive(Serialize, Zeroize, ZeroizeOnDrop)]
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct ProvidedAttestation {
     pub(super) format: BoundedText,
-    #[serde(rename = "type")]
     pub(super) kind: BoundedText,
 }
 
@@ -113,16 +111,12 @@ impl ProvidedAttestation {
 }
 
 /// Public-sector supervisory authority contact data.
-#[derive(Serialize, Zeroize, ZeroizeOnDrop)]
-#[serde(rename_all = "camelCase")]
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct SupervisoryAuthority {
     pub(super) country: BoundedText,
     pub(super) name: BoundedText,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) email: Vec<BoundedText>,
-    #[serde(rename = "formURI", default, skip_serializing_if = "Vec::is_empty")]
     pub(super) form_uri: Vec<BoundedText>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) phone: Vec<BoundedText>,
 }
 
@@ -159,12 +153,9 @@ impl SupervisoryAuthority {
 }
 
 /// Typed registration policy reference.
-#[derive(Serialize, Zeroize, ZeroizeOnDrop)]
-#[serde(rename_all = "camelCase")]
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct PolicyReference {
-    #[serde(rename = "policyURI")]
     pub(super) policy_uri: BoundedText,
-    #[serde(rename = "type")]
     pub(super) kind: BoundedText,
 }
 
@@ -183,7 +174,7 @@ impl PolicyReference {
 }
 
 /// Validated JSON claim path from a registered credential request.
-#[derive(Serialize, Zeroize, ZeroizeOnDrop)]
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct ClaimPath {
     pub(super) path: BoundedText,
 }
@@ -207,7 +198,7 @@ pub enum CredentialMetadata {
 }
 
 /// Strict `dc+sd-jwt` credential metadata.
-#[derive(Serialize, Zeroize, ZeroizeOnDrop)]
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct DcSdJwtMetadata {
     pub(super) vct_values: Vec<BoundedText>,
 }
@@ -221,7 +212,7 @@ impl DcSdJwtMetadata {
 }
 
 /// Strict `mso_mdoc` credential metadata.
-#[derive(Serialize, Zeroize, ZeroizeOnDrop)]
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct MsoMdocMetadata {
     pub(super) doctype_value: BoundedText,
 }
@@ -240,31 +231,5 @@ impl Zeroize for CredentialMetadata {
             Self::DcSdJwt(value) => value.zeroize(),
             Self::MsoMdoc(value) => value.zeroize(),
         }
-    }
-}
-
-impl serde::Serialize for CredentialMetadata {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        use reallyme_ssi_proto::generated::legacy_registration::{
-            __buffa::oneof::credential_metadata::Kind,
-            CredentialMetadata as WireCredentialMetadata, DcSdJwtMetadata as WireDcSdJwtMetadata,
-            MsoMdocMetadata as WireMsoMdocMetadata,
-        };
-        let kind = match self {
-            Self::DcSdJwt(value) => Kind::DcSdJwt(Box::new(WireDcSdJwtMetadata {
-                vct_values: value
-                    .vct_values
-                    .iter()
-                    .map(|value| value.expose().to_owned().into())
-                    .collect(),
-            })),
-            Self::MsoMdoc(value) => Kind::MsoMdoc(Box::new(
-                WireMsoMdocMetadata::default()
-                    .with_doctype_value(value.doctype_value.expose().to_owned()),
-            )),
-        };
-        WireCredentialMetadata::default()
-            .with_kind(kind)
-            .serialize(serializer)
     }
 }

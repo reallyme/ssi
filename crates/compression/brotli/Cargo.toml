@@ -16,6 +16,7 @@ publish = true
 include = ["/src/**/*.rs", "/tests/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
 
 [dependencies]
+reallyme-ssi-proto = { workspace = true }
 brotli = { workspace = true }
 thiserror = { workspace = true }
 zeroize = { workspace = true }

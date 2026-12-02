@@ -13,7 +13,7 @@ import { applyRecords } from "./records.mjs";
 
 const scopes = {
   dependencies: new Set(["dependency", "dependency-owner", "dependency-policy", "primitive-reference", "jws-framing"]),
-  proto: new Set(["serde-model", "serde-adapter", "json-builder", "json-macro", "json-framing", "json-serializer", "macro-definition"]),
+  proto: new Set(["public-serialized-record", "serde-model", "serde-adapter", "json-builder", "json-macro", "json-framing", "json-serializer", "macro-definition"]),
   errors: new Set(["local-error-catch-all", "upstream-error-erasure"]),
 };
 

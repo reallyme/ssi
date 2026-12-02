@@ -59,6 +59,9 @@ mod legacy_json_deserializer;
 mod legacy_present;
 
 #[cfg(feature = "generated")]
+mod legacy_service_reference;
+
+#[cfg(feature = "generated")]
 mod legacy_data_integrity;
 
 #[cfg(feature = "generated")]

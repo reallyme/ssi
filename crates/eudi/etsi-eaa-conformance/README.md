@@ -108,6 +108,17 @@ an ISO/IEC 39794-5 or permitted legacy ISO/IEC 19794-5 portrait-quality
 assessment. A Member State opt-out is represented by the mandatory portrait
 identifier carrying an empty value, exactly as the Annex requires.
 
+Portrait validation admits at most 10 MiB of decoded JPEG data. For SD-JWT VC,
+that permits at most 13,981,016 padded Base64 characters, excluding the data-URL
+prefix. These are local resource budgets, not normative portrait-size limits.
+The [PID Rulebook](https://github.com/eu-digital-identity-wallet/eudi-doc-attestation-rulebooks-catalog/blob/main/rulebooks/pid/pid-rulebook.md)
+specifies CBOR `bstr` for mdoc portraits in §3.1.2 and a Base64 JPEG data URL for
+the SD-JWT VC `picture` claim in §4.1.1. The SD-JWT validator uses bounded,
+quartet-aligned calls to Codec's protobuf-defined decoder, supplying separate
+encoded-input and remaining decoded-output budgets. Strict padded Base64 and
+zeroizing chunk owners preserve canonical encoding and bounded memory use.
+Complete credential and transport limits apply separately.
+
 The SD-JWT VC PID profile uses `urn:eudi:pid:1`. The ISO/IEC mdoc PID profile
 uses `eu.europa.ec.eudi.pid.1` as both document type and standard namespace.
 Domestic extensions remain the responsibility of the Member State and must be

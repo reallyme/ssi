@@ -183,6 +183,20 @@ impl<'ast> Visit<'ast> for Inspector {
                 item.to_token_stream().to_string(),
                 |this| {
                     this.observation(Rule::LocalType, item.span(), Vec::new());
+                    if matches!(item.vis, syn::Visibility::Public(_)) {
+                        this.observation(
+                            Rule::PublicError,
+                            item.span(),
+                            syntax::derives(&item.attrs),
+                        );
+                        if matches!(item.fields, syn::Fields::Named(_)) {
+                            this.observation(
+                                Rule::PublicSerializedRecord,
+                                item.span(),
+                                syntax::derives(&item.attrs),
+                            );
+                        }
+                    }
                     this.serde_model(&item.attrs, item.span());
                     visit::visit_item_struct(this, item);
                 },
@@ -193,6 +207,13 @@ impl<'ast> Visit<'ast> for Inspector {
                 item.to_token_stream().to_string(),
                 |this| {
                     this.serde_model(&item.attrs, item.span());
+                    if matches!(item.vis, syn::Visibility::Public(_)) {
+                        this.observation(
+                            Rule::PublicError,
+                            item.span(),
+                            syntax::derives(&item.attrs),
+                        );
+                    }
                     this.observation(
                         Rule::LocalEnum,
                         item.span(),

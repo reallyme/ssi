@@ -81,7 +81,7 @@ authenticated payload. Existing ES256 resolver APIs remain available.
 `CoseX5ChainIssuerAuthSigner` also supports the larger ISO suites through COSE's
 explicit container API; its ES256 serialization remains unchanged.
 
-The COSE 0.3 integration requires Rust 1.100. Application-specific ISO/AAMVA
+The COSE 0.5 integration requires Rust 1.100. Application-specific ISO/AAMVA
 profiles, certificate trust, revocation and conditional service policy remain
 with the caller.
 

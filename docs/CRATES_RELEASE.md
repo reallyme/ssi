@@ -8,7 +8,8 @@ opt in explicitly and are checked against the approved package set.
 
 ## Current release candidate: 0.8.0
 
-All 65 workspace packages and the standalone fuzz package use version 0.8.0.
+All 65 workspace packages, the standalone fuzz package, and the private
+architecture inspector use version 0.8.0.
 The approved public set remains 35 packages. This release adds complete AIA
 AccessDescription and GeneralName projections, exact-byte mdoc issuer-item
 hashing, explicit draft MSO compatibility, protected issuer-validation owners,
@@ -18,8 +19,8 @@ secret-scanning, and repository-security workflows for the release commit,
 then **Crates Package Preflight** with version `0.8.0` and the full commit SHA.
 Publish only after those gates pass.
 
-SSI requires ReallyMe Crypto 0.4.6, Codec 0.4.6, Buffa 0.1.3, JOSE 0.7.0, and
-COSE/COSE Proto 0.4.0. Production dependency declarations use crates.io
+SSI requires ReallyMe Crypto 0.5.1, Codec 0.4.7, Buffa 0.1.3, JOSE 0.8.0, and
+COSE/COSE Proto 0.5.1. Production dependency declarations use crates.io
 versions. Lockfiles and conformance evidence must match these releases before
 packaging.
 

@@ -12,5 +12,6 @@ include!("oauth_substrate_tests/par_extensions.rs");
 include!("oauth_substrate_tests/dpop_thumbprints.rs");
 include!("oauth_substrate_tests/validate_attestation_trust_receipts.rs");
 include!("oauth_substrate_tests/compact_jwt_provider.rs");
+include!("oauth_substrate_tests/thumbprint_metadata.rs");
 include!("oauth_substrate_tests/section_02.rs");
 include!("oauth_substrate_tests/section_03.rs");
