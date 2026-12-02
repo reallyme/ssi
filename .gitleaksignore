@@ -1,5 +1,9 @@
 # Reviewed deterministic public interoperability fixtures only.
 # Each fingerprint is commit-, path-, rule-, and line-specific so fixture changes fail closed.
+cdbcbef2907d0ed85d294cdb8e27ed3c6b54c5e1:crates/did/methods/conformance/tests/fixtures/did-methods.json:generic-api-key:34
+cdbcbef2907d0ed85d294cdb8e27ed3c6b54c5e1:crates/did/methods/conformance/tests/fixtures/did-methods.json:generic-api-key:40
+cdbcbef2907d0ed85d294cdb8e27ed3c6b54c5e1:crates/did/methods/conformance/tests/fixtures/did-methods.json:generic-api-key:46
+cdbcbef2907d0ed85d294cdb8e27ed3c6b54c5e1:crates/did/methods/conformance/tests/fixtures/did-methods.json:generic-api-key:52
 30e5132c1ec9b4170ff44b3e737cc9ee8e7cff90:conformance/requirements/cose.json:generic-api-key:21
 30e5132c1ec9b4170ff44b3e737cc9ee8e7cff90:conformance/requirements/cose.json:generic-api-key:93
 30e5132c1ec9b4170ff44b3e737cc9ee8e7cff90:crates/did/methods/key/src/lib_tests.rs:generic-api-key:13

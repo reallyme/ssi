@@ -137,6 +137,7 @@ fn disclosure_pass_schedule_caps_total_slot_visits() {
     let width: usize = kani::any();
     let result = disclosure_pass_schedule(width);
     if width > MAX_SD_JWT_DISCLOSURES {
+        let result = result.as_ref().map_err(|reason| *reason);
         assert!(
             ((result).err().map(IdentityReason::from)
                 == Some(IdentityReason::from(IetfSdJwtVcError::InvalidCompactFormat)))
