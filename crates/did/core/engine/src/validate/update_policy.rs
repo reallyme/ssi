@@ -104,7 +104,7 @@ pub fn validate_update_policy(doc: &DIDDocument) -> UpdatePolicyValidationResult
     }
 }
 
-fn is_terminal_deactivation_shape(doc: &DIDDocument) -> bool {
+pub(crate) fn is_terminal_deactivation_shape(doc: &DIDDocument) -> bool {
     let Some(update_policy) = &doc.update_policy else {
         return false;
     };

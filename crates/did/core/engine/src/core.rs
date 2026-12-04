@@ -4,6 +4,14 @@
 use identity_core_primitives::Algorithm;
 use std::sync::Arc;
 
+/// The signed representation determines whether a projection commitment is required.
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub(crate) enum CoreFormat {
+    ProjectionBound,
+    PublicV1,
+}
+
 /// Canonical DID core object.
 ///
 /// This mirrors the TS `coreEnvelope`.

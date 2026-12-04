@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-data-integrity"
-version = "0.8.1"
+version = "0.8.2"
 description = "W3C Data Integrity identity envelope helpers for ReallyMe identity."
 edition.workspace = true
 rust-version.workspace = true
@@ -25,15 +25,16 @@ include = [
 
 [features]
 default = ["native"]
-native = ["reallyme-jose/native"]
-wasm = ["reallyme-jose/wasm"]
+native = ["reallyme-jose/native", "reallyme-crypto/native"]
+wasm = ["reallyme-jose/wasm", "reallyme-crypto/wasm"]
 
 [dependencies]
 reallyme-jose = { workspace = true }
+reallyme-crypto = { workspace = true, features = ["dispatch", "slh-dsa"] }
 identity-core-primitives = { workspace = true }
 reallyme-ssi-proto = { workspace = true }
 reallyme-codec = { workspace = true, features = ["base64url", "multikey"] }
-reallyme-did-types = { path = "../../did/core/types", version = "0.8.1" }
+reallyme-did-types = { path = "../../did/core/types", version = "^0.8.2" }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 zeroize = { workspace = true }

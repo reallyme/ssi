@@ -107,6 +107,8 @@ fn build_rotated_keyset(
             Some("P-256") | Some("ES256") => Algorithm::P256,
             Some("secp256k1") => Algorithm::Secp256k1,
             Some("ML-DSA-87") => Algorithm::MlDsa87,
+            Some("SLH-DSA-SHA2-128s") => Algorithm::SlhDsaSha2_128s,
+            Some("SLH-DSA-SHA2-256s") => Algorithm::SlhDsaSha2_256s,
             Some("X25519") => Algorithm::X25519,
             Some("ML-KEM-768") => Algorithm::MlKem768,
             Some("ML-KEM-1024") => Algorithm::MlKem1024,

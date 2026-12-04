@@ -15,6 +15,66 @@ pub fn update_engine(
     current_priv_lookup: impl Fn(&str) -> Option<Vec<u8>>,
     pub_lookup: impl Fn(&str) -> Option<String>,
 ) -> Result<DIDDocument, UpdateError> {
+    update_for_format(
+        opts,
+        authorization_priv_lookup,
+        current_priv_lookup,
+        pub_lookup,
+        CoreFormat::ProjectionBound,
+    )
+}
+
+/// Produce a public did:me v1 update authorized by the previously trusted core.
+///
+/// CID proofs are optional. Callers can attach a new proof after choosing an
+/// assertion key and the proof suite for the updated core.
+pub fn update_public_did_document(
+    opts: UpdateOptions,
+    authorization_priv_lookup: impl Fn(&str) -> Option<Vec<u8>>,
+    pub_lookup: impl Fn(&str) -> Option<String>,
+) -> Result<DIDDocument, UpdateError> {
+    let old = opts.old;
+    let previous = validate_core_snapshot_for_format(
+        DidMeDocCoreView {
+            id: &old.id,
+            controller: &old.controller,
+            sequence: old.sequence,
+            prev: old.prev.as_deref(),
+            current_core: &old.current_core,
+            core_cbor: &old.core_cbor,
+        },
+        CoreFormat::PublicV1,
+    );
+    let Some(previous_core) = previous.core.as_ref().filter(|_| previous.ok) else {
+        return Err(UpdateError::InvalidState);
+    };
+    if !validate_projection_for_format(old, previous_core, CoreFormat::PublicV1).ok {
+        return Err(UpdateError::InvalidState);
+    }
+    let next = update_for_format(
+        opts,
+        authorization_priv_lookup,
+        |_| None,
+        pub_lookup,
+        CoreFormat::PublicV1,
+    )?;
+    let verification_env = DomainVerificationEnv {
+        resolve_txt: None,
+        fetch_url: None,
+    };
+    if !validate_public_did_document_transition(old, &next, verification_env).ok {
+        return Err(UpdateError::PolicyViolation);
+    }
+    Ok(next)
+}
+
+fn update_for_format(
+    opts: UpdateOptions,
+    authorization_priv_lookup: impl Fn(&str) -> Option<Vec<u8>>,
+    current_priv_lookup: impl Fn(&str) -> Option<Vec<u8>>,
+    pub_lookup: impl Fn(&str) -> Option<String>,
+    format: CoreFormat,
+) -> Result<DIDDocument, UpdateError> {
     let old = opts.old;
 
     // ----------------------------------------------------
@@ -189,18 +249,23 @@ pub fn update_engine(
         .or_else(|| old.device_model.clone());
     let next_eudi_level_of_assurance = old.eudi_level_of_assurance.clone();
     let next_eudi_schema_version = old.eudi_schema_version.clone();
-    let projection_hash = projection_binding_hash(&ProjectionBinding {
-        context: &default_context(),
-        also_known_as: &next_also_known_as,
-        hardware_bound: next_hardware_bound,
-        biometric_protected: next_biometric_protected,
-        user_verification_method: next_user_verification_method.as_deref(),
-        device_model: next_device_model.as_deref(),
-        key_history: &new_history,
-        domain_verification: &merged_dv,
-        eudi_level_of_assurance: next_eudi_level_of_assurance.as_deref(),
-        eudi_schema_version: next_eudi_schema_version.as_deref(),
-    }).map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?;
+    let projection_hash = if format == CoreFormat::ProjectionBound {
+        projection_binding_hash(&ProjectionBinding {
+            context: &default_context(),
+            also_known_as: &next_also_known_as,
+            hardware_bound: next_hardware_bound,
+            biometric_protected: next_biometric_protected,
+            user_verification_method: next_user_verification_method.as_deref(),
+            device_model: next_device_model.as_deref(),
+            key_history: &new_history,
+            domain_verification: &merged_dv,
+            eudi_level_of_assurance: next_eudi_level_of_assurance.as_deref(),
+            eudi_schema_version: next_eudi_schema_version.as_deref(),
+        })
+        .map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?
+    } else {
+        [0; 32]
+    };
 
     // Now build DidCore
     let core = DidCore {
@@ -224,15 +289,15 @@ pub fn update_engine(
     // ----------------------------------------------------
     // 6. Canonical CBOR + CID
     // ----------------------------------------------------
-    let _core_cbor = core
-        .canonical_cbor().map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?;
-    let core_cid = compute_core_cid(&core).map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?;
+    let core_cbor = zeroize::Zeroizing::new(encode_core(&core, format)
+        .map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?);
+    let core_cid = compute_cid_dag_cbor(&core_cbor);
 
     // ----------------------------------------------------
     // 7. Core attestations
     // ----------------------------------------------------
-    let core_attestations = sign_core_with_policy(
-        &core,
+    let core_attestations = sign_encoded_core(
+        &core_cbor,
         &previous_controller_keys,
         &old_update_policy.allowed_verification_methods,
         old_update_policy.threshold,
@@ -263,7 +328,7 @@ pub fn update_engine(
     let mut data_integrity_proof: Option<reallyme_did_types::DataIntegrityProof> = None;
 
     // Did the old document have a DI proof?
-    let had_proof_before = old.data_integrity_proof.is_some();
+    let had_proof_before = format == CoreFormat::ProjectionBound && old.data_integrity_proof.is_some();
 
     // Find P-256 assertion key in the UPDATED document
     let p256_vmid = new_controller_keys
@@ -274,7 +339,8 @@ pub fn update_engine(
                 Some("P-256" | "P256" | "p256" | "ES256")
             ) && assertion.contains(&vm.id)
         })
-        .map(|vm| vm.id.clone());
+        .map(|vm| vm.id.clone())
+        .filter(|_| format == CoreFormat::ProjectionBound);
 
     // Case 1: proof existed before AND P-256 key still exists → regenerate
     if had_proof_before {
@@ -307,7 +373,7 @@ pub fn update_engine(
     // ----------------------------------------------------
     // 8. Project updated DIDDocument
     // ----------------------------------------------------
-    project_did_document(DocumentProjection {
+    project_from_encoded_core(DocumentProjection {
         core: &core,
         core_cid: &core_cid,
 
@@ -325,5 +391,5 @@ pub fn update_engine(
         data_integrity_proof,
         eudi_level_of_assurance: next_eudi_level_of_assurance,
         eudi_schema_version: next_eudi_schema_version,
-    }).map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))
+    }, &core_cbor).map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))
 }

@@ -4,7 +4,7 @@
 
 [package]
 name = "identity-presentation-delivery-web-validator"
-version = "0.8.1"
+version = "0.8.2"
 edition = "2021"
 publish = false
 license = "MIT OR Apache-2.0"
@@ -18,18 +18,18 @@ envelopes-jwt = { workspace = true }
 serde_json = "1.0.154"
 serde = { version = "1.0.229", features = ["derive"] }
 zeroize = { workspace = true, features = ["derive"] }
-codec-base64url = { package = "reallyme-codec-base64url", version = "0.4.7" }
-envelopes-jwk = { package = "reallyme-crypto-jwk", version = "0.5.1", default-features = false, features = ["proto"] }
+codec-base64url = { package = "reallyme-codec-base64url", version = "^0.4.7" }
+envelopes-jwk = { package = "reallyme-crypto-jwk", version = "^0.5.1", default-features = false, features = ["proto"] }
 
 identity-core-primitives = { workspace = true }
 reallyme-ssi-proto = { workspace = true, features = ["generated"] }
 identity-credential-claims-core = { workspace = true }
 reallyme-credential = { workspace = true }
 identity-presentation-vp-core = { workspace = true }
-reallyme-vp-policy = { version = "0.8.1", path = "../../../presentation/policy" }
-identity-presentation-vp-sd-jwt = { version = "0.8.1", path = "../../../presentation/sd-jwt", default-features = false }
-identity-presentation-vp-validator = { version = "0.8.1", path = "../../../presentation/validator", default-features = false }
-identity-presentation-delivery-web-core = { version = "0.8.1", path = "../core", default-features = false }
+reallyme-vp-policy = { version = "^0.8.2", path = "../../../presentation/policy" }
+identity-presentation-vp-sd-jwt = { version = "^0.8.2", path = "../../../presentation/sd-jwt", default-features = false }
+identity-presentation-vp-validator = { version = "^0.8.2", path = "../../../presentation/validator", default-features = false }
+identity-presentation-delivery-web-core = { version = "^0.8.2", path = "../core", default-features = false }
 
 [features]
 default = ["native"]
@@ -56,8 +56,8 @@ identity-core-primitives = { workspace = true }
 reallyme-credential-audit = { workspace = true }
 identity-credential-status-core = { workspace = true }
 identity-credential-claims-core = { workspace = true }
-crypto-core = { package = "reallyme-crypto-core", version = "0.5.1" }
-crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "0.5.1" }
+crypto-core = { package = "reallyme-crypto-core", version = "^0.5.1" }
+crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "^0.5.1" }
 envelopes-jwt = { workspace = true }
 [lints]
 workspace = true

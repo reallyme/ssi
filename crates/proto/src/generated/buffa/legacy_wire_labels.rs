@@ -286,6 +286,8 @@ impl crate::legacy_wire_value::LegacyWireValue
         "ML-DSA-87",
         "ML-KEM-768",
         "ML-KEM-1024",
+        "SLH-DSA-SHA2-128s",
+        "SLH-DSA-SHA2-256s",
     ];
     const LABELS: &'static [(Self, &'static str, u32)] = &[
         (Self::CORE_ATTESTATION_ALGORITHM_ED25519, "Ed25519", 0),
@@ -298,6 +300,16 @@ impl crate::legacy_wire_value::LegacyWireValue
             Self::CORE_ATTESTATION_ALGORITHM_ML_KEM1024,
             "ML-KEM-1024",
             6,
+        ),
+        (
+            Self::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_128S,
+            "SLH-DSA-SHA2-128s",
+            7,
+        ),
+        (
+            Self::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_256S,
+            "SLH-DSA-SHA2-256s",
+            8,
         ),
     ];
 }
@@ -330,6 +342,16 @@ impl crate::generated::legacy_did_attestation::CoreAttestationAlgorithm {
     pub const CORE_ATTESTATION_ALGORITHM_ML_KEM1024_JSON_NAME: &'static str = "ML-KEM-1024";
     /// Stable unit-variant ordinal of the legacy Serde projection.
     pub const CORE_ATTESTATION_ALGORITHM_ML_KEM1024_SERDE_INDEX: u32 = 6;
+    /// Established legacy JSON spelling declared by the schema.
+    pub const CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_128S_JSON_NAME: &'static str =
+        "SLH-DSA-SHA2-128s";
+    /// Stable unit-variant ordinal of the legacy Serde projection.
+    pub const CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_128S_SERDE_INDEX: u32 = 7;
+    /// Established legacy JSON spelling declared by the schema.
+    pub const CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_256S_JSON_NAME: &'static str =
+        "SLH-DSA-SHA2-256s";
+    /// Stable unit-variant ordinal of the legacy Serde projection.
+    pub const CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_256S_SERDE_INDEX: u32 = 8;
     /// Resolve an exact legacy label without allocating or accepting unknown values.
     pub fn from_legacy_json_name(value: &str) -> Option<Self> {
         crate::legacy_wire_value::parse(value)
@@ -1247,6 +1269,8 @@ impl crate::legacy_wire_value::LegacyWireValue
         "MlDsa87",
         "MlKem768",
         "MlKem1024",
+        "SlhDsaSha2_128s",
+        "SlhDsaSha2_256s",
     ];
     const LABELS: &'static [(Self, &'static str, u32)] = &[
         (Self::LEGACY_ALGORITHM_JSON_LABEL_ED25519, "Ed25519", 0),
@@ -1256,6 +1280,16 @@ impl crate::legacy_wire_value::LegacyWireValue
         (Self::LEGACY_ALGORITHM_JSON_LABEL_ML_DSA87, "MlDsa87", 4),
         (Self::LEGACY_ALGORITHM_JSON_LABEL_ML_KEM768, "MlKem768", 5),
         (Self::LEGACY_ALGORITHM_JSON_LABEL_ML_KEM1024, "MlKem1024", 6),
+        (
+            Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S,
+            "SlhDsaSha2_128s",
+            7,
+        ),
+        (
+            Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S,
+            "SlhDsaSha2_256s",
+            8,
+        ),
     ];
 }
 impl crate::generated::legacy_disclosure_policy::LegacyAlgorithmJsonLabel {
@@ -1287,6 +1321,16 @@ impl crate::generated::legacy_disclosure_policy::LegacyAlgorithmJsonLabel {
     pub const LEGACY_ALGORITHM_JSON_LABEL_ML_KEM1024_JSON_NAME: &'static str = "MlKem1024";
     /// Stable unit-variant ordinal of the legacy Serde projection.
     pub const LEGACY_ALGORITHM_JSON_LABEL_ML_KEM1024_SERDE_INDEX: u32 = 6;
+    /// Established legacy JSON spelling declared by the schema.
+    pub const LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S_JSON_NAME: &'static str =
+        "SlhDsaSha2_128s";
+    /// Stable unit-variant ordinal of the legacy Serde projection.
+    pub const LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S_SERDE_INDEX: u32 = 7;
+    /// Established legacy JSON spelling declared by the schema.
+    pub const LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S_JSON_NAME: &'static str =
+        "SlhDsaSha2_256s";
+    /// Stable unit-variant ordinal of the legacy Serde projection.
+    pub const LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S_SERDE_INDEX: u32 = 8;
     /// Resolve an exact legacy label without allocating or accepting unknown values.
     pub fn from_legacy_json_name(value: &str) -> Option<Self> {
         crate::legacy_wire_value::parse(value)
@@ -1324,6 +1368,8 @@ Self::LEGACY_ALGORITHM_JSON_LABEL_SECP256K1 => Some(::reallyme_crypto_proto::gen
 Self::LEGACY_ALGORITHM_JSON_LABEL_ML_DSA87 => Some(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::CryptoAlgorithmIdentifier { algorithm: Some(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto_algorithm_identifier::Algorithm::Signature(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::SignatureAlgorithm::SIGNATURE_ALGORITHM_ML_DSA_87.into())) }),
 Self::LEGACY_ALGORITHM_JSON_LABEL_ML_KEM768 => Some(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::CryptoAlgorithmIdentifier { algorithm: Some(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto_algorithm_identifier::Algorithm::Kem(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::KemAlgorithm::KEM_ALGORITHM_ML_KEM_768.into())) }),
 Self::LEGACY_ALGORITHM_JSON_LABEL_ML_KEM1024 => Some(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::CryptoAlgorithmIdentifier { algorithm: Some(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto_algorithm_identifier::Algorithm::Kem(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::KemAlgorithm::KEM_ALGORITHM_ML_KEM_1024.into())) }),
+Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S => Some(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::CryptoAlgorithmIdentifier { algorithm: Some(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto_algorithm_identifier::Algorithm::Signature(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S.into())) }),
+Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S => Some(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::CryptoAlgorithmIdentifier { algorithm: Some(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto_algorithm_identifier::Algorithm::Signature(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S.into())) }),
 _ => None, }
     }
     /// Resolve only schema-declared legacy labels for a canonical identity.
@@ -1337,6 +1383,8 @@ _ => None, }
         if value == &(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::CryptoAlgorithmIdentifier { algorithm: Some(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto_algorithm_identifier::Algorithm::Signature(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::SignatureAlgorithm::SIGNATURE_ALGORITHM_ML_DSA_87.into())) }) { return Some(Self::LEGACY_ALGORITHM_JSON_LABEL_ML_DSA87); }
         if value == &(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::CryptoAlgorithmIdentifier { algorithm: Some(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto_algorithm_identifier::Algorithm::Kem(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::KemAlgorithm::KEM_ALGORITHM_ML_KEM_768.into())) }) { return Some(Self::LEGACY_ALGORITHM_JSON_LABEL_ML_KEM768); }
         if value == &(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::CryptoAlgorithmIdentifier { algorithm: Some(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto_algorithm_identifier::Algorithm::Kem(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::KemAlgorithm::KEM_ALGORITHM_ML_KEM_1024.into())) }) { return Some(Self::LEGACY_ALGORITHM_JSON_LABEL_ML_KEM1024); }
+        if value == &(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::CryptoAlgorithmIdentifier { algorithm: Some(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto_algorithm_identifier::Algorithm::Signature(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S.into())) }) { return Some(Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S); }
+        if value == &(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::CryptoAlgorithmIdentifier { algorithm: Some(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto_algorithm_identifier::Algorithm::Signature(::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S.into())) }) { return Some(Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S); }
         None
     }
 }

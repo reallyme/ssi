@@ -28,13 +28,13 @@ fn validate_key_relationship_assignment_request(
     validate_relationship_replacement(
         &request.document,
         request.authentication.as_deref(),
-        RelationshipAlgorithmPolicy::Signing,
+        RelationshipAlgorithmPolicy::Authentication,
         true,
     )?;
     validate_relationship_replacement(
         &request.document,
         request.assertion_method.as_deref(),
-        RelationshipAlgorithmPolicy::Signing,
+        RelationshipAlgorithmPolicy::Assertion,
         true,
     )?;
     validate_relationship_replacement(
@@ -92,7 +92,8 @@ fn validate_key_relationship_assignment_request(
 
 #[derive(Clone, Copy)]
 enum RelationshipAlgorithmPolicy {
-    Signing,
+    Authentication,
+    Assertion,
     Invocation,
     KeyAgreement,
 }
@@ -131,19 +132,17 @@ fn validate_relationship_replacement(
             .ok_or(invalid)
             .and_then(|value| alg_str_to_alg(value).map_err(|_| invalid))?;
         let allowed = match policy {
-            RelationshipAlgorithmPolicy::Signing => {
-                matches!(
-                    algorithm,
-                    Algorithm::Ed25519
-                        | Algorithm::MlDsa87
-                        | Algorithm::P256
-                        | Algorithm::Secp256k1
-                )
-            }
-            RelationshipAlgorithmPolicy::Invocation => matches!(
+            RelationshipAlgorithmPolicy::Authentication => matches!(
                 algorithm,
-                Algorithm::Ed25519 | Algorithm::MlDsa87 | Algorithm::P256 | Algorithm::Secp256k1
+                Algorithm::Ed25519 | Algorithm::MlDsa87 | Algorithm::P256
+                    | Algorithm::Secp256k1 | Algorithm::SlhDsaSha2_256s
             ),
+            RelationshipAlgorithmPolicy::Assertion => matches!(
+                algorithm,
+                Algorithm::Ed25519 | Algorithm::MlDsa87 | Algorithm::P256
+                    | Algorithm::Secp256k1 | Algorithm::SlhDsaSha2_128s | Algorithm::SlhDsaSha2_256s
+            ),
+            RelationshipAlgorithmPolicy::Invocation => reallyme_did_core::signing::is_attestation_algorithm(algorithm),
             RelationshipAlgorithmPolicy::KeyAgreement => matches!(
                 algorithm,
                 Algorithm::X25519 | Algorithm::MlKem768 | Algorithm::MlKem1024

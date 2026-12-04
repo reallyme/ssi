@@ -49,6 +49,8 @@ enum CoreAttestationAlgorithm {
   CORE_ATTESTATION_ALGORITHM_ML_KEM768 = 6 [(identity.json.legacy.v1.legacy_json_name) = "ML-KEM-768", (identity.json.legacy.v1.legacy_serde_index) = 5];
   // Legacy JSON value "ML-KEM-1024".
   CORE_ATTESTATION_ALGORITHM_ML_KEM1024 = 7 [(identity.json.legacy.v1.legacy_json_name) = "ML-KEM-1024", (identity.json.legacy.v1.legacy_serde_index) = 6];
+  CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_128S = 8 [(identity.json.legacy.v1.legacy_json_name) = "SLH-DSA-SHA2-128s", (identity.json.legacy.v1.legacy_serde_index) = 7];
+  CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_256S = 9 [(identity.json.legacy.v1.legacy_json_name) = "SLH-DSA-SHA2-256s", (identity.json.legacy.v1.legacy_serde_index) = 8];
 }
 
 // DataIntegrityAlgorithm owns the established legacy JSON value domain.

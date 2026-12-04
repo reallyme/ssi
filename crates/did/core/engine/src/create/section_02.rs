@@ -17,6 +17,38 @@ pub fn create_engine(
     opts: &CreateOptions,
     key_lookup: impl Fn(&str) -> Option<Vec<u8>>,
 ) -> Result<CreateResult, DidCoreError> {
+    create_for_format(opts, key_lookup, CoreFormat::ProjectionBound)
+}
+
+/// Create an authenticated genesis document in the public did:me v1 default profile.
+///
+/// The caller may separately attach an optional CID proof with the chosen
+/// assertion key and the public did:me proof signing API.
+pub fn create_public_did_document(
+    opts: &CreateOptions,
+    key_lookup: impl Fn(&str) -> Option<Vec<u8>>,
+) -> Result<CreateResult, DidCoreError> {
+    if opts.sequence != 1 {
+        return Err(DidCoreError::InvalidCanonicalState(
+            CanonicalStateViolation::InvalidCreatePreconditions,
+        ));
+    }
+    let result = create_for_format(opts, key_lookup, CoreFormat::PublicV1)?;
+    let verification_env = DomainVerificationEnv {
+        resolve_txt: None,
+        fetch_url: None,
+    };
+    if !validate_public_did_document(&result.document, verification_env).ok {
+        return Err(DidCoreError::PolicyViolation);
+    }
+    Ok(result)
+}
+
+fn create_for_format(
+    opts: &CreateOptions,
+    key_lookup: impl Fn(&str) -> Option<Vec<u8>>,
+    format: CoreFormat,
+) -> Result<CreateResult, DidCoreError> {
     // 0. Basic preconditions
     if opts.id.is_empty()
         || opts.controller.is_empty()
@@ -78,7 +110,6 @@ pub fn create_engine(
         vms.iter().any(|vm| vm.id == id)
     }
 
-    // authentication: Ed25519 | ML-DSA-87 | P-256 | secp256k1
     for k in &opts.authentication {
         if !vm_exists(k, &core_controller_keys) {
             return Err(DidCoreError::InvalidCanonicalState(
@@ -90,6 +121,7 @@ pub fn create_engine(
             Some(
                 Algorithm::Ed25519
                 | Algorithm::MlDsa87
+                | Algorithm::SlhDsaSha2_256s
                 | Algorithm::P256
                 | Algorithm::Secp256k1,
             ) => {}
@@ -101,7 +133,6 @@ pub fn create_engine(
         }
     }
 
-    // assertion: Ed25519 | ML-DSA-87 | P-256
     for k in &opts.assertion {
         if !vm_exists(k, &core_controller_keys) {
             return Err(DidCoreError::InvalidCanonicalState(
@@ -110,7 +141,10 @@ pub fn create_engine(
         }
 
         match vm_algorithm(k, &core_controller_keys) {
-            Some(Algorithm::Ed25519 | Algorithm::MlDsa87 | Algorithm::P256) => {}
+            Some(
+                Algorithm::Ed25519 | Algorithm::MlDsa87 | Algorithm::P256
+                    | Algorithm::SlhDsaSha2_128s | Algorithm::SlhDsaSha2_256s,
+            ) => {}
             _ => {
                 return Err(DidCoreError::InvalidCanonicalState(
                     CanonicalStateViolation::InvalidAssertionAlgorithm,
@@ -182,18 +216,22 @@ pub fn create_engine(
         }
     }
 
-    let projection_hash = projection_binding_hash(&ProjectionBinding {
-        context: &default_context(),
-        also_known_as: &opts.also_known_as,
-        hardware_bound: opts.hardware_bound,
-        biometric_protected: opts.biometric_protected,
-        user_verification_method: opts.user_verification_method.as_deref(),
-        device_model: opts.device_model.as_deref(),
-        key_history: &[],
-        domain_verification: &domain_verification,
-        eudi_level_of_assurance: None,
-        eudi_schema_version: None,
-    })?;
+    let projection_hash = if format == CoreFormat::ProjectionBound {
+        projection_binding_hash(&ProjectionBinding {
+            context: &default_context(),
+            also_known_as: &opts.also_known_as,
+            hardware_bound: opts.hardware_bound,
+            biometric_protected: opts.biometric_protected,
+            user_verification_method: opts.user_verification_method.as_deref(),
+            device_model: opts.device_model.as_deref(),
+            key_history: &[],
+            domain_verification: &domain_verification,
+            eudi_level_of_assurance: None,
+            eudi_schema_version: None,
+        })?
+    } else {
+        [0; 32]
+    };
 
     // 4. Build DidCore
     let core = DidCore {
@@ -212,15 +250,16 @@ pub fn create_engine(
     };
 
     // 5. Canonical CBOR + CID
-    let core_cbor = core.canonical_cbor()?;
-    let core_cid = compute_core_cid(&core)?;
+    let core_cbor = zeroize::Zeroizing::new(encode_core(&core, format)?);
+    let core_cid = compute_cid_dag_cbor(&core_cbor);
 
     // Core attestations over the canonical snapshot
-    let core_attestations = sign_core(
-        &core,
+    let core_attestations = sign_encoded_core(
+        &core_cbor,
         &core_controller_keys,
         &opts.allowed_verification_methods,
-        |id| key_lookup(id),
+        core.update_policy.threshold,
+        &key_lookup,
     )?;
 
     let attestations: Vec<JsonAttestation> = core_attestations
@@ -247,7 +286,7 @@ pub fn create_engine(
         })
         .map(|vm| vm.id.clone());
 
-    if let Some(vm_id) = p256_vmid {
+    if let Some(vm_id) = p256_vmid.filter(|_| format == CoreFormat::ProjectionBound) {
         let created = opts
             .created
             .as_deref()
@@ -269,7 +308,7 @@ pub fn create_engine(
         canonicalize_projection_verification_methods(&opts.controller_keys, &core_controller_keys)?;
 
     // DIDDocument projection
-    let doc = project_did_document(DocumentProjection {
+    let doc = project_from_encoded_core(DocumentProjection {
         core: &core,
         core_cid: &core_cid,
 
@@ -289,11 +328,12 @@ pub fn create_engine(
         data_integrity_proof,
         eudi_level_of_assurance: None,
         eudi_schema_version: None,
-    })?;
+    }, &core_cbor)?;
 
+    let mut core_cbor = core_cbor;
     Ok(CreateResult {
         document: doc,
-        core_cbor,
+        core_cbor: core::mem::take(&mut *core_cbor),
         core_cid,
     })
 }

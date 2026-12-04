@@ -28,6 +28,10 @@ use reallyme_ssi_proto::generated::proto::reallyme::crypto::v1::{
     KemAlgorithm, KeyAgreementAlgorithm, SignatureAlgorithm,
 };
 
+/// Collision-resistant JOSE identifier for the did:me v1 SLH-DSA-SHA2-256s CID suite.
+pub const DID_ME_SLH_DSA_SHA2_256S_JOSE_ALG: &str =
+    "https://did-me.org/spec/v1/#cryptosuite-slh-dsa-sha2-256s-jws-cid-2026";
+
 // ============================================================
 // DID strings → Semantic Algorithm
 // ============================================================
@@ -46,6 +50,12 @@ pub fn alg_str_to_alg(s: &str) -> Result<Algorithm, IdentityCoreError> {
         DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ML_DSA87_JSON_NAME => Ok(Algorithm::MlDsa87),
         DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ML_KEM768_JSON_NAME => Ok(Algorithm::MlKem768),
         DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ML_KEM1024_JSON_NAME => Ok(Algorithm::MlKem1024),
+        DidAlgorithm::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_128S_JSON_NAME => {
+            Ok(Algorithm::SlhDsaSha2_128s)
+        }
+        DidAlgorithm::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_256S_JSON_NAME => {
+            Ok(Algorithm::SlhDsaSha2_256s)
+        }
         _ => Err(IdentityCoreError::AlgorithmNotAllowed),
     }
 }
@@ -63,6 +73,8 @@ pub fn vc_alg_str_to_alg(s: &str) -> Result<Algorithm, IdentityCoreError> {
         "ML-DSA-87" => Ok(Algorithm::MlDsa87),
         "ML-KEM-768" => Ok(Algorithm::MlKem768),
         "ML-KEM-1024" => Ok(Algorithm::MlKem1024),
+        "SLH-DSA-SHA2-128s" => Ok(Algorithm::SlhDsaSha2_128s),
+        DID_ME_SLH_DSA_SHA2_256S_JOSE_ALG => Ok(Algorithm::SlhDsaSha2_256s),
         _ => Err(IdentityCoreError::AlgorithmNotAllowed),
     }
 }
@@ -87,6 +99,8 @@ pub fn alg_to_vc_alg_str(alg: Algorithm) -> &'static str {
         Algorithm::MlDsa87 => "ML-DSA-87",
         Algorithm::MlKem768 => "ML-KEM-768",
         Algorithm::MlKem1024 => "ML-KEM-1024",
+        Algorithm::SlhDsaSha2_128s => "SLH-DSA-SHA2-128s",
+        Algorithm::SlhDsaSha2_256s => DID_ME_SLH_DSA_SHA2_256S_JOSE_ALG,
     }
 }
 
@@ -108,6 +122,12 @@ pub fn alg_to_did_alg_str(alg: Algorithm) -> &'static str {
         Algorithm::MlDsa87 => DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ML_DSA87_JSON_NAME,
         Algorithm::MlKem768 => DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ML_KEM768_JSON_NAME,
         Algorithm::MlKem1024 => DidAlgorithm::CORE_ATTESTATION_ALGORITHM_ML_KEM1024_JSON_NAME,
+        Algorithm::SlhDsaSha2_128s => {
+            DidAlgorithm::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_128S_JSON_NAME
+        }
+        Algorithm::SlhDsaSha2_256s => {
+            DidAlgorithm::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_256S_JSON_NAME
+        }
     }
 }
 
@@ -132,6 +152,12 @@ impl Algorithm {
             }
             Self::MlKem768 => Choice::Kem(KemAlgorithm::KEM_ALGORITHM_ML_KEM_768.into()),
             Self::MlKem1024 => Choice::Kem(KemAlgorithm::KEM_ALGORITHM_ML_KEM_1024.into()),
+            Self::SlhDsaSha2_128s => {
+                Choice::Signature(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S.into())
+            }
+            Self::SlhDsaSha2_256s => {
+                Choice::Signature(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S.into())
+            }
         };
         CryptoAlgorithmIdentifier {
             algorithm: Some(algorithm),
@@ -148,6 +174,12 @@ impl Algorithm {
                     Ok(Self::Secp256k1)
                 }
                 Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_ML_DSA_87) => Ok(Self::MlDsa87),
+                Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S) => {
+                    Ok(Self::SlhDsaSha2_128s)
+                }
+                Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S) => {
+                    Ok(Self::SlhDsaSha2_256s)
+                }
                 _ => Err(IdentityCoreError::AlgorithmNotAllowed),
             },
             Some(Choice::KeyAgreement(value))

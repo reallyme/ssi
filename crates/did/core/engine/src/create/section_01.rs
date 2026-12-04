@@ -2,16 +2,18 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::canonical::Canonical;
+use crate::core::CoreFormat;
+use crate::canonical::encode_core;
 use crate::canonical::{json_to_cbor_value, normalize_json_value};
 use crate::core::{
     CanonicalService, CoreVerificationMethod, DidCore, UpdatePolicy as CoreUpdatePolicy,
 };
-use crate::document::{default_context, project_did_document, DocumentProjection};
+use crate::document::{default_context, project_from_encoded_core, DocumentProjection};
 use crate::error::{CanonicalStateViolation, DidCoreError};
-use crate::hashing::compute_core_cid;
 use crate::projection_binding::{projection_binding_hash, ProjectionBinding};
-use crate::signing::sign_core;
+use crate::signing::sign_encoded_core;
+use crate::validate::{validate_public_did_document, DomainVerificationEnv};
+use reallyme_codec::cbor::compute_cid_dag_cbor;
 
 use core::str::FromStr;
 use identity_core_primitives::algorithm_map::alg_to_did_alg_str;

@@ -36,21 +36,31 @@ impl core::fmt::Debug for DataIntegritySignInput<'_> {
 pub fn sign_data_integrity_proof(
     input: &DataIntegritySignInput<'_>,
 ) -> Result<DataIntegrityProof, DataIntegrityProofError> {
-    if input.secret_key.is_empty()
-        || input.verification_method.is_empty()
-        || input.created.is_empty()
-        || input.current_core.is_empty()
-    {
-        return Err(DataIntegrityProofError::InvalidInput);
-    }
-
     match input.cryptosuite {
-        DataIntegrityCryptosuite::Es256JwsCid2025 => sign_es256_jws_cid_2025(
-            input.current_core,
-            input.secret_key,
-            input.verification_method,
-            input.created,
-        )
-        .map_err(DataIntegrityProofError::from),
+        DataIntegrityCryptosuite::Es256JwsCid2025 => {
+            if input.secret_key.is_empty()
+                || input.verification_method.is_empty()
+                || input.created.is_empty()
+                || input.current_core.is_empty()
+            {
+                return Err(DataIntegrityProofError::InvalidInput);
+            }
+            sign_es256_jws_cid_2025(
+                input.current_core,
+                input.secret_key,
+                input.verification_method,
+                input.created,
+            )
+            .map_err(DataIntegrityProofError::from)
+        }
+        DataIntegrityCryptosuite::SlhDsaSha2_128sJwsCid2026
+        | DataIntegrityCryptosuite::SlhDsaSha2_256sJwsCid2026 => sign_did_me_cid_proof(input),
     }
+}
+
+/// Create a proof over the CID using the public did:me v1 signing transcript.
+pub fn sign_did_me_cid_proof(
+    input: &DataIntegritySignInput<'_>,
+) -> Result<DataIntegrityProof, DataIntegrityProofError> {
+    crate::cid_jws::sign(input)
 }

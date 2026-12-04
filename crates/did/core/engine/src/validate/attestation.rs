@@ -6,15 +6,18 @@ use std::collections::{HashMap, HashSet};
 use crate::identifier::core_signature_input;
 use crate::signing::attestation_crypto_algorithm;
 use reallyme_codec::base64url::base64url_to_bytes;
-use reallyme_codec::multikey::parse_multikey;
 use reallyme_crypto::dispatch::verify;
+use reallyme_did_types::multikey::decode_did_multikey;
 use reallyme_did_types::{Attestation, UpdatePolicy, VerificationMethod};
+use zeroize::Zeroizing;
 
 use identity_core_primitives::algorithm_map::alg_str_to_alg;
+use identity_core_primitives::Algorithm;
 
 use crate::validate::diagnostic::{DidValidationCode, DidValidationIssue, DidValidationLocation};
 use crate::validate::limits::{
-    MAX_ATTESTATIONS, MAX_RELATIONSHIP_REFERENCES, MAX_VERIFICATION_METHODS,
+    MAX_ATTESTATIONS, MAX_CORE_CBOR_ENCODED_BYTES, MAX_RELATIONSHIP_REFERENCES,
+    MAX_VERIFICATION_METHODS,
 };
 
 /// Result of cryptographic attestation validation.
@@ -106,7 +109,7 @@ pub fn validate_attestation_policy(
         .map(String::as_str)
         .collect();
     let mut satisfied: HashSet<&str> = HashSet::new();
-    let mut satisfied_keys: HashSet<(&'static str, Vec<u8>)> = HashSet::new();
+    let mut satisfied_keys: HashSet<(Algorithm, Vec<u8>)> = HashSet::new();
 
     for (index, att) in attestations.iter().enumerate() {
         if allowed.contains(att.vm.as_str()) {
@@ -127,13 +130,19 @@ pub fn validate_attestation_policy(
             // Thresholds count independent authorities, not aliases. Compare
             // the decoded multicodec identity and public-key bytes so alternate
             // textual encodings cannot make one key satisfy two policy slots.
-            let parsed_key = match parse_multikey(&method.public_key_multibase) {
-                Ok(parsed) => (parsed.codec_name(), parsed.public_key().to_vec()),
-                Err(_) => {
-                    errors.push(attestation_issue(index));
-                    continue;
-                }
+            let Some(algorithm) = method
+                .algorithm
+                .as_deref()
+                .and_then(|label| alg_str_to_alg(label).ok())
+            else {
+                errors.push(attestation_issue(index));
+                continue;
             };
+            let Ok(parsed) = decode_did_multikey(algorithm, &method.public_key_multibase) else {
+                errors.push(attestation_issue(index));
+                continue;
+            };
+            let parsed_key = (algorithm, parsed.public_key().to_vec());
             if !satisfied_keys.insert(parsed_key) {
                 errors.push(indexed_issue(
                     DidValidationCode::AttestationPolicyNotSatisfied,
@@ -171,22 +180,9 @@ pub fn validate_attestations(
 ) -> AttestationValidationResult {
     let mut errors = Vec::new();
 
-    // Decode core CBOR bytes
-    let core_bytes = match base64url_to_bytes(core_cbor_b64url) {
-        Ok(b) => b,
-        Err(_) => {
-            return AttestationValidationResult {
-                ok: false,
-                errors: vec![DidValidationIssue::new(
-                    DidValidationCode::CoreCborEncodingInvalid,
-                    DidValidationLocation::Core,
-                )],
-            };
-        }
-    };
-
     if attestations.len() > MAX_ATTESTATIONS
         || verification_methods.len() > MAX_VERIFICATION_METHODS
+        || core_cbor_b64url.len() > MAX_CORE_CBOR_ENCODED_BYTES
     {
         return AttestationValidationResult {
             ok: false,
@@ -197,8 +193,20 @@ pub fn validate_attestations(
         };
     }
 
+    let core_bytes = match base64url_to_bytes(core_cbor_b64url) {
+        Ok(bytes) => Zeroizing::new(bytes),
+        Err(_) => {
+            return AttestationValidationResult {
+                ok: false,
+                errors: vec![DidValidationIssue::new(
+                    DidValidationCode::CoreCborEncodingInvalid,
+                    DidValidationLocation::Core,
+                )],
+            };
+        }
+    };
     let signing_input = match core_signature_input(&core_bytes) {
-        Ok(input) => input,
+        Ok(input) => Zeroizing::new(input),
         Err(_) => {
             return AttestationValidationResult {
                 ok: false,
@@ -264,8 +272,12 @@ pub fn validate_attestations(
         // ----------------------------------------------------
         // 3. Decode signature
         // ----------------------------------------------------
+        if !slh_signature_length_is_valid(vm_alg, att.sig.len()) {
+            errors.push(signature_issue(index));
+            continue;
+        }
         let sig_bytes = match base64url_to_bytes(&att.sig) {
-            Ok(b) => b,
+            Ok(bytes) => Zeroizing::new(bytes),
             Err(_) => {
                 errors.push(attestation_issue(index));
                 continue;
@@ -275,19 +287,8 @@ pub fn validate_attestations(
         // ----------------------------------------------------
         // 4. Parse multikey → raw public key
         // ----------------------------------------------------
-        let parsed = match parse_multikey(&vm.public_key_multibase) {
+        let parsed = match decode_did_multikey(vm_alg, &vm.public_key_multibase) {
             Ok(p) => p,
-            Err(_) => {
-                errors.push(attestation_issue(index));
-                continue;
-            }
-        };
-
-        // ----------------------------------------------------
-        // 5. Parse algorithm string → semantic Algorithm
-        // ----------------------------------------------------
-        let sem_alg = match alg_str_to_alg(vm_alg_str) {
-            Ok(a) => a,
             Err(_) => {
                 errors.push(attestation_issue(index));
                 continue;
@@ -297,7 +298,7 @@ pub fn validate_attestations(
         // ----------------------------------------------------
         // 6. Map semantic Algorithm → reallyme_crypto::core::Algorithm
         // ----------------------------------------------------
-        let crypto_alg = match attestation_crypto_algorithm(sem_alg) {
+        let crypto_alg = match attestation_crypto_algorithm(vm_alg) {
             Some(alg) => alg,
             None => {
                 errors.push(attestation_issue(index));
@@ -318,5 +319,17 @@ pub fn validate_attestations(
     AttestationValidationResult {
         ok: errors.is_empty(),
         errors,
+    }
+}
+
+fn slh_signature_length_is_valid(algorithm: Algorithm, encoded_bytes: usize) -> bool {
+    // These are the unpadded base64url lengths of the exact FIPS 205
+    // signatures. Reject oversize values before allocating or calling Crypto.
+    const SLH_128S_SIGNATURE_B64URL_BYTES: usize = 10_475;
+    const SLH_256S_SIGNATURE_B64URL_BYTES: usize = 39_723;
+    match algorithm {
+        Algorithm::SlhDsaSha2_128s => encoded_bytes == SLH_128S_SIGNATURE_B64URL_BYTES,
+        Algorithm::SlhDsaSha2_256s => encoded_bytes == SLH_256S_SIGNATURE_B64URL_BYTES,
+        _ => true,
     }
 }

@@ -100,6 +100,7 @@ pub fn build_profile(profile: DidProfile, did: &str) -> CreateOptions {
 
             controller_keys: vec![
                 vm("#mldsa87-root", did, Algorithm::MlDsa87),
+                vm("#mldsa87-auth", did, Algorithm::MlDsa87),
                 vm("#ed25519", did, Algorithm::Ed25519),
                 vm("#p256", did, Algorithm::P256),
                 vm("#x25519", did, Algorithm::X25519),
@@ -107,9 +108,9 @@ pub fn build_profile(profile: DidProfile, did: &str) -> CreateOptions {
                 vm("#mlkem1024", did, Algorithm::MlKem1024),
             ],
 
-            authentication: vec!["#ed25519".into(), "#p256".into()],
+            authentication: vec!["#ed25519".into(), "#mldsa87-auth".into(), "#p256".into()],
             assertion: vec!["#ed25519".into(), "#p256".into()],
-            invocation: vec!["#mldsa87-root".into(), "#ed25519".into()],
+            invocation: vec!["#mldsa87-root".into()],
             key_agreement: vec!["#x25519".into(), "#mlkem768".into(), "#mlkem1024".into()],
 
             allowed_verification_methods: vec!["#mldsa87-root".into()],

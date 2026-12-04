@@ -34,6 +34,8 @@ pub mod limits;
 /// JSON projection validation against canonical core content.
 pub mod projection;
 
+mod public_profile;
+
 /// DID service validation.
 pub mod service;
 
@@ -79,10 +81,14 @@ pub use domain_binding::{validate_all_domain_bindings, validate_domain_binding};
 pub use domain_response::{validate_domain_response, DomainResponse};
 
 pub use did_document::{
-    validate_did_document, validate_did_document_consistency, FullValidationResult,
+    validate_did_document, validate_did_document_consistency, validate_public_did_document,
+    FullValidationResult,
 };
 
-pub use transition::{validate_did_document_transition, validate_observed_did_document_successors};
+pub use transition::{
+    validate_did_document_transition, validate_observed_did_document_successors,
+    validate_public_did_document_transition,
+};
 
 pub use diagnostic::{
     DidValidationCode, DidValidationIssue, DidValidationLocation, DidValidationSeverity,

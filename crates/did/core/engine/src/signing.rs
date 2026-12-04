@@ -4,7 +4,8 @@
 use core::mem;
 
 use crate::attestation::CoreAttestation;
-use crate::canonical::Canonical;
+use crate::canonical::encode_core;
+use crate::core::CoreFormat;
 use crate::core::{CoreVerificationMethod, DidCore};
 use crate::error::DidCoreError;
 use crate::identifier::core_signature_input;
@@ -28,6 +29,8 @@ pub(crate) fn attestation_crypto_algorithm(alg: IdentityAlgorithm) -> Option<Cry
         IdentityAlgorithm::Ed25519 => Some(CryptoAlgorithm::Ed25519),
         IdentityAlgorithm::Secp256k1 => Some(CryptoAlgorithm::Secp256k1),
         IdentityAlgorithm::MlDsa87 => Some(CryptoAlgorithm::MlDsa87),
+        IdentityAlgorithm::SlhDsaSha2_128s => Some(CryptoAlgorithm::SlhDsaSha2_128s),
+        IdentityAlgorithm::SlhDsaSha2_256s => Some(CryptoAlgorithm::SlhDsaSha2_256s),
 
         // Not core attestation algorithms
         IdentityAlgorithm::P256 => None,
@@ -77,6 +80,17 @@ pub fn sign_core_with_policy(
     threshold: Option<u64>,
     key_lookup: impl Fn(&str) -> Option<Vec<u8>>,
 ) -> Result<Vec<CoreAttestation>, DidCoreError> {
+    let bytes = Zeroizing::new(encode_core(core, CoreFormat::ProjectionBound)?);
+    sign_encoded_core(&bytes, controller_keys, allowed, threshold, key_lookup)
+}
+
+pub(crate) fn sign_encoded_core(
+    bytes: &[u8],
+    controller_keys: &[CoreVerificationMethod],
+    allowed: &[String],
+    threshold: Option<u64>,
+    key_lookup: impl Fn(&str) -> Option<Vec<u8>>,
+) -> Result<Vec<CoreAttestation>, DidCoreError> {
     let threshold = threshold.unwrap_or(1);
     let threshold_usize = usize::try_from(threshold).map_err(|_| DidCoreError::PolicyViolation)?;
 
@@ -104,8 +118,7 @@ pub fn sign_core_with_policy(
     }
     selected_keys.sort_by(|left, right| left.id.cmp(&right.id));
 
-    let bytes = Zeroizing::new(core.canonical_cbor()?);
-    let signing_input = Zeroizing::new(core_signature_input(&bytes)?);
+    let signing_input = Zeroizing::new(core_signature_input(bytes)?);
     // Keep partially produced attestations protected if signing fails or the
     // available keys fall short of the authorized threshold.
     let mut out = Zeroizing::new(Vec::new());

@@ -25,3 +25,4 @@ pub use suites::es256_jws_cid_2025::{
     Es256JwsCid2025Status, ES256_JWS_CID_2025_CRYPTOSUITE, ES256_JWS_CID_2025_STATUS,
 };
 pub use verify::{verify_data_integrity_proof, DataIntegrityVerifyInput};
+mod cid_jws;

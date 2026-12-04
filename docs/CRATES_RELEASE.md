@@ -6,14 +6,14 @@ The approved release set contains 35 component packages, all using the
 source-only. The workspace defaults to `publish = false`; public components
 opt in explicitly and are checked against the approved package set.
 
-## Current release candidate: 0.8.1
+## Current release candidate: 0.8.2
 
 All 65 workspace packages, the standalone fuzz package, and the private
-architecture inspector use version 0.8.1.
+architecture inspector use version 0.8.2.
 The 35 public packages include provider-backed SD-JWT issuance and holder
 key-binding signing. Run CI, fuzz, secret-scanning, and repository-security
 workflows for the release commit, then **Crates Package Preflight** with
-version `0.8.1` and the full commit SHA.
+version `0.8.2` and the full commit SHA.
 Publish only after those gates pass.
 
 SSI requires ReallyMe Crypto 0.5.1, Codec 0.4.7, Buffa 0.1.3, JOSE 0.8.0, and
@@ -26,7 +26,7 @@ Normalization changes authenticated content. The registry checksums and source
 commits recorded in the lockfiles and conformance inventory identify the
 component implementations used for verification.
 
-All 35 packages use normal fresh-version packaging for 0.8.1. The historical
+All 35 packages use normal fresh-version packaging for 0.8.2. The historical
 0.7.0 reuse policy does not apply to this version.
 
 ## JSON memory ownership
@@ -78,5 +78,5 @@ Inspect the complete current order locally with:
 
 ```sh
 node scripts/inspect_publishable_crates.mjs
-RELEASE_VERSION=0.8.1 node scripts/publish_crates_in_order.mjs order
+RELEASE_VERSION=0.8.2 node scripts/publish_crates_in_order.mjs order
 ```

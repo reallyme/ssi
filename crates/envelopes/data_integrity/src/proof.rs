@@ -20,6 +20,31 @@ pub enum DataIntegrityProofStatus {
 pub enum DataIntegrityCryptosuite {
     /// ReallyMe did:me proof over the current core CID.
     Es256JwsCid2025,
+    /// Pure SLH-DSA-SHA2-128s proof over a did:me v1 current core CID.
+    SlhDsaSha2_128sJwsCid2026,
+    /// Pure SLH-DSA-SHA2-256s proof over a did:me v1 current core CID.
+    SlhDsaSha2_256sJwsCid2026,
+}
+
+impl DataIntegrityCryptosuite {
+    /// Resolve the exact cryptosuite label defined by the did:me v1 specification.
+    pub fn from_did_me_label(label: &str) -> Result<Self, DataIntegrityProofError> {
+        match label {
+            "es256-jws-cid-2025" => Ok(Self::Es256JwsCid2025),
+            "slh-dsa-sha2-128s-jws-cid-2026" => Ok(Self::SlhDsaSha2_128sJwsCid2026),
+            "slh-dsa-sha2-256s-jws-cid-2026" => Ok(Self::SlhDsaSha2_256sJwsCid2026),
+            _ => Err(DataIntegrityProofError::UnsupportedCryptosuite),
+        }
+    }
+
+    /// The cryptosuite label written to the proof object.
+    pub const fn did_me_label(self) -> &'static str {
+        match self {
+            Self::Es256JwsCid2025 => "es256-jws-cid-2025",
+            Self::SlhDsaSha2_128sJwsCid2026 => "slh-dsa-sha2-128s-jws-cid-2026",
+            Self::SlhDsaSha2_256sJwsCid2026 => "slh-dsa-sha2-256s-jws-cid-2026",
+        }
+    }
 }
 
 /// Error for Data Integrity proof operations.

@@ -100,7 +100,29 @@ fn legacy_algorithm_labels_bind_to_shared_canonical_identifiers() {
         );
         count += 1;
     }
-    assert_eq!(count, 7);
+    assert_eq!(count, 9);
+    use reallyme_ssi_proto::generated::proto::reallyme::crypto::v1::{
+        __buffa::oneof::crypto_algorithm_identifier::Algorithm, SignatureAlgorithm,
+    };
+    let slh_signatures = [
+        (
+            Label::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S,
+            SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S,
+            1100,
+        ),
+        (
+            Label::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S,
+            SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S,
+            1104,
+        ),
+    ];
+    for (label, signature, wire_number) in slh_signatures {
+        assert_eq!(signature.to_i32(), wire_number);
+        assert_eq!(
+            label.crypto_algorithm_identifier().unwrap().algorithm,
+            Some(Algorithm::Signature(signature.into()))
+        );
+    }
 }
 
 #[test]

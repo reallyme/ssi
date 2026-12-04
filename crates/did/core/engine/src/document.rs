@@ -76,8 +76,15 @@ pub struct DocumentProjection<'a> {
 /// base64url-encoded canonical CBOR, `currentCore` contains the supplied CID,
 /// and service endpoints are projected from their canonical DAG-CBOR values.
 pub fn project_did_document(input: DocumentProjection<'_>) -> Result<DIDDocument, DidCoreError> {
-    let core_cbor_bytes = input.core.canonical_cbor()?;
-    let core_cbor_b64u = bytes_to_base64url(&core_cbor_bytes);
+    let core_cbor_bytes = zeroize::Zeroizing::new(input.core.canonical_cbor()?);
+    project_from_encoded_core(input, &core_cbor_bytes)
+}
+
+pub(crate) fn project_from_encoded_core(
+    input: DocumentProjection<'_>,
+    core_cbor_bytes: &[u8],
+) -> Result<DIDDocument, DidCoreError> {
+    let core_cbor_b64u = bytes_to_base64url(core_cbor_bytes);
 
     let controller = match input.core.controller.as_slice() {
         [only] => Controller::Single(only.clone()),

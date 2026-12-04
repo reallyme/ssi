@@ -50,19 +50,22 @@ pub use signing::sign_core;
 pub use document::{default_context, project_did_document, DocumentProjection};
 
 pub use create::{
-    create_engine, CreateOptions, CreateResult, DomainVerificationInput, DomainVerificationPreset,
-    ServiceInput,
+    create_engine, create_public_did_document, CreateOptions, CreateResult,
+    DomainVerificationInput, DomainVerificationPreset, ServiceInput,
 };
 
 pub use profile::{build_profile, DidProfile};
 
-pub use update::{update_engine, UpdateMetadata, UpdateOptions, UpdateRelationships};
+pub use update::{
+    engine::update_public_did_document, update_engine, UpdateMetadata, UpdateOptions,
+    UpdateRelationships,
+};
 
 pub use keys::{generate_keypair_for_algorithm, public_key_to_multikey_for_algorithm};
 
 pub use validate::{
     validate_did_document, validate_did_document_consistency, validate_did_document_transition,
-    FullValidationResult,
+    validate_public_did_document, validate_public_did_document_transition, FullValidationResult,
 };
 
 pub use validate::DataIntegrityProofValidationResult;

@@ -6,6 +6,7 @@ use reallyme_codec::cbor::{compute_cid_dag_cbor, decode_dag_cbor, CborValue};
 
 use reallyme_did_types::Controller;
 
+use crate::core::CoreFormat;
 use crate::identifier::{parse_did_me, verify_genesis_core_identifier};
 use crate::validate::diagnostic::{DidValidationCode, DidValidationIssue, DidValidationLocation};
 use crate::validate::limits::MAX_CORE_CBOR_ENCODED_BYTES;
@@ -56,6 +57,13 @@ fn issue(code: DidValidationCode, location: DidValidationLocation) -> DidValidat
 
 /// Validate that a DID Document's encoded core snapshot is canonical and self-consistent.
 pub fn validate_core_snapshot(doc: DidMeDocCoreView<'_>) -> CoreValidationResult {
+    validate_core_snapshot_for_format(doc, CoreFormat::ProjectionBound)
+}
+
+pub(crate) fn validate_core_snapshot_for_format(
+    doc: DidMeDocCoreView<'_>,
+    format: CoreFormat,
+) -> CoreValidationResult {
     let mut errors = Vec::new();
     let warnings = Vec::new();
 
@@ -127,7 +135,7 @@ pub fn validate_core_snapshot(doc: DidMeDocCoreView<'_>) -> CoreValidationResult
         };
     }
 
-    validate_core_members(&core_value, doc.sequence, &mut errors);
+    validate_core_members(&core_value, doc.sequence, format, &mut errors);
 
     // A did:me core is not self-authenticating unless its method identifier is
     // well formed and the genesis state derives that exact identifier. This is
@@ -267,7 +275,12 @@ fn map_get<'a>(core: &'a CborValue, key: &str) -> Option<&'a CborValue> {
     }
 }
 
-fn validate_core_members(core: &CborValue, sequence: u64, errors: &mut Vec<DidValidationIssue>) {
+fn validate_core_members(
+    core: &CborValue,
+    sequence: u64,
+    format: CoreFormat,
+    errors: &mut Vec<DidValidationIssue>,
+) {
     const REQUIRED: &[&str] = &[
         "id",
         "sequence",
@@ -277,25 +290,60 @@ fn validate_core_members(core: &CborValue, sequence: u64, errors: &mut Vec<DidVa
         "assertionKeys",
         "keyAgreementKeys",
         "services",
-        "projectionHash",
         "updatePolicy",
     ];
     let CborValue::Map(entries) = core else {
         return;
     };
     let valid_optional = if sequence == 1 { "nonce" } else { "prev" };
-    if REQUIRED
-        .iter()
-        .any(|required| !entries.iter().any(|(candidate, _)| candidate == required))
-        || entries
+    let projection_hash = map_get(core, "projectionHash").is_some();
+    if projection_hash != (format == CoreFormat::ProjectionBound)
+        || REQUIRED
             .iter()
-            .any(|(key, _)| !REQUIRED.contains(&key.as_str()) && key != valid_optional)
+            .any(|required| !entries.iter().any(|(candidate, _)| candidate == required))
+        || entries.iter().any(|(key, _)| {
+            !REQUIRED.contains(&key.as_str()) && key != valid_optional && key != "projectionHash"
+        })
+        || (format == CoreFormat::PublicV1 && !public_core_collections_are_valid(core))
     {
         errors.push(issue(
             DidValidationCode::CoreShapeInvalid,
             DidValidationLocation::Core,
         ));
     }
+}
+
+fn public_core_collections_are_valid(core: &CborValue) -> bool {
+    let string_array = |value: Option<&CborValue>| {
+        matches!(value, Some(CborValue::Array(items))
+        if items.iter().all(|item| matches!(item, CborValue::String(_))))
+    };
+    let records = |value: Option<&CborValue>, fields: &[&str]| {
+        matches!(value, Some(CborValue::Array(items))
+        if items.iter().all(|item| matches!(item, CborValue::Map(entries)
+            if entries.len() == fields.len()
+                && fields.iter().all(|field| map_get(item, field).is_some()))))
+    };
+    let Some(policy @ CborValue::Map(entries)) = map_get(core, "updatePolicy") else {
+        return false;
+    };
+    ["authenticationKeys", "assertionKeys", "keyAgreementKeys"]
+        .iter()
+        .all(|field| string_array(map_get(core, field)))
+        && string_array(map_get(policy, "allowedVerificationMethods"))
+        && entries.iter().all(|(name, value)| match name.as_str() {
+            "allowedVerificationMethods" => true,
+            "threshold" => matches!(value, CborValue::Int(number) if *number > 0),
+            _ => false,
+        })
+        && records(
+            map_get(core, "controllerKeys"),
+            &["id", "type", "algorithm", "publicKeyMultibase"],
+        )
+        && records(
+            map_get(core, "services"),
+            &["id", "type", "serviceEndpoint"],
+        )
 }
 
 /// Require the projected controller to equal the signed core controller set.

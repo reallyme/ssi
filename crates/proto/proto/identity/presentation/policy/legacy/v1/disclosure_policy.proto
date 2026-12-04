@@ -86,4 +86,6 @@ enum LegacyAlgorithmJsonLabel {
   LEGACY_ALGORITHM_JSON_LABEL_ML_KEM768 = 6 [(identity.json.legacy.v1.legacy_json_name) = "MlKem768", (identity.json.legacy.v1.legacy_serde_index) = 5, (identity.json.legacy.v1.legacy_crypto_algorithm) = { kem: KEM_ALGORITHM_ML_KEM_768 }];
   // Legacy JSON value "MlKem1024".
   LEGACY_ALGORITHM_JSON_LABEL_ML_KEM1024 = 7 [(identity.json.legacy.v1.legacy_json_name) = "MlKem1024", (identity.json.legacy.v1.legacy_serde_index) = 6, (identity.json.legacy.v1.legacy_crypto_algorithm) = { kem: KEM_ALGORITHM_ML_KEM_1024 }];
+  LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S = 8 [(identity.json.legacy.v1.legacy_json_name) = "SlhDsaSha2_128s", (identity.json.legacy.v1.legacy_serde_index) = 7, (identity.json.legacy.v1.legacy_crypto_algorithm) = { signature: SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S }];
+  LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S = 9 [(identity.json.legacy.v1.legacy_json_name) = "SlhDsaSha2_256s", (identity.json.legacy.v1.legacy_serde_index) = 8, (identity.json.legacy.v1.legacy_crypto_algorithm) = { signature: SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S }];
 }

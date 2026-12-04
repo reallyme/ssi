@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use identity_core_primitives::algorithm_map::alg_to_did_alg_str;
 
+use crate::core::CoreFormat;
 use crate::core::DidCore;
 use crate::error::{CanonicalStateViolation, DidCoreError};
 use reallyme_codec::cbor::{decode_dag_cbor, encode_dag_cbor, CborValue};
@@ -16,13 +17,17 @@ pub trait Canonical {
 
 impl Canonical for DidCore {
     fn canonical_cbor(&self) -> Result<Vec<u8>, DidCoreError> {
-        let value = did_core_to_cbor(self)?;
-        encode_dag_cbor(&value)
-            .map_err(|_| DidCoreError::InvalidCanonicalState(CanonicalStateViolation::CborEncoding))
+        encode_core(self, CoreFormat::ProjectionBound)
     }
 }
 
-fn did_core_to_cbor(core: &DidCore) -> Result<CborValue, DidCoreError> {
+pub(crate) fn encode_core(core: &DidCore, format: CoreFormat) -> Result<Vec<u8>, DidCoreError> {
+    let value = did_core_to_cbor(core, format)?;
+    encode_dag_cbor(&value)
+        .map_err(|_| DidCoreError::InvalidCanonicalState(CanonicalStateViolation::CborEncoding))
+}
+
+fn did_core_to_cbor(core: &DidCore, format: CoreFormat) -> Result<CborValue, DidCoreError> {
     use reallyme_codec::cbor::CborValue::{Array, Bytes, Int, Map, String};
 
     let sequence = i64::try_from(core.sequence).map_err(|_| {
@@ -62,15 +67,17 @@ fn did_core_to_cbor(core: &DidCore) -> Result<CborValue, DidCoreError> {
             ),
         ),
         (
-            "projectionHash".into(),
-            Bytes(core.projection_hash.to_vec()),
-        ),
-        (
             "updatePolicy".into(),
             update_policy_to_cbor(&core.update_policy)?,
         ),
     ];
 
+    if format == CoreFormat::ProjectionBound {
+        entries.push((
+            "projectionHash".into(),
+            Bytes(core.projection_hash.to_vec()),
+        ));
+    }
     if let Some(prev) = &core.prev {
         entries.push(("prev".into(), String(prev.clone())));
     }

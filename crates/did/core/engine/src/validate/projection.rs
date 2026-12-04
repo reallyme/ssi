@@ -4,12 +4,14 @@
 
 use std::collections::{HashMap, HashSet};
 
+use identity_core_primitives::alg_str_to_alg;
 use reallyme_codec::cbor::CborValue;
-use reallyme_codec::multikey::parse_multikey;
 
 use crate::canonical::cbor_to_json_value;
+use crate::core::CoreFormat;
 use crate::projection_binding::{projection_binding_hash, ProjectionBinding};
 use crate::validate::diagnostic::{DidValidationCode, DidValidationIssue, DidValidationLocation};
+use reallyme_did_types::multikey::decode_did_multikey;
 use reallyme_did_types::DIDDocument;
 
 /// Result of validating JSON projection fields against canonical core content.
@@ -28,24 +30,34 @@ fn projection_issue(location: DidValidationLocation) -> DidValidationIssue {
 
 /// Validate JSON and core projection consistency.
 pub fn validate_projection(doc: &DIDDocument, core: &CborValue) -> ProjectionValidationResult {
+    validate_projection_for_format(doc, core, CoreFormat::ProjectionBound)
+}
+
+pub(crate) fn validate_projection_for_format(
+    doc: &DIDDocument,
+    core: &CborValue,
+    format: CoreFormat,
+) -> ProjectionValidationResult {
     let mut errors = Vec::new();
 
-    let projection_hash = projection_binding_hash(&ProjectionBinding {
-        context: &doc.context,
-        also_known_as: &doc.also_known_as,
-        hardware_bound: doc.hardware_bound,
-        biometric_protected: doc.biometric_protected,
-        user_verification_method: doc.user_verification_method.as_deref(),
-        device_model: doc.device_model.as_deref(),
-        key_history: &doc.key_history,
-        domain_verification: &doc.domain_verification,
-        eudi_level_of_assurance: doc.eudi_level_of_assurance.as_deref(),
-        eudi_schema_version: doc.eudi_schema_version.as_deref(),
-    });
-    match (map_get(core, "projectionHash"), projection_hash) {
-        (Some(CborValue::Bytes(committed)), Ok(actual))
-            if committed.as_slice() == actual.as_slice() => {}
-        _ => errors.push(projection_issue(DidValidationLocation::Core)),
+    if format == CoreFormat::ProjectionBound {
+        let projection_hash = projection_binding_hash(&ProjectionBinding {
+            context: &doc.context,
+            also_known_as: &doc.also_known_as,
+            hardware_bound: doc.hardware_bound,
+            biometric_protected: doc.biometric_protected,
+            user_verification_method: doc.user_verification_method.as_deref(),
+            device_model: doc.device_model.as_deref(),
+            key_history: &doc.key_history,
+            domain_verification: &doc.domain_verification,
+            eudi_level_of_assurance: doc.eudi_level_of_assurance.as_deref(),
+            eudi_schema_version: doc.eudi_schema_version.as_deref(),
+        });
+        match (map_get(core, "projectionHash"), projection_hash) {
+            (Some(CborValue::Bytes(committed)), Ok(actual))
+                if committed.as_slice() == actual.as_slice() => {}
+            _ => errors.push(projection_issue(DidValidationLocation::Core)),
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -133,21 +145,21 @@ pub fn validate_projection(doc: &DIDDocument, core: &CborValue) -> ProjectionVal
     // Algorithm + multikey consistency
     let mut public_key_material = HashSet::with_capacity(doc.verification_method.len());
     for vm in &doc.verification_method {
-        match parse_multikey(&vm.public_key_multibase) {
-            Ok(parsed) => {
+        let parsed = vm
+            .algorithm
+            .as_deref()
+            .and_then(|label| alg_str_to_alg(label).ok())
+            .and_then(|algorithm| decode_did_multikey(algorithm, &vm.public_key_multibase).ok());
+        match parsed {
+            Some(parsed) => {
                 if !public_key_material.insert(parsed.public_key().to_vec()) {
                     errors.push(DidValidationIssue::new(
                         DidValidationCode::VerificationMethodInvalid,
                         DidValidationLocation::VerificationMethod,
                     ));
                 }
-                if let Some(alg) = &vm.algorithm {
-                    if alg != parsed.algorithm_name() {
-                        errors.push(projection_issue(DidValidationLocation::VerificationMethod));
-                    }
-                }
             }
-            Err(_) => {
+            None => {
                 errors.push(DidValidationIssue::new(
                     DidValidationCode::VerificationMethodInvalid,
                     DidValidationLocation::VerificationMethod,
@@ -248,7 +260,7 @@ pub fn validate_projection(doc: &DIDDocument, core: &CborValue) -> ProjectionVal
         "authenticationKeys",
         &doc.authentication,
         &doc.verification_method,
-        RelationshipPurpose::Signing,
+        RelationshipPurpose::Authentication,
         core,
         &mut errors,
     );
@@ -258,7 +270,7 @@ pub fn validate_projection(doc: &DIDDocument, core: &CborValue) -> ProjectionVal
         "assertionKeys",
         &doc.assertion_method,
         &doc.verification_method,
-        RelationshipPurpose::Signing,
+        RelationshipPurpose::Assertion,
         core,
         &mut errors,
     );
@@ -352,12 +364,13 @@ fn check_rel(
         let valid_algorithm = matches!(
             (purpose, method.algorithm.as_deref()),
             (
-                RelationshipPurpose::Signing,
-                Some("Ed25519" | "ML-DSA-87" | "P-256" | "secp256k1")
-            ) | (
-                RelationshipPurpose::KeyAgreement,
-                Some("X25519" | "ML-KEM-768" | "ML-KEM-1024")
-            )
+                RelationshipPurpose::Authentication | RelationshipPurpose::Assertion,
+                Some("Ed25519" | "ML-DSA-87" | "P-256" | "secp256k1" | "SLH-DSA-SHA2-256s")
+            ) | (RelationshipPurpose::Assertion, Some("SLH-DSA-SHA2-128s"))
+                | (
+                    RelationshipPurpose::KeyAgreement,
+                    Some("X25519" | "ML-KEM-768" | "ML-KEM-1024")
+                )
         );
         if !valid_algorithm {
             errors.push(DidValidationIssue::new(
@@ -370,7 +383,8 @@ fn check_rel(
 
 #[derive(Clone, Copy)]
 enum RelationshipPurpose {
-    Signing,
+    Authentication,
+    Assertion,
     KeyAgreement,
 }
 fn map_get_u64(value: &CborValue, key: &str) -> Option<u64> {

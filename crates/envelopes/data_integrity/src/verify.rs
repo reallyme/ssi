@@ -31,5 +31,17 @@ pub fn verify_data_integrity_proof(
         DataIntegrityCryptosuite::Es256JwsCid2025 => {
             verify_es256_jws_cid_2025(input.document).map_err(DataIntegrityProofError::from)
         }
+        DataIntegrityCryptosuite::SlhDsaSha2_128sJwsCid2026
+        | DataIntegrityCryptosuite::SlhDsaSha2_256sJwsCid2026 => verify_did_me_cid_proof(input),
     }
+}
+
+/// Verify the exact public did:me v1 CID transcript for the selected suite.
+///
+/// Callers must first authenticate the core and verify the document's
+/// assertion relationship and verification methods against that core.
+pub fn verify_did_me_cid_proof(
+    input: &DataIntegrityVerifyInput<'_>,
+) -> Result<(), DataIntegrityProofError> {
+    crate::cid_jws::verify(input.cryptosuite, input.document)
 }

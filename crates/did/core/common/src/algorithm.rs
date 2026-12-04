@@ -41,6 +41,12 @@ pub enum Algorithm {
 
     /// ML-KEM-1024 post-quantum KEM keys.
     MlKem1024,
+
+    /// SLH-DSA-SHA2-128s Category 1 signing keys.
+    SlhDsaSha2_128s,
+
+    /// SLH-DSA-SHA2-256s Category 5 signing keys.
+    SlhDsaSha2_256s,
 }
 
 impl Algorithm {
@@ -57,6 +63,8 @@ impl Algorithm {
             Algorithm::MlDsa87 => "ML-DSA-87",
             Algorithm::MlKem768 => "ML-KEM-768",
             Algorithm::MlKem1024 => "ML-KEM-1024",
+            Algorithm::SlhDsaSha2_128s => "SLH-DSA-SHA2-128s",
+            Algorithm::SlhDsaSha2_256s => "SLH-DSA-SHA2-256s",
         }
     }
 }
@@ -77,6 +85,8 @@ impl FromStr for Algorithm {
             "ML-DSA-87" => Ok(Algorithm::MlDsa87),
             "ML-KEM-768" => Ok(Algorithm::MlKem768),
             "ML-KEM-1024" => Ok(Algorithm::MlKem1024),
+            "SLH-DSA-SHA2-128s" => Ok(Algorithm::SlhDsaSha2_128s),
+            "SLH-DSA-SHA2-256s" => Ok(Algorithm::SlhDsaSha2_256s),
             _ => Err(IdentityCoreError::AlgorithmNotAllowed),
         }
     }

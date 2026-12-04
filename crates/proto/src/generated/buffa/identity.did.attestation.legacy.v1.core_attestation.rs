@@ -22,6 +22,8 @@ pub enum CoreAttestationAlgorithm {
     CORE_ATTESTATION_ALGORITHM_ML_KEM768 = 6i32,
     /// Legacy JSON value "ML-KEM-1024".
     CORE_ATTESTATION_ALGORITHM_ML_KEM1024 = 7i32,
+    CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_128S = 8i32,
+    CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_256S = 9i32,
 }
 impl CoreAttestationAlgorithm {
     ///Idiomatic alias for [`Self::CORE_ATTESTATION_ALGORITHM_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -48,6 +50,12 @@ impl CoreAttestationAlgorithm {
     ///Idiomatic alias for [`Self::CORE_ATTESTATION_ALGORITHM_ML_KEM1024`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const MlKem1024: Self = Self::CORE_ATTESTATION_ALGORITHM_ML_KEM1024;
+    ///Idiomatic alias for [`Self::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_128S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2128s: Self = Self::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_128S;
+    ///Idiomatic alias for [`Self::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_256S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2256s: Self = Self::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_256S;
 }
 impl ::core::default::Default for CoreAttestationAlgorithm {
     fn default() -> Self {
@@ -84,6 +92,16 @@ impl ::buffa::Enumeration for CoreAttestationAlgorithm {
             7i32 => {
                 ::core::option::Option::Some(Self::CORE_ATTESTATION_ALGORITHM_ML_KEM1024)
             }
+            8i32 => {
+                ::core::option::Option::Some(
+                    Self::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_128S,
+                )
+            }
+            9i32 => {
+                ::core::option::Option::Some(
+                    Self::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_256S,
+                )
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -113,6 +131,12 @@ impl ::buffa::Enumeration for CoreAttestationAlgorithm {
             }
             Self::CORE_ATTESTATION_ALGORITHM_ML_KEM1024 => {
                 "CORE_ATTESTATION_ALGORITHM_ML_KEM1024"
+            }
+            Self::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_128S => {
+                "CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_128S"
+            }
+            Self::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_256S => {
+                "CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_256S"
             }
         }
     }
@@ -144,6 +168,16 @@ impl ::buffa::Enumeration for CoreAttestationAlgorithm {
             "CORE_ATTESTATION_ALGORITHM_ML_KEM1024" => {
                 ::core::option::Option::Some(Self::CORE_ATTESTATION_ALGORITHM_ML_KEM1024)
             }
+            "CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_128S" => {
+                ::core::option::Option::Some(
+                    Self::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_128S,
+                )
+            }
+            "CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_256S" => {
+                ::core::option::Option::Some(
+                    Self::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_256S,
+                )
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -157,6 +191,8 @@ impl ::buffa::Enumeration for CoreAttestationAlgorithm {
             Self::CORE_ATTESTATION_ALGORITHM_ML_DSA87,
             Self::CORE_ATTESTATION_ALGORITHM_ML_KEM768,
             Self::CORE_ATTESTATION_ALGORITHM_ML_KEM1024,
+            Self::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_128S,
+            Self::CORE_ATTESTATION_ALGORITHM_SLH_DSA_SHA2_256S,
         ]
     }
 }

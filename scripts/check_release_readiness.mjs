@@ -1151,8 +1151,8 @@ assertContains(
   ".github/workflows/protobuf-ci.yml",
   "cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.3' --locked",
 );
-assertContains("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "0.1.3"');
-assertContains("Cargo.toml", 'buffa-types = { package = "reallyme-buffa-types", version = "0.1.3"');
+assertContains("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "^0.1.3"');
+assertContains("Cargo.toml", 'buffa-types = { package = "reallyme-buffa-types", version = "^0.1.3"');
 assertContains(".gitignore", "!crates/proto/src/generated/**");
 assertContains("buf.gen.yaml", "clean: true");
 assertContains("buf.gen.yaml", "strategy: all");
@@ -1808,16 +1808,16 @@ assertContains("scripts/check-proto-contract.sh", "reallyme.crypto.v1.CryptoAlgo
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity.common.v1");
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity_core.v1");
 assertContains(".github/workflows/rust-ci.yml", "node --test scripts/*.test.mjs scripts/architecture/tests/*.test.mjs");
-assertContains("Cargo.toml", 'reallyme-codec = { version = "0.4.7"');
-assertContains("Cargo.toml", 'reallyme-crypto = { version = "0.5.1"');
-assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "0.5.1"');
+assertContains("Cargo.toml", 'reallyme-codec = { version = "^0.4.7"');
+assertContains("Cargo.toml", 'reallyme-crypto = { version = "^0.5.1"');
+assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "^0.5.1"');
 assertContains("crates/proto/Cargo.toml", "reallyme-crypto-proto/generated");
-assertContains("Cargo.toml", 'reallyme-cose = { version = "0.5.1"');
-assertContains("Cargo.toml", 'reallyme-cose-proto = { version = "0.5.1"');
-assertContains("fuzz/Cargo.toml", 'reallyme-cose = { version = "0.5.1"');
-assertContains("Cargo.toml", 'reallyme-jose = { version = "0.8.0"');
-assertContains("Cargo.toml", 'reallyme-jose-proto = { version = "0.8.0"');
-assertContains("Cargo.toml", 'envelopes-jwt = { package = "reallyme-jose", version = "0.8.0"');
+assertContains("Cargo.toml", 'reallyme-cose = { version = "^0.5.1"');
+assertContains("Cargo.toml", 'reallyme-cose-proto = { version = "^0.5.1"');
+assertContains("fuzz/Cargo.toml", 'reallyme-cose = { version = "^0.5.1"');
+assertContains("Cargo.toml", 'reallyme-jose = { version = "^0.8.0"');
+assertContains("Cargo.toml", 'reallyme-jose-proto = { version = "^0.8.0"');
+assertContains("Cargo.toml", 'envelopes-jwt = { package = "reallyme-jose", version = "^0.8.0"');
 for (const dependency of [
   "reallyme-codec",
   "reallyme-cose",

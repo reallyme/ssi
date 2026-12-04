@@ -22,6 +22,8 @@ pub enum LegacyAlgorithmJsonLabel {
     LEGACY_ALGORITHM_JSON_LABEL_ML_KEM768 = 6i32,
     /// Legacy JSON value "MlKem1024".
     LEGACY_ALGORITHM_JSON_LABEL_ML_KEM1024 = 7i32,
+    LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S = 8i32,
+    LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S = 9i32,
 }
 impl LegacyAlgorithmJsonLabel {
     ///Idiomatic alias for [`Self::LEGACY_ALGORITHM_JSON_LABEL_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -48,6 +50,12 @@ impl LegacyAlgorithmJsonLabel {
     ///Idiomatic alias for [`Self::LEGACY_ALGORITHM_JSON_LABEL_ML_KEM1024`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const MlKem1024: Self = Self::LEGACY_ALGORITHM_JSON_LABEL_ML_KEM1024;
+    ///Idiomatic alias for [`Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2128s: Self = Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S;
+    ///Idiomatic alias for [`Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2256s: Self = Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S;
 }
 impl ::core::default::Default for LegacyAlgorithmJsonLabel {
     fn default() -> Self {
@@ -88,6 +96,16 @@ impl ::buffa::Enumeration for LegacyAlgorithmJsonLabel {
                     Self::LEGACY_ALGORITHM_JSON_LABEL_ML_KEM1024,
                 )
             }
+            8i32 => {
+                ::core::option::Option::Some(
+                    Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S,
+                )
+            }
+            9i32 => {
+                ::core::option::Option::Some(
+                    Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S,
+                )
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -117,6 +135,12 @@ impl ::buffa::Enumeration for LegacyAlgorithmJsonLabel {
             }
             Self::LEGACY_ALGORITHM_JSON_LABEL_ML_KEM1024 => {
                 "LEGACY_ALGORITHM_JSON_LABEL_ML_KEM1024"
+            }
+            Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S => {
+                "LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S"
+            }
+            Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S => {
+                "LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S"
             }
         }
     }
@@ -150,6 +174,16 @@ impl ::buffa::Enumeration for LegacyAlgorithmJsonLabel {
                     Self::LEGACY_ALGORITHM_JSON_LABEL_ML_KEM1024,
                 )
             }
+            "LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S" => {
+                ::core::option::Option::Some(
+                    Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S,
+                )
+            }
+            "LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S" => {
+                ::core::option::Option::Some(
+                    Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S,
+                )
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -163,6 +197,8 @@ impl ::buffa::Enumeration for LegacyAlgorithmJsonLabel {
             Self::LEGACY_ALGORITHM_JSON_LABEL_ML_DSA87,
             Self::LEGACY_ALGORITHM_JSON_LABEL_ML_KEM768,
             Self::LEGACY_ALGORITHM_JSON_LABEL_ML_KEM1024,
+            Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_128S,
+            Self::LEGACY_ALGORITHM_JSON_LABEL_SLH_DSA_SHA2_256S,
         ]
     }
 }

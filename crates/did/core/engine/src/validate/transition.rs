@@ -9,13 +9,15 @@
 //! next document to the previous canonical core by CID and verifies the next
 //! document's attestations with the previous core's committed authority.
 
+use crate::core::CoreFormat;
 use reallyme_did_types::DIDDocument;
 
 use crate::validate::authority::decode_core_authority;
+use crate::validate::core::validate_core_snapshot_for_format;
 use crate::validate::did_document::{validate_with_authority, AttestationAuthority};
 use crate::validate::{
-    validate_core_snapshot, DidMeDocCoreView, DidValidationCode, DidValidationIssue,
-    DidValidationLocation, DomainVerificationEnv, FullValidationResult,
+    DidMeDocCoreView, DidValidationCode, DidValidationIssue, DidValidationLocation,
+    DomainVerificationEnv, FullValidationResult,
 };
 
 /// Validate `next` as the direct successor of `previous`.
@@ -34,14 +36,35 @@ pub fn validate_did_document_transition(
     next: &DIDDocument,
     env: DomainVerificationEnv,
 ) -> FullValidationResult {
-    let previous_core = validate_core_snapshot(DidMeDocCoreView {
-        id: &previous.id,
-        controller: &previous.controller,
-        sequence: previous.sequence,
-        prev: previous.prev.as_deref(),
-        current_core: &previous.current_core,
-        core_cbor: &previous.core_cbor,
-    });
+    validate_transition(previous, next, env, CoreFormat::ProjectionBound)
+}
+
+/// Authenticate a public did:me v1 update using the previously trusted core.
+pub fn validate_public_did_document_transition(
+    previous: &DIDDocument,
+    next: &DIDDocument,
+    env: DomainVerificationEnv,
+) -> FullValidationResult {
+    validate_transition(previous, next, env, CoreFormat::PublicV1)
+}
+
+fn validate_transition(
+    previous: &DIDDocument,
+    next: &DIDDocument,
+    env: DomainVerificationEnv,
+    format: CoreFormat,
+) -> FullValidationResult {
+    let previous_core = validate_core_snapshot_for_format(
+        DidMeDocCoreView {
+            id: &previous.id,
+            controller: &previous.controller,
+            sequence: previous.sequence,
+            prev: previous.prev.as_deref(),
+            current_core: &previous.current_core,
+            core_cbor: &previous.core_cbor,
+        },
+        format,
+    );
 
     let previous_core_value = match (previous_core.ok, previous_core.core.as_ref()) {
         (true, Some(value)) => value,
@@ -66,6 +89,7 @@ pub fn validate_did_document_transition(
         next,
         env,
         AttestationAuthority::Previous(previous_core_value),
+        format,
     )
 }
 

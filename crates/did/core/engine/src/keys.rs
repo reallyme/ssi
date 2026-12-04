@@ -13,12 +13,16 @@ use crate::error::{CanonicalStateViolation, DidCoreError};
 ///
 /// This mapping is *intentionally explicit*.
 /// DID Core is the ONLY layer allowed to do this.
-fn map_identity_to_crypto_alg(alg: IdentityAlgorithm) -> Result<CryptoAlgorithm, DidCoreError> {
+pub(crate) fn map_identity_to_crypto_alg(
+    alg: IdentityAlgorithm,
+) -> Result<CryptoAlgorithm, DidCoreError> {
     match alg {
         IdentityAlgorithm::Ed25519 => Ok(CryptoAlgorithm::Ed25519),
         IdentityAlgorithm::P256 => Ok(CryptoAlgorithm::P256),
         IdentityAlgorithm::Secp256k1 => Ok(CryptoAlgorithm::Secp256k1),
         IdentityAlgorithm::MlDsa87 => Ok(CryptoAlgorithm::MlDsa87),
+        IdentityAlgorithm::SlhDsaSha2_128s => Ok(CryptoAlgorithm::SlhDsaSha2_128s),
+        IdentityAlgorithm::SlhDsaSha2_256s => Ok(CryptoAlgorithm::SlhDsaSha2_256s),
         IdentityAlgorithm::X25519 => Ok(CryptoAlgorithm::X25519),
         IdentityAlgorithm::MlKem768 => Ok(CryptoAlgorithm::MlKem768),
         IdentityAlgorithm::MlKem1024 => Ok(CryptoAlgorithm::MlKem1024),
@@ -49,6 +53,14 @@ pub fn public_key_to_multikey_for_algorithm(
     alg: IdentityAlgorithm,
     public: &[u8],
 ) -> Result<String, DidCoreError> {
+    if matches!(
+        alg,
+        IdentityAlgorithm::SlhDsaSha2_128s | IdentityAlgorithm::SlhDsaSha2_256s
+    ) {
+        return reallyme_did_types::multikey::encode_slh_did_multikey(alg, public).map_err(|_| {
+            DidCoreError::InvalidCanonicalState(CanonicalStateViolation::MultikeyEncoding)
+        });
+    }
     let crypto_alg = map_identity_to_crypto_alg(alg)?;
     public_key_to_multikey(crypto_alg, public).map_err(|error| {
         DidCoreError::Upstream(

@@ -4,13 +4,13 @@
 
 use reallyme_did_types::DIDDocument;
 
-use reallyme_codec::multikey::parse_multikey;
-use reallyme_crypto::core::Algorithm as CryptoAlgorithm;
 use reallyme_crypto::dispatch::validate_verification_method_multikey;
+use reallyme_did_types::multikey::decode_did_multikey;
 
 use identity_core_primitives::algorithm_map::alg_str_to_alg;
 use identity_core_primitives::Algorithm;
 
+use crate::keys::map_identity_to_crypto_alg;
 use crate::validate::diagnostic::{DidValidationCode, DidValidationIssue, DidValidationLocation};
 
 /// Result of verification-method semantic validation.
@@ -70,15 +70,6 @@ pub fn validate_verification_methods(doc: &DIDDocument) -> VerificationMethodVal
     // 3–5. Multikey decode + semantic validation
     // ----------------------------------------------------
     for (index, vm) in methods.iter().enumerate() {
-        // ---- parse multikey ----
-        let parsed = match parse_multikey(&vm.public_key_multibase) {
-            Ok(p) => p,
-            Err(_) => {
-                errors.push(vm_issue(index));
-                continue;
-            }
-        };
-
         // ---- algorithm string → semantic Algorithm ----
         let declared_alg = match vm.algorithm.as_deref() {
             Some(a) => a,
@@ -96,30 +87,24 @@ pub fn validate_verification_methods(doc: &DIDDocument) -> VerificationMethodVal
             }
         };
 
-        // ---- semantic → crypto algorithm ----
-        let crypto_alg = match sem_alg {
-            Algorithm::Ed25519 => CryptoAlgorithm::Ed25519,
-            Algorithm::Secp256k1 => CryptoAlgorithm::Secp256k1,
-            Algorithm::P256 => CryptoAlgorithm::P256,
-            Algorithm::MlDsa87 => CryptoAlgorithm::MlDsa87,
-            Algorithm::X25519 => CryptoAlgorithm::X25519,
-            Algorithm::MlKem768 => CryptoAlgorithm::MlKem768,
-            Algorithm::MlKem1024 => CryptoAlgorithm::MlKem1024,
-            _ => {
-                errors.push(vm_issue(index));
-                continue;
-            }
+        let valid = if matches!(
+            sem_alg,
+            Algorithm::SlhDsaSha2_128s | Algorithm::SlhDsaSha2_256s
+        ) {
+            // FIPS 205 public keys consist of two fixed-length byte strings.
+            vm.vm_type == "Multikey"
+                && decode_did_multikey(sem_alg, &vm.public_key_multibase).is_ok()
+        } else {
+            map_identity_to_crypto_alg(sem_alg).is_ok_and(|crypto_alg| {
+                validate_verification_method_multikey(
+                    crypto_alg,
+                    &vm.vm_type,
+                    &vm.public_key_multibase,
+                )
+                .is_ok()
+            })
         };
-
-        // ---- type ↔ codec validation ----
-        if validate_verification_method_multikey(crypto_alg, &vm.vm_type, &vm.public_key_multibase)
-            .is_err()
-        {
-            errors.push(vm_issue(index));
-        }
-
-        // ---- declared algorithm must match multikey-derived algorithm ----
-        if declared_alg != parsed.algorithm_name() {
+        if !valid {
             errors.push(vm_issue(index));
         }
     }

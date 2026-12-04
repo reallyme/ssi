@@ -55,9 +55,11 @@ fn validate_one(p: &DataIntegrityProof, errors: &mut Vec<DidValidationIssue>) {
     }
 
     // cryptosuite
-    match p.cryptosuite.as_deref() {
-        Some("es256-jws-cid-2025") => {}
-        _ => errors.push(proof_issue()),
+    let suite = p.cryptosuite.as_deref().and_then(|label| {
+        reallyme_data_integrity::DataIntegrityCryptosuite::from_did_me_label(label).ok()
+    });
+    if suite.is_none() {
+        errors.push(proof_issue());
     }
 
     match p.proof_purpose.as_deref() {
@@ -74,9 +76,10 @@ fn validate_one(p: &DataIntegrityProof, errors: &mut Vec<DidValidationIssue>) {
     // The did:me spec treats created as informational. A verifier may require
     // the field for proof shape, but must not reject a proof solely because of
     // timestamp parsing, clock skew, freshness, or timezone policy.
-    match p.created.as_deref() {
-        Some(ts) if !ts.is_empty() => {}
-        _ => errors.push(proof_issue()),
+    if suite == Some(reallyme_data_integrity::DataIntegrityCryptosuite::Es256JwsCid2025)
+        && p.created.as_deref().is_none_or(str::is_empty)
+    {
+        errors.push(proof_issue());
     }
 
     // jws compact

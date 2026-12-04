@@ -1,12 +1,16 @@
 // SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
+use crate::core::CoreFormat;
 use crate::validate::authority::decode_core_authority;
+use crate::validate::core::validate_core_snapshot_for_format;
+use crate::validate::projection::validate_projection_for_format;
+use crate::validate::public_profile::{check_roles, has_category_five_attestation};
 use crate::validate::{
-    validate_attestation_policy, validate_attestations, validate_core_snapshot,
-    validate_data_integrity_proof_schema, validate_did_me_structure, validate_domain_binding,
-    validate_domain_entry, validate_projection, validate_services, validate_update_policy,
-    validate_verification_methods, DidDocumentViewForDV, DomainVerificationEnv,
+    validate_attestation_policy, validate_attestations, validate_data_integrity_proof_schema,
+    validate_did_me_structure, validate_domain_binding, validate_domain_entry, validate_services,
+    validate_update_policy, validate_verification_methods, DidDocumentViewForDV,
+    DomainVerificationEnv,
 };
 use crate::validate::{DidValidationCode, DidValidationIssue, DidValidationLocation};
 
@@ -105,7 +109,24 @@ pub fn validate_did_document(
     } else {
         AttestationAuthority::Unanchored { strict: true }
     };
-    validate_with_authority(doc, env, authority)
+    validate_with_authority(doc, env, authority, CoreFormat::ProjectionBound)
+}
+
+/// Authenticate a genesis document against the public did:me v1 default profile.
+///
+/// Authorization and relationships are checked against the canonical core.
+/// Optional proof diagnostics are warnings. An update requires the preceding
+/// trusted document and the public transition validator.
+pub fn validate_public_did_document(
+    doc: &DIDDocument,
+    env: DomainVerificationEnv,
+) -> FullValidationResult {
+    let authority = if doc.sequence == 1 {
+        AttestationAuthority::Genesis
+    } else {
+        AttestationAuthority::Unanchored { strict: true }
+    };
+    validate_with_authority(doc, env, authority, CoreFormat::PublicV1)
 }
 
 /// Validate a DID document's self-consistency without establishing update authority.
@@ -129,7 +150,7 @@ pub fn validate_did_document_consistency(
     } else {
         AttestationAuthority::Unanchored { strict: false }
     };
-    validate_with_authority(doc, env, authority)
+    validate_with_authority(doc, env, authority, CoreFormat::ProjectionBound)
 }
 
 /// Shared validation pipeline parameterized by the attestation authority source.
@@ -137,6 +158,7 @@ pub(crate) fn validate_with_authority(
     doc: &DIDDocument,
     env: DomainVerificationEnv,
     authority: AttestationAuthority<'_>,
+    format: CoreFormat,
 ) -> FullValidationResult {
     let mut errors = Vec::new();
     let mut warnings = Vec::new();
@@ -159,14 +181,17 @@ pub(crate) fn validate_with_authority(
     // ---------------------------------------------------------------------
     // 2. Core snapshot validation
     // ---------------------------------------------------------------------
-    let core_result = validate_core_snapshot(crate::validate::DidMeDocCoreView {
-        id: &doc.id,
-        controller: &doc.controller,
-        sequence: doc.sequence,
-        prev: doc.prev.as_deref(),
-        current_core: &doc.current_core,
-        core_cbor: &doc.core_cbor,
-    });
+    let core_result = validate_core_snapshot_for_format(
+        crate::validate::DidMeDocCoreView {
+            id: &doc.id,
+            controller: &doc.controller,
+            sequence: doc.sequence,
+            prev: doc.prev.as_deref(),
+            current_core: &doc.current_core,
+            core_cbor: &doc.core_cbor,
+        },
+        format,
+    );
 
     errors.extend(core_result.errors.iter().copied());
     warnings.extend(core_result.warnings.iter().copied());
@@ -196,7 +221,7 @@ pub(crate) fn validate_with_authority(
     // ---------------------------------------------------------------------
     // 3. Projection validation (JSON must match the signed core exactly)
     // ---------------------------------------------------------------------
-    let proj = validate_projection(doc, &core);
+    let proj = validate_projection_for_format(doc, &core, format);
     errors.extend(proj.errors);
 
     // ---------------------------------------------------------------------
@@ -247,6 +272,16 @@ pub(crate) fn validate_with_authority(
                     &doc.attestations,
                 );
                 errors.extend(att_policy.errors);
+                if format == CoreFormat::PublicV1
+                    && att.ok
+                    && att_policy.ok
+                    && !has_category_five_attestation(&core_authority, &doc.attestations)
+                {
+                    errors.push(DidValidationIssue::new(
+                        DidValidationCode::AttestationPolicyNotSatisfied,
+                        DidValidationLocation::Attestation,
+                    ));
+                }
             }
             None => errors.push(DidValidationIssue::new(
                 DidValidationCode::CoreShapeInvalid,
@@ -258,12 +293,10 @@ pub(crate) fn validate_with_authority(
     // ---------------------------------------------------------------------
     // 5. Data Integrity Proof
     // ---------------------------------------------------------------------
-    if doc.data_integrity_proof.is_some() {
+    if format == CoreFormat::ProjectionBound && doc.data_integrity_proof.is_some() {
         let dip = validate_data_integrity_proof_schema(doc);
         if dip.ok {
-            if reallyme_data_integrity::suites::es256_jws_cid_2025::verify_es256_jws_cid_2025(doc)
-                .is_err()
-            {
+            if verify_cid_proof(doc, format).is_err() {
                 errors.push(DidValidationIssue::new(
                     DidValidationCode::DataIntegrityProofInvalid,
                     DidValidationLocation::DataIntegrityProof,
@@ -327,6 +360,19 @@ pub(crate) fn validate_with_authority(
     let up = validate_update_policy(doc);
     errors.extend(up.errors);
 
+    if format == CoreFormat::PublicV1 {
+        check_roles(doc, &mut errors);
+        if errors.is_empty()
+            && doc.data_integrity_proof.is_some()
+            && verify_cid_proof(doc, format).is_err()
+        {
+            warnings.push(DidValidationIssue::new(
+                DidValidationCode::DataIntegrityProofInvalid,
+                DidValidationLocation::DataIntegrityProof,
+            ));
+        }
+    }
+
     let ok = errors.is_empty();
 
     FullValidationResult {
@@ -334,6 +380,28 @@ pub(crate) fn validate_with_authority(
         errors,
         warnings,
         core: Some(core),
+    }
+}
+
+fn verify_cid_proof(
+    doc: &DIDDocument,
+    format: CoreFormat,
+) -> Result<(), reallyme_data_integrity::DataIntegrityProofError> {
+    use reallyme_data_integrity::{
+        DataIntegrityCryptosuite, DataIntegrityProofError, DataIntegrityVerifyInput,
+    };
+    let label = doc
+        .data_integrity_proof
+        .as_ref()
+        .and_then(|proof| proof.cryptosuite.as_deref())
+        .ok_or(DataIntegrityProofError::InvalidInput)?;
+    let input = DataIntegrityVerifyInput {
+        cryptosuite: DataIntegrityCryptosuite::from_did_me_label(label)?,
+        document: doc,
+    };
+    match format {
+        CoreFormat::ProjectionBound => reallyme_data_integrity::verify_data_integrity_proof(&input),
+        CoreFormat::PublicV1 => reallyme_data_integrity::verify::verify_did_me_cid_proof(&input),
     }
 }
 
