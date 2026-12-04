@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.3
+
+- Use ReallyMe Crypto 0.5.2 and the stable SLH-DSA 0.2.0 backend for supported
+  signing and verification operations, including did:me root attestations.
+- Use release-readiness 0.9.14 to verify caret requirements for ReallyMe Rust
+  dependencies and check the resolved Buffa version against the protobuf generator pin.
+- Refresh the locked Brotli and C build tooling dependencies.
+
 ## 0.8.2
 
 - Support SLH-DSA-SHA2-128s and SLH-DSA-SHA2-256s did:me Multikeys, core

@@ -43,7 +43,6 @@ workspace-default-features = "allow"
 external-default-features = "allow"
 deny = []
 skip = [
-    { crate = "sha3@0.11.0", reason = "SLH-DSA 0.2.0-rc.5 requires sha3 0.11, while the ReallyMe Crypto SHA-3 facade requires 0.12." },
     { crate = "syn@2.0.119", reason = "Procedural-macro dependencies require incompatible syn API lines; every other duplicate remains denied." },
     { crate = "synstructure@0.13.2", reason = "ASN.1 and multihash derives require synstructure 0.13, while ICU derives require 0.14; every other duplicate remains denied." },
 ]

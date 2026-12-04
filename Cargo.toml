@@ -108,21 +108,21 @@ reallyme-cose = { version = "^0.5.1", default-features = false }
 reallyme-cose-proto = { version = "^0.5.1", default-features = false }
 # Advance the Crypto facade and its component crates together so the shared
 # Rust types used across identity boundaries remain compatible.
-reallyme-crypto = { version = "^0.5.1", default-features = false }
-reallyme-crypto-proto = { version = "^0.5.1", default-features = false }
+reallyme-crypto = { version = "^0.5.2", default-features = false }
+reallyme-crypto-proto = { version = "^0.5.2", default-features = false }
 reallyme-jose = { version = "^0.8.0", default-features = false }
 reallyme-jose-proto = { version = "^0.8.0", default-features = false }
-reallyme-compression-brotli = { path = "crates/compression/brotli", version = "^0.8.2" }
-reallyme-credential-audit = { path = "crates/audit", version = "^0.8.2", default-features = false }
-reallyme-credential = { path = "crates/credential", version = "^0.8.2", default-features = false }
-identity-credential-claims-core = { package = "reallyme-credential-claims", path = "crates/claims", version = "^0.8.2", default-features = false }
-identity-core-primitives = { package = "reallyme-ssi-core", path = "crates/did/core/common", version = "^0.8.2" }
-reallyme-ssi-proto = { path = "crates/proto", version = "^0.8.2", features = ["generated"] }
-reallyme-ssi-proto-codec = { path = "crates/proto-codec", version = "^0.8.2" }
-identity-credential-status-core = { package = "reallyme-credential-status", path = "crates/status", version = "^0.8.2", default-features = false }
-identity-revocation-core = { package = "reallyme-revocation", path = "crates/revocation", version = "^0.8.2", default-features = false }
-identity-presentation-vp-core = { package = "reallyme-vp-core", path = "crates/presentation/core", version = "^0.8.2", default-features = false }
-envelopes-x509 = { package = "reallyme-trust-x509", path = "crates/trust/x509", version = "^0.8.2" }
+reallyme-compression-brotli = { path = "crates/compression/brotli", version = "^0.8.3" }
+reallyme-credential-audit = { path = "crates/audit", version = "^0.8.3", default-features = false }
+reallyme-credential = { path = "crates/credential", version = "^0.8.3", default-features = false }
+identity-credential-claims-core = { package = "reallyme-credential-claims", path = "crates/claims", version = "^0.8.3", default-features = false }
+identity-core-primitives = { package = "reallyme-ssi-core", path = "crates/did/core/common", version = "^0.8.3" }
+reallyme-ssi-proto = { path = "crates/proto", version = "^0.8.3", features = ["generated"] }
+reallyme-ssi-proto-codec = { path = "crates/proto-codec", version = "^0.8.3" }
+identity-credential-status-core = { package = "reallyme-credential-status", path = "crates/status", version = "^0.8.3", default-features = false }
+identity-revocation-core = { package = "reallyme-revocation", path = "crates/revocation", version = "^0.8.3", default-features = false }
+identity-presentation-vp-core = { package = "reallyme-vp-core", path = "crates/presentation/core", version = "^0.8.3", default-features = false }
+envelopes-x509 = { package = "reallyme-trust-x509", path = "crates/trust/x509", version = "^0.8.3" }
 envelopes-jwt = { package = "reallyme-jose", version = "^0.8.0", default-features = false }
 
 [profile.release]

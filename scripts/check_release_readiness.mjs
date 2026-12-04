@@ -99,7 +99,7 @@ function assertPublicApiEvolution() {
 shared.assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
   // The shared validation package has its own version, independent of SSI.
-  version: "0.9.12",
+  version: "0.9.14",
 });
 const releaseReadinessConfig = JSON.parse(shared.readText(".github/release-readiness.json"));
 shared.assertWorkflowActionsPinned({
@@ -1397,7 +1397,7 @@ for (const workflow of [
   ".github/workflows/crates-release.yml",
 ]) {
   assertContains(workflow, "repository: reallyme/release-readiness");
-  assertContains(workflow, "ref: 6846528ed9ada3f1d2a0d34004b01e9a8dcf053d");
+  assertContains(workflow, "ref: 79dd0b7bb73eecaa654648434b39d74eb6f150fd");
 }
 assertExists(".github/workflows/crates-package-preflight.yml");
 assertExists(".github/workflows/crates-release.yml");
@@ -1744,7 +1744,7 @@ assertContains("scripts/generate_conformance_reports.mjs", "Cargo.lock does not 
 assertContains("scripts/generate_conformance_reports.mjs", "reallyme.ssi.conformance.bundle.v1");
 assertContains(
   "conformance/dependencies.lock.json",
-  '"version": "0.5.1"',
+  '"version": "0.5.2"',
 );
 assertContains(".github/workflows/crates-package-preflight.yml", `default: ${releaseVersionMatch[1]}`);
 assertContains("scripts/architecture/inspector/Cargo.toml", `version = "${releaseVersionMatch[1]}"`);
@@ -1809,8 +1809,8 @@ assertContains("scripts/check-proto-contract.sh", "reallyme.identity.common.v1")
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity_core.v1");
 assertContains(".github/workflows/rust-ci.yml", "node --test scripts/*.test.mjs scripts/architecture/tests/*.test.mjs");
 assertContains("Cargo.toml", 'reallyme-codec = { version = "^0.4.7"');
-assertContains("Cargo.toml", 'reallyme-crypto = { version = "^0.5.1"');
-assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "^0.5.1"');
+assertContains("Cargo.toml", 'reallyme-crypto = { version = "^0.5.2"');
+assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "^0.5.2"');
 assertContains("crates/proto/Cargo.toml", "reallyme-crypto-proto/generated");
 assertContains("Cargo.toml", 'reallyme-cose = { version = "^0.5.1"');
 assertContains("Cargo.toml", 'reallyme-cose-proto = { version = "^0.5.1"');
