@@ -33,22 +33,22 @@ const metadata = JSON.parse(execFileSync(
 ));
 const byName = new Map(metadata.packages.map((pkg) => [pkg.name, pkg]));
 const publicPackages = metadata.packages.filter((pkg) => pkg.publish === null);
+const releaseVersion = byName.get("reallyme-credential").version;
 
 test("the fifteen Identity dependencies join the public release without a version split", () => {
   assert.equal(publicPackages.length, 35);
   for (const pkg of publicPackages) {
     assert.ok(pkg.name.startsWith("reallyme-"), pkg.name);
-    assert.equal(pkg.version, "0.8.0", pkg.name);
+    assert.equal(pkg.version, releaseVersion, pkg.name);
   }
   for (const pkg of metadata.packages) {
-    assert.equal(pkg.version, "0.8.0", pkg.name);
+    assert.equal(pkg.version, releaseVersion, pkg.name);
   }
-  const version = byName.get("reallyme-credential").version;
   for (const name of identityPackages) {
     const pkg = byName.get(name);
     assert.ok(pkg, name);
     assert.equal(pkg.publish, null, name);
-    assert.equal(pkg.version, version, name);
+    assert.equal(pkg.version, releaseVersion, name);
   }
   for (const name of ["reallyme-ssi"]) {
     assert.deepEqual(byName.get(name).publish, [], name);
@@ -126,7 +126,7 @@ test("preflight stages only the complete certified release version", async (t) =
     t.after(() => rmSync(directory, { recursive: true, force: true }));
     const archives = join(directory, "target/package");
     mkdirSync(archives, { recursive: true });
-    const expected = publicPackages.slice(0, count).map((pkg) => `${pkg.name}-0.8.0.crate`);
+    const expected = publicPackages.slice(0, count).map((pkg) => `${pkg.name}-${releaseVersion}.crate`);
     for (const name of expected) writeFileSync(join(archives, name), "reviewed archive fixture\n");
     for (const pkg of publicPackages) {
       writeFileSync(join(archives, `${pkg.name}-0.7.0.crate`), "different release fixture\n");
@@ -135,7 +135,7 @@ test("preflight stages only the complete certified release version", async (t) =
     // publication command is involved in this workflow contract test.
     const result = spawnSync("bash", ["--noprofile", "--norc", "-c", stage.run], {
       cwd: directory,
-      env: { ...process.env, RUNNER_TEMP: directory, REVIEWED_VERSION: "0.8.0" },
+      env: { ...process.env, RUNNER_TEMP: directory, REVIEWED_VERSION: releaseVersion },
       encoding: "utf8",
     });
     assert.equal(result.status, count === publicPackages.length ? 0 : 1);

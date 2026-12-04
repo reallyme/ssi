@@ -54,12 +54,15 @@ export function publicReleaseGraphFailures(metadata) {
       if (byName.has(pkg.name) && dep.source?.startsWith("git+")) {
         failures.push(`${pkg.name} depends on Git package ${dep.name}`);
       }
+      if (dep.source?.startsWith("registry+") && dep.name.startsWith("reallyme-") &&
+          !/^\^\d+\.\d+\.\d+$/u.test(dep.req)) {
+        failures.push(`${pkg.name} must use a caret requirement for ${dep.name}; found ${dep.req}`);
+      }
       if (!byName.has(dep.name)) continue;
       if (pkg.name === FACADE_NAME) seenFacadePeers.add(dep.name);
-      const exact = `=${peerVersion}`;
       const compatible = `^${peerVersion}`;
-      if (dep.req !== exact && (pkg.name === FACADE_NAME || dep.req !== compatible)) {
-        failures.push(`${pkg.name} pins ${dep.name} to ${dep.req}; expected ${exact}`);
+      if (dep.req !== compatible) {
+        failures.push(`${pkg.name} requires ${dep.name} ${dep.req}; expected ${compatible}`);
       }
       if (dep.source != null || dep.path == null) {
         failures.push(`${pkg.name} must consume the ${peerVersion} workspace ${dep.name}`);

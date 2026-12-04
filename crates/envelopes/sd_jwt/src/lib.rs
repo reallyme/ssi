@@ -17,6 +17,7 @@ mod hash_algorithm;
 mod holder_binding;
 mod json_serialization;
 mod present;
+mod read_credential_selectors;
 mod registered_claims;
 mod select_disclosures;
 mod sensitive;
@@ -37,18 +38,22 @@ pub use disclose::{
 pub use error::SdJwtEnvelopeError;
 pub use hash_algorithm::SdJwtHashAlgorithm;
 pub use holder_binding::{
-    build_key_binding_jwt, KeyBindingJwtBuildOptions, KeyBindingVerificationOptions,
-    MAX_KB_JWT_AGE_SECONDS, MAX_KB_JWT_FUTURE_IAT_SKEW_SECONDS,
+    build_key_binding_jwt, build_key_binding_jwt_with_signer, KeyBindingJwtBuildOptions,
+    KeyBindingJwtSignerOptions, KeyBindingVerificationOptions, MAX_KB_JWT_AGE_SECONDS,
+    MAX_KB_JWT_FUTURE_IAT_SKEW_SECONDS,
 };
 pub use json_serialization::{
     parse_sd_jwt_json_serialization, SdJwtJsonSerialization, SdJwtJsonSerializationSet,
     MAX_SD_JWT_JSON_BYTES, MAX_SD_JWT_JSON_SIGNATURES,
 };
 pub use present::{
-    issue_sd_jwt, process_sd_jwt_payload, DecoyPolicy, DisclosureRecord, IssuedSdJwt,
-    SdJwtDisclosureStrategy, SdJwtIssuanceInput, SdJwtIssuancePolicy, SdJwtIssuerType,
+    issue_sd_jwt, issue_sd_jwt_with_signer, process_sd_jwt_payload, DecoyPolicy, DisclosureRecord,
+    IssuedSdJwt, SdJwtDisclosureStrategy, SdJwtIssuanceInput, SdJwtIssuancePolicy, SdJwtIssuerType,
     SdJwtProcessingPolicy, SdJwtSaltSource, SecureRandomSaltSource, MAX_SD_JWT_PROCESSING_DEPTH,
     MAX_SD_JWT_PROCESSING_NODES,
+};
+pub use read_credential_selectors::{
+    read_unverified_sd_jwt_credential_selectors, UnverifiedSdJwtCredentialSelectors,
 };
 /// Exact JWK type accepted by issuance-receipt holder-binding policy.
 pub use reallyme_crypto::jwk::EcJwk as SdJwtReceiptEcJwk;

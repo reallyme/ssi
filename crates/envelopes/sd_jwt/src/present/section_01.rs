@@ -10,7 +10,12 @@ use reallyme_crypto::core::{HashAlgorithm, RngOutputKind};
 use reallyme_crypto::csprng::{generate_bytes, OsSecureRandom};
 use reallyme_crypto::dispatch::hash_digest;
 use reallyme_crypto::jwk::Jwk;
-use reallyme_jose::jwt::{encode_signed_jwt_with_header_options, JwtHeaderEncodeOptions};
+use reallyme_jose::jwt::{
+    encode_signed_jwt_with_header_options, encode_signed_jwt_with_signer_and_header_options,
+    JwtError, JwtHeaderEncodeOptions,
+};
+use reallyme_jose::Signer;
+use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use serde_json::{Map, Value};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -270,13 +275,54 @@ pub fn issue_sd_jwt(
     input: SdJwtIssuanceInput<'_>,
     salt_source: &mut impl SdJwtSaltSource,
 ) -> Result<IssuedSdJwt, SdJwtEnvelopeError> {
-    if !input.claims.is_object() {
+    issue_with(&input.claims, &input.policy, salt_source, |claims, header| {
+        encode_signed_jwt_with_header_options(
+            claims,
+            input.issuer_jwk,
+            input.issuer_private_key,
+            header,
+        )
+    })
+}
+
+/// Issues an SD-JWT using a signing provider that retains custody of the key.
+///
+/// The issuer's public JWK supplies the algorithm and key identifier. JOSE
+/// verifies the provider signature against that JWK before returning a token.
+/// The signer receives the JOSE signing input and returns a signature in the
+/// crypto backend format (DER for P-256). The consumed claims are wiped on
+/// success or failure. Use [`SecureRandomSaltSource`] for credential issuance.
+///
+/// # Errors
+///
+/// Returns [`SdJwtEnvelopeError`] for invalid claims or policy, unavailable
+/// entropy, signing failures, or compact encoding limits.
+pub fn issue_sd_jwt_with_signer(
+    claims: Value,
+    issuer_jwk: &Jwk,
+    signer: &dyn Signer,
+    policy: &SdJwtIssuancePolicy,
+    salt_source: &mut impl SdJwtSaltSource,
+) -> Result<IssuedSdJwt, SdJwtEnvelopeError> {
+    let claims = JsonOwner::new(claims);
+    issue_with(&claims, policy, salt_source, |claims, header| {
+        encode_signed_jwt_with_signer_and_header_options(claims, issuer_jwk, signer, header)
+    })
+}
+
+fn issue_with(
+    claims: &Value,
+    policy: &SdJwtIssuancePolicy,
+    salt_source: &mut impl SdJwtSaltSource,
+    sign: impl FnOnce(&LegacyJsonValue, &JwtHeaderEncodeOptions) -> Result<String, JwtError>,
+) -> Result<IssuedSdJwt, SdJwtEnvelopeError> {
+    if !claims.is_object() {
         return Err(SdJwtEnvelopeError::InvalidIssuanceInput);
     }
     if matches!(
-        input.policy.issuer_type,
+        policy.issuer_type,
         SdJwtIssuerType::DigitalCredentialSdJwt | SdJwtIssuerType::VerifiableCredentialSdJwt
-    ) && !input.claims.get("vct").is_some_and(Value::is_string)
+    ) && !claims.get("vct").is_some_and(Value::is_string)
     {
         // The verifier requires `vct` for both SD-JWT VC media types. Reject at
         // issuance so the default API cannot create a credential that its own
@@ -284,19 +330,19 @@ pub fn issue_sd_jwt(
         return Err(SdJwtEnvelopeError::InvalidIssuanceInput);
     }
 
-    validate_disclosure_strategy(&input.policy.disclosure_strategy)?;
+    validate_disclosure_strategy(&policy.disclosure_strategy)?;
     let mut records = Vec::new();
     let mut matched_paths = BTreeSet::new();
     let mut issuer_payload = JsonOwner::new(transform_value(
-        &input.claims,
+        claims,
         "$",
         true,
-        &input.policy,
+        policy,
         salt_source,
         &mut records,
         &mut matched_paths,
     )?);
-    if let SdJwtDisclosureStrategy::JsonPaths(paths) = &input.policy.disclosure_strategy {
+    if let SdJwtDisclosureStrategy::JsonPaths(paths) = &policy.disclosure_strategy {
         if matched_paths.len() != paths.len()
             || !paths
                 .iter()
@@ -305,20 +351,19 @@ pub fn issue_sd_jwt(
             return Err(SdJwtEnvelopeError::DisclosurePathNotFound);
         }
     }
-    let mut issuer_signed_jwt = Zeroizing::new(encode_signed_jwt_with_header_options(
-        &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &issuer_payload,
-        ),
-        input.issuer_jwk,
-        input.issuer_private_key,
-        &JwtHeaderEncodeOptions::new(input.policy.issuer_type.header_value()),
-    )?);
     let mut disclosures = Zeroizing::new(
         records
             .iter()
             .map(|record| record.encoded.clone())
             .collect::<Vec<String>>(),
     );
+    // Reject an inadmissible disclosure set before requesting a signature from
+    // a provider whose quota or audit state may change on each request.
+    crate::compact::validate_disclosures(&disclosures)?;
+    let mut issuer_signed_jwt = Zeroizing::new(sign(
+        &LegacyJsonValue::from_json_value(&issuer_payload),
+        &JwtHeaderEncodeOptions::new(policy.issuer_type.header_value()),
+    )?);
     let compact = serialize_sd_jwt_compact(&issuer_signed_jwt, &disclosures)?;
 
     Ok(IssuedSdJwt {

@@ -6,17 +6,14 @@ The approved release set contains 35 component packages, all using the
 source-only. The workspace defaults to `publish = false`; public components
 opt in explicitly and are checked against the approved package set.
 
-## Current release candidate: 0.8.0
+## Current release candidate: 0.8.1
 
 All 65 workspace packages, the standalone fuzz package, and the private
-architecture inspector use version 0.8.0.
-The approved public set remains 35 packages. This release adds complete AIA
-AccessDescription and GeneralName projections, exact-byte mdoc issuer-item
-hashing, explicit draft MSO compatibility, protected issuer-validation owners,
-and certificate-backed status/identifier CWT verification. The JWT protected-header
-allowlist stays unchanged. Run CI, fuzz,
-secret-scanning, and repository-security workflows for the release commit,
-then **Crates Package Preflight** with version `0.8.0` and the full commit SHA.
+architecture inspector use version 0.8.1.
+The 35 public packages include provider-backed SD-JWT issuance and holder
+key-binding signing. Run CI, fuzz, secret-scanning, and repository-security
+workflows for the release commit, then **Crates Package Preflight** with
+version `0.8.1` and the full commit SHA.
 Publish only after those gates pass.
 
 SSI requires ReallyMe Crypto 0.5.1, Codec 0.4.7, Buffa 0.1.3, JOSE 0.8.0, and
@@ -29,7 +26,7 @@ Normalization changes authenticated content. The registry checksums and source
 commits recorded in the lockfiles and conformance inventory identify the
 component implementations used for verification.
 
-All 35 packages use normal fresh-version packaging for 0.8.0. The historical
+All 35 packages use normal fresh-version packaging for 0.8.1. The historical
 0.7.0 reuse policy does not apply to this version.
 
 ## JSON memory ownership
@@ -62,7 +59,7 @@ Preflight requires **Required CI** for that exact SHA, verifies the approved
 package set and dependency order, and builds, tests, and attests the extracted
 crate archives. Its archive upload selects the certified release version.
 
-CI, preflight, and publication use the pinned release-readiness 0.9.9 runner.
+CI, preflight, and publication use the pinned release-readiness 0.9.12 runner.
 The protobuf workflow uses the ReallyMe Buffa 0.1.3 runtime and matching
 generators to verify the committed bindings.
 
@@ -81,5 +78,5 @@ Inspect the complete current order locally with:
 
 ```sh
 node scripts/inspect_publishable_crates.mjs
-RELEASE_VERSION=0.8.0 node scripts/publish_crates_in_order.mjs order
+RELEASE_VERSION=0.8.1 node scripts/publish_crates_in_order.mjs order
 ```

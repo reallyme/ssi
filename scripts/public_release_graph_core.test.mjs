@@ -13,7 +13,7 @@ const releasedPeer = (name, dependencies = []) => ({
   publish: null,
   dependencies,
 });
-const dependency = (name, req = "=0.4.1") => ({
+const dependency = (name, req = "^0.4.1") => ({
   name,
   req,
   source: null,
@@ -71,6 +71,21 @@ test("rejects the stale 0.4.0 facade pin that escaped the 0.4.1 release", () => 
   const graph = fixture();
   graph.packages.at(-1).dependencies[0].req = "=0.4.0";
   assert.match(publicReleaseGraphFailures(graph).join("; "), /reallyme-trust-x509.*0\.4\.0/u);
+});
+
+test("rejects exact pins to the current version of a public workspace peer", () => {
+  const graph = fixture();
+  graph.packages.at(-1).dependencies[0].req = "=0.4.1";
+  assert.match(publicReleaseGraphFailures(graph).join("; "), /reallyme-trust-x509 =0\.4\.1; expected \^0\.4\.1/u);
+});
+
+test("requires a caret range for ReallyMe registry dependencies", () => {
+  const graph = fixture();
+  const external = { name: "reallyme-buffa", req: "^0.1.3", source: registry };
+  graph.packages[0].dependencies.push(external);
+  assert.deepEqual(publicReleaseGraphFailures(graph), []);
+  external.req = "=0.1.3";
+  assert.match(publicReleaseGraphFailures(graph).join("; "), /caret requirement for reallyme-buffa/u);
 });
 
 test("rejects stale pins in other public SSI packages", () => {

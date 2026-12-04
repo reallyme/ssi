@@ -1151,8 +1151,8 @@ assertContains(
   ".github/workflows/protobuf-ci.yml",
   "cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.3' --locked",
 );
-assertContains("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "=0.1.3"');
-assertContains("Cargo.toml", 'buffa-types = { package = "reallyme-buffa-types", version = "=0.1.3"');
+assertContains("Cargo.toml", 'buffa = { package = "reallyme-buffa", version = "0.1.3"');
+assertContains("Cargo.toml", 'buffa-types = { package = "reallyme-buffa-types", version = "0.1.3"');
 assertContains(".gitignore", "!crates/proto/src/generated/**");
 assertContains("buf.gen.yaml", "clean: true");
 assertContains("buf.gen.yaml", "strategy: all");
@@ -1746,8 +1746,8 @@ assertContains(
   "conformance/dependencies.lock.json",
   '"version": "0.5.1"',
 );
-assertContains(".github/workflows/crates-package-preflight.yml", "default: 0.8.0");
-assertContains("scripts/architecture/inspector/Cargo.toml", 'version = "0.8.0"');
+assertContains(".github/workflows/crates-package-preflight.yml", `default: ${releaseVersionMatch[1]}`);
+assertContains("scripts/architecture/inspector/Cargo.toml", `version = "${releaseVersionMatch[1]}"`);
 assertContains(".github/workflows/crates-package-preflight.yml", "Generate clean SSI conformance evidence");
 assertContains(".github/workflows/crates-package-preflight.yml", "reallyme-ssi-conformance-${{ inputs.version }}-${{ github.sha }}");
 assertContains(".github/workflows/crates-release.yml", "Download reviewed conformance evidence");

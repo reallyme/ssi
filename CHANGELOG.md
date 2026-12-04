@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.1
+
+- Issue compact SD-JWT credentials and sign holder key-binding JWTs through a
+  configured signing provider. Issuer and holder private keys can stay in
+  provider custody. Holder key binding covers the selected disclosures and
+  their serialization order, the verifier audience, and the nonce.
+- Read bounded, unauthenticated issuer, key, credential type, and status
+  selectors from compact SD-JWT credentials for trust and status resolution
+  before verification.
+- Use caret-compatible Cargo requirements for ReallyMe dependencies so
+  consumers can take compatible updates. The SSI release still publishes the
+  approved crates at one version and verifies the locked dependency graph.
+
 ## 0.8.0
 
 All workspace packages, internal dependency requirements, and the standalone

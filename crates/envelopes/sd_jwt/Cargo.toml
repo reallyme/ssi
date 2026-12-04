@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-sd-jwt"
-version = "0.8.0"
+version = "0.8.1"
 description = "RFC 9901 SD-JWT issuance, presentation, and verification primitives."
 edition.workspace = true
 rust-version.workspace = true
@@ -37,7 +37,7 @@ sd-jwt-crypto = [
 
 [dependencies]
 identity-core-primitives = { workspace = true }
-reallyme-codec = { workspace = true, features = ["base64", "base64url", "jcs"] }
+reallyme-codec = { workspace = true, features = ["base64", "base64url", "jcs", "json"] }
 reallyme-crypto = { workspace = true, features = ["constant-time", "operation-response"] }
 reallyme-ssi-proto = { workspace = true }
 reallyme-jose = { workspace = true }

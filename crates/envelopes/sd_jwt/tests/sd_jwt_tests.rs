@@ -21,3 +21,5 @@ include!("sd_jwt_tests/section_04.rs");
 mod disclosure_integrity_tests;
 #[path = "sd_jwt_tests/mixed_reconstruction_tests.rs"]
 mod mixed_reconstruction_tests;
+#[path = "sd_jwt_tests/provider_signing_tests.rs"]
+mod provider_signing_tests;

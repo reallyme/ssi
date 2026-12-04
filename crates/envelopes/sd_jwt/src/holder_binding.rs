@@ -8,19 +8,22 @@ use reallyme_crypto::jwk::Jwk;
 use reallyme_crypto::operations::constant_time::equal as constant_time_equal;
 use reallyme_jose::jwt::{
     decode_verify_jwt_with_claims_validation_and_header_validation,
-    encode_signed_jwt_with_header_options, JwtClaimsValidationPolicy, JwtHeaderEncodeOptions,
-    JwtHeaderValidationOptions, JwtTemporalValidationPolicy,
+    encode_signed_jwt_with_header_options, encode_signed_jwt_with_signer_and_header_options,
+    JwtClaimsValidationPolicy, JwtError, JwtHeaderEncodeOptions, JwtHeaderValidationOptions,
+    JwtTemporalValidationPolicy,
 };
+use reallyme_jose::Signer;
 use reallyme_ssi_proto::generated::legacy_credential::SdJwtKeyBindingClaims;
 use serde_json::Value;
 use zeroize::Zeroizing;
 
-use crate::sensitive::{zeroize_json_value, JsonOwner};
+use crate::sensitive::JsonOwner;
 use crate::{serialize_sd_jwt_compact, SdJwtEnvelopeError, SdJwtHashAlgorithm};
 use reallyme_crypto::jwk::proto_options::ProtectedJwk;
 use serde::Deserialize;
 
-const KEY_BINDING_TYP_VALUES: &[&str] = &["kb+jwt"];
+const KEY_BINDING_TYP: &str = "kb+jwt";
+const KEY_BINDING_TYP_VALUES: &[&str] = &[KEY_BINDING_TYP];
 const SD_HASH_CLAIM_NAME: &str = "sd_hash";
 const NONCE_CLAIM_NAME: &str = "nonce";
 // A verifier may choose a shorter freshness window, but never a bearer-like
@@ -99,13 +102,92 @@ impl core::fmt::Debug for KeyBindingJwtBuildOptions<'_> {
     }
 }
 
+/// Options for building a key-binding JWT through a holder signing provider.
+pub struct KeyBindingJwtSignerOptions<'a> {
+    /// Holder public JWK whose parameters identify the key fixed by the credential.
+    pub holder_jwk: &'a Jwk,
+    /// Provider signer authorized to use the holder key.
+    pub holder_signer: &'a dyn Signer,
+    /// Audience bound into the key-binding JWT.
+    pub audience: &'a str,
+    /// Verifier nonce bound into the key-binding JWT.
+    pub nonce: &'a str,
+    /// Issuance time encoded as seconds since the Unix epoch.
+    pub issued_at_unix: u64,
+}
+
+impl core::fmt::Debug for KeyBindingJwtSignerOptions<'_> {
+    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        formatter.write_str("KeyBindingJwtSignerOptions([REDACTED])")
+    }
+}
+
 /// Build key binding JWT after validating all caller-supplied inputs.
 pub fn build_key_binding_jwt(
     issuer_signed_jwt: &str,
     disclosures: &[String],
     options: &KeyBindingJwtBuildOptions<'_>,
 ) -> Result<String, SdJwtEnvelopeError> {
-    if options.audience.is_empty() || options.nonce.is_empty() || options.issued_at_unix == 0 {
+    build_with_signing(
+        issuer_signed_jwt,
+        disclosures,
+        options.audience,
+        options.nonce,
+        options.issued_at_unix,
+        |claims, header| {
+            encode_signed_jwt_with_header_options(
+                claims,
+                options.holder_jwk,
+                options.holder_private_key,
+                header,
+            )
+        },
+    )
+}
+
+/// Builds a key-binding JWT using a provider that retains custody of the holder key.
+///
+/// Pass the issuer JWT and selected disclosures in the order they will be
+/// presented. The JWT binds that exact serialization to the audience, nonce,
+/// and issuance time. JOSE verifies the provider signature against the supplied
+/// public JWK and accepts the crypto backend signature format (DER for P-256).
+/// The caller supplies the holder JWK from the authenticated credential.
+///
+/// # Errors
+///
+/// Returns [`SdJwtEnvelopeError`] for invalid material or transaction values,
+/// unsupported disclosure hashing, or signing and encoding failures.
+pub fn build_key_binding_jwt_with_signer(
+    issuer_signed_jwt: &str,
+    disclosures: &[String],
+    options: &KeyBindingJwtSignerOptions<'_>,
+) -> Result<String, SdJwtEnvelopeError> {
+    build_with_signing(
+        issuer_signed_jwt,
+        disclosures,
+        options.audience,
+        options.nonce,
+        options.issued_at_unix,
+        |claims, header| {
+            encode_signed_jwt_with_signer_and_header_options(
+                claims,
+                options.holder_jwk,
+                options.holder_signer,
+                header,
+            )
+        },
+    )
+}
+
+fn build_with_signing(
+    issuer_signed_jwt: &str,
+    disclosures: &[String],
+    audience: &str,
+    nonce: &str,
+    issued_at_unix: u64,
+    sign: impl FnOnce(&Value, &JwtHeaderEncodeOptions) -> Result<String, JwtError>,
+) -> Result<String, SdJwtEnvelopeError> {
+    if audience.is_empty() || nonce.is_empty() || issued_at_unix == 0 {
         return Err(SdJwtEnvelopeError::InvalidKeyBindingJwt);
     }
 
@@ -119,28 +201,25 @@ pub fn build_key_binding_jwt(
 
     let claims = SdJwtKeyBindingClaims {
         sd_hash: sd_hash.into(),
-        aud: options.audience.to_owned().into(),
-        nonce: options.nonce.to_owned().into(),
-        iat: options.issued_at_unix,
+        aud: audience.to_owned().into(),
+        nonce: nonce.to_owned().into(),
+        iat: issued_at_unix,
     };
     // Use the same JSON map ordering as the established compact format in
     // both standalone and feature-unified builds.
-    let mut payload =
-        serde_json::to_value(&claims).map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
-    let token = encode_signed_jwt_with_header_options(
+    let payload = JsonOwner::new(
+        serde_json::to_value(&claims).map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?,
+    );
+    sign(
         &payload,
-        options.holder_jwk,
-        options.holder_private_key,
-        &JwtHeaderEncodeOptions::new(Some("kb+jwt".to_owned())),
+        &JwtHeaderEncodeOptions::new(Some(KEY_BINDING_TYP.to_owned())),
     )
     .map_err(|error| {
         SdJwtEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
             error.reason(),
             (SdJwtEnvelopeError::InvalidKeyBindingJwt).into(),
         ))
-    });
-    zeroize_json_value(&mut payload);
-    token
+    })
 }
 
 pub(crate) fn verify_key_binding_jwt(

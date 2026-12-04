@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-ssi-proto"
-version = "0.8.0"
+version = "0.8.1"
 description = "Canonical ReallyMe identity protobuf bindings generated with Buffa."
 edition.workspace = true
 rust-version.workspace = true
@@ -71,8 +71,8 @@ zeroize = { workspace = true, optional = true }
 [dev-dependencies]
 reallyme-crypto-proto = { workspace = true, features = ["generated"] }
 buffa = { workspace = true }
-buffa-build = { package = "reallyme-buffa-build", version = "=0.1.3" }
-buffa-descriptor = { package = "reallyme-buffa-descriptor", version = "=0.1.3" }
+buffa-build = { package = "reallyme-buffa-build", version = "0.1.3" }
+buffa-descriptor = { package = "reallyme-buffa-descriptor", version = "0.1.3" }
 serde_json = { workspace = true }
 
 [[example]]
