@@ -819,7 +819,7 @@
     },
     {
       "field": "identity.did.attestation.legacy.v1.LegacyCoreAttestation.algorithm",
-      "fingerprint": "b16f9730e2912a39d939bc72291e99fd67113a04e3bbc5cb4f3bb843da6ea83b",
+      "fingerprint": "64e40803997333a21d12d25fee6b5493a10616f527e4b9214ef25cb7bc9a4561",
       "semantics": "closed",
       "rationale": "A finite value set is currently encoded as text; schema migration remains required."
     },
@@ -2145,13 +2145,13 @@
     },
     {
       "field": "identity.presentation.policy.legacy.v1.LegacyVpPolicy.allowed_holder_algorithms",
-      "fingerprint": "cbbbb8322681961a17e471ab8dfe668755f477dc9d5dbee3ba5fcad42f546e7d",
+      "fingerprint": "9180274119ffe930be2d5ad3216a160a25a0f1cef8023ea4c6e7ba078694b881",
       "semantics": "closed",
       "rationale": "Preserve the original string field identity and derive its closed vocabulary from the referenced schema enum."
     },
     {
       "field": "identity.presentation.policy.legacy.v1.LegacyVpPolicy.allowed_issuer_algorithms",
-      "fingerprint": "de925ab3b4160a9d8cc7b1099d82f0dfb4d77303af6d341241918fac29a4bc45",
+      "fingerprint": "9bdc4abf923ba8c702cadfe0d807fad6574771defc4ec93f3ec609b9184263ff",
       "semantics": "closed",
       "rationale": "Preserve the original string field identity and derive its closed vocabulary from the referenced schema enum."
     },

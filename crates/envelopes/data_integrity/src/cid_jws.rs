@@ -183,7 +183,12 @@ fn sign_slh(
         policy: &policy,
         budgets: &budgets,
     })
-    .map_err(|_| Error::InvalidInput)?;
+    .map_err(|error| {
+        Error::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.stack_reason(),
+            Error::InvalidInput.into(),
+        ))
+    })?;
     let signature = Zeroizing::new(
         dispatch::sign(
             algorithm,
@@ -217,7 +222,12 @@ fn compose(
         policy,
         budgets: &budgets,
     })
-    .map_err(|_| Error::InvalidInput)
+    .map_err(|error| {
+        Error::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::jose(
+            error.stack_reason(),
+            Error::InvalidInput.into(),
+        ))
+    })
 }
 
 fn crypto_failure(reason: reallyme_crypto::core::CryptoErrorReason) -> Error {

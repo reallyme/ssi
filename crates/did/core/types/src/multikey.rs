@@ -5,6 +5,7 @@
 use identity_core_primitives::{alg_str_to_alg, lookup_by_algorithm, Algorithm};
 use reallyme_codec::multibase::{base58btc_decode, bytes_to_multibase58btc};
 use reallyme_codec::multikey::{parse_multikey, ParsedMultikey};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use zeroize::Zeroizing;
 
 // did:me v1 pins these canonical varint encodings of 0x1220 and 0x1228,
@@ -24,6 +25,19 @@ pub enum DidMultikeyError {
     /// The bounded key buffer could not be allocated.
     #[error("did:me Multikey allocation failed")]
     AllocationFailed,
+}
+
+impl From<DidMultikeyError> for IdentityCoreErrorReason {
+    fn from(error: DidMultikeyError) -> Self {
+        match error {
+            DidMultikeyError::InvalidKey => {
+                Self::IDENTITY_CORE_ERROR_REASON_DID_INVALID_VERIFICATION_METHOD
+            }
+            DidMultikeyError::AllocationFailed => {
+                Self::IDENTITY_CORE_ERROR_REASON_RESOURCE_LIMIT_EXCEEDED
+            }
+        }
+    }
 }
 
 /// Public key material admitted by the did:me v1 Multikey rules.
