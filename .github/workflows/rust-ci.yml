@@ -265,7 +265,7 @@ jobs:
           toolchain: 1.100.1
 
       - name: Install cargo-mutants
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-mutants@27.1.0
 
@@ -317,9 +317,9 @@ jobs:
           workspaces: reallyme/ssi
 
       - name: Install cargo-semver-checks
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
-          tool: cargo-semver-checks@0.51.0
+          tool: cargo-semver-checks@0.52.0
 
       # Check compatible updates per public crate. A pre-1.0 minor bump is a
       # breaking release, for which cargo-semver-checks executes no API checks.
@@ -388,7 +388,7 @@ jobs:
         run: node scripts/check_public_release_graph.mjs
 
       - name: Install nextest
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-nextest@0.9.152
 
@@ -556,9 +556,9 @@ jobs:
           toolchain: 1.100.1
 
       - name: Install cargo-deny
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
-          tool: cargo-deny@0.22.2
+          tool: cargo-deny@0.22.3
           fallback: none
 
       - name: Dependency policy
@@ -571,7 +571,7 @@ jobs:
         run: cargo deny --locked --manifest-path fuzz/Cargo.toml --config fuzz/deny.toml check
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-audit@0.23.0
 
@@ -612,7 +612,7 @@ jobs:
         run: node scripts/check_public_release_graph.mjs
 
       - name: Install nextest
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-nextest@0.9.152
 

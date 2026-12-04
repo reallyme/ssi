@@ -1691,7 +1691,7 @@ for (const failure of upstreamCheckoutPinFailures(
 )) {
   fail(failure);
 }
-assertContains(".github/workflows/rust-ci.yml", "cargo-semver-checks@0.51.0");
+assertContains(".github/workflows/rust-ci.yml", "cargo-semver-checks@0.52.0");
 assertContains(
   ".github/workflows/rust-ci.yml",
   "node scripts/check_release_semver.mjs",
