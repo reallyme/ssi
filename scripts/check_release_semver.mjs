@@ -4,11 +4,15 @@
 
 import { execFileSync } from "node:child_process";
 import process from "node:process";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u;
 const REGISTRY_URL = "https://crates.io/api/v1/crates/";
 const REQUEST_TIMEOUT_MS = 15_000;
+const RETRY_DELAYS_MS = [1_000, 2_000, 4_000];
+const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
+const MAX_RETRY_DELAY_MS = 30_000;
 
 export class SemverGateError extends Error {
   constructor(code) {
@@ -71,25 +75,50 @@ export function publishedVersionFromResponse(body) {
   return parseVersion(body.crate.max_stable_version);
 }
 
-async function fetchPublishedVersion(name) {
-  let response;
-  try {
-    response = await fetch(`${REGISTRY_URL}${encodeURIComponent(name)}`, {
-      headers: { "User-Agent": "reallyme-ssi-release-semver-check" },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch {
-    throw new SemverGateError("registry-request-failed");
+function registryRetryDelay(response, fallback) {
+  const retryAfter = response?.headers.get("Retry-After");
+  if (retryAfter == null) return fallback;
+  const requestedDelay = /^\d+$/u.test(retryAfter)
+    ? Number(retryAfter) * 1_000
+    : Date.parse(retryAfter) - Date.now();
+  return Number.isNaN(requestedDelay) ? fallback : Math.max(fallback, requestedDelay);
+}
+
+export async function fetchPublishedVersion(name, { request = fetch, pause = sleep } = {}) {
+  const url = `${REGISTRY_URL}${encodeURIComponent(name)}`;
+  for (let attempt = 0; ; attempt += 1) {
+    let response;
+    try {
+      response = await request(url, {
+        headers: { "User-Agent": "reallyme-ssi-release-semver-check" },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch {
+      // Transport errors use the same retry budget as transient HTTP failures.
+    }
+    if (response?.ok) {
+      let body;
+      try {
+        body = await response.json();
+      } catch {
+        throw new SemverGateError("invalid-registry-response");
+      }
+      return publishedVersionFromResponse(body);
+    }
+    // Release the response stream before retrying or returning an HTTP error.
+    await response?.body?.cancel().catch(() => {});
+    if (response?.status === 404) return null;
+    if (response !== undefined && !RETRYABLE_STATUSES.has(response.status)) {
+      throw new SemverGateError("registry-request-failed");
+    }
+    const fallback = RETRY_DELAYS_MS[attempt];
+    if (fallback === undefined) throw new SemverGateError("registry-request-failed");
+    const delay = registryRetryDelay(response, fallback);
+    // If the registry asks for more time than the retry budget permits, fail
+    // instead of issuing another request before its advertised delay.
+    if (delay > MAX_RETRY_DELAY_MS) throw new SemverGateError("registry-request-failed");
+    await pause(delay);
   }
-  if (response.status === 404) return null;
-  if (!response.ok) throw new SemverGateError("registry-request-failed");
-  let body;
-  try {
-    body = await response.json();
-  } catch {
-    throw new SemverGateError("invalid-registry-response");
-  }
-  return publishedVersionFromResponse(body);
 }
 
 function publicPackages() {
