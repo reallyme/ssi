@@ -646,10 +646,20 @@ function inspectPackage(pkg) {
   // Tests are part of the crate archive and frequently contain compile-time
   // fixtures. Executing them from the extracted archive proves that none of
   // those fixtures accidentally depend on files elsewhere in this checkout.
+  // The isolated workspaces do not inherit SSI's dev-profile settings for the
+  // hash-signature backend used by the default did:me root.
+  const signingProfiles = ["reallyme-keys", "reallyme-did-core", "reallyme-did-api"].includes(pkg.name)
+    ? [
+        "--config", "profile.dev.package.reallyme-crypto-slh-dsa.opt-level=3",
+        "--config", "profile.dev.package.slh-dsa.opt-level=3",
+        "--config", "profile.dev.package.sha2.opt-level=3",
+      ]
+    : [];
   const testArgs = [
     "test",
     "--manifest-path",
     manifestPath,
+    ...signingProfiles,
     "--all-features",
     "--locked",
     "--offline",

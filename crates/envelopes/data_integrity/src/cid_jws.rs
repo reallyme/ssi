@@ -2,10 +2,11 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use identity_core_primitives::did_multikey::decode_did_multikey;
 use identity_core_primitives::{alg_str_to_alg, Algorithm};
 use reallyme_codec::base64url::bytes_to_base64url;
 use reallyme_crypto::{core::Algorithm as CryptoAlgorithm, dispatch};
-use reallyme_did_types::{multikey::decode_did_multikey, DIDDocument, DataIntegrityProof};
+use reallyme_did_types::{DIDDocument, DataIntegrityProof};
 use reallyme_jose::api::contract::{
     JoseJwsInspectRequest, JoseJwsTransportCharacterPolicy, JoseJwsTransportComposeBudgets,
     JoseJwsTransportFrameBudgets, JoseJwsTransportMemberPolicy, JoseJwsTransportPolicy,

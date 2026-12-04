@@ -25,10 +25,8 @@ include = [
 buffa = { workspace = true }
 reallyme-ssi-proto = { workspace = true }
 identity-core-primitives = { workspace = true }
-reallyme-codec = { workspace = true, features = ["multibase", "multikey"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
-thiserror = { workspace = true }
 zeroize = { workspace = true }
 
 [lints]

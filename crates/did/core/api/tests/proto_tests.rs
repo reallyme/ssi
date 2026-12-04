@@ -65,12 +65,10 @@ fn proto_roundtrip_preserves_did_document() {
     assert_eq!(roundtrip_doc.id, doc.id);
     assert_eq!(roundtrip_doc.current_core, doc.current_core);
     assert_eq!(roundtrip_doc.sequence, doc.sequence);
+    assert_eq!(roundtrip_doc.attestations, doc.attestations);
 
     // Verification methods preserved
-    assert_eq!(
-        roundtrip_doc.verification_method.len(),
-        doc.verification_method.len()
-    );
+    assert_eq!(roundtrip_doc.verification_method, doc.verification_method);
 
     // Update policy preserved
     let pol = roundtrip_doc

@@ -2,15 +2,14 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use buffa::{EnumValue, MessageField};
+use buffa::MessageField;
 use identity_core_primitives::algorithm_map::{alg_str_to_alg, alg_to_did_alg_str};
 use identity_core_primitives::Algorithm;
 use reallyme_did_types::VerificationMethod as JsonVM;
 use reallyme_ssi_proto::generated::proto::meid::did::v1::VerificationMethod as PbVM;
 use reallyme_ssi_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto_algorithm_identifier;
 use reallyme_ssi_proto::generated::proto::reallyme::crypto::v1::{
-    CryptoAlgorithmIdentifier, KemAlgorithm, KeyAgreementAlgorithm, MulticodecKeyAlgorithm,
-    SignatureAlgorithm,
+    CryptoAlgorithmIdentifier, MulticodecKeyAlgorithm,
 };
 
 use crate::did::DidProtoCodecError;
@@ -50,33 +49,9 @@ pub fn vm_from_proto(p: &PbVM) -> Result<JsonVM, DidProtoCodecError> {
 pub(crate) fn algorithm_to_proto(
     value: &str,
 ) -> Result<CryptoAlgorithmIdentifier, DidProtoCodecError> {
-    let semantic = alg_str_to_alg(value).map_err(|_| DidProtoCodecError::UnsupportedAlgorithm)?;
-    let algorithm = match semantic {
-        Algorithm::Ed25519 => crypto_algorithm_identifier::Algorithm::Signature(EnumValue::from(
-            SignatureAlgorithm::Ed25519,
-        )),
-        Algorithm::P256 => crypto_algorithm_identifier::Algorithm::Signature(EnumValue::from(
-            SignatureAlgorithm::EcdsaP256Sha256,
-        )),
-        Algorithm::Secp256k1 => crypto_algorithm_identifier::Algorithm::Signature(EnumValue::from(
-            SignatureAlgorithm::EcdsaSecp256k1Sha256,
-        )),
-        Algorithm::MlDsa87 => crypto_algorithm_identifier::Algorithm::Signature(EnumValue::from(
-            SignatureAlgorithm::MlDsa87,
-        )),
-        Algorithm::X25519 => crypto_algorithm_identifier::Algorithm::KeyAgreement(EnumValue::from(
-            KeyAgreementAlgorithm::X25519,
-        )),
-        Algorithm::MlKem768 => {
-            crypto_algorithm_identifier::Algorithm::Kem(EnumValue::from(KemAlgorithm::MlKem768))
-        }
-        Algorithm::MlKem1024 => {
-            crypto_algorithm_identifier::Algorithm::Kem(EnumValue::from(KemAlgorithm::MlKem1024))
-        }
-        _ => return Err(DidProtoCodecError::UnsupportedAlgorithm),
-    };
-
-    Ok(CryptoAlgorithmIdentifier::default().with_algorithm(algorithm))
+    alg_str_to_alg(value)
+        .map(Algorithm::to_proto)
+        .map_err(|_| DidProtoCodecError::UnsupportedAlgorithm)
 }
 
 fn algorithm_from_proto(value: &CryptoAlgorithmIdentifier) -> Result<String, DidProtoCodecError> {
@@ -85,24 +60,6 @@ fn algorithm_from_proto(value: &CryptoAlgorithmIdentifier) -> Result<String, Did
         .as_ref()
         .ok_or(DidProtoCodecError::MissingRequiredField)?;
     let semantic = match algorithm {
-        crypto_algorithm_identifier::Algorithm::Signature(sig) => match sig.as_known() {
-            Some(SignatureAlgorithm::Ed25519) => Algorithm::Ed25519,
-            Some(SignatureAlgorithm::EcdsaP256Sha256) => Algorithm::P256,
-            Some(SignatureAlgorithm::EcdsaSecp256k1Sha256) => Algorithm::Secp256k1,
-            Some(SignatureAlgorithm::MlDsa87) => Algorithm::MlDsa87,
-            _ => return Err(DidProtoCodecError::UnsupportedAlgorithm),
-        },
-        crypto_algorithm_identifier::Algorithm::KeyAgreement(agreement) => {
-            match agreement.as_known() {
-                Some(KeyAgreementAlgorithm::X25519) => Algorithm::X25519,
-                _ => return Err(DidProtoCodecError::UnsupportedAlgorithm),
-            }
-        }
-        crypto_algorithm_identifier::Algorithm::Kem(kem) => match kem.as_known() {
-            Some(KemAlgorithm::MlKem768) => Algorithm::MlKem768,
-            Some(KemAlgorithm::MlKem1024) => Algorithm::MlKem1024,
-            _ => return Err(DidProtoCodecError::UnsupportedAlgorithm),
-        },
         crypto_algorithm_identifier::Algorithm::MulticodecKey(multicodec) => {
             match multicodec.as_known() {
                 Some(MulticodecKeyAlgorithm::Ed25519Pub) => Algorithm::Ed25519,
@@ -115,7 +72,7 @@ fn algorithm_from_proto(value: &CryptoAlgorithmIdentifier) -> Result<String, Did
                 _ => return Err(DidProtoCodecError::UnsupportedAlgorithm),
             }
         }
-        _ => return Err(DidProtoCodecError::UnsupportedAlgorithm),
+        _ => Algorithm::from_proto(value).map_err(|_| DidProtoCodecError::UnsupportedAlgorithm)?,
     };
 
     Ok(alg_to_did_alg_str(semantic).to_owned())

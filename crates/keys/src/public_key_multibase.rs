@@ -5,6 +5,7 @@
 use core::fmt;
 
 use crate::KeySetError;
+use identity_core_primitives::did_multikey::decode_slh_did_multikey;
 use reallyme_codec::multikey::parse_multikey;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -50,7 +51,9 @@ impl PublicKeyMultibase {
             return Err(KeySetError::InvalidPublicKeyMultibase);
         }
 
-        parse_multikey(&value).map_err(|_| KeySetError::InvalidPublicKeyMultibase)?;
+        if parse_multikey(&value).is_err() && decode_slh_did_multikey(&value).is_err() {
+            return Err(KeySetError::InvalidPublicKeyMultibase);
+        }
 
         Ok(Self(value))
     }

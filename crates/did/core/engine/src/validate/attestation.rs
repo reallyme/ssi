@@ -5,9 +5,9 @@ use std::collections::{HashMap, HashSet};
 
 use crate::identifier::core_signature_input;
 use crate::signing::attestation_crypto_algorithm;
+use identity_core_primitives::did_multikey::decode_did_multikey;
 use reallyme_codec::base64url::base64url_to_bytes;
 use reallyme_crypto::dispatch::verify;
-use reallyme_did_types::multikey::decode_did_multikey;
 use reallyme_did_types::{Attestation, UpdatePolicy, VerificationMethod};
 use zeroize::Zeroizing;
 

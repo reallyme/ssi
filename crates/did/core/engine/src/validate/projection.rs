@@ -11,7 +11,7 @@ use crate::canonical::cbor_to_json_value;
 use crate::core::CoreFormat;
 use crate::projection_binding::{projection_binding_hash, ProjectionBinding};
 use crate::validate::diagnostic::{DidValidationCode, DidValidationIssue, DidValidationLocation};
-use reallyme_did_types::multikey::decode_did_multikey;
+use identity_core_primitives::did_multikey::decode_did_multikey;
 use reallyme_did_types::DIDDocument;
 
 /// Result of validating JSON projection fields against canonical core content.

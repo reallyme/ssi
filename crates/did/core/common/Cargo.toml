@@ -23,7 +23,7 @@ include = [
 ]
 
 [dependencies]
-reallyme-codec = { workspace = true, features = ["base64", "base64url"] }
+reallyme-codec = { workspace = true, features = ["base64", "base64url", "multibase", "multikey"] }
 reallyme-ssi-proto = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 

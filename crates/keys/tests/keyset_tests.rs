@@ -23,6 +23,35 @@ fn private_key(seed: u8) -> Vec<u8> {
 }
 
 #[test]
+fn slh_dsa_key_pairs_require_matching_private_seeds_and_public_key() {
+    use identity_core_primitives::{did_multikey::encode_slh_did_multikey, Algorithm};
+    use reallyme_crypto::{core::Algorithm as CryptoAlgorithm, dispatch::generate_keypair};
+
+    for (algorithm, crypto_algorithm) in [
+        (Algorithm::SlhDsaSha2_128s, CryptoAlgorithm::SlhDsaSha2_128s),
+        (Algorithm::SlhDsaSha2_256s, CryptoAlgorithm::SlhDsaSha2_256s),
+    ] {
+        let (public, secret) = generate_keypair(crypto_algorithm).unwrap();
+        let multikey = encode_slh_did_multikey(algorithm, &public).unwrap();
+        let mut mismatched = secret.clone();
+        *mismatched.first_mut().unwrap() ^= 1;
+        let mut key_set = KeySet::new();
+        key_set
+            .put_key_zeroizing("#root", secret, multikey.clone())
+            .unwrap();
+        assert_eq!(
+            IdentityReason::from(
+                key_set
+                    .put_key_zeroizing("#root", mismatched, multikey.clone())
+                    .unwrap_err()
+            ),
+            IdentityReason::from(KeySetError::KeyPairMismatch)
+        );
+        assert_eq!(key_set.get_public("#root").unwrap(), multikey);
+    }
+}
+
+#[test]
 fn insert_and_retrieve_keys() {
     let mut key_set = KeySet::new();
     let public = public_key(1);

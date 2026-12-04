@@ -57,9 +57,10 @@ pub fn public_key_to_multikey_for_algorithm(
         alg,
         IdentityAlgorithm::SlhDsaSha2_128s | IdentityAlgorithm::SlhDsaSha2_256s
     ) {
-        return reallyme_did_types::multikey::encode_slh_did_multikey(alg, public).map_err(|_| {
-            DidCoreError::InvalidCanonicalState(CanonicalStateViolation::MultikeyEncoding)
-        });
+        return identity_core_primitives::did_multikey::encode_slh_did_multikey(alg, public)
+            .map_err(|_| {
+                DidCoreError::InvalidCanonicalState(CanonicalStateViolation::MultikeyEncoding)
+            });
     }
     let crypto_alg = map_identity_to_crypto_alg(alg)?;
     public_key_to_multikey(crypto_alg, public).map_err(|error| {

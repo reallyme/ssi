@@ -3,15 +3,23 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use crate::{KeySet, KeySetError, PrivateKeyMaterial, PublicKeyMultibase, VerificationMethodId};
+use identity_core_primitives::{
+    did_multikey::{decode_slh_did_multikey, DidMultikey},
+    Algorithm,
+};
+use reallyme_crypto::{core::Algorithm as CryptoAlgorithm, dispatch::derive_keypair};
 use zeroize::Zeroizing;
 
 fn validate_key_pair(
     private_key: &PrivateKeyMaterial,
     public_key: &PublicKeyMultibase,
 ) -> Result<(), KeySetError> {
+    let secret = private_key.expose_secret();
+    if let Ok((algorithm, key)) = decode_slh_did_multikey(public_key.as_str()) {
+        return validate_slh_key_pair(secret, algorithm, &key);
+    }
     let parsed = reallyme_codec::multikey::parse_multikey(public_key.as_str())
         .map_err(|_| KeySetError::InvalidPublicKeyMultibase)?;
-    let secret = private_key.expose_secret();
     let secret_32 =
         || <&[u8; 32]>::try_from(secret).map_err(|_| KeySetError::InvalidPrivateKeyMaterial);
     let secret_64 =
@@ -51,6 +59,50 @@ fn validate_key_pair(
     })?;
 
     if !reallyme_crypto::operations::constant_time::equal(&derived, parsed.public_key()) {
+        return Err(KeySetError::KeyPairMismatch);
+    }
+    Ok(())
+}
+
+fn validate_slh_key_pair(
+    secret: &[u8],
+    algorithm: Algorithm,
+    key: &DidMultikey,
+) -> Result<(), KeySetError> {
+    const KEYGEN_COMPONENT_COUNT: usize = 3;
+
+    let crypto_algorithm = match algorithm {
+        Algorithm::SlhDsaSha2_128s => CryptoAlgorithm::SlhDsaSha2_128s,
+        Algorithm::SlhDsaSha2_256s => CryptoAlgorithm::SlhDsaSha2_256s,
+        _ => return Err(KeySetError::UnsupportedKeyPairAlgorithm),
+    };
+    let sizes = crypto_algorithm
+        .slh_dsa_sizes()
+        .ok_or(KeySetError::UnsupportedKeyPairAlgorithm)?;
+    if secret.len() != sizes.secret_key {
+        return Err(KeySetError::InvalidPrivateKeyMaterial);
+    }
+    let seed_len = sizes
+        .seed
+        .checked_mul(KEYGEN_COMPONENT_COUNT)
+        .ok_or(KeySetError::InvalidPrivateKeyMaterial)?;
+    // FIPS 205 stores the three key-generation components before the public
+    // root. Recompute the root from those components to detect a mismatched
+    // seed even when its appended public bytes match the Multikey.
+    let seed = secret
+        .get(..seed_len)
+        .ok_or(KeySetError::InvalidPrivateKeyMaterial)?;
+    let (derived_public, derived_secret) =
+        derive_keypair(crypto_algorithm, seed).map_err(|error| {
+            KeySetError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    KeySetError::InvalidPrivateKeyMaterial.into(),
+                ),
+            )
+        })?;
+    let equal = reallyme_crypto::operations::constant_time::equal;
+    if !(equal(&derived_public, key.public_key()) & equal(&derived_secret, secret)) {
         return Err(KeySetError::KeyPairMismatch);
     }
     Ok(())

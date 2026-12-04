@@ -4,8 +4,8 @@
 
 use reallyme_did_types::DIDDocument;
 
+use identity_core_primitives::did_multikey::decode_did_multikey;
 use reallyme_crypto::dispatch::validate_verification_method_multikey;
-use reallyme_did_types::multikey::decode_did_multikey;
 
 use identity_core_primitives::algorithm_map::alg_str_to_alg;
 use identity_core_primitives::Algorithm;

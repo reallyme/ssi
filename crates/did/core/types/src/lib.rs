@@ -8,8 +8,6 @@
 //! exchange DID documents as JSON, even when ReallyMe also supports protobuf transport.
 
 mod model;
-/// DID method-specific restrictions on Multikey representations.
-pub mod multikey;
 mod parse;
 
 pub use model::{

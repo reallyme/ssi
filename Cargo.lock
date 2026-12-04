@@ -3494,12 +3494,10 @@ name = "reallyme-did-types"
 version = "0.8.2"
 dependencies = [
  "reallyme-buffa",
- "reallyme-codec",
  "reallyme-ssi-core",
  "reallyme-ssi-proto",
  "serde",
  "serde_json",
- "thiserror",
  "zeroize",
 ]
 

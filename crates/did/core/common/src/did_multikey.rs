@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use identity_core_primitives::{alg_str_to_alg, lookup_by_algorithm, Algorithm};
+use crate::{alg_str_to_alg, lookup_by_algorithm, Algorithm};
 use reallyme_codec::multibase::{base58btc_decode, bytes_to_multibase58btc};
 use reallyme_codec::multikey::{parse_multikey, ParsedMultikey};
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
@@ -71,23 +71,14 @@ pub fn decode_did_multikey(
     algorithm: Algorithm,
     multikey: &str,
 ) -> Result<DidMultikey, DidMultikeyError> {
-    use DidMultikeyError::{AllocationFailed, InvalidKey};
+    use DidMultikeyError::InvalidKey;
     let spec = lookup_by_algorithm(algorithm).ok_or(InvalidKey)?;
-    if let Some(prefix) = slh_prefix(algorithm) {
-        if multikey.len() > MAX_SLH_MULTIKEY_TEXT_BYTES {
+    if slh_prefix(algorithm).is_some() {
+        let (actual, key) = decode_slh_did_multikey(multikey)?;
+        if actual != algorithm {
             return Err(InvalidKey);
         }
-        let encoded = multikey.strip_prefix(BASE58BTC_PREFIX).ok_or(InvalidKey)?;
-        let bytes = Zeroizing::new(base58btc_decode(encoded).map_err(|_| InvalidKey)?);
-        let public_key = bytes.strip_prefix(prefix.as_slice()).ok_or(InvalidKey)?;
-        if public_key.len() != spec.public_key_len {
-            return Err(InvalidKey);
-        }
-        let mut key = Zeroizing::new(Vec::new());
-        key.try_reserve_exact(public_key.len())
-            .map_err(|_| AllocationFailed)?;
-        key.extend_from_slice(public_key);
-        return Ok(DidMultikey(KeyMaterial::PinnedSlh(key)));
+        return Ok(key);
     }
     let parsed = parse_multikey(multikey).map_err(|_| InvalidKey)?;
     if parsed.codec_name() != spec.multicodec_name
@@ -96,6 +87,34 @@ pub fn decode_did_multikey(
         return Err(InvalidKey);
     }
     Ok(DidMultikey(KeyMaterial::Registered(parsed)))
+}
+
+/// Identify and decode a did:me v1 SLH-DSA key from its pinned Multikey prefix.
+pub fn decode_slh_did_multikey(
+    multikey: &str,
+) -> Result<(Algorithm, DidMultikey), DidMultikeyError> {
+    use DidMultikeyError::{AllocationFailed, InvalidKey};
+    if multikey.len() > MAX_SLH_MULTIKEY_TEXT_BYTES {
+        return Err(InvalidKey);
+    }
+    let encoded = multikey.strip_prefix(BASE58BTC_PREFIX).ok_or(InvalidKey)?;
+    let bytes = Zeroizing::new(base58btc_decode(encoded).map_err(|_| InvalidKey)?);
+    let (algorithm, public_key) = if let Some(key) = bytes.strip_prefix(&SLH_SHA2_128S_PREFIX) {
+        (Algorithm::SlhDsaSha2_128s, key)
+    } else if let Some(key) = bytes.strip_prefix(&SLH_SHA2_256S_PREFIX) {
+        (Algorithm::SlhDsaSha2_256s, key)
+    } else {
+        return Err(InvalidKey);
+    };
+    let spec = lookup_by_algorithm(algorithm).ok_or(InvalidKey)?;
+    if public_key.len() != spec.public_key_len {
+        return Err(InvalidKey);
+    }
+    let mut key = Zeroizing::new(Vec::new());
+    key.try_reserve_exact(public_key.len())
+        .map_err(|_| AllocationFailed)?;
+    key.extend_from_slice(public_key);
+    Ok((algorithm, DidMultikey(KeyMaterial::PinnedSlh(key))))
 }
 
 /// Encode a did:me v1 SLH-DSA key using its pinned prefix and Codec's base58btc.

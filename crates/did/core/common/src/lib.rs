@@ -15,6 +15,8 @@ pub mod algorithm;
 pub mod algorithm_map;
 /// Canonical object traits for deterministic identity state.
 pub mod canonical;
+/// did:me method-specific Multikey formats.
+pub mod did_multikey;
 /// Typed errors for shared identity primitives.
 pub mod error;
 /// Algorithm metadata registry.

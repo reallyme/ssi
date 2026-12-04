@@ -130,6 +130,16 @@ lto = true
 codegen-units = 1
 panic = "abort"
 
+# Keep tests that generate the default did:me root within the normal test budget.
+[profile.dev.package.reallyme-crypto-slh-dsa]
+opt-level = 3
+
+[profile.dev.package.slh-dsa]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
 [workspace.lints.rust]
 unsafe_code = "deny"
 missing_docs = "deny"
