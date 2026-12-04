@@ -173,7 +173,7 @@ fn compromised_key_replacement_rejects_malformed_or_unauthorized_requests() {
     aliased_document
         .verification_method
         .iter_mut()
-        .find(|method| method.id == "#mldsa87-root")
+        .find(|method| method.id == "#slh-dsa-256s-root")
         .expect("profile must contain backup authority")
         .public_key_multibase = compromised_material;
     let aliased_authority = replace_compromised_did_keys_with_provider(
@@ -368,7 +368,7 @@ fn key_relationship_assignment_preserves_keys_and_clears_owned_results() {
         old_document.verification_method,
         assigned_document.verification_method
     );
-    assert_eq!(assigned_document.authentication, vec!["#mldsa87-root"]);
+    assert_eq!(assigned_document.authentication, vec!["#slh-dsa-256s-root"]);
     assert_eq!(
         assigned_document.assertion_method,
         old_document.assertion_method
@@ -395,7 +395,7 @@ fn key_relationship_assignment_preserves_keys_and_clears_owned_results() {
     };
     let request = DidSetKeyRelationshipsDocumentRequest {
         document: old_document,
-        authentication: Some(vec!["#mldsa87-root".to_owned()]),
+        authentication: Some(vec!["#slh-dsa-256s-root".to_owned()]),
         assertion_method: None,
         capability_invocation: None,
         key_agreement: None,
@@ -412,7 +412,7 @@ fn key_relationship_assignment_preserves_keys_and_clears_owned_results() {
         Ok(owner) => owner,
         Err(_) => return,
     };
-    assert_eq!(owner.as_document().authentication, vec!["#mldsa87-root"]);
+    assert_eq!(owner.as_document().authentication, vec!["#slh-dsa-256s-root"]);
     owner.zeroize();
     assert!(owner.as_document().id.is_empty());
     assert!(owner.as_document().verification_method.is_empty());
@@ -467,7 +467,7 @@ fn key_relationship_assignment_rejects_malformed_or_incompatible_requests() {
         },
         DidSetKeyRelationshipsDocumentRequest {
             document: old_document.clone(),
-            authentication: Some(vec!["#mldsa87-root".to_owned()]),
+            authentication: Some(vec!["#slh-dsa-256s-root".to_owned()]),
             assertion_method: None,
             capability_invocation: None,
             key_agreement: None,
@@ -476,7 +476,7 @@ fn key_relationship_assignment_rejects_malformed_or_incompatible_requests() {
         },
         DidSetKeyRelationshipsDocumentRequest {
             document: old_document,
-            authentication: Some(vec!["#mldsa87-root".to_owned()]),
+            authentication: Some(vec!["#slh-dsa-256s-root".to_owned()]),
             assertion_method: None,
             capability_invocation: None,
             key_agreement: None,
@@ -506,7 +506,7 @@ fn key_relationship_assignment_rejects_key_and_projection_substitution() {
     };
     let request = DidSetKeyRelationshipsDocumentRequest {
         document: old_document.clone(),
-        authentication: Some(vec!["#mldsa87-root".to_owned()]),
+        authentication: Some(vec!["#slh-dsa-256s-root".to_owned()]),
         assertion_method: None,
         capability_invocation: None,
         key_agreement: None,
@@ -524,7 +524,7 @@ fn key_relationship_assignment_rejects_key_and_projection_substitution() {
     };
     let request = DidSetKeyRelationshipsDocumentRequest {
         document: old_document,
-        authentication: Some(vec!["#mldsa87-root".to_owned()]),
+        authentication: Some(vec!["#slh-dsa-256s-root".to_owned()]),
         assertion_method: None,
         capability_invocation: None,
         key_agreement: None,

@@ -41,12 +41,12 @@ fn core_identity_profile_is_correct() {
 
     assert_eq!(
         opts.allowed_verification_methods,
-        vec!["#mldsa87-root", "#ed25519"]
+        vec!["#slh-dsa-256s-root", "#ed25519"]
     );
     assert_eq!(opts.threshold, Some(2));
     assert_eq!(
-        authority_algorithm(&opts, "#mldsa87-root"),
-        Some(alg_to_did_alg_str(Algorithm::MlDsa87))
+        authority_algorithm(&opts, "#slh-dsa-256s-root"),
+        Some(alg_to_did_alg_str(Algorithm::SlhDsaSha2_256s))
     );
     assert_eq!(
         authority_algorithm(&opts, "#ed25519"),
@@ -58,12 +58,31 @@ fn core_identity_profile_is_correct() {
 fn public_profile_uses_post_quantum_update_authority() {
     let opts = build_profile(DidProfile::PublicProfile, "did:me:test");
 
-    assert_eq!(opts.allowed_verification_methods, vec!["#mldsa87-root"]);
+    assert_eq!(
+        opts.allowed_verification_methods,
+        vec!["#slh-dsa-256s-root"]
+    );
     assert_eq!(opts.threshold, None);
     assert_eq!(
-        authority_algorithm(&opts, "#mldsa87-root"),
-        Some(alg_to_did_alg_str(Algorithm::MlDsa87))
+        authority_algorithm(&opts, "#slh-dsa-256s-root"),
+        Some(alg_to_did_alg_str(Algorithm::SlhDsaSha2_256s))
     );
+}
+
+#[test]
+fn issuer_profiles_use_slh_dsa_root_authority() {
+    for profile in [DidProfile::PublicProfileIssuer, DidProfile::Issuer] {
+        let opts = build_profile(profile, "did:me:test");
+        assert_eq!(
+            opts.allowed_verification_methods,
+            ["#slh-dsa-256s-root", "#ed25519"]
+        );
+        assert_eq!(opts.threshold, Some(2));
+        assert_eq!(
+            authority_algorithm(&opts, "#slh-dsa-256s-root"),
+            Some(alg_to_did_alg_str(Algorithm::SlhDsaSha2_256s))
+        );
+    }
 }
 
 #[test]

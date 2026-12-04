@@ -29,7 +29,7 @@ fn core_identity_profile_is_exact() {
     assert_eq!(
         vm_ids,
         vec![
-            "#mldsa87-root",
+            "#slh-dsa-256s-root",
             "#mldsa87-auth",
             "#ed25519",
             "#p256",
@@ -48,7 +48,10 @@ fn core_identity_profile_is_exact() {
         ids(&opts.assertion),
         vec!["#ed25519", "#p256", "#mldsa87-auth"]
     );
-    assert_eq!(ids(&opts.invocation), vec!["#mldsa87-root", "#ed25519"]);
+    assert_eq!(
+        ids(&opts.invocation),
+        vec!["#slh-dsa-256s-root", "#ed25519"]
+    );
     assert_eq!(
         ids(&opts.key_agreement),
         vec!["#x25519", "#mlkem768", "#mlkem1024"]
@@ -57,7 +60,7 @@ fn core_identity_profile_is_exact() {
     // --- update policy ---
     assert_eq!(
         ids(&opts.allowed_verification_methods),
-        vec!["#mldsa87-root", "#ed25519"]
+        vec!["#slh-dsa-256s-root", "#ed25519"]
     );
     assert_eq!(opts.threshold, Some(2));
 }

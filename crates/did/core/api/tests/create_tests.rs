@@ -55,7 +55,7 @@ fn create_did_from_core_identity_profile() {
         .collect();
 
     assert!(vm_ids.contains(&"#ed25519"));
-    assert!(vm_ids.contains(&"#mldsa87-root"));
+    assert!(vm_ids.contains(&"#slh-dsa-256s-root"));
     assert!(vm_ids.contains(&"#x25519"));
 
     // --- keyset populated ---
@@ -78,7 +78,7 @@ fn omitted_profile_uses_default_interoperability_profile() {
         "#ed25519",
         "#mldsa87-auth",
         "#p256",
-        "#mldsa87-root",
+        "#slh-dsa-256s-root",
         "#x25519",
         "#mlkem768",
     ] {
@@ -104,7 +104,7 @@ fn omitted_profile_uses_default_interoperability_profile() {
     assert!(document
         .capability_invocation
         .iter()
-        .any(|reference| reference == "#mldsa87-root"));
+        .any(|reference| reference == "#slh-dsa-256s-root"));
     assert!(document
         .key_agreement
         .iter()
@@ -120,8 +120,10 @@ fn omitted_profile_uses_default_interoperability_profile() {
     assert!(update_policy
         .allowed_verification_methods
         .iter()
-        .any(|reference| reference == "#mldsa87-root"));
-    assert!(!document.attestations.is_empty());
+        .any(|reference| reference == "#slh-dsa-256s-root"));
+    assert!(document.attestations.iter().any(|attestation| {
+        attestation.vm == "#slh-dsa-256s-root" && attestation.alg == "SLH-DSA-SHA2-256s"
+    }));
 }
 
 #[test]
@@ -159,16 +161,16 @@ fn created_pq_did_keys_round_trip_through_reallyme_cose_profile() {
     let signing_method = document
         .verification_method
         .iter()
-        .find(|method| method.id == "#mldsa87-root")
+        .find(|method| method.id == "#mldsa87-auth")
         .unwrap();
     assert!(document
-        .capability_invocation
+        .assertion_method
         .iter()
-        .any(|reference| reference == "#mldsa87-root"));
+        .any(|reference| reference == "#mldsa87-auth"));
     let signing_cose_key = multikey_to_cose_key(&signing_method.public_key_multibase).unwrap();
     let signing_public_key = cose_key_to_public_bytes(&signing_cose_key).unwrap();
     let signing_kid = derive_kid_from_cose_key_public(&signing_cose_key).unwrap();
-    let signing_private_key = key_set.private_key("#mldsa87-root").unwrap();
+    let signing_private_key = key_set.private_key("#mldsa87-auth").unwrap();
     let signed = cose_sign1(
         Algorithm::MlDsa87,
         PLAINTEXT,

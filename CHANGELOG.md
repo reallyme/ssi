@@ -5,6 +5,7 @@
 - Support SLH-DSA-SHA2-128s and SLH-DSA-SHA2-256s did:me Multikeys, core
   attestations, and CID proofs. The public v1 default profile accepts ML-DSA-87
   and SLH-DSA-SHA2-256s independently for Category 5 control and authentication.
+- Use SLH-DSA-SHA2-256s for the root of new profiles with Category 5 authority.
 - Create and validate public did:me v1 cores and updates, including terminal
   deactivation. Updates require the previous core's authorized threshold and a
   valid Category 5 attestation. CID proofs remain optional.

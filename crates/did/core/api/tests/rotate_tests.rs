@@ -374,14 +374,14 @@ fn replace_compromised_keys_uses_remaining_update_authority() {
             biometric_protected: None,
             user_verification_method: None,
             device_model: None,
-            allowed: Some(vec!["#mldsa87-root".into(), "#ed25519".into()]),
+            allowed: Some(vec!["#slh-dsa-256s-root".into(), "#ed25519".into()]),
             threshold: Some(1),
             deactivate: false,
             domain_verification: None,
             rotate_vms: None,
             authentication: None,
             assertion: None,
-            invocation: Some(vec!["#mldsa87-root".into(), "#ed25519".into()]),
+            invocation: Some(vec!["#slh-dsa-256s-root".into(), "#ed25519".into()]),
             key_agreement: None,
             created: Some("2025-01-02T00:00:00Z".into()),
         },
@@ -402,7 +402,7 @@ fn replace_compromised_keys_uses_remaining_update_authority() {
     assert!(doc3
         .attestations
         .iter()
-        .any(|attestation| attestation.vm == "#mldsa87-root"));
+        .any(|attestation| attestation.vm == "#slh-dsa-256s-root"));
     assert!(!doc3
         .attestations
         .iter()
@@ -436,7 +436,10 @@ fn replace_compromised_keys_excludes_aliases_of_compromised_material() {
     )
     .expect("create_did failed");
     document.update_policy = Some(reallyme_did_types::UpdatePolicy {
-        allowed_verification_methods: vec!["#ed25519".to_string(), "#mldsa87-root".to_string()],
+        allowed_verification_methods: vec![
+            "#ed25519".to_string(),
+            "#slh-dsa-256s-root".to_string(),
+        ],
         threshold: Some(1),
     });
     let compromised_material = document
@@ -449,7 +452,7 @@ fn replace_compromised_keys_excludes_aliases_of_compromised_material() {
     document
         .verification_method
         .iter_mut()
-        .find(|method| method.id == "#mldsa87-root")
+        .find(|method| method.id == "#slh-dsa-256s-root")
         .expect("profile must contain backup authority")
         .public_key_multibase = compromised_material;
 
@@ -574,19 +577,19 @@ fn rotate_multiple_keys_regenerates_di_proof() {
     );
 
     let old_ed = ks1.get_public("#ed25519").unwrap();
-    let old_root = ks1.get_public("#mldsa87-root").unwrap();
+    let old_root = ks1.get_public("#slh-dsa-256s-root").unwrap();
 
     // Rotation MUST regenerate DI proof → created REQUIRED
     let (doc2, ks2) = rotate_keys(
         &doc1,
         &ks1,
-        &["#ed25519".into(), "#mldsa87-root".into()],
+        &["#ed25519".into(), "#slh-dsa-256s-root".into()],
         Some("2025-01-02T00:00:00Z".into()), // 👈 regeneration timestamp
     )
     .expect("rotate_keys failed");
 
     assert_ne!(old_ed, ks2.get_public("#ed25519").unwrap());
-    assert_ne!(old_root, ks2.get_public("#mldsa87-root").unwrap());
+    assert_ne!(old_root, ks2.get_public("#slh-dsa-256s-root").unwrap());
 
     assert!(
         doc2.data_integrity_proof.is_some(),
