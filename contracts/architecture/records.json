@@ -789,8 +789,8 @@
     {
       "rule": "json-serializer",
       "path": "crates/envelopes/sd_jwt/src/holder_binding.rs",
-      "symbol": "build_key_binding_jwt",
-      "fingerprint": "608a074dbc525459500c3da3b82f7a0e9343b187cc032f718dc1e0b8fec920ff",
+      "symbol": "build_with_signing",
+      "fingerprint": "63ff7dc11d2de1cb2e308cfbbf6968b35488ae5cc83b563b1f7f25c1bb33ad56",
       "id": "json-serializer-c740f7f12de9",
       "status": "policy-binding",
       "basis": "open-json",
