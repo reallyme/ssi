@@ -6,10 +6,12 @@ use crate::{MdocEnvelopeError, MdocInvalidInputReason};
 use reallyme_cose::containers::SignatureSuite;
 use reallyme_cose::{
     cose_key_from_slice, cose_key_signature_algorithm, cose_key_to_public_bytes,
-    cose_sign1_detached, cose_verify1_detached_with_exact_algorithm, Algorithm, CosePolicy,
-    CoseSignatureAlgorithm,
+    cose_sign1_detached, cose_verify1_detached_with_exact_algorithm, Algorithm, CoseError, CoseKey,
+    CosePolicy, CoseSignatureAlgorithm,
 };
-use resolve_device_key_algorithm::{curve_algorithm, resolve_device_key_algorithm};
+use resolve_device_key_algorithm::{
+    curve_algorithm, require_public_akp, resolve_device_key_algorithm,
+};
 use std::cell::Cell;
 use zeroize::Zeroizing;
 
@@ -150,10 +152,10 @@ pub fn build_device_authentication_cbor(
 
 /// Validate detached DeviceAuth and return the expected authenticated bytes.
 ///
-/// The DeviceAuth COSE algorithm must match the algorithm bound to the MSO
-/// device key's type and curve. NIST P-256, P-384 and P-521 require their exact
-/// ISO signature registrations. Ed25519 requires legacy EdDSA (`-8`),
-/// including when the authenticated COSE_Key omits its optional algorithm.
+/// The protected COSE algorithm must match the MSO device key. NIST P-256,
+/// P-384 and P-521 require their exact ISO signature registrations. Ed25519
+/// requires legacy EdDSA (`-8`), including when the key omits its optional
+/// algorithm. RFC 9964 requires a public AKP key with a declared algorithm.
 /// An algorithm mismatch returns
 /// [`MdocInvalidInputReason::DeviceKeyAlgorithmMismatch`].
 pub fn validate_device_auth(
@@ -178,27 +180,13 @@ pub fn validate_device_auth(
         return Ok(core::mem::take(&mut *expected));
     }
 
-    let public_key = Zeroizing::new(legacy_device_public_key(input.device_key_cose_key_cbor)?);
-    let device_key_algorithm = resolve_device_key_algorithm(input.device_key_cose_key_cbor)?;
-    let key = cose_key_from_slice(input.device_key_cose_key_cbor).map_err(|error| {
-        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
-            error.reason(),
-            iso_device_auth::invalid_device_key().into(),
-        ))
-    })?;
-    let registration = match cose_key_signature_algorithm(&key).map_err(|error| {
-        MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
-            error.reason(),
-            iso_device_auth::invalid_device_key().into(),
-        ))
-    })? {
+    let (key, declared) = legacy_device_key(input.device_key_cose_key_cbor)?;
+    let public_key = Zeroizing::new(cose_key_to_public_bytes(&key).map_err(invalid_cose_key)?);
+    let registration = match declared {
         Some(registration) => registration,
-        None => match device_key_algorithm {
+        None => match resolve_device_key_algorithm(input.device_key_cose_key_cbor)? {
             Algorithm::Ed25519 => CoseSignatureAlgorithm::Ed25519,
             Algorithm::Secp256k1 => CoseSignatureAlgorithm::Es256K,
-            Algorithm::MlDsa44 => CoseSignatureAlgorithm::MlDsa44,
-            Algorithm::MlDsa65 => CoseSignatureAlgorithm::MlDsa65,
-            Algorithm::MlDsa87 => CoseSignatureAlgorithm::MlDsa87,
             _ => return Err(iso_device_auth::invalid_device_key()),
         },
     };
@@ -231,7 +219,9 @@ pub fn validate_device_auth(
 pub fn device_public_key_from_cose_key_cbor(
     device_key_cose_key_cbor: &[u8],
 ) -> Result<Vec<u8>, MdocEnvelopeError> {
-    if let Ok(bytes) = legacy_device_public_key(device_key_cose_key_cbor) {
+    if let Ok(bytes) = legacy_device_key(device_key_cose_key_cbor)
+        .and_then(|(key, _)| cose_key_to_public_bytes(&key).map_err(invalid_cose_key))
+    {
         return Ok(bytes);
     }
     // Legacy registrations that require a named curve are resolved through
@@ -242,17 +232,20 @@ pub fn device_public_key_from_cose_key_cbor(
     Ok(std::mem::take(&mut *bytes))
 }
 
-fn legacy_device_public_key(encoded: &[u8]) -> Result<Vec<u8>, MdocEnvelopeError> {
-    cose_key_from_slice(encoded)
-        .and_then(|key| cose_key_to_public_bytes(&key))
-        .map_err(|error| {
-            MdocEnvelopeError::Upstream(
-                reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
-                    error.reason(),
-                    iso_device_auth::invalid_device_key().into(),
-                ),
-            )
-        })
+fn legacy_device_key(
+    encoded: &[u8],
+) -> Result<(CoseKey, Option<CoseSignatureAlgorithm>), MdocEnvelopeError> {
+    require_public_akp(encoded)?;
+    let key = cose_key_from_slice(encoded).map_err(invalid_cose_key)?;
+    let registration = cose_key_signature_algorithm(&key).map_err(invalid_cose_key)?;
+    Ok((key, registration))
+}
+
+fn invalid_cose_key(error: CoseError) -> MdocEnvelopeError {
+    MdocEnvelopeError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::cose(
+        error.reason(),
+        iso_device_auth::invalid_device_key().into(),
+    ))
 }
 
 pub(super) fn iso_device_key_suite(

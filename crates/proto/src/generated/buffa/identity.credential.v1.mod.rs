@@ -82,6 +82,9 @@ pub mod __buffa {
         reg.register_json_any(super::__MDOC_ISSUER_AUTHENTICATION_POLICY_JSON_ANY);
         reg.register_json_any(super::__MDOC_ISSUER_CERTIFICATE_PATH_VALIDATION_JSON_ANY);
         reg.register_json_any(super::__MDOC_ISSUER_AUTHENTICATION_RECEIPT_JSON_ANY);
+        reg.register_json_any(
+            super::__MDOC_ML_DSA87ISSUER_CERTIFICATE_PATH_VALIDATION_JSON_ANY,
+        );
         reg.register_json_any(super::__ME_PROFILE_CLAIMS_JSON_ANY);
         reg.register_json_any(super::__ME_PROFILE_MERKLE_BINDING_JSON_ANY);
         reg.register_json_any(super::__PUBLIC_JWK_ADMISSION_JSON_ANY);
@@ -155,6 +158,8 @@ pub use self::__buffa::view::MdocIssuerAuthenticationPolicyView;
 pub use self::__buffa::view::MdocIssuerCertificatePathValidationView;
 #[doc(inline)]
 pub use self::__buffa::view::MdocIssuerAuthenticationReceiptView;
+#[doc(inline)]
+pub use self::__buffa::view::MdocMlDsa87IssuerCertificatePathValidationView;
 #[doc(inline)]
 pub use self::__buffa::view::MeProfileClaimsView;
 #[doc(inline)]

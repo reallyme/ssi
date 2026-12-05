@@ -18,8 +18,8 @@ use serde_json::Value;
 use zeroize::Zeroizing;
 
 use crate::sensitive::JsonOwner;
+use crate::signing_jwk::{protect_jwk, public_key_bytes};
 use crate::{serialize_sd_jwt_compact, SdJwtEnvelopeError, SdJwtHashAlgorithm};
-use reallyme_crypto::jwk::proto_options::ProtectedJwk;
 use serde::Deserialize;
 
 const KEY_BINDING_TYP: &str = "kb+jwt";
@@ -36,6 +36,10 @@ const MAX_ISSUER_PAYLOAD_BYTES: usize = 262_144;
 
 #[cfg(kani)]
 mod proof_tests;
+
+#[cfg(test)]
+#[path = "holder_binding_akp_tests.rs"]
+mod akp_tests;
 
 /// Options controlling key binding verification.
 #[derive(Clone, Copy)]
@@ -354,30 +358,31 @@ pub(crate) fn validate_key_binding_confirmation(
         .and_then(Value::as_object)
         .and_then(|confirmation| confirmation.get("jwk"))
         .ok_or(SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
-    let confirmation_jwk = ProtectedJwk::try_from(
+    let confirmation_jwk = protect_jwk(
         Jwk::deserialize(confirmation_jwk).map_err(|_| SdJwtEnvelopeError::InvalidKeyBindingJwt)?,
-    )
-    .map_err(|error| {
-        SdJwtEnvelopeError::Upstream(
-            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
-                error.reason(),
-                (SdJwtEnvelopeError::InvalidKeyBindingJwt).into(),
-            ),
-        )
-    })?;
-    let confirmation_public_key = Zeroizing::new(
-        confirmation_jwk
-            .as_jwk()
-            .public_key_bytes()
-            .map_err(|error| {
-                SdJwtEnvelopeError::Upstream(
-                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
-                        error.reason(),
-                        (SdJwtEnvelopeError::InvalidKeyBindingJwt).into(),
-                    ),
-                )
-            })?,
-    );
+        SdJwtEnvelopeError::InvalidKeyBindingJwt,
+    )?;
+    let confirmation_public_key = public_key_bytes(
+        confirmation_jwk.as_jwk(),
+        SdJwtEnvelopeError::InvalidKeyBindingJwt,
+    )?;
+    if let (Jwk::Akp(confirmation), Jwk::Akp(supplied)) =
+        (confirmation_jwk.as_jwk(), options.holder_jwk)
+    {
+        // RFC 9964 §6 defines the AKP identity by these three public members.
+        // Compare them directly and bind the raw bytes consumed by the verifier.
+        if confirmation.kty != supplied.kty
+            || confirmation.alg != supplied.alg
+            || !constant_time_equal(
+                confirmation.public_key.as_bytes(),
+                supplied.public_key.as_bytes(),
+            )
+            || !constant_time_equal(&confirmation_public_key, options.holder_public_key)
+        {
+            return Err(SdJwtEnvelopeError::InvalidKeyBindingJwt);
+        }
+        return Ok(());
+    }
     // RFC 9901 §§4.1.2 and 7.3 bind KB-JWT verification to the key fixed by
     // the issuer-signed `cnf` claim. The thumbprint binds the supplied JWK to
     // the confirmation JWK; the raw comparison then binds the caller's actual

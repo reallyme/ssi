@@ -4,7 +4,7 @@
 
 [package]
 name = "identity-presentation-delivery-siop-api"
-version = "0.8.3"
+version = "0.8.4"
 edition = "2021"
 publish = false
 license = "MIT OR Apache-2.0"
@@ -16,14 +16,14 @@ native = ["envelopes-jwk/native", "identity-presentation-delivery-siop-verifier/
 wasm   = ["envelopes-jwk/wasm", "identity-presentation-delivery-siop-verifier/wasm"]
 
 [dependencies]
-identity-presentation-delivery-siop-core = { version = "^0.8.3", path = "../core" }
-identity-presentation-delivery-siop-verifier = { version = "^0.8.3", path = "../verifier", default-features = false }
+identity-presentation-delivery-siop-core = { version = "^0.8.4", path = "../core" }
+identity-presentation-delivery-siop-verifier = { version = "^0.8.4", path = "../verifier", default-features = false }
 
 [dev-dependencies]
 codec-base64url = { package = "reallyme-codec-base64url", version = "^0.4.7" }
-crypto-core = { package = "reallyme-crypto-core", version = "^0.5.2" }
-crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "^0.5.2", features = ["native"] }
-envelopes-jwk = { package = "reallyme-crypto-jwk", version = "^0.5.2", default-features = false }
+crypto-core = { package = "reallyme-crypto-core", version = "^0.5.3" }
+crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "^0.5.3", features = ["native"] }
+envelopes-jwk = { package = "reallyme-crypto-jwk", version = "^0.5.3", default-features = false }
 envelopes-jwt = { workspace = true, features = ["native"] }
 [lints]
 workspace = true

@@ -196,7 +196,7 @@ shipped as independent SSI runtimes.
 ## Development
 
 The Rust workspace uses committed protobuf bindings. During the Crypto 0.5
-upgrade, place the compatible JOSE 0.8.0 source at `../jose`. Cargo resolves
+upgrade, place the compatible JOSE 0.8.1 source at `../jose`. Cargo resolves
 the remaining external dependencies from crates.io. Install a C compiler and
 make OpenSSL-backed XMLSec 1.3.0 or later available to `pkg-config` as
 `xmlsec1-openssl`. From an SSI checkout, run:

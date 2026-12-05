@@ -10,6 +10,7 @@
 //! that binding, so it is derived here from the COSE_Key parameters.
 
 use ciborium::value::{Integer, Value};
+use reallyme_codec::cbor::general::MajorType;
 use reallyme_cose::{cose_key_from_slice, cose_key_signature_algorithm, Algorithm};
 
 use crate::cbor::{cbor_bytes_to_value, expect_map};
@@ -19,6 +20,10 @@ use crate::{MdocEnvelopeError, MdocInvalidInputReason};
 const COSE_KEY_LABEL_KTY: i64 = 1;
 /// RFC 9053 §7 COSE_Key `crv` label for EC2 and OKP keys.
 const COSE_KEY_LABEL_CRV: i64 = -1;
+// RFC 9964 AKP `priv` has label -2, encoded as a negative CBOR argument of 1.
+const AKP_PRIVATE_LABEL_ARGUMENT: u64 = 1;
+const KTY_LABEL_ARGUMENT: u64 = 1;
+const AKP_KTY_ARGUMENT: u64 = 7;
 
 /// IANA COSE Key Type `OKP`.
 const COSE_KTY_OKP: i64 = 1;
@@ -78,6 +83,7 @@ pub(crate) fn resolve_device_key_algorithm(
 pub(super) fn curve_algorithm(
     device_key_cose_key_cbor: &[u8],
 ) -> Result<Option<Algorithm>, MdocEnvelopeError> {
+    require_public_akp(device_key_cose_key_cbor)?;
     let value = cbor_bytes_to_value(device_key_cose_key_cbor).map_err(|_| invalid_device_key())?;
     let entries = expect_map(&value, MdocInvalidInputReason::InvalidDeviceAuthentication)?;
     let kty = integer_parameter(entries, COSE_KEY_LABEL_KTY);
@@ -91,6 +97,34 @@ pub(super) fn curve_algorithm(
         (Some(COSE_KTY_EC2), Some(COSE_CRV_SECP256K1)) => Some(Algorithm::Secp256k1),
         _ => None,
     })
+}
+
+pub(super) fn require_public_akp(encoded: &[u8]) -> Result<(), MdocEnvelopeError> {
+    // The generic COSE extractor accepts key pairs. Identify AKP's private
+    // member in the borrowed frame before any projection copies its bytes.
+    let key = crate::received_cbor::frame(encoded).map_err(|_| invalid_device_key())?;
+    let mut entries = key.children().map_err(|_| invalid_device_key())?;
+    let mut akp = false;
+    let mut private = false;
+    while let Some(label) = entries.next() {
+        let label = label.map_err(|_| invalid_device_key())?;
+        let value = entries
+            .next()
+            .ok_or_else(invalid_device_key)?
+            .map_err(|_| invalid_device_key())?;
+        let label = label.header();
+        let value = value.header();
+        akp |= label.major_type() == MajorType::Unsigned
+            && label.argument() == Some(KTY_LABEL_ARGUMENT)
+            && value.major_type() == MajorType::Unsigned
+            && value.argument() == Some(AKP_KTY_ARGUMENT);
+        private |= label.major_type() == MajorType::Negative
+            && label.argument() == Some(AKP_PRIVATE_LABEL_ARGUMENT);
+    }
+    if akp && private {
+        return Err(invalid_device_key());
+    }
+    Ok(())
 }
 
 fn integer_parameter(entries: &[(Value, Value)], label: i64) -> Option<i64> {

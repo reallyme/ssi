@@ -117,6 +117,19 @@ test("preflight stages only the complete certified release version", async (t) =
     "REVIEWED_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}",
   ));
   const upload = steps.find((step) => step.name === "Upload reviewed crate archives");
+  const [metadata, privacy] = steps.slice(steps.indexOf(upload) - 2, steps.indexOf(upload));
+  assert.equal(metadata.name, "Verify published dependency metadata");
+  assert.equal(metadata.run.trim(),
+    'node .release-readiness/scripts/run-consumer-check.mjs --check-package-dependencies crates "$PUBLICATION_PATH"');
+  assert.equal(privacy.name, "Verify publication privacy");
+  for (const guard of [metadata, privacy]) {
+    assert.equal(guard.job, upload.job);
+    assert.equal(guard.condition, null);
+    assert.equal(guard.workingDirectory, "reallyme/ssi");
+    assert.ok(lines.slice(guard.index, guard.end).join("\n").includes(
+      "PUBLICATION_PATH: ${{ runner.temp }}/ssi-crate-archives",
+    ));
+  }
   assert.ok(lines.slice(upload.index, upload.end).join("\n").includes(
     "path: ${{ runner.temp }}/ssi-crate-archives",
   ));

@@ -18,9 +18,12 @@ mod suite_policy;
 mod verify_suites;
 pub use reallyme_ssi_proto::generated::proto::identity::credential::v1::{
     MdocIssuerAuthenticationPolicy, MdocIssuerAuthenticationReceipt, MdocIssuerAuthenticationSuite,
-    MdocIssuerCertificatePathValidation,
+    MdocIssuerCertificatePathValidation, MdocMlDsa87IssuerCertificatePathValidation,
+    MdocPassportIssuerProfile,
 };
-pub use verify_suites::validate_x5chain_issuer_auth_with_policy;
+pub use verify_suites::{
+    validate_ml_dsa_x5chain_issuer_auth, validate_x5chain_issuer_auth_with_policy,
+};
 
 /// Signs issuerAuth COSE_Sign1 payloads.
 pub trait IssuerAuthSigner {
@@ -79,6 +82,9 @@ impl IssuerAuthSigner for CoseX5ChainIssuerAuthSigner<'_> {
     fn sign_issuer_auth(&self, mso_cbor: &[u8]) -> Result<Vec<u8>, MdocEnvelopeError> {
         if self.x5chain_der.is_empty() {
             return Err(MdocEnvelopeError::Signing);
+        }
+        if let Some(leaf_algorithm) = resolve_suite::ml_dsa_leaf_algorithm(self.algorithm) {
+            sign_suite::validate_ml_dsa_key(self, leaf_algorithm)?;
         }
         if matches!(
             self.algorithm,
@@ -156,7 +162,8 @@ pub struct ValidatedX5ChainIssuerAuth {
 /// supplied MSO signing time.
 #[derive(Zeroize, ZeroizeOnDrop)]
 pub struct MdocCertificatePathValidation {
-    /// P-256 document-signer public key bytes.
+    /// Document-signer public key bytes in the wire encoding of the selected
+    /// suite (SEC1 for ES256 or the RFC 9964 public key for ML-DSA).
     pub public_key: Zeroizing<Vec<u8>>,
     /// Inclusive certificate validity start as Unix seconds.
     pub not_before_unix: u64,
@@ -203,6 +210,7 @@ pub fn validate_x5chain_issuer_auth_with_profile(
         issuer_auth,
         profile,
         &policy,
+        None,
         |algorithm, certificates, signed| {
             if algorithm != CoseSignatureAlgorithm::Es256 {
                 return None;
@@ -216,6 +224,7 @@ fn authenticate_with_policy(
     issuer_auth: &[u8],
     profile: crate::MdocValidationProfile,
     policy: &CosePolicy,
+    expected_placement: Option<X5ChainHeaderPlacement>,
     trust_resolver: impl FnOnce(
         CoseSignatureAlgorithm,
         &[Vec<u8>],
@@ -251,6 +260,9 @@ fn authenticate_with_policy(
             (MdocEnvelopeError::InvalidSignature).into(),
         ))
     })?;
+    if expected_placement.is_some_and(|placement| placement != verified.x5chain_header_placement) {
+        return Err(MdocEnvelopeError::InvalidSignature);
+    }
     // Establish SSI's protected receipt before any subsequent MSO or time
     // validation can fail. Certificate ownership is transferred, never cloned.
     let mut receipt = ValidatedX5ChainIssuerAuth {

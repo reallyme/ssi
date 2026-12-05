@@ -8,7 +8,10 @@ use zeroize::Zeroizing;
 
 use crate::SdJwtEnvelopeError;
 
-const MAX_PROTECTED_HEADER_BYTES: usize = 16 * 1024;
+// A leaf and its ML-DSA-87 Merkle signing certificate exceed 16 KiB after
+// base64 encoding into x5c. Bound the decoded JSON and its transport separately.
+const MAX_PROTECTED_HEADER_BYTES: usize = 32 * 1024;
+const MAX_ENCODED_PROTECTED_HEADER_BYTES: usize = 44 * 1024;
 const MAX_X5C_CERTIFICATES: usize = 10;
 const MAX_X5C_CERTIFICATE_BYTES: usize = 256 * 1024;
 
@@ -28,6 +31,9 @@ pub fn parse_sd_jwt_issuer_x5c(compact: &str) -> Result<Vec<Vec<u8>>, SdJwtEnvel
         SdJwtEnvelopeError::InvalidIssuerJwt,
     )?;
     let protected = parts.protected_header();
+    if protected.len() > MAX_ENCODED_PROTECTED_HEADER_BYTES {
+        return Err(SdJwtEnvelopeError::InvalidIssuerJwt);
+    }
     let protected = Zeroizing::new(base64url_to_bytes(protected).map_err(|error| {
         SdJwtEnvelopeError::Upstream(identity_core_primitives::map_codec_error::base64url(
             error,

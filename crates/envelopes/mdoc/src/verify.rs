@@ -21,6 +21,12 @@ include!("verify/verify_device_document.rs");
 #[path = "verify/verify_issuer_policy.rs"]
 mod issuer_policy;
 pub use issuer_policy::verify_issuer_signed_mdoc_with_x5chain_policy;
+#[path = "verify/verify_ml_dsa_response.rs"]
+mod ml_dsa_response;
+pub use ml_dsa_response::{
+    verify_issuer_signed_mdoc_with_ml_dsa, verify_mdoc_device_response_with_ml_dsa,
+    verify_mdoc_device_response_with_ml_dsa_87,
+};
 
 #[cfg(kani)]
 #[path = "verify/proof_tests.rs"]

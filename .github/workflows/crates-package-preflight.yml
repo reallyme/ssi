@@ -13,7 +13,7 @@ on:
         description: Release version without a leading v
         required: true
         type: string
-        default: 0.8.3
+        default: 0.8.4
       source_sha:
         description: Full commit SHA at the head of main
         required: true
@@ -66,7 +66,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 79dd0b7bb73eecaa654648434b39d74eb6f150fd
+          ref: 7812f1f20d3145950c5c3668d6598ed2176a9420
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
@@ -76,7 +76,7 @@ jobs:
           toolchain: 1.100.1
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
         with:
           tool: cargo-audit@0.23.0
           fallback: none
@@ -159,7 +159,7 @@ jobs:
           workspaces: reallyme/ssi
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
         with:
           tool: cargo-audit@0.23.0
 
@@ -175,7 +175,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 79dd0b7bb73eecaa654648434b39d74eb6f150fd
+          ref: 7812f1f20d3145950c5c3668d6598ed2176a9420
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
@@ -272,8 +272,16 @@ jobs:
             cp -- "$archive" "$stage/"
           done
 
+      - name: Verify published dependency metadata
+        shell: bash
+        working-directory: reallyme/ssi
+        env:
+          PUBLICATION_PATH: ${{ runner.temp }}/ssi-crate-archives
+        run: node .release-readiness/scripts/run-consumer-check.mjs --check-package-dependencies crates "$PUBLICATION_PATH"
+
       - name: Verify publication privacy
         shell: bash
+        working-directory: reallyme/ssi
         env:
           PUBLICATION_PATH: ${{ runner.temp }}/ssi-crate-archives
         run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"

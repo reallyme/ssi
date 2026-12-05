@@ -10,6 +10,7 @@ use reallyme_cose::containers::{
     CertificateHeaders, CertificateSelection, CertificateValidator, ContainerError,
     ContainerErrorReason as Reason, CryptoVerificationKey,
 };
+use reallyme_cose::CoseSignatureAlgorithm;
 use std::cell::{OnceCell, RefCell};
 use zeroize::Zeroizing;
 
@@ -108,6 +109,17 @@ pub(super) fn leaf_algorithm(
         MdocIssuerAuthenticationSuite::Es256P256 => Some(SubjectPublicKeyAlgorithm::P256),
         MdocIssuerAuthenticationSuite::Es384P384 => Some(SubjectPublicKeyAlgorithm::P384),
         MdocIssuerAuthenticationSuite::Es512P521 => Some(SubjectPublicKeyAlgorithm::P521),
+        _ => None,
+    }
+}
+
+pub(super) fn ml_dsa_leaf_algorithm(
+    registration: CoseSignatureAlgorithm,
+) -> Option<SubjectPublicKeyAlgorithm> {
+    match registration {
+        CoseSignatureAlgorithm::MlDsa44 => Some(SubjectPublicKeyAlgorithm::MlDsa44),
+        CoseSignatureAlgorithm::MlDsa65 => Some(SubjectPublicKeyAlgorithm::MlDsa65),
+        CoseSignatureAlgorithm::MlDsa87 => Some(SubjectPublicKeyAlgorithm::MlDsa87),
         _ => None,
     }
 }

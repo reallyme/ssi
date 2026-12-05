@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-trust-core"
-version = "0.8.3"
+version = "0.8.4"
 description = "Protocol-neutral trust policy and revocation composition for ReallyMe identity."
 edition.workspace = true
 rust-version.workspace = true
@@ -31,7 +31,7 @@ wasm = ["envelopes-x509/wasm", "identity-revocation-core/wasm"]
 [dependencies]
 reallyme-ssi-proto = { workspace = true }
 thiserror = { workspace = true }
-time = "0.3.55"
+time = "^0.3.55"
 
 # X.509 envelope + policy
 envelopes-x509 = { workspace = true }

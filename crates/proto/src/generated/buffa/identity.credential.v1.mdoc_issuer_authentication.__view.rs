@@ -184,7 +184,7 @@ impl<'a> ::buffa::MessageName for MdocIssuerAuthenticationPolicyView<'a> {
 ::buffa::unsafe_impl_view_lifetime_parametric!(MdocIssuerAuthenticationPolicyView);
 /// The resolver authenticates the original certificate path, profile, status,
 /// signer validity at the supplied signing time, and IACA validity interval.
-/// SSI additionally binds suite and exact SEC1 bytes to the original leaf SPKI.
+/// SSI additionally binds the suite and exact public key to the original leaf SPKI.
 #[derive(Clone, Default)]
 pub struct MdocIssuerCertificatePathValidationView<'a> {
     /// Field 1: `suite`
@@ -721,3 +721,246 @@ impl<'a> ::buffa::MessageName for MdocIssuerAuthenticationReceiptView<'a> {
 ::buffa::impl_default_view_instance!(MdocIssuerAuthenticationReceiptView);
 ::buffa::impl_view_reborrow!(MdocIssuerAuthenticationReceiptView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(MdocIssuerAuthenticationReceiptView);
+/// Timed trust result for a ReallyMe ML-DSA-87 issuer. The caller authenticates
+/// the path and current revocation status before returning this value.
+#[derive(Clone, Default)]
+pub struct MdocMlDsa87IssuerCertificatePathValidationView<'a> {
+    /// Field 1: `public_key_raw`
+    pub public_key_raw: &'a [u8],
+    /// Field 2: `not_before_unix`
+    pub not_before_unix: u64,
+    /// Field 3: `not_after_unix`
+    pub not_after_unix: u64,
+    /// Field 4: `issuing_path_not_before_unix`
+    pub issuing_path_not_before_unix: u64,
+    /// Field 5: `issuing_path_not_after_unix`
+    pub issuing_path_not_after_unix: u64,
+}
+impl<'a> ::core::fmt::Debug for MdocMlDsa87IssuerCertificatePathValidationView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("MdocMlDsa87IssuerCertificatePathValidationView")
+            .field("public_key_raw", &::core::format_args!("[REDACTED]"))
+            .field("not_before_unix", &::core::format_args!("[REDACTED]"))
+            .field("not_after_unix", &::core::format_args!("[REDACTED]"))
+            .field("issuing_path_not_before_unix", &::core::format_args!("[REDACTED]"))
+            .field("issuing_path_not_after_unix", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize
+for MdocMlDsa87IssuerCertificatePathValidationView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.not_before_unix);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.not_after_unix);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuing_path_not_before_unix);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuing_path_not_after_unix);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop
+for MdocMlDsa87IssuerCertificatePathValidationView<'a> {}
+impl<'a> ::core::ops::Drop for MdocMlDsa87IssuerCertificatePathValidationView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a>
+for MdocMlDsa87IssuerCertificatePathValidationView<'a> {
+    type Owned = super::super::MdocMlDsa87IssuerCertificatePathValidation;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.public_key_raw = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.not_before_unix = ::buffa::types::decode_uint64(&mut cur)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.not_after_unix = ::buffa::types::decode_uint64(&mut cur)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.issuing_path_not_before_unix = ::buffa::types::decode_uint64(
+                    &mut cur,
+                )?;
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.issuing_path_not_after_unix = ::buffa::types::decode_uint64(
+                    &mut cur,
+                )?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::MdocMlDsa87IssuerCertificatePathValidation,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::MdocMlDsa87IssuerCertificatePathValidation,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::MdocMlDsa87IssuerCertificatePathValidation as ::core::default::Default>::default();
+        __owned.public_key_raw = ::core::convert::Into::into(
+            (self.public_key_raw).to_vec(),
+        );
+        __owned.not_before_unix = self.not_before_unix;
+        __owned.not_after_unix = self.not_after_unix;
+        __owned.issuing_path_not_before_unix = self.issuing_path_not_before_unix;
+        __owned.issuing_path_not_after_unix = self.issuing_path_not_after_unix;
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for MdocMlDsa87IssuerCertificatePathValidationView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.public_key_raw.is_empty() {
+            size
+                += 1u64 + ::buffa::types::bytes_encoded_len(&self.public_key_raw) as u64;
+        }
+        if self.not_before_unix != 0u64 {
+            size
+                += 1u64
+                    + ::buffa::types::uint64_encoded_len(self.not_before_unix) as u64;
+        }
+        if self.not_after_unix != 0u64 {
+            size
+                += 1u64 + ::buffa::types::uint64_encoded_len(self.not_after_unix) as u64;
+        }
+        if self.issuing_path_not_before_unix != 0u64 {
+            size
+                += 1u64
+                    + ::buffa::types::uint64_encoded_len(
+                        self.issuing_path_not_before_unix,
+                    ) as u64;
+        }
+        if self.issuing_path_not_after_unix != 0u64 {
+            size
+                += 1u64
+                    + ::buffa::types::uint64_encoded_len(
+                        self.issuing_path_not_after_unix,
+                    ) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.public_key_raw.is_empty() {
+            ::buffa::types::put_shared_bytes_field(1u32, &self.public_key_raw, buf);
+        }
+        if self.not_before_unix != 0u64 {
+            ::buffa::types::put_uint64_field(2u32, self.not_before_unix, buf);
+        }
+        if self.not_after_unix != 0u64 {
+            ::buffa::types::put_uint64_field(3u32, self.not_after_unix, buf);
+        }
+        if self.issuing_path_not_before_unix != 0u64 {
+            ::buffa::types::put_uint64_field(
+                4u32,
+                self.issuing_path_not_before_unix,
+                buf,
+            );
+        }
+        if self.issuing_path_not_after_unix != 0u64 {
+            ::buffa::types::put_uint64_field(
+                5u32,
+                self.issuing_path_not_after_unix,
+                buf,
+            );
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for MdocMlDsa87IssuerCertificatePathValidationView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
+    }
+}
+impl<'a> ::buffa::MessageName for MdocMlDsa87IssuerCertificatePathValidationView<'a> {
+    const PACKAGE: &'static str = "identity.credential.v1";
+    const NAME: &'static str = "MdocMlDsa87IssuerCertificatePathValidation";
+    const FULL_NAME: &'static str = "identity.credential.v1.MdocMlDsa87IssuerCertificatePathValidation";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.MdocMlDsa87IssuerCertificatePathValidation";
+}
+::buffa::impl_default_view_instance!(MdocMlDsa87IssuerCertificatePathValidationView);
+::buffa::impl_view_reborrow!(MdocMlDsa87IssuerCertificatePathValidationView);
+::buffa::unsafe_impl_view_lifetime_parametric!(
+    MdocMlDsa87IssuerCertificatePathValidationView
+);

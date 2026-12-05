@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-mdoc"
-version = "0.8.3"
+version = "0.8.4"
 description = "ISO/IEC 18013-5 mdoc issuance, presentation, and verification primitives."
 edition.workspace = true
 rust-version.workspace = true
@@ -32,6 +32,9 @@ wasm = ["mdoc-crypto", "reallyme-cose/wasm", "reallyme-crypto/wasm"]
 mdoc-crypto = [
     "reallyme-crypto/dispatch",
     "reallyme-crypto/ed25519",
+    "reallyme-crypto/ml-dsa-44",
+    "reallyme-crypto/ml-dsa-65",
+    "reallyme-crypto/ml-dsa-87",
     "reallyme-crypto/p256",
     "reallyme-crypto/p384",
     "reallyme-crypto/p521",
@@ -56,12 +59,15 @@ url = { workspace = true }
 zeroize = { workspace = true, features = ["derive"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+envelopes-x509 = { workspace = true, features = ["wasm"] }
 wasm-bindgen-test = "0.3.80"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+envelopes-x509 = { workspace = true, features = ["native"] }
 
 [dev-dependencies]
 buffa = { workspace = true }
-envelopes-x509 = { workspace = true, features = ["native"] }
-reallyme-credential-claims = { path = "../../claims", version = "^0.8.3" }
+reallyme-credential-claims = { path = "../../claims", version = "^0.8.4", default-features = false }
 reallyme-ssi-proto = { workspace = true }
 reallyme-ssi-proto-codec = { workspace = true }
 

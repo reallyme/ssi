@@ -99,7 +99,7 @@ function assertPublicApiEvolution() {
 shared.assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
   // The shared validation package has its own version, independent of SSI.
-  version: "0.9.14",
+  version: "0.9.15",
 });
 const releaseReadinessConfig = JSON.parse(shared.readText(".github/release-readiness.json"));
 shared.assertWorkflowActionsPinned({
@@ -316,7 +316,20 @@ shared.assertWorkflowPolicy({
     },
   ],
 });
-shared.assertNodeWorkflowJobsPinNode({ nodeVersion: "26" });
+// The generated dispatcher names Node lockfiles in environment data. Check
+// runnable steps so deployment policy only applies to jobs that use Node.
+const nodeWorkflowTool = /\b(?:node|npm|npx|pnpm|yarn|corepack|bun)\b/u;
+const nodeVersionPin = /^\s*node-version:\s*(?:26|'26'|"26")\s*(?:#.*)?$/mu;
+for (const workflow of shared.listFiles(".github/workflows").filter((path) => /\.ya?ml$/u.test(path))) {
+  const lines = readText(workflow).split(/\r?\n/u);
+  const jobs = Map.groupBy(shared.extractWorkflowSteps(workflow, { includeUnnamed: true }), (step) => step.job);
+  for (const [job, steps] of jobs) {
+    if (!steps.some(({ run }) => nodeWorkflowTool.test(run ?? ""))) continue;
+    const pinned = steps.some((step) => step.uses?.startsWith("actions/setup-node@") &&
+      nodeVersionPin.test(lines.slice(step.index, step.end).join("\n")));
+    if (!pinned) fail(`${workflow} job ${job} must install Node 26`);
+  }
+}
 shared.assertCargoFuzzWorkflowPolicy({
   workflow: ".github/workflows/fuzz.yml",
   version: "0.13.2",
@@ -1386,7 +1399,7 @@ shared.assertWorkflowPolicy({
     {
       job: "private-vulnerability-reporting",
       name: "Verify private vulnerability reporting",
-      run: 'gh api "repos/${GITHUB_REPOSITORY}/private-vulnerability-reporting" --jq \'.enabled\' | grep -qx true',
+      run: 'test "$(gh api "repos/${GITHUB_REPOSITORY}/private-vulnerability-reporting" --jq \'.enabled\')" = true',
     },
   ],
 });
@@ -1397,7 +1410,7 @@ for (const workflow of [
   ".github/workflows/crates-release.yml",
 ]) {
   assertContains(workflow, "repository: reallyme/release-readiness");
-  assertContains(workflow, "ref: 79dd0b7bb73eecaa654648434b39d74eb6f150fd");
+  assertContains(workflow, "ref: 7812f1f20d3145950c5c3668d6598ed2176a9420");
 }
 assertExists(".github/workflows/crates-package-preflight.yml");
 assertExists(".github/workflows/crates-release.yml");
@@ -1744,7 +1757,7 @@ assertContains("scripts/generate_conformance_reports.mjs", "Cargo.lock does not 
 assertContains("scripts/generate_conformance_reports.mjs", "reallyme.ssi.conformance.bundle.v1");
 assertContains(
   "conformance/dependencies.lock.json",
-  '"version": "0.5.2"',
+  '"version": "0.5.3"',
 );
 assertContains(".github/workflows/crates-package-preflight.yml", `default: ${releaseVersionMatch[1]}`);
 assertContains("scripts/architecture/inspector/Cargo.toml", `version = "${releaseVersionMatch[1]}"`);
@@ -1809,15 +1822,15 @@ assertContains("scripts/check-proto-contract.sh", "reallyme.identity.common.v1")
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity_core.v1");
 assertContains(".github/workflows/rust-ci.yml", "node --test scripts/*.test.mjs scripts/architecture/tests/*.test.mjs");
 assertContains("Cargo.toml", 'reallyme-codec = { version = "^0.4.7"');
-assertContains("Cargo.toml", 'reallyme-crypto = { version = "^0.5.2"');
-assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "^0.5.2"');
+assertContains("Cargo.toml", 'reallyme-crypto = { version = "^0.5.3"');
+assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "^0.5.3"');
 assertContains("crates/proto/Cargo.toml", "reallyme-crypto-proto/generated");
 assertContains("Cargo.toml", 'reallyme-cose = { version = "^0.5.1"');
 assertContains("Cargo.toml", 'reallyme-cose-proto = { version = "^0.5.1"');
 assertContains("fuzz/Cargo.toml", 'reallyme-cose = { version = "^0.5.1"');
-assertContains("Cargo.toml", 'reallyme-jose = { version = "^0.8.0"');
-assertContains("Cargo.toml", 'reallyme-jose-proto = { version = "^0.8.0"');
-assertContains("Cargo.toml", 'envelopes-jwt = { package = "reallyme-jose", version = "^0.8.0"');
+assertContains("Cargo.toml", 'reallyme-jose = { version = "^0.8.1"');
+assertContains("Cargo.toml", 'reallyme-jose-proto = { version = "^0.8.1"');
+assertContains("Cargo.toml", 'envelopes-jwt = { package = "reallyme-jose", version = "^0.8.1"');
 for (const dependency of [
   "reallyme-codec",
   "reallyme-cose",

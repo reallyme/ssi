@@ -183,6 +183,11 @@ plugins:
       - bytes_type_custom_in=.identity.credential.v1.MdocIssuerCertificatePathValidation=crate::GuardedBytes
       - deny_unknown_json_fields_in=.identity.credential.v1.MdocIssuerCertificatePathValidation
       - deny_view_json=.identity.credential.v1.MdocIssuerCertificatePathValidation
+      - zeroize_in=.identity.credential.v1.MdocMlDsa87IssuerCertificatePathValidation
+      - borrowed_views_only_in=.identity.credential.v1.MdocMlDsa87IssuerCertificatePathValidation
+      - bytes_type_custom_in=.identity.credential.v1.MdocMlDsa87IssuerCertificatePathValidation=crate::GuardedBytes
+      - deny_unknown_json_fields_in=.identity.credential.v1.MdocMlDsa87IssuerCertificatePathValidation
+      - deny_view_json=.identity.credential.v1.MdocMlDsa87IssuerCertificatePathValidation
       - zeroize_in=.identity.credential.v1.MdocIssuerAuthenticationReceipt
       - borrowed_views_only_in=.identity.credential.v1.MdocIssuerAuthenticationReceipt
       - bytes_type_custom_in=.identity.credential.v1.MdocIssuerAuthenticationReceipt=crate::GuardedBytes

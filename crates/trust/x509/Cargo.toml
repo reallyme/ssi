@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-trust-x509"
-version = "0.8.3"
+version = "0.8.4"
 description = "X.509 parsing and policy helpers for ReallyMe identity trust decisions."
 edition.workspace = true
 rust-version.workspace = true
@@ -54,7 +54,7 @@ thiserror = { workspace = true }
 time = { workspace = true }
 x509-parser = { workspace = true }
 zeroize = { workspace = true, features = ["derive"] }
-iri-string = { version = "0.7.15", default-features = false }
+iri-string = { version = "^0.7.15", default-features = false }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 openssl = "0.10.82"

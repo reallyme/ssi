@@ -12,7 +12,7 @@ from pathlib import Path
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric import ec, mldsa
 from cryptography.x509.oid import NameOID
 
 
@@ -51,6 +51,17 @@ def main():
         alternate_key = ec.derive_private_key(scalar + 1, curve())
         alternate = certificate(alternate_key, root_key, issuer, subject, scalar + 100, False)
         (destination / f"{name}-alternate.der").write_bytes(alternate.public_bytes(serialization.Encoding.DER))
+    # Use the same P-521 IACA to exercise mixed certificate-signature and leaf
+    # key algorithms. The RFC 9964 suites are selected by the leaf public key.
+    for name, key_type, seed in (
+        ("ml-dsa-44", mldsa.MLDSA44PrivateKey, 44),
+        ("ml-dsa-65", mldsa.MLDSA65PrivateKey, 65),
+    ):
+        key = key_type.from_seed_bytes(bytes([seed]) * 32)
+        subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Synthetic ML-DSA Document Signer")])
+        leaf = certificate(key, root_key, issuer, subject, seed, False)
+        root_key.public_key().verify(leaf.signature, leaf.tbs_certificate_bytes, ec.ECDSA(hashes.SHA512()))
+        (destination / f"{name}.der").write_bytes(leaf.public_bytes(serialization.Encoding.DER))
 
 
 if __name__ == "__main__":

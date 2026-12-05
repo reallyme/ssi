@@ -6,17 +6,17 @@ The approved release set contains 35 component packages, all using the
 source-only. The workspace defaults to `publish = false`; public components
 opt in explicitly and are checked against the approved package set.
 
-## Current release candidate: 0.8.3
+## Current release candidate: 0.8.4
 
 All 65 workspace packages, the standalone fuzz package, and the private
-architecture inspector use version 0.8.3.
+architecture inspector use version 0.8.4.
 The 35 public packages include provider-backed SD-JWT issuance and holder
 key-binding signing. Run CI, fuzz, secret-scanning, and repository-security
 workflows for the release commit, then **Crates Package Preflight** with
-version `0.8.3` and the full commit SHA.
+version `0.8.4` and the full commit SHA.
 Publish only after those gates pass.
 
-SSI requires ReallyMe Crypto 0.5.2, Codec 0.4.7, Buffa 0.1.3, JOSE 0.8.0, and
+SSI requires ReallyMe Crypto 0.5.3, Codec 0.4.7, Buffa 0.1.3, JOSE 0.8.1, and
 COSE/COSE Proto 0.5.1. Production dependency declarations use crates.io
 versions. Lockfiles and conformance evidence must match these releases before
 packaging.
@@ -26,8 +26,22 @@ Normalization changes authenticated content. The registry checksums and source
 commits recorded in the lockfiles and conformance inventory identify the
 component implementations used for verification.
 
-All 35 packages use normal fresh-version packaging for 0.8.3. The historical
+All 35 packages use normal fresh-version packaging for 0.8.4. The historical
 0.7.0 reuse policy does not apply to this version.
+
+## Compatible dependency updates
+
+Published Rust components retain Cargo caret requirements in their crate
+manifests. Cargo can resolve a compatible Crypto patch through unchanged SSI
+and JOSE releases when a consumer refreshes its lockfile. The repository's
+committed locks keep development and release builds reproducible. Dependabot
+covers the workspace, fuzz crate, and architecture inspector, including
+transitive and security updates. Preflight checks the extracted crate manifests
+and audits both the committed locks and a fresh consumer resolution.
+
+Applications must rebuild and redeploy native binaries and Wasm modules to
+pick up a Crypto update. The SSI release publishes Rust source crates. SDKs
+that ship compiled SSI code need their own rebuild and release for the fix.
 
 ## JSON memory ownership
 
@@ -59,7 +73,7 @@ Preflight requires **Required CI** for that exact SHA, verifies the approved
 package set and dependency order, and builds, tests, and attests the extracted
 crate archives. Its archive upload selects the certified release version.
 
-CI, preflight, and publication use the pinned release-readiness 0.9.14 runner.
+CI, preflight, and publication use the pinned release-readiness 0.9.15 runner.
 The protobuf workflow uses the ReallyMe Buffa 0.1.3 runtime and matching
 generators to verify the committed bindings.
 
@@ -78,5 +92,5 @@ Inspect the complete current order locally with:
 
 ```sh
 node scripts/inspect_publishable_crates.mjs
-RELEASE_VERSION=0.8.3 node scripts/publish_crates_in_order.mjs order
+RELEASE_VERSION=0.8.4 node scripts/publish_crates_in_order.mjs order
 ```

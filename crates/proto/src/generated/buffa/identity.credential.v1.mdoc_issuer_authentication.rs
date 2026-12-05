@@ -2,8 +2,7 @@
 // Modified by ReallyMe Technologies Limited.
 // source: identity/credential/v1/mdoc_issuer_authentication.proto
 
-/// Exact ISO issuer signature registrations with their required leaf curves.
-/// Fully specified ESP registrations are distinct and are not permitted here.
+/// Exact issuer signature registrations with their required leaf keys.
 #[allow(non_camel_case_types)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 #[repr(i32)]
@@ -141,6 +140,164 @@ impl ::buffa::Enumeration for MdocIssuerAuthenticationSuite {
             Self::MDOC_ISSUER_AUTHENTICATION_SUITE_ES256_P256,
             Self::MDOC_ISSUER_AUTHENTICATION_SUITE_ES384_P384,
             Self::MDOC_ISSUER_AUTHENTICATION_SUITE_ES512_P521,
+        ]
+    }
+}
+/// Issuer profiles available for the ReallyMe passport credential.
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[repr(i32)]
+pub enum MdocPassportIssuerProfile {
+    MDOC_PASSPORT_ISSUER_PROFILE_UNSPECIFIED = 0i32,
+    MDOC_PASSPORT_ISSUER_PROFILE_ES256 = 1i32,
+    /// RFC 9964 ML-DSA-87 with COSE algorithm -50.
+    MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_87 = 2i32,
+    /// RFC 9964 ML-DSA-44 with COSE algorithm -48.
+    MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_44 = 3i32,
+    /// RFC 9964 ML-DSA-65 with COSE algorithm -49.
+    MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_65 = 4i32,
+}
+impl MdocPassportIssuerProfile {
+    ///Idiomatic alias for [`Self::MDOC_PASSPORT_ISSUER_PROFILE_UNSPECIFIED`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Unspecified: Self = Self::MDOC_PASSPORT_ISSUER_PROFILE_UNSPECIFIED;
+    ///Idiomatic alias for [`Self::MDOC_PASSPORT_ISSUER_PROFILE_ES256`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Es256: Self = Self::MDOC_PASSPORT_ISSUER_PROFILE_ES256;
+    ///Idiomatic alias for [`Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_87`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MlDsa87: Self = Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_87;
+    ///Idiomatic alias for [`Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_44`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MlDsa44: Self = Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_44;
+    ///Idiomatic alias for [`Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_65`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MlDsa65: Self = Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_65;
+}
+impl ::core::default::Default for MdocPassportIssuerProfile {
+    fn default() -> Self {
+        Self::MDOC_PASSPORT_ISSUER_PROFILE_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for MdocPassportIssuerProfile {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
+impl ::serde::Serialize for MdocPassportIssuerProfile {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        s.serialize_str(::buffa::Enumeration::proto_name(self))
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for MdocPassportIssuerProfile {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        ::buffa::json_helpers::closed_enum::deserialize_strict(d)
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for MdocPassportIssuerProfile {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+impl ::buffa::Enumeration for MdocPassportIssuerProfile {
+    fn from_i32(value: i32) -> ::core::option::Option<Self> {
+        match value {
+            0i32 => {
+                ::core::option::Option::Some(
+                    Self::MDOC_PASSPORT_ISSUER_PROFILE_UNSPECIFIED,
+                )
+            }
+            1i32 => {
+                ::core::option::Option::Some(Self::MDOC_PASSPORT_ISSUER_PROFILE_ES256)
+            }
+            2i32 => {
+                ::core::option::Option::Some(
+                    Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_87,
+                )
+            }
+            3i32 => {
+                ::core::option::Option::Some(
+                    Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_44,
+                )
+            }
+            4i32 => {
+                ::core::option::Option::Some(
+                    Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_65,
+                )
+            }
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn to_i32(&self) -> i32 {
+        *self as i32
+    }
+    fn proto_name(&self) -> &'static str {
+        match self {
+            Self::MDOC_PASSPORT_ISSUER_PROFILE_UNSPECIFIED => {
+                "MDOC_PASSPORT_ISSUER_PROFILE_UNSPECIFIED"
+            }
+            Self::MDOC_PASSPORT_ISSUER_PROFILE_ES256 => {
+                "MDOC_PASSPORT_ISSUER_PROFILE_ES256"
+            }
+            Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_87 => {
+                "MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_87"
+            }
+            Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_44 => {
+                "MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_44"
+            }
+            Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_65 => {
+                "MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_65"
+            }
+        }
+    }
+    fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
+        match name {
+            "MDOC_PASSPORT_ISSUER_PROFILE_UNSPECIFIED" => {
+                ::core::option::Option::Some(
+                    Self::MDOC_PASSPORT_ISSUER_PROFILE_UNSPECIFIED,
+                )
+            }
+            "MDOC_PASSPORT_ISSUER_PROFILE_ES256" => {
+                ::core::option::Option::Some(Self::MDOC_PASSPORT_ISSUER_PROFILE_ES256)
+            }
+            "MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_87" => {
+                ::core::option::Option::Some(
+                    Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_87,
+                )
+            }
+            "MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_44" => {
+                ::core::option::Option::Some(
+                    Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_44,
+                )
+            }
+            "MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_65" => {
+                ::core::option::Option::Some(
+                    Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_65,
+                )
+            }
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn values() -> &'static [Self] {
+        &[
+            Self::MDOC_PASSPORT_ISSUER_PROFILE_UNSPECIFIED,
+            Self::MDOC_PASSPORT_ISSUER_PROFILE_ES256,
+            Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_87,
+            Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_44,
+            Self::MDOC_PASSPORT_ISSUER_PROFILE_ML_DSA_65,
         ]
     }
 }
@@ -450,7 +607,7 @@ pub const __MDOC_ISSUER_AUTHENTICATION_POLICY_JSON_ANY: ::buffa::type_registry::
 };
 /// The resolver authenticates the original certificate path, profile, status,
 /// signer validity at the supplied signing time, and IACA validity interval.
-/// SSI additionally binds suite and exact SEC1 bytes to the original leaf SPKI.
+/// SSI additionally binds the suite and exact public key to the original leaf SPKI.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
 pub struct MdocIssuerCertificatePathValidation {
@@ -1683,5 +1840,528 @@ pub const __MDOC_ISSUER_AUTHENTICATION_RECEIPT_JSON_ANY: ::buffa::type_registry:
     type_url: "type.googleapis.com/identity.credential.v1.MdocIssuerAuthenticationReceipt",
     to_json: ::buffa::type_registry::any_to_json::<MdocIssuerAuthenticationReceipt>,
     from_json: ::buffa::type_registry::any_from_json::<MdocIssuerAuthenticationReceipt>,
+    is_wkt: false,
+};
+/// Timed trust result for a ReallyMe ML-DSA-87 issuer. The caller authenticates
+/// the path and current revocation status before returning this value.
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize)]
+pub struct MdocMlDsa87IssuerCertificatePathValidation {
+    /// Field 1: `public_key_raw`
+    #[serde(
+        rename = "publicKeyRaw",
+        alias = "public_key_raw",
+        with = "::buffa::json_helpers::bytes_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
+    )]
+    #[serde(default)]
+    pub public_key_raw: crate::GuardedBytes,
+    /// Field 2: `not_before_unix`
+    #[serde(
+        rename = "notBeforeUnix",
+        alias = "not_before_unix",
+        with = "::buffa::json_helpers::uint64",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u64"
+    )]
+    #[serde(default)]
+    pub not_before_unix: u64,
+    /// Field 3: `not_after_unix`
+    #[serde(
+        rename = "notAfterUnix",
+        alias = "not_after_unix",
+        with = "::buffa::json_helpers::uint64",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u64"
+    )]
+    #[serde(default)]
+    pub not_after_unix: u64,
+    /// Field 4: `issuing_path_not_before_unix`
+    #[serde(
+        rename = "issuingPathNotBeforeUnix",
+        alias = "issuing_path_not_before_unix",
+        with = "::buffa::json_helpers::uint64",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u64"
+    )]
+    #[serde(default)]
+    pub issuing_path_not_before_unix: u64,
+    /// Field 5: `issuing_path_not_after_unix`
+    #[serde(
+        rename = "issuingPathNotAfterUnix",
+        alias = "issuing_path_not_after_unix",
+        with = "::buffa::json_helpers::uint64",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_zero_u64"
+    )]
+    #[serde(default)]
+    pub issuing_path_not_after_unix: u64,
+}
+impl ::core::fmt::Debug for MdocMlDsa87IssuerCertificatePathValidation {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("MdocMlDsa87IssuerCertificatePathValidation")
+            .field("public_key_raw", &::core::format_args!("[REDACTED]"))
+            .field("not_before_unix", &::core::format_args!("[REDACTED]"))
+            .field("not_after_unix", &::core::format_args!("[REDACTED]"))
+            .field("issuing_path_not_before_unix", &::core::format_args!("[REDACTED]"))
+            .field("issuing_path_not_after_unix", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl MdocMlDsa87IssuerCertificatePathValidation {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.MdocMlDsa87IssuerCertificatePathValidation";
+}
+impl MdocMlDsa87IssuerCertificatePathValidation {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::public_key_raw`] to `value`, consuming and returning `self`.
+    pub fn with_public_key_raw(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.public_key_raw);
+        self.public_key_raw = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::not_before_unix`] to `value`, consuming and returning `self`.
+    pub fn with_not_before_unix(mut self, value: u64) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.not_before_unix);
+        self.not_before_unix = value;
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::not_after_unix`] to `value`, consuming and returning `self`.
+    pub fn with_not_after_unix(mut self, value: u64) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.not_after_unix);
+        self.not_after_unix = value;
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::issuing_path_not_before_unix`] to `value`, consuming and returning `self`.
+    pub fn with_issuing_path_not_before_unix(mut self, value: u64) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuing_path_not_before_unix);
+        self.issuing_path_not_before_unix = value;
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::issuing_path_not_after_unix`] to `value`, consuming and returning `self`.
+    pub fn with_issuing_path_not_after_unix(mut self, value: u64) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuing_path_not_after_unix);
+        self.issuing_path_not_after_unix = value;
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedBytes>();
+};
+impl ::buffa::sensitive::Zeroize for MdocMlDsa87IssuerCertificatePathValidation {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.public_key_raw);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.not_before_unix);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.not_after_unix);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuing_path_not_before_unix);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuing_path_not_after_unix);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for MdocMlDsa87IssuerCertificatePathValidation {}
+impl ::core::ops::Drop for MdocMlDsa87IssuerCertificatePathValidation {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(MdocMlDsa87IssuerCertificatePathValidation);
+impl ::buffa::MessageName for MdocMlDsa87IssuerCertificatePathValidation {
+    const PACKAGE: &'static str = "identity.credential.v1";
+    const NAME: &'static str = "MdocMlDsa87IssuerCertificatePathValidation";
+    const FULL_NAME: &'static str = "identity.credential.v1.MdocMlDsa87IssuerCertificatePathValidation";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.MdocMlDsa87IssuerCertificatePathValidation";
+}
+impl ::buffa::Message for MdocMlDsa87IssuerCertificatePathValidation {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.public_key_raw.is_empty() {
+            size
+                += 1u64 + ::buffa::types::bytes_encoded_len(&self.public_key_raw) as u64;
+        }
+        if self.not_before_unix != 0u64 {
+            size
+                += 1u64
+                    + ::buffa::types::uint64_encoded_len(self.not_before_unix) as u64;
+        }
+        if self.not_after_unix != 0u64 {
+            size
+                += 1u64 + ::buffa::types::uint64_encoded_len(self.not_after_unix) as u64;
+        }
+        if self.issuing_path_not_before_unix != 0u64 {
+            size
+                += 1u64
+                    + ::buffa::types::uint64_encoded_len(
+                        self.issuing_path_not_before_unix,
+                    ) as u64;
+        }
+        if self.issuing_path_not_after_unix != 0u64 {
+            size
+                += 1u64
+                    + ::buffa::types::uint64_encoded_len(
+                        self.issuing_path_not_after_unix,
+                    ) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.public_key_raw.is_empty() {
+            ::buffa::types::put_shared_bytes_field(1u32, &self.public_key_raw, buf);
+        }
+        if self.not_before_unix != 0u64 {
+            ::buffa::types::put_uint64_field(2u32, self.not_before_unix, buf);
+        }
+        if self.not_after_unix != 0u64 {
+            ::buffa::types::put_uint64_field(3u32, self.not_after_unix, buf);
+        }
+        if self.issuing_path_not_before_unix != 0u64 {
+            ::buffa::types::put_uint64_field(
+                4u32,
+                self.issuing_path_not_before_unix,
+                buf,
+            );
+        }
+        if self.issuing_path_not_after_unix != 0u64 {
+            ::buffa::types::put_uint64_field(
+                5u32,
+                self.issuing_path_not_after_unix,
+                buf,
+            );
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.public_key_raw = ::buffa::types::decode_bytes_to_ctx(buf, ctx)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.not_before_unix = ::buffa::types::decode_uint64(buf)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.not_after_unix = ::buffa::types::decode_uint64(buf)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.issuing_path_not_before_unix = ::buffa::types::decode_uint64(buf)?;
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.issuing_path_not_after_unix = ::buffa::types::decode_uint64(buf)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.public_key_raw = ::core::default::Default::default();
+        self.not_before_unix = 0u64;
+        self.not_after_unix = 0u64;
+        self.issuing_path_not_before_unix = 0u64;
+        self.issuing_path_not_after_unix = 0u64;
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for MdocMlDsa87IssuerCertificatePathValidation {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = MdocMlDsa87IssuerCertificatePathValidation;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct MdocMlDsa87IssuerCertificatePathValidation")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<
+                MdocMlDsa87IssuerCertificatePathValidation,
+                __E,
+            > {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<
+                        _,
+                        __E,
+                    >::new(
+                        ::core::iter::empty::<
+                            (::core::primitive::u8, ::core::primitive::u8),
+                        >(),
+                    ),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<
+                MdocMlDsa87IssuerCertificatePathValidation,
+                __A::Error,
+            > {
+                #[allow(unused_mut)]
+                let mut __r = <MdocMlDsa87IssuerCertificatePathValidation as ::core::default::Default>::default();
+                let mut __f_public_key_raw = false;
+                let mut __f_not_before_unix = false;
+                let mut __f_not_after_unix = false;
+                let mut __f_issuing_path_not_before_unix = false;
+                let mut __f_issuing_path_not_after_unix = false;
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) = map
+                    .next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "publicKeyRaw" | "public_key_raw" => {
+                            if __f_public_key_raw {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "public_key_raw",
+                                    ),
+                                );
+                            }
+                            __f_public_key_raw = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.public_key_raw,
+                            );
+                            __r.public_key_raw = value;
+                        }
+                        "notBeforeUnix" | "not_before_unix" => {
+                            if __f_not_before_unix {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "not_before_unix",
+                                    ),
+                                );
+                            }
+                            __f_not_before_unix = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = u64;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<u64, __D::Error> {
+                                        ::buffa::json_helpers::uint64::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.not_before_unix,
+                            );
+                            __r.not_before_unix = value;
+                        }
+                        "notAfterUnix" | "not_after_unix" => {
+                            if __f_not_after_unix {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "not_after_unix",
+                                    ),
+                                );
+                            }
+                            __f_not_after_unix = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = u64;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<u64, __D::Error> {
+                                        ::buffa::json_helpers::uint64::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.not_after_unix,
+                            );
+                            __r.not_after_unix = value;
+                        }
+                        "issuingPathNotBeforeUnix" | "issuing_path_not_before_unix" => {
+                            if __f_issuing_path_not_before_unix {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "issuing_path_not_before_unix",
+                                    ),
+                                );
+                            }
+                            __f_issuing_path_not_before_unix = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = u64;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<u64, __D::Error> {
+                                        ::buffa::json_helpers::uint64::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.issuing_path_not_before_unix,
+                            );
+                            __r.issuing_path_not_before_unix = value;
+                        }
+                        "issuingPathNotAfterUnix" | "issuing_path_not_after_unix" => {
+                            if __f_issuing_path_not_after_unix {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "issuing_path_not_after_unix",
+                                    ),
+                                );
+                            }
+                            __f_issuing_path_not_after_unix = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = u64;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<u64, __D::Error> {
+                                        ::buffa::json_helpers::uint64::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.issuing_path_not_after_unix,
+                            );
+                            __r.issuing_path_not_after_unix = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson
+for MdocMlDsa87IssuerCertificatePathValidation {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __MDOC_ML_DSA87ISSUER_CERTIFICATE_PATH_VALIDATION_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/identity.credential.v1.MdocMlDsa87IssuerCertificatePathValidation",
+    to_json: ::buffa::type_registry::any_to_json::<
+        MdocMlDsa87IssuerCertificatePathValidation,
+    >,
+    from_json: ::buffa::type_registry::any_from_json::<
+        MdocMlDsa87IssuerCertificatePathValidation,
+    >,
     is_wkt: false,
 };

@@ -85,22 +85,22 @@ publish = false
 [workspace.dependencies]
 buffa = { package = "reallyme-buffa", version = "^0.1.3", features = ["json", "zeroize"] }
 buffa-types = { package = "reallyme-buffa-types", version = "^0.1.3", features = ["json"] }
-email_address = { version = "0.2.10", default-features = false }
-asn1-rs = "0.7.2"
-brotli = "9.1.3"
-percent-encoding = "2.3.2"
-url = "2.5.9"
-ciborium = "0.2.2"
-flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
-oid-registry = "0.8.1"
+email_address = { version = "^0.2.10", default-features = false }
+asn1-rs = "^0.7.2"
+brotli = "^9.1.5"
+percent-encoding = "^2.3.2"
+url = "^2.5.9"
+ciborium = "^0.2.2"
+flate2 = { version = "^1.1.11", default-features = false, features = ["rust_backend"] }
+oid-registry = "^0.8.1"
 pem = "4.0.0"
-secrecy = "0.10.3"
-serde = "1.0.229"
-serde_json = "1.0.154"
-thiserror = "2.0.21"
-time = "0.3.55"
-x509-parser = "0.18.1"
-zeroize = "1.9.2"
+secrecy = "^0.10.3"
+serde = "^1.0.229"
+serde_json = "^1.0.154"
+thiserror = "^2.0.21"
+time = "^0.3.55"
+x509-parser = "^0.18.1"
+zeroize = "^1.9.2"
 
 reallyme-codec = { version = "^0.4.7", default-features = false }
 reallyme-codec-proto = { version = "^0.4.7", default-features = false }
@@ -108,29 +108,29 @@ reallyme-cose = { version = "^0.5.1", default-features = false }
 reallyme-cose-proto = { version = "^0.5.1", default-features = false }
 # Advance the Crypto facade and its component crates together so the shared
 # Rust types used across identity boundaries remain compatible.
-reallyme-crypto = { version = "^0.5.2", default-features = false }
-reallyme-crypto-proto = { version = "^0.5.2", default-features = false }
-reallyme-jose = { version = "^0.8.0", default-features = false }
-reallyme-jose-proto = { version = "^0.8.0", default-features = false }
-reallyme-compression-brotli = { path = "crates/compression/brotli", version = "^0.8.3" }
-reallyme-credential-audit = { path = "crates/audit", version = "^0.8.3", default-features = false }
-reallyme-credential = { path = "crates/credential", version = "^0.8.3", default-features = false }
-identity-credential-claims-core = { package = "reallyme-credential-claims", path = "crates/claims", version = "^0.8.3", default-features = false }
-identity-core-primitives = { package = "reallyme-ssi-core", path = "crates/did/core/common", version = "^0.8.3" }
-reallyme-ssi-proto = { path = "crates/proto", version = "^0.8.3", features = ["generated"] }
-reallyme-ssi-proto-codec = { path = "crates/proto-codec", version = "^0.8.3" }
-identity-credential-status-core = { package = "reallyme-credential-status", path = "crates/status", version = "^0.8.3", default-features = false }
-identity-revocation-core = { package = "reallyme-revocation", path = "crates/revocation", version = "^0.8.3", default-features = false }
-identity-presentation-vp-core = { package = "reallyme-vp-core", path = "crates/presentation/core", version = "^0.8.3", default-features = false }
-envelopes-x509 = { package = "reallyme-trust-x509", path = "crates/trust/x509", version = "^0.8.3" }
-envelopes-jwt = { package = "reallyme-jose", version = "^0.8.0", default-features = false }
+reallyme-crypto = { version = "^0.5.3", default-features = false }
+reallyme-crypto-proto = { version = "^0.5.3", default-features = false }
+reallyme-jose = { version = "^0.8.1", default-features = false }
+reallyme-jose-proto = { version = "^0.8.1", default-features = false }
+reallyme-compression-brotli = { path = "crates/compression/brotli", version = "^0.8.4" }
+reallyme-credential-audit = { path = "crates/audit", version = "^0.8.4", default-features = false }
+reallyme-credential = { path = "crates/credential", version = "^0.8.4", default-features = false }
+identity-credential-claims-core = { package = "reallyme-credential-claims", path = "crates/claims", version = "^0.8.4", default-features = false }
+identity-core-primitives = { package = "reallyme-ssi-core", path = "crates/did/core/common", version = "^0.8.4" }
+reallyme-ssi-proto = { path = "crates/proto", version = "^0.8.4", features = ["generated"] }
+reallyme-ssi-proto-codec = { path = "crates/proto-codec", version = "^0.8.4" }
+identity-credential-status-core = { package = "reallyme-credential-status", path = "crates/status", version = "^0.8.4", default-features = false }
+identity-revocation-core = { package = "reallyme-revocation", path = "crates/revocation", version = "^0.8.4", default-features = false }
+identity-presentation-vp-core = { package = "reallyme-vp-core", path = "crates/presentation/core", version = "^0.8.4", default-features = false }
+envelopes-x509 = { package = "reallyme-trust-x509", path = "crates/trust/x509", version = "^0.8.4" }
+envelopes-jwt = { package = "reallyme-jose", version = "^0.8.1", default-features = false }
 
 [profile.release]
 lto = true
 codegen-units = 1
 panic = "abort"
 
-# Keep tests that generate the default did:me root within the normal test budget.
+# Keep DID and SD-JWT hash-signature tests within the normal test budget.
 [profile.dev.package.reallyme-crypto-slh-dsa]
 opt-level = 3
 

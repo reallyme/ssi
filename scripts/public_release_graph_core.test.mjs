@@ -3,8 +3,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
-import { publicReleaseGraphFailures } from "./public_release_graph_core.mjs";
+import { archiveDependencyFailures, publicReleaseGraphFailures } from "./public_release_graph_core.mjs";
 
 const registry = "registry+https://github.com/rust-lang/crates.io-index";
 const releasedPeer = (name, dependencies = []) => ({
@@ -147,4 +151,90 @@ test("rejects any public package outside the ReallyMe namespace", () => {
   graph.packages.push(releasedPeer("unprefixed-component"));
   assert.match(publicReleaseGraphFailures(graph).join("; "),
     /unprefixed-component must use the reallyme- package namespace/u);
+});
+
+test("archive inspection checks registry requirements by alias, target and kind", () => {
+  const source = releasedPeer("reallyme-example", [
+    { ...dependency("reallyme-peer"), rename: "workspace-peer" },
+    { name: "reallyme-crypto", rename: "crypto", req: "^0.5.3", source: registry },
+    { name: "reallyme-crypto", rename: "crypto", req: "^0.5.4", source: registry,
+      kind: "dev", target: 'cfg(target_arch = "wasm32")' },
+  ]);
+  const archive = releasedPeer(source.name, source.dependencies.map((dep) => ({
+    ...dep, path: null, source: registry,
+  })));
+  assert.deepEqual(archiveDependencyFailures(source, archive), []);
+
+  archive.dependencies[1].req = "=0.5.3";
+  archive.dependencies[2].target = null;
+  assert.deepEqual(archiveDependencyFailures(source, archive), [
+    "reallyme-example archive dependency crypto changed its requirement from ^0.5.3 to =0.5.3",
+    "reallyme-example archive dependency crypto is missing",
+    "reallyme-example archive introduced dependency crypto",
+  ]);
+});
+
+test("archive inspection rejects workspace paths in normalized crate dependencies", () => {
+  const source = releasedPeer("reallyme-example", [dependency("reallyme-peer")]);
+  assert.deepEqual(archiveDependencyFailures(source, source), [
+    "reallyme-example archive dependency reallyme-peer must resolve from a registry",
+  ]);
+});
+
+test("Cargo updates a transitive compatible patch through unchanged published manifests", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "ssi-compatible-dependencies-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const vendor = join(root, "vendor");
+  const consumer = join(root, "application");
+
+  function writePackage(directory, name, version, dependencies = {}) {
+    mkdirSync(join(directory, "src"), { recursive: true });
+    const requirements = Object.entries(dependencies).map(([dependencyName, requirement]) =>
+      `${dependencyName} = ${JSON.stringify(requirement)}`);
+    writeFileSync(join(directory, "Cargo.toml"), [
+      "[package]", `name = "${name}"`, `version = "${version}"`, 'edition = "2021"',
+      "", "[dependencies]", ...requirements, "",
+    ].join("\n"));
+    writeFileSync(join(directory, "src", "lib.rs"), "");
+  }
+
+  function vendorRelease(name, version, dependencies) {
+    const directory = join(vendor, `${name}-${version}`);
+    writePackage(directory, name, version, dependencies);
+    // The isolated directory source supplies a synthetic registry graph for Cargo.
+    writeFileSync(join(directory, ".cargo-checksum.json"), '{"files":{},"package":null}');
+  }
+
+  function cargo(...args) {
+    return execFileSync("cargo", [
+      ...args, "--offline",
+      "--config", 'source.crates-io.replace-with="compatibility-fixture"',
+      "--config", `source.compatibility-fixture.directory=${JSON.stringify(vendor)}`,
+    ], { cwd: consumer, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  }
+
+  function resolvedVersions() {
+    const metadata = JSON.parse(cargo("metadata", "--format-version", "1", "--locked"));
+    return Object.fromEntries(metadata.packages.map(({ name, version }) => [name, version]));
+  }
+
+  writePackage(consumer, "application", "0.1.0", { "compat-ssi": "^0.8.4" });
+  vendorRelease("compat-ssi", "0.8.4", { "compat-jose": "^0.8.1" });
+  vendorRelease("compat-jose", "0.8.1", { "compat-crypto": "^0.5.2", "compat-wire": "^0.0.3" });
+  vendorRelease("compat-crypto", "0.5.2");
+  vendorRelease("compat-wire", "0.0.3");
+  cargo("generate-lockfile");
+  const reviewed = resolvedVersions();
+  assert.equal(reviewed["compat-crypto"], "0.5.2");
+
+  vendorRelease("compat-crypto", "0.5.3");
+  vendorRelease("compat-crypto", "0.6.0");
+  vendorRelease("compat-wire", "0.0.4");
+  assert.deepEqual(resolvedVersions(), reviewed);
+  cargo("update");
+  assert.deepEqual(resolvedVersions(), { ...reviewed, "compat-crypto": "0.5.3" });
+
+  rmSync(join(consumer, "Cargo.lock"));
+  cargo("generate-lockfile");
+  assert.deepEqual(resolvedVersions(), { ...reviewed, "compat-crypto": "0.5.3" });
 });

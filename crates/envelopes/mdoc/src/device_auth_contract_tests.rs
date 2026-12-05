@@ -152,7 +152,7 @@ fn invalid() -> MdocEnvelopeError {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 #[allow(clippy::unreachable)]
-fn explicit_iso_api_supports_each_implemented_signature_curve() {
+fn explicit_iso_api_preserves_signature_curves_and_provider_policy() {
     use super::{CoseDeviceAuthSigner, DeviceAuthSigner, DeviceAuthenticationValidationInput};
     use reallyme_cose::iso18013::Iso18013SignatureAlgorithm as Registration;
     let payload = authentication(CANONICAL_TRANSCRIPT, &[0xa0]);
@@ -169,6 +169,25 @@ fn explicit_iso_api_supports_each_implemented_signature_curve() {
         };
         let mut seed = Zeroizing::new(vec![0; length]);
         *seed.last_mut().unwrap() = 2;
+        if cfg!(all(target_arch = "wasm32", not(feature = "native")))
+            && matches!(backend, Algorithm::P384 | Algorithm::P521)
+        {
+            // The crypto backend gates reconstruction of these two scalar keys to
+            // native. The raw-key signer must preserve that typed failure.
+            assert_eq!(
+                CoseDeviceAuthSigner {
+                    alg: backend,
+                    private_key: &seed,
+                    kid: None
+                }
+                .sign_device_auth(&payload),
+                Err(MdocEnvelopeError::from_component(
+                    reallyme_crypto::dispatch::AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM,
+                    MdocEnvelopeError::UnsupportedOperation,
+                )),
+            );
+            continue;
+        }
         let (public, private) = reallyme_crypto::dispatch::derive_keypair(backend, &seed).unwrap();
         let public = Zeroizing::new(public);
         let key = reallyme_cose::cose_key_from_public_bytes(backend, &public).unwrap();

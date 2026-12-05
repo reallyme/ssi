@@ -86,3 +86,37 @@ export function publicReleaseVersions(metadata) {
     peerVersion: packages.find((pkg) => pkg.name === PEER_NAME)?.version,
   };
 }
+
+function dependencyIdentity(dependency) {
+  return JSON.stringify([
+    dependency.name,
+    dependency.rename ?? null,
+    dependency.kind ?? null,
+    dependency.target ?? null,
+  ]);
+}
+
+export function archiveDependencyFailures(source, archive) {
+  const archiveDependencies = new Map(archive.dependencies.map((dep) => [dependencyIdentity(dep), dep]));
+  const failures = [];
+  for (const dependency of source.dependencies) {
+    const identity = dependencyIdentity(dependency);
+    const packaged = archiveDependencies.get(identity);
+    archiveDependencies.delete(identity);
+    const label = `${source.name} archive dependency ${dependency.rename ?? dependency.name}`;
+    if (packaged === undefined) {
+      failures.push(`${label} is missing`);
+      continue;
+    }
+    if (packaged.path != null || !packaged.source?.startsWith("registry+")) {
+      failures.push(`${label} must resolve from a registry`);
+    }
+    if (packaged.req !== dependency.req) {
+      failures.push(`${label} changed its requirement from ${dependency.req} to ${packaged.req}`);
+    }
+  }
+  for (const dependency of archiveDependencies.values()) {
+    failures.push(`${source.name} archive introduced dependency ${dependency.rename ?? dependency.name}`);
+  }
+  return failures;
+}

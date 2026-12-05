@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use ciborium::value::Value;
-use envelopes_x509::certificate_subject_public_key_info;
+use envelopes_x509::{certificate_subject_public_key_info, SubjectPublicKeyAlgorithm};
 use reallyme_cose::containers::{
     sign_container, ContainerLimits, ContainerSignRequest, CryptoVerificationKey, SigningContent,
 };
@@ -22,21 +22,38 @@ const ALGORITHM_HEADER: u8 = 1;
 const KEY_ID_HEADER: u8 = 4;
 const X5CHAIN_HEADER: u8 = 33;
 
-pub(super) fn sign(
+pub(super) fn validate_ml_dsa_key(
     signer: &CoseX5ChainIssuerAuthSigner<'_>,
-    payload: &[u8],
-) -> Result<Vec<u8>, MdocEnvelopeError> {
-    let limits = ContainerLimits::default();
-    if signer.x5chain_der.len() > MAX_COSE_X5CHAIN_CERTIFICATES
-        || payload.len() > limits.payload_bytes
-        || signer
-            .kid
-            .is_some_and(|kid| kid.len() > limits.encoded_bytes)
-    {
+    leaf_algorithm: SubjectPublicKeyAlgorithm,
+) -> Result<(), MdocEnvelopeError> {
+    // Bound the path before parsing or copying any of its certificates.
+    validate_chain_bounds(signer.x5chain_der)?;
+    let invalid = MdocEnvelopeError::Signing;
+    let certificate = signer.x5chain_der.first().ok_or(invalid)?;
+    let leaf = certificate_subject_public_key_info(certificate)
+        .map_err(|error| MdocEnvelopeError::from_component(error, invalid))?;
+    if leaf.algorithm != leaf_algorithm {
+        return Err(invalid);
+    }
+    // IssuerAuth carries an unprotected certificate chain. Only issue when
+    // the selected signing key is the exact key certified in the leaf.
+    let algorithm = signer.algorithm.crypto_algorithm().map_err(|_| invalid)?;
+    let (public, _secret) =
+        reallyme_crypto::dispatch::derive_keypair(algorithm, signer.private_key)
+            .map_err(|error| MdocEnvelopeError::from_component(error, invalid))?;
+    let public = Zeroizing::new(public);
+    if !reallyme_crypto::operations::constant_time::equal(&public, &leaf.public_key) {
+        return Err(invalid);
+    }
+    Ok(())
+}
+
+fn validate_chain_bounds(chain: &[Vec<u8>]) -> Result<(), MdocEnvelopeError> {
+    if chain.is_empty() || chain.len() > MAX_COSE_X5CHAIN_CERTIFICATES {
         return Err(MdocEnvelopeError::Signing);
     }
     let mut total = 0_usize;
-    for certificate in signer.x5chain_der {
+    for certificate in chain {
         total = total
             .checked_add(certificate.len())
             .ok_or(MdocEnvelopeError::Signing)?;
@@ -47,6 +64,22 @@ pub(super) fn sign(
             return Err(MdocEnvelopeError::Signing);
         }
     }
+    Ok(())
+}
+
+pub(super) fn sign(
+    signer: &CoseX5ChainIssuerAuthSigner<'_>,
+    payload: &[u8],
+) -> Result<Vec<u8>, MdocEnvelopeError> {
+    let limits = ContainerLimits::default();
+    if payload.len() > limits.payload_bytes
+        || signer
+            .kid
+            .is_some_and(|kid| kid.len() > limits.encoded_bytes)
+    {
+        return Err(MdocEnvelopeError::Signing);
+    }
+    validate_chain_bounds(signer.x5chain_der)?;
     let selected = suite_policy::suite_from_registration(signer.algorithm.identifier())
         .ok_or(MdocEnvelopeError::Signing)?;
     let suite = suite_policy::cose_suite(selected)?;

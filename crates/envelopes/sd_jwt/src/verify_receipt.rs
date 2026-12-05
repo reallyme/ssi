@@ -6,8 +6,8 @@
 
 use core::fmt;
 
-use reallyme_crypto::jwk::proto_options::ProtectedJwk;
-use reallyme_crypto::jwk::{p256_public_key_to_jwk, Jwk, JwkOptions};
+use crate::signing_jwk::{protect_jwk, public_key_bytes};
+use reallyme_crypto::jwk::Jwk;
 use reallyme_jose::jwt::{
     decode_verify_jwt_signature_only_with_header_validation, JwtHeaderValidationOptions,
 };
@@ -26,7 +26,12 @@ use crate::{
 };
 
 mod read_issuer_x5c;
+mod verify_x5c;
 pub use read_issuer_x5c::parse_sd_jwt_issuer_x5c;
+pub use verify_x5c::{
+    verify_sd_jwt_credential_with_x5c, verify_sd_jwt_credential_with_x5c_jwk,
+    verify_sd_jwt_receipt_with_x5c, verify_sd_jwt_receipt_with_x5c_jwk,
+};
 
 /// Holder binding authenticated from the issuer-signed `cnf.jwk` claim.
 pub struct ValidatedSdJwtHolderBinding {
@@ -202,102 +207,6 @@ fn verify_bound_sd_jwt_credential(
     })
 }
 
-/// Verifies an SD-JWT issuance receipt whose issuer key is authenticated by an
-/// `x5c` protected-header chain.
-///
-/// The resolver must perform full X.509 path/profile/time validation against
-/// deployment-controlled trust anchors, including binding the end-entity
-/// certificate identity to `policy.expected_issuer`, before returning the leaf
-/// P-256 SEC1 public key. The presented chain is never treated as a trust
-/// source. The issuer-signed payload must also carry the exact expected `iss`.
-pub fn verify_sd_jwt_receipt_with_x5c(
-    compact: &str,
-    policy: &SdJwtReceiptVerificationPolicy<'_>,
-    certificate_path_resolver: impl FnOnce(&[Vec<u8>]) -> Option<Vec<u8>>,
-) -> Result<VerifiedSdJwtReceipt, SdJwtEnvelopeError> {
-    let policy = BoundCredentialVerificationPolicy::from(policy);
-    verify_bound_sd_jwt_credential_with_x5c(compact, policy, certificate_path_resolver)
-}
-
-/// Verifies a stored SD-JWT credential using its authenticated `x5c` chain.
-///
-/// The resolver must perform complete X.509 path, profile, and time validation
-/// against deployment-controlled trust anchors, including binding the
-/// end-entity certificate identity to `policy.expected_issuer`, before
-/// returning the leaf P-256 SEC1 public key. By default, the issuer-signed
-/// payload must also carry the exact expected `iss`. Draft SD-JWT VC permits
-/// callers to opt into an absent `iss` when the authenticated leaf certificate
-/// conveys the issuer identity; a present `iss` always remains exact-match.
-pub fn verify_sd_jwt_credential_with_x5c(
-    compact: &str,
-    policy: &SdJwtCredentialVerificationPolicy<'_>,
-    certificate_path_resolver: impl FnOnce(&[Vec<u8>]) -> Option<Vec<u8>>,
-) -> Result<VerifiedSdJwtCredential, SdJwtEnvelopeError> {
-    let policy = BoundCredentialVerificationPolicy::from(policy);
-    verify_bound_sd_jwt_credential_with_x5c(compact, policy, certificate_path_resolver)
-}
-
-fn verify_bound_sd_jwt_credential_with_x5c(
-    compact: &str,
-    mut policy: BoundCredentialVerificationPolicy<'_>,
-    certificate_path_resolver: impl FnOnce(&[Vec<u8>]) -> Option<Vec<u8>>,
-) -> Result<VerifiedSdJwtCredential, SdJwtEnvelopeError> {
-    validate_policy(&policy)?;
-    let certificate_chain = parse_sd_jwt_issuer_x5c(compact)?;
-    let issuer_public_key = Zeroizing::new(
-        certificate_path_resolver(&certificate_chain)
-            .ok_or(SdJwtEnvelopeError::InvalidIssuerJwt)?,
-    );
-    let issuer_jwk = ProtectedJwk::try_from(Jwk::Ec(
-        p256_public_key_to_jwk(
-            &issuer_public_key,
-            JwkOptions {
-                alg: true,
-                use_sig: true,
-                use_enc: false,
-                kid: None,
-            },
-        )
-        .map_err(|error| {
-            SdJwtEnvelopeError::Upstream(
-                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
-                    error.reason(),
-                    (SdJwtEnvelopeError::InvalidIssuerJwt).into(),
-                ),
-            )
-        })?,
-    ))
-    .map_err(|error| {
-        SdJwtEnvelopeError::Upstream(
-            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
-                error.reason(),
-                (SdJwtEnvelopeError::InvalidIssuerJwt).into(),
-            ),
-        )
-    })?;
-    // X.509 SubjectPublicKeyInfo conventionally carries an uncompressed SEC1
-    // point, while ReallyMe JWKs use the canonical compressed representation.
-    // Re-derive the verification bytes from the authenticated JWK so strict
-    // JWK/raw-key binding compares one canonical representation of the same
-    // curve point rather than treating valid SEC1 encodings as different keys.
-    let canonical_issuer_public_key =
-        Zeroizing::new(issuer_jwk.as_jwk().public_key_bytes().map_err(|error| {
-            SdJwtEnvelopeError::Upstream(
-                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
-                    error.reason(),
-                    (SdJwtEnvelopeError::InvalidIssuerJwt).into(),
-                ),
-            )
-        })?);
-    policy.issuer_allow_embedded_key_header = true;
-    verify_bound_sd_jwt_credential(
-        compact,
-        issuer_jwk.as_jwk(),
-        &canonical_issuer_public_key,
-        &policy,
-    )
-}
-
 fn validate_policy(
     policy: &BoundCredentialVerificationPolicy<'_>,
 ) -> Result<(), SdJwtEnvelopeError> {
@@ -421,51 +330,32 @@ fn validate_holder_binding(
     if confirmation.len() != 1 {
         return Err(SdJwtEnvelopeError::InvalidReceiptHolderBinding);
     }
-    let confirmation_jwk = ProtectedJwk::try_from(
+    let confirmation_jwk = protect_jwk(
         Jwk::deserialize(
             confirmation
                 .get("jwk")
                 .ok_or(SdJwtEnvelopeError::MissingReceiptHolderBinding)?,
         )
         .map_err(|_| SdJwtEnvelopeError::InvalidReceiptHolderBinding)?,
-    )
-    .map_err(|error| {
-        SdJwtEnvelopeError::Upstream(
-            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
-                error.reason(),
-                (SdJwtEnvelopeError::InvalidReceiptHolderBinding).into(),
-            ),
-        )
-    })?;
-    let confirmation_public_key = Zeroizing::new(
-        confirmation_jwk
-            .as_jwk()
-            .public_key_bytes()
-            .map_err(|error| {
-                SdJwtEnvelopeError::Upstream(
-                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
-                        error.reason(),
-                        (SdJwtEnvelopeError::InvalidReceiptHolderBinding).into(),
-                    ),
-                )
-            })?,
-    );
-    let expected_jwk_public_key = Zeroizing::new(
-        policy
-            .expected_holder_jwk
-            .public_key_bytes()
-            .map_err(|error| {
-                SdJwtEnvelopeError::Upstream(
-                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
-                        error.reason(),
-                        (SdJwtEnvelopeError::InvalidReceiptPolicy).into(),
-                    ),
-                )
-            })?,
-    );
+        SdJwtEnvelopeError::InvalidReceiptHolderBinding,
+    )?;
+    let confirmation_public_key = public_key_bytes(
+        confirmation_jwk.as_jwk(),
+        SdJwtEnvelopeError::InvalidReceiptHolderBinding,
+    )?;
+    let expected_jwk_public_key = public_key_bytes(
+        policy.expected_holder_jwk,
+        SdJwtEnvelopeError::InvalidReceiptPolicy,
+    )?;
     if !same_jwk_key_profile(confirmation_jwk.as_jwk(), policy.expected_holder_jwk)
-        || confirmation_public_key.as_slice() != policy.expected_holder_public_key
-        || expected_jwk_public_key.as_slice() != policy.expected_holder_public_key
+        || !reallyme_crypto::operations::constant_time::equal(
+            &confirmation_public_key,
+            policy.expected_holder_public_key,
+        )
+        || !reallyme_crypto::operations::constant_time::equal(
+            &expected_jwk_public_key,
+            policy.expected_holder_public_key,
+        )
     {
         return Err(SdJwtEnvelopeError::ReceiptHolderBindingMismatch);
     }

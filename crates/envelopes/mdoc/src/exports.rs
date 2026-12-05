@@ -30,11 +30,13 @@ pub use iso23220::{
 pub use issue::{build_mso_mdoc, issue_mdoc, IssuedMdoc, MdocElement, MdocIssueConfig};
 #[cfg(feature = "mdoc-crypto")]
 pub use issuer_auth::{
-    validate_issuer_auth, validate_x5chain_issuer_auth, validate_x5chain_issuer_auth_with_policy,
+    validate_issuer_auth, validate_ml_dsa_x5chain_issuer_auth, validate_x5chain_issuer_auth,
+    validate_x5chain_issuer_auth_with_policy,
     validate_x5chain_issuer_auth_with_profile, CoseIssuerAuthSigner, CoseX5ChainIssuerAuthSigner,
     IssuerAuthSigner, MdocCertificatePathValidation, MdocIssuerAuthenticationPolicy,
     MdocIssuerAuthenticationReceipt, MdocIssuerAuthenticationSuite,
-    MdocIssuerCertificatePathValidation, ValidatedX5ChainIssuerAuth,
+    MdocIssuerCertificatePathValidation, MdocMlDsa87IssuerCertificatePathValidation,
+    MdocPassportIssuerProfile, ValidatedX5ChainIssuerAuth,
 };
 pub use model::{
     DeviceKeyAuthorizations, DeviceKeyInfo, IssuerNameSpaces, IssuerSigned, IssuerSignedItem,
@@ -65,9 +67,10 @@ pub use present::{
 #[cfg(feature = "mdoc-crypto")]
 pub use verify::{
     verify_issuer_signed_mdoc, verify_issuer_signed_mdoc_receipt_with_x5chain,
-    verify_issuer_signed_mdoc_with_profile, verify_issuer_signed_mdoc_with_x5chain,
+    verify_issuer_signed_mdoc_with_ml_dsa, verify_issuer_signed_mdoc_with_profile, verify_issuer_signed_mdoc_with_x5chain,
     verify_issuer_signed_mdoc_with_x5chain_and_profile,
     verify_issuer_signed_mdoc_with_x5chain_policy, verify_mdoc, verify_mdoc_device_response,
     verify_mdoc_device_response_with_profile, verify_mdoc_device_response_with_x5chain,
-    verify_mdoc_device_response_with_x5chain_and_profile, VerifiedMdoc, VerifiedMdocDeviceResponse,
+    verify_mdoc_device_response_with_x5chain_and_profile, verify_mdoc_device_response_with_ml_dsa,
+    verify_mdoc_device_response_with_ml_dsa_87, VerifiedMdoc, VerifiedMdocDeviceResponse,
 };

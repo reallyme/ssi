@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.4
+
+- Advance ReallyMe JOSE to 0.8.1 and ReallyMe Crypto to 0.5.3.
+- Verify SD-JWT receipts and stored credentials with a caller-authenticated
+  leaf JWK from `x5c`, including ML-DSA and SLH-DSA JWT signatures. Bind AKP
+  holder keys to the issuer-signed confirmation claim.
+- Support ML-DSA-44, ML-DSA-65, and ML-DSA-87 for ReallyMe passport mdoc issuer
+  authentication with an explicit certificate profile, and verify the
+  authenticated device key against the presentation session.
+
 ## 0.8.3
 
 - Use ReallyMe Crypto 0.5.2 and the stable SLH-DSA 0.2.0 backend for supported

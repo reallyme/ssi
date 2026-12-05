@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { archiveDependencyFailures } from "./public_release_graph_core.mjs";
 import { loadReusePolicy, prepareReusedArchive, ReusedArchiveError } from "./reused_crate_archives.mjs";
 
 const MODE_INSPECT = "inspect";
@@ -501,11 +502,12 @@ if (mode === MODE_INSPECT) {
 }
 
 function inspectCombinedArchiveGraph() {
-  const version = publishable.get("reallyme-credential")?.version;
-  if (version === undefined) {
-    console.error("credential is missing from the public archive set");
+  const credential = publishable.get("reallyme-credential");
+  if (credential === undefined || credential.rust_version == null) {
+    console.error("credential or its minimum Rust version is missing from the public archive set");
     process.exit(1);
   }
+  const { version, rust_version: rustVersion } = credential;
   const consumerDirectory = path.join(packageDirectory, "release-graph-consumer");
   fs.rmSync(consumerDirectory, { force: true, recursive: true });
   fs.mkdirSync(path.join(consumerDirectory, "src"), { recursive: true });
@@ -515,7 +517,7 @@ function inspectCombinedArchiveGraph() {
   const dependencies = ordered.map((pkg) => `${pkg.name} = "=${version}"`).join("\n");
   fs.writeFileSync(
     path.join(consumerDirectory, "Cargo.toml"),
-    `[package]\nname = "ssi-release-graph-check"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\n${dependencies}\n`,
+    `[package]\nname = "ssi-release-graph-check"\nversion = "0.1.0"\nedition = "2024"\nrust-version = ${JSON.stringify(rustVersion)}\n\n[dependencies]\n${dependencies}\n`,
   );
   const patchArgs = [];
   for (const pkg of ordered) {
@@ -558,12 +560,10 @@ function inspectCombinedArchiveGraph() {
       process.exit(1);
     }
     seen.add(pkg.name);
-    for (const dependency of pkg.dependencies) {
-      if (!publicNames.has(dependency.name)) continue;
-      if (dependency.path != null || !dependency.source?.startsWith("registry+")) {
-        console.error(`${pkg.name} archive retains a local public dependency path`);
-        process.exit(1);
-      }
+    const dependencyFailures = archiveDependencyFailures(publishable.get(pkg.name), pkg);
+    if (dependencyFailures.length > 0) {
+      console.error(dependencyFailures.join("\n"));
+      process.exit(1);
     }
   }
   for (const name of publicNames) {
@@ -572,6 +572,18 @@ function inspectCombinedArchiveGraph() {
       process.exit(1);
     }
   }
+  // The consumer gets its own resolution, so workspace locks do not hide
+  // build incompatibilities with the latest eligible registry releases.
+  const checkResult = run("cargo", [
+    "check", "--locked",
+    "--manifest-path", path.join(consumerDirectory, "Cargo.toml"),
+    ...patchArgs,
+  ], { env: inspectionEnvironment });
+  if (checkResult.status !== 0) process.exit(checkResult.status ?? 1);
+  const auditResult = run("cargo", [
+    "audit", "--deny", "warnings", "--file", path.join(consumerDirectory, "Cargo.lock"),
+  ]);
+  if (auditResult.status !== 0) process.exit(auditResult.status ?? 1);
   console.log(`combined normalized public graph passed at ${version}`);
 }
 
@@ -647,8 +659,8 @@ function inspectPackage(pkg) {
   // fixtures. Executing them from the extracted archive proves that none of
   // those fixtures accidentally depend on files elsewhere in this checkout.
   // The isolated workspaces do not inherit SSI's dev-profile settings for the
-  // hash-signature backend used by the default did:me root.
-  const signingProfiles = ["reallyme-keys", "reallyme-did-core", "reallyme-did-api"].includes(pkg.name)
+  // hash-signature backend exercised by the DID and SD-JWT tests.
+  const signingProfiles = ["reallyme-keys", "reallyme-did-core", "reallyme-did-api", "reallyme-sd-jwt"].includes(pkg.name)
     ? [
         "--config", "profile.dev.package.reallyme-crypto-slh-dsa.opt-level=3",
         "--config", "profile.dev.package.slh-dsa.opt-level=3",

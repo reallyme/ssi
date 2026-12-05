@@ -157,7 +157,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 79dd0b7bb73eecaa654648434b39d74eb6f150fd
+          ref: 7812f1f20d3145950c5c3668d6598ed2176a9420
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
@@ -211,7 +211,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 79dd0b7bb73eecaa654648434b39d74eb6f150fd
+          ref: 7812f1f20d3145950c5c3668d6598ed2176a9420
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
@@ -374,8 +374,9 @@ jobs:
           fi
           while IFS= read -r evidence; do
             asset_name="${evidence##*/}"
-            if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-                --json assets --jq '.assets[].name' | grep -Fxq "$asset_name"; then
+            assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --json assets --jq '.assets[].name')"
+            if ! grep -Fxq "$asset_name" <<< "$assets"; then
               gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "$evidence"
             fi
           done < <(find conformance-evidence -maxdepth 1 -type f -name '*.json' -print | sort)

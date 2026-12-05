@@ -21,6 +21,7 @@ mod read_credential_selectors;
 mod registered_claims;
 mod select_disclosures;
 mod sensitive;
+mod signing_jwk;
 mod validate_temporal_claims;
 mod verify;
 mod verify_receipt;
@@ -71,8 +72,9 @@ pub use verify::{
 };
 pub use verify_receipt::{
     parse_sd_jwt_issuer_x5c, verify_sd_jwt_credential, verify_sd_jwt_credential_with_x5c,
-    verify_sd_jwt_receipt, verify_sd_jwt_receipt_with_x5c, ValidatedSdJwtHolderBinding,
-    VerifiedSdJwtCredential, VerifiedSdJwtReceipt,
+    verify_sd_jwt_credential_with_x5c_jwk, verify_sd_jwt_receipt, verify_sd_jwt_receipt_with_x5c,
+    verify_sd_jwt_receipt_with_x5c_jwk, ValidatedSdJwtHolderBinding, VerifiedSdJwtCredential,
+    VerifiedSdJwtReceipt,
 };
 pub use verify_receipt_policy::{
     SdJwtCredentialStatusVerifier, SdJwtCredentialVerificationPolicy,
