@@ -2,7 +2,9 @@
 
 ## 0.8.4
 
-- Advance ReallyMe JOSE to 0.8.1 and ReallyMe Crypto to 0.5.3.
+- Use ReallyMe Crypto 0.5.3, COSE 0.5.2, JOSE 0.8.2, and Codec 0.4.7.
+- Export the schema-defined passport issuer profile from `reallyme-mdoc`
+  without requiring a crypto provider feature.
 - Verify SD-JWT receipts and stored credentials with a caller-authenticated
   leaf JWK from `x5c`, including ML-DSA and SLH-DSA JWT signatures. Bind AKP
   holder keys to the issuer-signed confirmation claim.

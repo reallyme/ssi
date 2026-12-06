@@ -99,7 +99,7 @@ function assertPublicApiEvolution() {
 shared.assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
   // The shared validation package has its own version, independent of SSI.
-  version: "0.9.15",
+  version: "0.9.17",
 });
 const releaseReadinessConfig = JSON.parse(shared.readText(".github/release-readiness.json"));
 shared.assertWorkflowActionsPinned({
@@ -1410,7 +1410,7 @@ for (const workflow of [
   ".github/workflows/crates-release.yml",
 ]) {
   assertContains(workflow, "repository: reallyme/release-readiness");
-  assertContains(workflow, "ref: 7812f1f20d3145950c5c3668d6598ed2176a9420");
+  assertContains(workflow, "ref: a7af720ced150139e99c8655d160c89c25ee6fdc");
 }
 assertExists(".github/workflows/crates-package-preflight.yml");
 assertExists(".github/workflows/crates-release.yml");
@@ -1825,12 +1825,12 @@ assertContains("Cargo.toml", 'reallyme-codec = { version = "^0.4.7"');
 assertContains("Cargo.toml", 'reallyme-crypto = { version = "^0.5.3"');
 assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "^0.5.3"');
 assertContains("crates/proto/Cargo.toml", "reallyme-crypto-proto/generated");
-assertContains("Cargo.toml", 'reallyme-cose = { version = "^0.5.1"');
-assertContains("Cargo.toml", 'reallyme-cose-proto = { version = "^0.5.1"');
-assertContains("fuzz/Cargo.toml", 'reallyme-cose = { version = "^0.5.1"');
-assertContains("Cargo.toml", 'reallyme-jose = { version = "^0.8.1"');
-assertContains("Cargo.toml", 'reallyme-jose-proto = { version = "^0.8.1"');
-assertContains("Cargo.toml", 'envelopes-jwt = { package = "reallyme-jose", version = "^0.8.1"');
+assertContains("Cargo.toml", 'reallyme-cose = { version = "^0.5.2"');
+assertContains("Cargo.toml", 'reallyme-cose-proto = { version = "^0.5.2"');
+assertContains("fuzz/Cargo.toml", 'reallyme-cose = { version = "^0.5.2"');
+assertContains("Cargo.toml", 'reallyme-jose = { version = "^0.8.2"');
+assertContains("Cargo.toml", 'reallyme-jose-proto = { version = "^0.8.2"');
+assertContains("Cargo.toml", 'envelopes-jwt = { package = "reallyme-jose", version = "^0.8.2"');
 for (const dependency of [
   "reallyme-codec",
   "reallyme-cose",

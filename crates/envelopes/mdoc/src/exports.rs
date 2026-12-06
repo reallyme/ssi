@@ -4,6 +4,7 @@
 
 pub use reallyme_ssi_proto::generated::proto::identity::credential::v1::{
     MdocDeviceAuthenticationProfile, MdocDeviceAuthenticationVerificationInput,
+    MdocPassportIssuerProfile,
 };
 pub use reallyme_ssi_proto::generated::proto::identity::credential::v1::mdoc_device_authentication_verification_input::Authentication as MdocDeviceAuthenticationEvidence;
 pub use validation_profile::MdocValidationProfile;
@@ -36,7 +37,7 @@ pub use issuer_auth::{
     IssuerAuthSigner, MdocCertificatePathValidation, MdocIssuerAuthenticationPolicy,
     MdocIssuerAuthenticationReceipt, MdocIssuerAuthenticationSuite,
     MdocIssuerCertificatePathValidation, MdocMlDsa87IssuerCertificatePathValidation,
-    MdocPassportIssuerProfile, ValidatedX5ChainIssuerAuth,
+    ValidatedX5ChainIssuerAuth,
 };
 pub use model::{
     DeviceKeyAuthorizations, DeviceKeyInfo, IssuerNameSpaces, IssuerSigned, IssuerSignedItem,

@@ -353,7 +353,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/jose
-          ref: 709729797fe7c504e534c28466e7d0fcbdded06e
+          ref: f0877a49b1e7901c44a632cf5c9e29807f87be9e
           path: reallyme/jose
           persist-credentials: false
 
@@ -361,7 +361,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/cose
-          ref: 66bbedf989bafedd1300754147d05fed81c93279
+          ref: a24078b51e6fe25c323ea2e0ccaa6756dbfdd637
           path: reallyme/cose
           persist-credentials: false
 
@@ -369,7 +369,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 7812f1f20d3145950c5c3668d6598ed2176a9420
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
@@ -474,6 +474,10 @@ jobs:
         working-directory: reallyme/ssi
         run: cargo check --locked --workspace --no-default-features --features native
 
+      - name: Test the mdoc profile export without crypto features
+        working-directory: reallyme/ssi
+        run: cargo test --locked -p reallyme-mdoc --no-default-features --test passport_issuer_profile_tests
+
       - name: Check wasm lane
         working-directory: reallyme/ssi
         run: |
@@ -538,7 +542,7 @@ jobs:
           CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
         run: >-
           cargo test --locked -p reallyme-mdoc --lib --test issuer_suite_tests
-          --test pq_issuer_auth_tests --test rfc9964_sign1_tests
+          --test passport_issuer_profile_tests --test pq_issuer_auth_tests --test rfc9964_sign1_tests
           --no-default-features --features wasm --target wasm32-unknown-unknown
 
       - name: Test Wasm SD-JWT signing algorithms
