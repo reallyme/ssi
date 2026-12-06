@@ -689,6 +689,11 @@ function inspectPackage(pkg) {
     return;
   }
   const dryRunArgs = ["publish", "-p", pkg.name, "--dry-run", "--locked"];
+  // Cargo verifies the archive on the host. Crates with opt-in runtime
+  // features must select their native lane for that verification.
+  if (Object.hasOwn(pkg.features, "native") && !(pkg.features.default ?? []).includes("native")) {
+    dryRunArgs.push("--features", "native");
+  }
   if (allowDirty) {
     dryRunArgs.push("--allow-dirty");
   }
