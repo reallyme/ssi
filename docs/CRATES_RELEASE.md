@@ -16,8 +16,8 @@ workflows for the release commit, then **Crates Package Preflight** with
 version `0.8.4` and the full commit SHA.
 Publish only after those gates pass.
 
-SSI requires ReallyMe Crypto 0.5.3, Codec 0.4.7, Buffa 0.1.3, JOSE 0.8.1, and
-COSE/COSE Proto 0.5.1. Production dependency declarations use crates.io
+SSI requires ReallyMe Crypto 0.5.3, Codec 0.4.7, Buffa 0.1.3, JOSE 0.8.2, and
+COSE/COSE Proto 0.5.2. Production dependency declarations use crates.io
 versions. Lockfiles and conformance evidence must match these releases before
 packaging.
 
@@ -73,7 +73,7 @@ Preflight requires **Required CI** for that exact SHA, verifies the approved
 package set and dependency order, and builds, tests, and attests the extracted
 crate archives. Its archive upload selects the certified release version.
 
-CI, preflight, and publication use the pinned release-readiness 0.9.15 runner.
+CI, preflight, and publication use the pinned release-readiness 0.9.17 runner.
 The protobuf workflow uses the ReallyMe Buffa 0.1.3 runtime and matching
 generators to verify the committed bindings.
 
