@@ -408,6 +408,12 @@ jobs:
         working-directory: reallyme/ssi
         run: node scripts/check_conformance_coverage.mjs
 
+      - name: Qualify the native trusted-list host consumer
+        working-directory: reallyme/ssi
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/reallyme/ssi/target
+        run: sh scripts/check-trusted-list-host-consumer.sh
+
       - name: Execute pinned upstream conformance evidence
         working-directory: reallyme/ssi
         run: >-
