@@ -1814,9 +1814,9 @@ dependencies = [
 
 [[package]]
 name = "memchr"
-version = "2.8.3"
+version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "minicov"
@@ -3551,9 +3551,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-jose"
-version = "0.8.2"
+version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "076f6ae9c26f5519e2c85dc5855a1f3049085c078b7c56356b59b673502fb8d5"
+checksum = "2d69695cedc0209a43142cfa3abea188eccc92203c360b86980b87cf2d316d8a"
 dependencies = [
  "flate2",
  "ml-dsa",
@@ -3569,9 +3569,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-jose-proto"
-version = "0.8.2"
+version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc4f26c33c33116166d2921ef2e08661751948c3f6e402b0a49687eccdf1199e"
+checksum = "b23fb229fefc9e3ac901c8ac560a0bec58d0c99cca925b349e88a6b8aa2d81b9"
 dependencies = [
  "base64",
  "reallyme-buffa",

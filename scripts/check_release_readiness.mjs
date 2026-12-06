@@ -1828,9 +1828,9 @@ assertContains("crates/proto/Cargo.toml", "reallyme-crypto-proto/generated");
 assertContains("Cargo.toml", 'reallyme-cose = { version = "^0.5.2"');
 assertContains("Cargo.toml", 'reallyme-cose-proto = { version = "^0.5.2"');
 assertContains("fuzz/Cargo.toml", 'reallyme-cose = { version = "^0.5.2"');
-assertContains("Cargo.toml", 'reallyme-jose = { version = "^0.8.2"');
-assertContains("Cargo.toml", 'reallyme-jose-proto = { version = "^0.8.2"');
-assertContains("Cargo.toml", 'envelopes-jwt = { package = "reallyme-jose", version = "^0.8.2"');
+assertContains("Cargo.toml", 'reallyme-jose = { version = "^0.8.3"');
+assertContains("Cargo.toml", 'reallyme-jose-proto = { version = "^0.8.3"');
+assertContains("Cargo.toml", 'envelopes-jwt = { package = "reallyme-jose", version = "^0.8.3"');
 for (const dependency of [
   "reallyme-codec",
   "reallyme-cose",

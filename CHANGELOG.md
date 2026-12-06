@@ -2,7 +2,7 @@
 
 ## 0.8.4
 
-- Use ReallyMe Crypto 0.5.3, COSE 0.5.2, JOSE 0.8.2, and Codec 0.4.7.
+- Use ReallyMe Crypto 0.5.3, COSE 0.5.2, JOSE 0.8.3, and Codec 0.4.7.
 - Export the schema-defined passport issuer profile from `reallyme-mdoc`
   without requiring a crypto provider feature.
 - Verify SD-JWT receipts and stored credentials with a caller-authenticated

@@ -110,8 +110,8 @@ reallyme-cose-proto = { version = "^0.5.2", default-features = false }
 # Rust types used across identity boundaries remain compatible.
 reallyme-crypto = { version = "^0.5.3", default-features = false }
 reallyme-crypto-proto = { version = "^0.5.3", default-features = false }
-reallyme-jose = { version = "^0.8.2", default-features = false }
-reallyme-jose-proto = { version = "^0.8.2", default-features = false }
+reallyme-jose = { version = "^0.8.3", default-features = false }
+reallyme-jose-proto = { version = "^0.8.3", default-features = false }
 reallyme-compression-brotli = { path = "crates/compression/brotli", version = "^0.8.4" }
 reallyme-credential-audit = { path = "crates/audit", version = "^0.8.4", default-features = false }
 reallyme-credential = { path = "crates/credential", version = "^0.8.4", default-features = false }
@@ -123,7 +123,7 @@ identity-credential-status-core = { package = "reallyme-credential-status", path
 identity-revocation-core = { package = "reallyme-revocation", path = "crates/revocation", version = "^0.8.4", default-features = false }
 identity-presentation-vp-core = { package = "reallyme-vp-core", path = "crates/presentation/core", version = "^0.8.4", default-features = false }
 envelopes-x509 = { package = "reallyme-trust-x509", path = "crates/trust/x509", version = "^0.8.4" }
-envelopes-jwt = { package = "reallyme-jose", version = "^0.8.2", default-features = false }
+envelopes-jwt = { package = "reallyme-jose", version = "^0.8.3", default-features = false }
 
 [profile.release]
 lto = true

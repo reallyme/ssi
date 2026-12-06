@@ -16,7 +16,7 @@ workflows for the release commit, then **Crates Package Preflight** with
 version `0.8.4` and the full commit SHA.
 Publish only after those gates pass.
 
-SSI requires ReallyMe Crypto 0.5.3, Codec 0.4.7, Buffa 0.1.3, JOSE 0.8.2, and
+SSI requires ReallyMe Crypto 0.5.3, Codec 0.4.7, Buffa 0.1.3, JOSE 0.8.3, and
 COSE/COSE Proto 0.5.2. Production dependency declarations use crates.io
 versions. Lockfiles and conformance evidence must match these releases before
 packaging.
