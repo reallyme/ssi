@@ -24,6 +24,7 @@ const MAX_OCSP_EXTENSIONS: usize = 64;
 
 /// Digest algorithm of the unique matching `SingleResponse`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub(crate) enum MatchingDigest {
     Sha1,
     Sha256,

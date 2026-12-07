@@ -148,6 +148,18 @@
     "exclusion_reason": null
   },
   {
+    "id": "TOKEN-STATUS-LIST-MUST-004",
+    "source": "I-D-OAUTH-STATUS-LIST-21",
+    "section": "9.3",
+    "keyword": "MUST",
+    "feature": "token_status_list_aggregation_json",
+    "implementation": ["crates/status/src/token_status_list/aggregation.rs"],
+    "positive_tests": ["preserves_uri_spelling_and_order_and_accepts_extensions"],
+    "negative_tests": ["rejects_duplicate_fields_after_decoding_their_names", "rejects_wrong_json_shapes_trailing_values_and_nonstrings", "rejects_relative_references_and_malformed_uri_syntax", "accepts_exact_limits_and_rejects_oversized_input_arrays_and_strings", "bounds_nesting_in_ignored_members"],
+    "applicable": true,
+    "exclusion_reason": null
+  },
+  {
     "id": "OCSP-MUST-001",
     "source": "RFC6960",
     "section": "3.2, 3.3, 4.2.1, 4.2.2.2, and 4.2.2.3",

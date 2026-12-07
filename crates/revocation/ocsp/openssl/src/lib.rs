@@ -10,11 +10,7 @@ pub use error::OcspOpenSslError;
 
 /// DER parsing and signature verification for OCSP responses.
 #[cfg(not(target_arch = "wasm32"))]
-pub mod parse {
-    pub use identity_revocation_core::ocsp::{
-        parse_ocsp_response_der, parse_ocsp_response_der_with_nonce,
-    };
-}
+pub mod parse;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use identity_revocation_core::ocsp::ParsedOcspResponse as VerifiedOcspResponse;

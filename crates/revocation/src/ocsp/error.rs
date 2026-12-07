@@ -7,6 +7,7 @@ use thiserror::Error;
 
 /// Typed OCSP status-check failures.
 #[derive(Debug, Error, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum OcspError {
     /// Certificate status is revoked.
     #[error("certificate revoked")]

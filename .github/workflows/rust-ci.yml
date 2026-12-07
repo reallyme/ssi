@@ -60,6 +60,9 @@ jobs:
       - name: Test reallyme-credential-status at its declared MSRV
         run: cargo +1.100.0 test --locked --package reallyme-credential-status --all-features
 
+      - name: Test reallyme-single-use at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-single-use --all-features
+
       - name: Test reallyme-data-integrity at its declared MSRV
         run: cargo +1.100.0 test --locked --package reallyme-data-integrity --all-features
 
@@ -531,6 +534,14 @@ jobs:
           CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
         run: >-
           cargo test --locked -p identity-revocation-ocsp-dispatch
+          --no-default-features --features wasm --target wasm32-unknown-unknown
+
+      - name: Test Wasm single-use clock injection
+        working-directory: reallyme/ssi
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
+        run: >-
+          cargo test --locked -p reallyme-single-use --test wasm_clock_tests
           --no-default-features --features wasm --target wasm32-unknown-unknown
 
       - name: Test Wasm X.509 signatures and GeneralName syntax

@@ -11,6 +11,7 @@ use zeroize::Zeroize;
 use super::{namespace_index, SingleUseNamespace, SINGLE_USE_NAMESPACE_COUNT};
 
 #[derive(Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[non_exhaustive]
 pub(super) enum SingleUseKeyKind {
     Consumable,
     Recorded,

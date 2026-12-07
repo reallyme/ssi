@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+//! DER parsing and signature verification for OCSP responses.
+
+pub use identity_revocation_core::ocsp::{
+    parse_ocsp_response_der, parse_ocsp_response_der_with_nonce,
+};

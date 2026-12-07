@@ -2691,6 +2691,7 @@ version = "0.9.0"
 dependencies = [
  "ciborium",
  "flate2",
+ "iri-string",
  "reallyme-buffa",
  "reallyme-buffa-types",
  "reallyme-codec",
@@ -3679,6 +3680,7 @@ version = "0.9.0"
 dependencies = [
  "reallyme-ssi-proto",
  "thiserror",
+ "wasm-bindgen-test",
  "zeroize",
 ]
 

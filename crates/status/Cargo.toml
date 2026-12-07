@@ -57,7 +57,8 @@ identity-core-primitives = { workspace = true, optional = true }
 buffa = { workspace = true, optional = true }
 buffa-types = { workspace = true, optional = true }
 flate2 = { workspace = true }
-reallyme-codec = { workspace = true, features = ["base64", "base64url", "cbor"] }
+iri-string = { version = "^0.7.15", default-features = false }
+reallyme-codec = { workspace = true, features = ["base64", "base64url", "cbor", "json"] }
 reallyme-cose = { workspace = true, optional = true }
 reallyme-crypto = { workspace = true, optional = true, features = ["jwk", "operation-response", "signer"] }
 reallyme-ssi-proto = { workspace = true }

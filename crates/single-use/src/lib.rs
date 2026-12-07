@@ -9,6 +9,12 @@
 //! consumed exactly once. It backs replay protection for DPoP `jti`, wallet
 //! attestation `jti`, OpenID4VCI credential nonces (`c_nonce`), and OpenID4VP
 //! request nonces, so those consumers do not each reimplement the same policy.
+//!
+//! On native targets the in-memory store can use the operating-system wall
+//! clock and a process-monotonic clock. For browser or bare Wasm, construct it
+//! with [`InMemorySingleUseStore::with_clock_and_limits`] and supply a trusted
+//! [`SingleUseClock`] with both Unix and monotonic seconds. The Cargo features
+//! select the consumer lane; the target determines system-clock availability.
 
 mod store;
 

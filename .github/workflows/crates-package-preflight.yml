@@ -266,7 +266,7 @@ jobs:
           stage="${RUNNER_TEMP}/ssi-crate-archives"
           mkdir -p "$stage"
           archives=(target/package/*-"${REVIEWED_VERSION}".crate)
-          test "${#archives[@]}" -eq 35
+          test "${#archives[@]}" -eq 36
           for archive in "${archives[@]}"; do
             test -f "$archive"
             cp -- "$archive" "$stage/"
@@ -336,7 +336,7 @@ jobs:
             echo
             echo "- Version: \`${RELEASE_VERSION}\`"
             echo "- Commit: \`${RELEASE_SHA}\`"
-            echo "- Publish set: 35 approved SSI crates in verified dependency order"
+            echo "- Publish set: 36 approved SSI crates in verified dependency order"
             echo "- Conformance evidence: \`reallyme-ssi-conformance-${RELEASE_VERSION}-${RELEASE_SHA}\`"
             echo "- Attestation run ID: \`${GITHUB_RUN_ID}\`"
           } >> "$GITHUB_STEP_SUMMARY"
