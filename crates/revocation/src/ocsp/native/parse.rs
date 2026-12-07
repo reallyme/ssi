@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use envelopes_x509::parse_cert_der;
-use identity_revocation_ocsp_core::{OcspCertStatus, OcspError};
+use crate::ocsp::{OcspCertStatus, OcspError};
+use reallyme_trust_x509::parse_cert_der;
 
 use openssl::hash::MessageDigest;
 use openssl::ocsp::{
@@ -15,15 +15,14 @@ use openssl::x509::store::X509StoreBuilder;
 use openssl::x509::verify::{X509VerifyFlags, X509VerifyParam};
 use openssl::x509::X509;
 
-use crate::bind_response::{bind_response_to_certificates_with_nonce, validate_response_nonce};
-use crate::cert_id_match::{
+use super::bind_response::{bind_response_to_certificates_with_nonce, validate_response_nonce};
+use super::cert_id_match::{
     embedded_responder_certificates, response_nonce_for_request, unique_matching_digest,
     validated_response_produced_at, MatchingDigest,
 };
-use crate::model::{UnverifiedOcspResponse, VerifiedOcspResponse};
+use super::model::UnverifiedOcspResponse;
+use crate::ocsp::ParsedOcspResponse;
 
-const MAX_OCSP_RESPONSE_DER_BYTES: usize = 1_048_576;
-const MAX_OCSP_EXTRA_CERTIFICATES: usize = 16;
 const MAX_OCSP_PRODUCED_AT_FUTURE_SKEW_SECONDS: u64 = 300;
 const OID_EKU_OCSP_SIGNING: &str = "1.3.6.1.5.5.7.3.9";
 const WEAK_CERTIFICATE_SIGNATURE_OIDS: &[&str] = &[
@@ -34,37 +33,15 @@ const WEAK_CERTIFICATE_SIGNATURE_OIDS: &[&str] = &[
     "1.3.14.3.2.29",
 ];
 
-/// Parse an OCSP response (DER) using OpenSSL.
-///
-/// - Validates response status
-/// - Verifies the response signature and responder chain at `now_unix`
-/// - Selects exactly one SHA-256 or legacy SHA-1 RFC 6960 CertID
-/// - Extracts per-certificate OCSP status
-pub fn parse_ocsp_response_der(
-    der: &[u8],
-    cert_der: &[u8],
-    issuer_der: &[u8],
-    extra_certs_der: &[Vec<u8>],
-    now_unix: u64,
-) -> Result<VerifiedOcspResponse, OcspError> {
-    if der.is_empty()
-        || der.len() > MAX_OCSP_RESPONSE_DER_BYTES
-        || extra_certs_der.len() > MAX_OCSP_EXTRA_CERTIFICATES
-    {
-        return Err(OcspError::InvalidResponse);
-    }
-    parse_ocsp_response_der_with_nonce(der, cert_der, issuer_der, extra_certs_der, now_unix, None)
-}
-
 /// Parse and verify an OCSP response and bind its signed nonce to the request.
-pub fn parse_ocsp_response_der_with_nonce(
+pub(in crate::ocsp) fn parse_ocsp_response_der_with_nonce(
     der: &[u8],
     cert_der: &[u8],
     issuer_der: &[u8],
     extra_certs_der: &[Vec<u8>],
     now_unix: u64,
     expected_nonce: Option<&[u8]>,
-) -> Result<VerifiedOcspResponse, OcspError> {
+) -> Result<ParsedOcspResponse, OcspError> {
     let cert = X509::from_der(cert_der).map_err(|_| OcspError::InvalidResponse)?;
     let issuer = X509::from_der(issuer_der).map_err(|_| OcspError::InvalidResponse)?;
     let mut extra_certs = Vec::new();

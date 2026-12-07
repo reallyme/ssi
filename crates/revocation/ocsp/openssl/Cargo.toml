@@ -15,14 +15,8 @@ native = []
 
 [dependencies]
 thiserror = { workspace = true }
-time = "0.3.55"
-
-identity-revocation-ocsp-core = { version = "^0.9.0", path = "../core" }
 reallyme-ssi-proto = { workspace = true }
-reallyme-crypto = { workspace = true, features = ["constant-time", "sha2"] }
-envelopes-x509 = { workspace = true }
+identity-revocation-core = { workspace = true, features = ["ocsp-openssl"] }
 
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-openssl = "0.10.82"
 [lints]
 workspace = true

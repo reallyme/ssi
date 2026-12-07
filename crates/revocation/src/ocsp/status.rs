@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-pub use identity_revocation_core::{OcspPolicy, DEFAULT_MAX_OCSP_AGE_SECS};
+pub use crate::{OcspPolicy, DEFAULT_MAX_OCSP_AGE_SECS};
 
 /// Largest OCSP nonce accepted from a responder.
 pub const MAX_OCSP_NONCE_BYTES: usize = 32;

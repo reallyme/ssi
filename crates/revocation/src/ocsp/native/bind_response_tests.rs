@@ -11,23 +11,23 @@
 )]
 //! Tests for binding host-produced OCSP results to submitted certificates.
 
-use envelopes_x509::parse_cert_der;
-use identity_revocation_ocsp_core::{OcspCertStatus, OcspError, OcspExtension};
+use crate::ocsp::{OcspCertStatus, OcspError, OcspExtension};
+use reallyme_trust_x509::parse_cert_der;
 
-use crate::bind_response::bind_response_to_certificates_with_nonce;
-use crate::model::UnverifiedOcspResponse;
+use super::bind_response_to_certificates_with_nonce;
+use crate::ocsp::native::model::UnverifiedOcspResponse;
 
 fn bind_response_to_certificates(
     response: UnverifiedOcspResponse,
     cert_der: &[u8],
     issuer_der: &[u8],
-) -> Result<crate::VerifiedOcspResponse, OcspError> {
+) -> Result<crate::ocsp::ParsedOcspResponse, OcspError> {
     bind_response_to_certificates_with_nonce(response, cert_der, issuer_der, None)
 }
 
 fn fixture(name: &str) -> Vec<u8> {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures")
+        .join("tests/ocsp-fixtures")
         .join(name);
     std::fs::read(path).unwrap()
 }

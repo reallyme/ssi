@@ -10,15 +10,7 @@ publish = false
 license = "MIT OR Apache-2.0"
 
 [dependencies]
-thiserror = { workspace = true }
-serde = { version = "1.0.229", features = ["derive"] }
 identity-revocation-core = { workspace = true }
-reallyme-ssi-proto = { workspace = true }
 
-envelopes-x509 = { workspace = true }
-reallyme-crypto = { workspace = true }
-
-[dev-dependencies]
-time = "0.3.55"
 [lints]
 workspace = true

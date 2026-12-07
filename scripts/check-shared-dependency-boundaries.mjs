@@ -46,7 +46,7 @@ requireText("crates/did/methods/key/src/method.rs", "lookup_prefix");
 requireText("crates/did/methods/key/src/method.rs", "prefix_for_name");
 
 requireText("crates/trust/x509/src/model/key_identifier.rs", "subject_key_identifier_sha1");
-requireText("crates/revocation/ocsp/openssl/src/bind_response.rs", "operations::constant_time::equal");
+requireText("crates/revocation/src/ocsp/native/bind_response.rs", "operations::constant_time::equal");
 requireText("crates/revocation/src/crl_openssl/read_crl_der.rs", "frame_prefix");
 requireText("crates/eudi/etsi-eaa-conformance/src/pid_claims.rs", "base64_to_bytes");
 requireText("crates/envelopes/data_integrity/src/suites/es256_jws_cid_2025/source/sign.rs", "sign_es256_jws");

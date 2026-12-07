@@ -1465,13 +1465,7 @@ dependencies = [
 name = "identity-revocation-ocsp-core"
 version = "0.9.0"
 dependencies = [
- "reallyme-crypto",
  "reallyme-revocation",
- "reallyme-ssi-proto",
- "reallyme-trust-x509",
- "serde",
- "thiserror",
- "time",
 ]
 
 [[package]]
@@ -1479,14 +1473,7 @@ name = "identity-revocation-ocsp-dispatch"
 version = "0.9.0"
 dependencies = [
  "identity-revocation-ocsp-core",
- "identity-revocation-ocsp-openssl",
- "openssl",
- "reallyme-codec-base64url",
- "reallyme-crypto",
  "reallyme-revocation",
- "reallyme-trust-x509",
- "serde_json",
- "time",
  "wasm-bindgen-test",
 ]
 
@@ -1494,13 +1481,9 @@ dependencies = [
 name = "identity-revocation-ocsp-openssl"
 version = "0.9.0"
 dependencies = [
- "identity-revocation-ocsp-core",
- "openssl",
- "reallyme-crypto",
+ "reallyme-revocation",
  "reallyme-ssi-proto",
- "reallyme-trust-x509",
  "thiserror",
- "time",
 ]
 
 [[package]]
@@ -3660,6 +3643,7 @@ dependencies = [
  "openssl",
  "reallyme-codec",
  "reallyme-credential-status",
+ "reallyme-crypto",
  "reallyme-ssi-proto",
  "reallyme-trust-x509",
  "serde",

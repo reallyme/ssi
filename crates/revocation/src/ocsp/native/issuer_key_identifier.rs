@@ -5,7 +5,7 @@
 //! Issuer key identifier derivation used to match OCSP responses to
 //! certificates through their authorityKeyIdentifier.
 
-use identity_revocation_ocsp_core::OcspError;
+use crate::ocsp::OcspError;
 
 const DER_TAG_SEQUENCE: u8 = 0x30;
 const DER_TAG_BIT_STRING: u8 = 0x03;

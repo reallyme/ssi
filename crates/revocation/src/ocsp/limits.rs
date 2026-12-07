@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use identity_revocation_ocsp_core::OcspError;
+use crate::ocsp::OcspError;
 
 pub(crate) const MAX_OCSP_RESPONSE_DER_BYTES: usize = 1_048_576;
 pub(crate) const MAX_OCSP_CERTIFICATE_DER_BYTES: usize = 65_536;

@@ -12,6 +12,9 @@ mod composite;
 mod error;
 mod legacy_json;
 mod model;
+
+/// Local verification and status checking for OCSP responses.
+pub mod ocsp;
 mod presets;
 mod statuslist;
 

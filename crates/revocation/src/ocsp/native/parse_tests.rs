@@ -2,8 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(clippy::unwrap_used)]
+
 use super::{parse_decimal_u8, parse_seconds, validate_delegated_responder_key_usage};
-use identity_revocation_ocsp_core::OcspError;
+use crate::ocsp::OcspError;
 use openssl::asn1::{Asn1Integer, Asn1Time};
 use openssl::bn::BigNum;
 use openssl::hash::MessageDigest;

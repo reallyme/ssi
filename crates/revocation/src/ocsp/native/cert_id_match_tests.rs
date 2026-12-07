@@ -2,13 +2,14 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(clippy::unwrap_used)]
 #![allow(clippy::arithmetic_side_effects)]
 
 use super::{
     response_nonce_for_request, unique_matching_digest_in_responses, ExpectedCertId,
     MatchingDigest, OID_BASIC_OCSP_RESPONSE, OID_OCSP_NONCE, OID_SHA1, OID_SHA256,
 };
-use identity_revocation_ocsp_core::OcspError;
+use crate::ocsp::OcspError;
 
 const OID_SHA256_WITH_RSA: &[u8] = &[0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x0b];
 
