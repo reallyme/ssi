@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use identity_revocation_ocsp_core::OcspError;
+use crate::ocsp::OcspError;
 
 use super::limits::{
     validate_ocsp_inputs, MAX_OCSP_CERTIFICATE_DER_BYTES, MAX_OCSP_EXTRA_CERTIFICATES,

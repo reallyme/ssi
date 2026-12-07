@@ -1991,22 +1991,22 @@ impl<'a> ::buffa::MessageName for PublicKeyRefView<'a> {
 ::buffa::unsafe_impl_view_lifetime_parametric!(PublicKeyRefView);
 /// Issuer and subject references, holder binding, and issuer signatures.
 ///
-/// PartyReference identifies an issuer or credential subject. Absence is an
-/// explicit semantic state rather than an empty string.
+/// A profile-specific credential issuer identifier. A credential must identify
+/// its issuer. Field 7 was used for omission by the former shared message.
 #[derive(Clone, Default)]
-pub struct PartyReferenceView<'a> {
+pub struct IssuerIdentifierView<'a> {
     pub kind: ::core::option::Option<
-        super::super::__buffa::view::oneof::party_reference::Kind<'a>,
+        super::super::__buffa::view::oneof::issuer_identifier::Kind<'a>,
     >,
 }
-impl<'a> ::core::fmt::Debug for PartyReferenceView<'a> {
+impl<'a> ::core::fmt::Debug for IssuerIdentifierView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("PartyReferenceView")
+        f.debug_struct("IssuerIdentifierView")
             .field("kind", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
-impl<'a> ::buffa::sensitive::Zeroize for PartyReferenceView<'a> {
+impl<'a> ::buffa::sensitive::Zeroize for IssuerIdentifierView<'a> {
     fn zeroize(&mut self) {
         fn __requires_view_wipe_owner<
             T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
@@ -2017,20 +2017,17 @@ impl<'a> ::buffa::sensitive::Zeroize for PartyReferenceView<'a> {
         __requires_view_wipe_owner::<
             super::super::__buffa::view::PublicKeyMaterialView<'a>,
         >();
-        __requires_view_wipe_owner::<
-            super::super::__buffa::view::AbsentPartyReferenceView<'a>,
-        >();
         ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
     }
 }
-impl<'a> ::buffa::sensitive::ZeroizeOnDrop for PartyReferenceView<'a> {}
-impl<'a> ::core::ops::Drop for PartyReferenceView<'a> {
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for IssuerIdentifierView<'a> {}
+impl<'a> ::core::ops::Drop for IssuerIdentifierView<'a> {
     fn drop(&mut self) {
         ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
-impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
-    type Owned = super::super::PartyReference;
+impl<'a> ::buffa::MessageView<'a> for IssuerIdentifierView<'a> {
+    type Owned = super::super::IssuerIdentifier;
     fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
         let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
         let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
@@ -2065,7 +2062,7 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.kind = ::core::option::Option::Some(
-                    super::super::__buffa::view::oneof::party_reference::Kind::Did(
+                    super::super::__buffa::view::oneof::issuer_identifier::Kind::Did(
                         ::buffa::types::borrow_str(&mut cur)?,
                     ),
                 );
@@ -2078,7 +2075,7 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 if let ::core::option::Option::Some(
-                    super::super::__buffa::view::oneof::party_reference::Kind::X509Subject(
+                    super::super::__buffa::view::oneof::issuer_identifier::Kind::X509Subject(
                         ref mut existing,
                     ),
                 ) = view.kind
@@ -2090,7 +2087,7 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
                     )?;
                 } else {
                     view.kind = ::core::option::Option::Some(
-                        super::super::__buffa::view::oneof::party_reference::Kind::X509Subject(
+                        super::super::__buffa::view::oneof::issuer_identifier::Kind::X509Subject(
                             ::buffa::alloc::boxed::Box::new(
                                 <super::super::__buffa::view::X509SubjectReferenceView as ::buffa::MessageView>::decode_view_ctx(
                                     sub,
@@ -2109,7 +2106,7 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 if let ::core::option::Option::Some(
-                    super::super::__buffa::view::oneof::party_reference::Kind::PublicKey(
+                    super::super::__buffa::view::oneof::issuer_identifier::Kind::PublicKey(
                         ref mut existing,
                     ),
                 ) = view.kind
@@ -2121,7 +2118,7 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
                     )?;
                 } else {
                     view.kind = ::core::option::Option::Some(
-                        super::super::__buffa::view::oneof::party_reference::Kind::PublicKey(
+                        super::super::__buffa::view::oneof::issuer_identifier::Kind::PublicKey(
                             ::buffa::alloc::boxed::Box::new(
                                 <super::super::__buffa::view::PublicKeyMaterialView as ::buffa::MessageView>::decode_view_ctx(
                                     sub,
@@ -2138,7 +2135,7 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.kind = ::core::option::Option::Some(
-                    super::super::__buffa::view::oneof::party_reference::Kind::FederationEntityId(
+                    super::super::__buffa::view::oneof::issuer_identifier::Kind::FederationEntityId(
                         ::buffa::types::borrow_str(&mut cur)?,
                     ),
                 );
@@ -2149,7 +2146,7 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.kind = ::core::option::Option::Some(
-                    super::super::__buffa::view::oneof::party_reference::Kind::OpaqueIdentifier(
+                    super::super::__buffa::view::oneof::issuer_identifier::Kind::OpaqueIdentifier(
                         ::buffa::types::borrow_str(&mut cur)?,
                     ),
                 );
@@ -2160,7 +2157,444 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.kind = ::core::option::Option::Some(
-                    super::super::__buffa::view::oneof::party_reference::Kind::Uri(
+                    super::super::__buffa::view::oneof::issuer_identifier::Kind::Uri(
+                        ::buffa::types::borrow_str(&mut cur)?,
+                    ),
+                );
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<super::super::IssuerIdentifier, ::buffa::DecodeError> {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<super::super::IssuerIdentifier, ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::IssuerIdentifier as ::core::default::Default>::default();
+        __owned.kind = match self.kind.as_ref() {
+            ::core::option::Option::Some(v) => {
+                ::core::option::Option::Some(
+                    match v {
+                        super::super::__buffa::view::oneof::issuer_identifier::Kind::Did(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::issuer_identifier::Kind::Did(
+                                ::buffa::ProtoString::copy_from_str(v),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::issuer_identifier::Kind::X509Subject(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::issuer_identifier::Kind::X509Subject(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::issuer_identifier::Kind::PublicKey(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::issuer_identifier::Kind::PublicKey(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::issuer_identifier::Kind::FederationEntityId(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::issuer_identifier::Kind::FederationEntityId(
+                                ::buffa::ProtoString::copy_from_str(v),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::issuer_identifier::Kind::OpaqueIdentifier(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::issuer_identifier::Kind::OpaqueIdentifier(
+                                ::buffa::ProtoString::copy_from_str(v),
+                            )
+                        }
+                        super::super::__buffa::view::oneof::issuer_identifier::Kind::Uri(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::issuer_identifier::Kind::Uri(
+                                ::buffa::ProtoString::copy_from_str(v),
+                            )
+                        }
+                    },
+                )
+            }
+            ::core::option::Option::None => ::core::option::Option::None,
+        };
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for IssuerIdentifierView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(ref v) = self.kind {
+            match v {
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::Did(x) => {
+                    size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
+                }
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::X509Subject(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::PublicKey(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::FederationEntityId(
+                    x,
+                ) => {
+                    size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
+                }
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::OpaqueIdentifier(
+                    x,
+                ) => {
+                    size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
+                }
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::Uri(x) => {
+                    size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
+                }
+            }
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(ref v) = self.kind {
+            match v {
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::Did(x) => {
+                    ::buffa::types::put_string_field(1u32, x, buf);
+                }
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::X509Subject(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        2u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::PublicKey(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        3u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::FederationEntityId(
+                    x,
+                ) => {
+                    ::buffa::types::put_string_field(4u32, x, buf);
+                }
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::OpaqueIdentifier(
+                    x,
+                ) => {
+                    ::buffa::types::put_string_field(5u32, x, buf);
+                }
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::Uri(x) => {
+                    ::buffa::types::put_string_field(6u32, x, buf);
+                }
+            }
+        }
+    }
+}
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for IssuerIdentifierView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if let ::core::option::Option::Some(ref __ov) = self.kind {
+            match __ov {
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::Did(v) => {
+                    __map
+                        .serialize_entry(
+                            "did",
+                            &::buffa::json_helpers::StringPolicyJson::<
+                                ::buffa_types::sensitive::SecretString,
+                            >::new(v),
+                        )?;
+                }
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::X509Subject(
+                    v,
+                ) => {
+                    __map.serialize_entry("x509Subject", v)?;
+                }
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::PublicKey(
+                    v,
+                ) => {
+                    __map.serialize_entry("publicKey", v)?;
+                }
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::FederationEntityId(
+                    v,
+                ) => {
+                    __map
+                        .serialize_entry(
+                            "federationEntityId",
+                            &::buffa::json_helpers::StringPolicyJson::<
+                                ::buffa_types::sensitive::SecretString,
+                            >::new(v),
+                        )?;
+                }
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::OpaqueIdentifier(
+                    v,
+                ) => {
+                    __map
+                        .serialize_entry(
+                            "opaqueIdentifier",
+                            &::buffa::json_helpers::StringPolicyJson::<
+                                ::buffa_types::sensitive::SecretString,
+                            >::new(v),
+                        )?;
+                }
+                super::super::__buffa::view::oneof::issuer_identifier::Kind::Uri(v) => {
+                    __map
+                        .serialize_entry(
+                            "uri",
+                            &::buffa::json_helpers::StringPolicyJson::<
+                                ::buffa_types::sensitive::SecretString,
+                            >::new(v),
+                        )?;
+                }
+            }
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for IssuerIdentifierView<'a> {
+    const PACKAGE: &'static str = "identity.credential.v1";
+    const NAME: &'static str = "IssuerIdentifier";
+    const FULL_NAME: &'static str = "identity.credential.v1.IssuerIdentifier";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.IssuerIdentifier";
+}
+::buffa::impl_default_view_instance!(IssuerIdentifierView);
+::buffa::impl_view_reborrow!(IssuerIdentifierView);
+::buffa::unsafe_impl_view_lifetime_parametric!(IssuerIdentifierView);
+/// The identifier of a credential subject when the credential profile provides one.
+#[derive(Clone, Default)]
+pub struct CredentialSubjectIdentifierView<'a> {
+    pub kind: ::core::option::Option<
+        super::super::__buffa::view::oneof::credential_subject_identifier::Kind<'a>,
+    >,
+}
+impl<'a> ::core::fmt::Debug for CredentialSubjectIdentifierView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CredentialSubjectIdentifierView")
+            .field("kind", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for CredentialSubjectIdentifierView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::X509SubjectReferenceView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::PublicKeyMaterialView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::CredentialSubjectIdentifierOmissionView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for CredentialSubjectIdentifierView<'a> {}
+impl<'a> ::core::ops::Drop for CredentialSubjectIdentifierView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for CredentialSubjectIdentifierView<'a> {
+    type Owned = super::super::CredentialSubjectIdentifier;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.kind = ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::credential_subject_identifier::Kind::Did(
+                        ::buffa::types::borrow_str(&mut cur)?,
+                    ),
+                );
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::credential_subject_identifier::Kind::X509Subject(
+                        ref mut existing,
+                    ),
+                ) = view.kind
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.kind = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::credential_subject_identifier::Kind::X509Subject(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::X509SubjectReferenceView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::credential_subject_identifier::Kind::PublicKey(
+                        ref mut existing,
+                    ),
+                ) = view.kind
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.kind = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::credential_subject_identifier::Kind::PublicKey(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::PublicKeyMaterialView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.kind = ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::credential_subject_identifier::Kind::FederationEntityId(
+                        ::buffa::types::borrow_str(&mut cur)?,
+                    ),
+                );
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.kind = ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::credential_subject_identifier::Kind::OpaqueIdentifier(
+                        ::buffa::types::borrow_str(&mut cur)?,
+                    ),
+                );
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.kind = ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::credential_subject_identifier::Kind::Uri(
                         ::buffa::types::borrow_str(&mut cur)?,
                     ),
                 );
@@ -2173,7 +2607,7 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 if let ::core::option::Option::Some(
-                    super::super::__buffa::view::oneof::party_reference::Kind::Absent(
+                    super::super::__buffa::view::oneof::credential_subject_identifier::Kind::OmittedIdentifier(
                         ref mut existing,
                     ),
                 ) = view.kind
@@ -2185,9 +2619,9 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
                     )?;
                 } else {
                     view.kind = ::core::option::Option::Some(
-                        super::super::__buffa::view::oneof::party_reference::Kind::Absent(
+                        super::super::__buffa::view::oneof::credential_subject_identifier::Kind::OmittedIdentifier(
                             ::buffa::alloc::boxed::Box::new(
-                                <super::super::__buffa::view::AbsentPartyReferenceView as ::buffa::MessageView>::decode_view_ctx(
+                                <super::super::__buffa::view::CredentialSubjectIdentifierOmissionView as ::buffa::MessageView>::decode_view_ctx(
                                     sub,
                                     __sub_ctx,
                                 )?,
@@ -2204,7 +2638,10 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
     }
     fn to_owned_message(
         &self,
-    ) -> ::core::result::Result<super::super::PartyReference, ::buffa::DecodeError> {
+    ) -> ::core::result::Result<
+        super::super::CredentialSubjectIdentifier,
+        ::buffa::DecodeError,
+    > {
         self.to_owned_from_source(None)
     }
     #[allow(
@@ -2215,65 +2652,68 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
     fn to_owned_from_source(
         &self,
         __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
-    ) -> ::core::result::Result<super::super::PartyReference, ::buffa::DecodeError> {
+    ) -> ::core::result::Result<
+        super::super::CredentialSubjectIdentifier,
+        ::buffa::DecodeError,
+    > {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        let mut __owned = <super::super::PartyReference as ::core::default::Default>::default();
+        let mut __owned = <super::super::CredentialSubjectIdentifier as ::core::default::Default>::default();
         __owned.kind = match self.kind.as_ref() {
             ::core::option::Option::Some(v) => {
                 ::core::option::Option::Some(
                     match v {
-                        super::super::__buffa::view::oneof::party_reference::Kind::Did(
+                        super::super::__buffa::view::oneof::credential_subject_identifier::Kind::Did(
                             v,
                         ) => {
-                            super::super::__buffa::oneof::party_reference::Kind::Did(
+                            super::super::__buffa::oneof::credential_subject_identifier::Kind::Did(
                                 ::buffa::ProtoString::copy_from_str(v),
                             )
                         }
-                        super::super::__buffa::view::oneof::party_reference::Kind::X509Subject(
+                        super::super::__buffa::view::oneof::credential_subject_identifier::Kind::X509Subject(
                             v,
                         ) => {
-                            super::super::__buffa::oneof::party_reference::Kind::X509Subject(
+                            super::super::__buffa::oneof::credential_subject_identifier::Kind::X509Subject(
                                 ::buffa::alloc::boxed::Box::new(
                                     v.to_owned_from_source(__buffa_src)?,
                                 ),
                             )
                         }
-                        super::super::__buffa::view::oneof::party_reference::Kind::PublicKey(
+                        super::super::__buffa::view::oneof::credential_subject_identifier::Kind::PublicKey(
                             v,
                         ) => {
-                            super::super::__buffa::oneof::party_reference::Kind::PublicKey(
+                            super::super::__buffa::oneof::credential_subject_identifier::Kind::PublicKey(
                                 ::buffa::alloc::boxed::Box::new(
                                     v.to_owned_from_source(__buffa_src)?,
                                 ),
                             )
                         }
-                        super::super::__buffa::view::oneof::party_reference::Kind::FederationEntityId(
+                        super::super::__buffa::view::oneof::credential_subject_identifier::Kind::FederationEntityId(
                             v,
                         ) => {
-                            super::super::__buffa::oneof::party_reference::Kind::FederationEntityId(
+                            super::super::__buffa::oneof::credential_subject_identifier::Kind::FederationEntityId(
                                 ::buffa::ProtoString::copy_from_str(v),
                             )
                         }
-                        super::super::__buffa::view::oneof::party_reference::Kind::OpaqueIdentifier(
+                        super::super::__buffa::view::oneof::credential_subject_identifier::Kind::OpaqueIdentifier(
                             v,
                         ) => {
-                            super::super::__buffa::oneof::party_reference::Kind::OpaqueIdentifier(
+                            super::super::__buffa::oneof::credential_subject_identifier::Kind::OpaqueIdentifier(
                                 ::buffa::ProtoString::copy_from_str(v),
                             )
                         }
-                        super::super::__buffa::view::oneof::party_reference::Kind::Uri(
+                        super::super::__buffa::view::oneof::credential_subject_identifier::Kind::Uri(
                             v,
                         ) => {
-                            super::super::__buffa::oneof::party_reference::Kind::Uri(
+                            super::super::__buffa::oneof::credential_subject_identifier::Kind::Uri(
                                 ::buffa::ProtoString::copy_from_str(v),
                             )
                         }
-                        super::super::__buffa::view::oneof::party_reference::Kind::Absent(
+                        super::super::__buffa::view::oneof::credential_subject_identifier::Kind::OmittedIdentifier(
                             v,
                         ) => {
-                            super::super::__buffa::oneof::party_reference::Kind::Absent(
+                            super::super::__buffa::oneof::credential_subject_identifier::Kind::OmittedIdentifier(
                                 ::buffa::alloc::boxed::Box::new(
                                     v.to_owned_from_source(__buffa_src)?,
                                 ),
@@ -2287,7 +2727,7 @@ impl<'a> ::buffa::MessageView<'a> for PartyReferenceView<'a> {
         ::core::result::Result::Ok(__owned)
     }
 }
-impl<'a> ::buffa::ViewEncode<'a> for PartyReferenceView<'a> {
+impl<'a> ::buffa::ViewEncode<'a> for CredentialSubjectIdentifierView<'a> {
     #[allow(clippy::needless_borrow, clippy::let_and_return)]
     fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
         #[allow(unused_imports)]
@@ -2295,10 +2735,12 @@ impl<'a> ::buffa::ViewEncode<'a> for PartyReferenceView<'a> {
         let mut size = 0u64;
         if let ::core::option::Option::Some(ref v) = self.kind {
             match v {
-                super::super::__buffa::view::oneof::party_reference::Kind::Did(x) => {
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::Did(
+                    x,
+                ) => {
                     size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::X509Subject(
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::X509Subject(
                     x,
                 ) => {
                     let __slot = __cache.reserve();
@@ -2308,7 +2750,7 @@ impl<'a> ::buffa::ViewEncode<'a> for PartyReferenceView<'a> {
                         += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
                             + inner as u64;
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::PublicKey(
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::PublicKey(
                     x,
                 ) => {
                     let __slot = __cache.reserve();
@@ -2318,20 +2760,24 @@ impl<'a> ::buffa::ViewEncode<'a> for PartyReferenceView<'a> {
                         += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
                             + inner as u64;
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::FederationEntityId(
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::FederationEntityId(
                     x,
                 ) => {
                     size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::OpaqueIdentifier(
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::OpaqueIdentifier(
                     x,
                 ) => {
                     size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::Uri(x) => {
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::Uri(
+                    x,
+                ) => {
                     size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::Absent(x) => {
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::OmittedIdentifier(
+                    x,
+                ) => {
                     let __slot = __cache.reserve();
                     let inner = x.compute_size(__cache);
                     __cache.set(__slot, inner);
@@ -2353,10 +2799,12 @@ impl<'a> ::buffa::ViewEncode<'a> for PartyReferenceView<'a> {
         use ::buffa::Enumeration as _;
         if let ::core::option::Option::Some(ref v) = self.kind {
             match v {
-                super::super::__buffa::view::oneof::party_reference::Kind::Did(x) => {
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::Did(
+                    x,
+                ) => {
                     ::buffa::types::put_string_field(1u32, x, buf);
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::X509Subject(
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::X509Subject(
                     x,
                 ) => {
                     ::buffa::types::put_len_delimited_header(
@@ -2366,7 +2814,7 @@ impl<'a> ::buffa::ViewEncode<'a> for PartyReferenceView<'a> {
                     );
                     x.write_to(__cache, buf);
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::PublicKey(
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::PublicKey(
                     x,
                 ) => {
                     ::buffa::types::put_len_delimited_header(
@@ -2376,20 +2824,24 @@ impl<'a> ::buffa::ViewEncode<'a> for PartyReferenceView<'a> {
                     );
                     x.write_to(__cache, buf);
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::FederationEntityId(
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::FederationEntityId(
                     x,
                 ) => {
                     ::buffa::types::put_string_field(4u32, x, buf);
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::OpaqueIdentifier(
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::OpaqueIdentifier(
                     x,
                 ) => {
                     ::buffa::types::put_string_field(5u32, x, buf);
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::Uri(x) => {
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::Uri(
+                    x,
+                ) => {
                     ::buffa::types::put_string_field(6u32, x, buf);
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::Absent(x) => {
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::OmittedIdentifier(
+                    x,
+                ) => {
                     ::buffa::types::put_len_delimited_header(
                         7u32,
                         u64::from(__cache.consume_next()),
@@ -2412,7 +2864,7 @@ impl<'a> ::buffa::ViewEncode<'a> for PartyReferenceView<'a> {
 /// fields depends on default-omission rules; serializers that require
 /// known map lengths (e.g. `bincode`) will return a runtime error.
 /// Use the owned message type for those formats.
-impl<'__a> ::serde::Serialize for PartyReferenceView<'__a> {
+impl<'__a> ::serde::Serialize for CredentialSubjectIdentifierView<'__a> {
     fn serialize<__S: ::serde::Serializer>(
         &self,
         __s: __S,
@@ -2421,7 +2873,9 @@ impl<'__a> ::serde::Serialize for PartyReferenceView<'__a> {
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         if let ::core::option::Option::Some(ref __ov) = self.kind {
             match __ov {
-                super::super::__buffa::view::oneof::party_reference::Kind::Did(v) => {
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::Did(
+                    v,
+                ) => {
                     __map
                         .serialize_entry(
                             "did",
@@ -2430,17 +2884,17 @@ impl<'__a> ::serde::Serialize for PartyReferenceView<'__a> {
                             >::new(v),
                         )?;
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::X509Subject(
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::X509Subject(
                     v,
                 ) => {
                     __map.serialize_entry("x509Subject", v)?;
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::PublicKey(
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::PublicKey(
                     v,
                 ) => {
                     __map.serialize_entry("publicKey", v)?;
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::FederationEntityId(
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::FederationEntityId(
                     v,
                 ) => {
                     __map
@@ -2451,7 +2905,7 @@ impl<'__a> ::serde::Serialize for PartyReferenceView<'__a> {
                             >::new(v),
                         )?;
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::OpaqueIdentifier(
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::OpaqueIdentifier(
                     v,
                 ) => {
                     __map
@@ -2462,7 +2916,9 @@ impl<'__a> ::serde::Serialize for PartyReferenceView<'__a> {
                             >::new(v),
                         )?;
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::Uri(v) => {
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::Uri(
+                    v,
+                ) => {
                     __map
                         .serialize_entry(
                             "uri",
@@ -2471,44 +2927,47 @@ impl<'__a> ::serde::Serialize for PartyReferenceView<'__a> {
                             >::new(v),
                         )?;
                 }
-                super::super::__buffa::view::oneof::party_reference::Kind::Absent(v) => {
-                    __map.serialize_entry("absent", v)?;
+                super::super::__buffa::view::oneof::credential_subject_identifier::Kind::OmittedIdentifier(
+                    v,
+                ) => {
+                    __map.serialize_entry("omittedIdentifier", v)?;
                 }
             }
         }
         __map.end()
     }
 }
-impl<'a> ::buffa::MessageName for PartyReferenceView<'a> {
+impl<'a> ::buffa::MessageName for CredentialSubjectIdentifierView<'a> {
     const PACKAGE: &'static str = "identity.credential.v1";
-    const NAME: &'static str = "PartyReference";
-    const FULL_NAME: &'static str = "identity.credential.v1.PartyReference";
-    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.PartyReference";
+    const NAME: &'static str = "CredentialSubjectIdentifier";
+    const FULL_NAME: &'static str = "identity.credential.v1.CredentialSubjectIdentifier";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.CredentialSubjectIdentifier";
 }
-::buffa::impl_default_view_instance!(PartyReferenceView);
-::buffa::impl_view_reborrow!(PartyReferenceView);
-::buffa::unsafe_impl_view_lifetime_parametric!(PartyReferenceView);
+::buffa::impl_default_view_instance!(CredentialSubjectIdentifierView);
+::buffa::impl_view_reborrow!(CredentialSubjectIdentifierView);
+::buffa::unsafe_impl_view_lifetime_parametric!(CredentialSubjectIdentifierView);
 #[derive(Clone, Default)]
-pub struct AbsentPartyReferenceView<'a> {
+pub struct CredentialSubjectIdentifierOmissionView<'a> {
     #[doc(hidden)]
     pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
 }
-impl<'a> ::core::fmt::Debug for AbsentPartyReferenceView<'a> {
+impl<'a> ::core::fmt::Debug for CredentialSubjectIdentifierOmissionView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("AbsentPartyReferenceView").finish()
+        f.debug_struct("CredentialSubjectIdentifierOmissionView").finish()
     }
 }
-impl<'a> ::buffa::sensitive::Zeroize for AbsentPartyReferenceView<'a> {
+impl<'a> ::buffa::sensitive::Zeroize for CredentialSubjectIdentifierOmissionView<'a> {
     fn zeroize(&mut self) {}
 }
-impl<'a> ::buffa::sensitive::ZeroizeOnDrop for AbsentPartyReferenceView<'a> {}
-impl<'a> ::core::ops::Drop for AbsentPartyReferenceView<'a> {
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop
+for CredentialSubjectIdentifierOmissionView<'a> {}
+impl<'a> ::core::ops::Drop for CredentialSubjectIdentifierOmissionView<'a> {
     fn drop(&mut self) {
         ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
-impl<'a> ::buffa::MessageView<'a> for AbsentPartyReferenceView<'a> {
-    type Owned = super::super::AbsentPartyReference;
+impl<'a> ::buffa::MessageView<'a> for CredentialSubjectIdentifierOmissionView<'a> {
+    type Owned = super::super::CredentialSubjectIdentifierOmission;
     fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
         let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
         let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
@@ -2546,7 +3005,7 @@ impl<'a> ::buffa::MessageView<'a> for AbsentPartyReferenceView<'a> {
     fn to_owned_message(
         &self,
     ) -> ::core::result::Result<
-        super::super::AbsentPartyReference,
+        super::super::CredentialSubjectIdentifierOmission,
         ::buffa::DecodeError,
     > {
         self.to_owned_from_source(None)
@@ -2560,17 +3019,17 @@ impl<'a> ::buffa::MessageView<'a> for AbsentPartyReferenceView<'a> {
         &self,
         __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
     ) -> ::core::result::Result<
-        super::super::AbsentPartyReference,
+        super::super::CredentialSubjectIdentifierOmission,
         ::buffa::DecodeError,
     > {
         #[allow(unused_imports)]
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
-        let __owned = <super::super::AbsentPartyReference as ::core::default::Default>::default();
+        let __owned = <super::super::CredentialSubjectIdentifierOmission as ::core::default::Default>::default();
         ::core::result::Result::Ok(__owned)
     }
 }
-impl<'a> ::buffa::ViewEncode<'a> for AbsentPartyReferenceView<'a> {
+impl<'a> ::buffa::ViewEncode<'a> for CredentialSubjectIdentifierOmissionView<'a> {
     #[allow(clippy::needless_borrow, clippy::let_and_return)]
     fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
         #[allow(unused_imports)]
@@ -2599,7 +3058,7 @@ impl<'a> ::buffa::ViewEncode<'a> for AbsentPartyReferenceView<'a> {
 /// fields depends on default-omission rules; serializers that require
 /// known map lengths (e.g. `bincode`) will return a runtime error.
 /// Use the owned message type for those formats.
-impl<'__a> ::serde::Serialize for AbsentPartyReferenceView<'__a> {
+impl<'__a> ::serde::Serialize for CredentialSubjectIdentifierOmissionView<'__a> {
     fn serialize<__S: ::serde::Serializer>(
         &self,
         __s: __S,
@@ -2609,15 +3068,15 @@ impl<'__a> ::serde::Serialize for AbsentPartyReferenceView<'__a> {
         __map.end()
     }
 }
-impl<'a> ::buffa::MessageName for AbsentPartyReferenceView<'a> {
+impl<'a> ::buffa::MessageName for CredentialSubjectIdentifierOmissionView<'a> {
     const PACKAGE: &'static str = "identity.credential.v1";
-    const NAME: &'static str = "AbsentPartyReference";
-    const FULL_NAME: &'static str = "identity.credential.v1.AbsentPartyReference";
-    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.AbsentPartyReference";
+    const NAME: &'static str = "CredentialSubjectIdentifierOmission";
+    const FULL_NAME: &'static str = "identity.credential.v1.CredentialSubjectIdentifierOmission";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.CredentialSubjectIdentifierOmission";
 }
-::buffa::impl_default_view_instance!(AbsentPartyReferenceView);
-::buffa::impl_view_reborrow!(AbsentPartyReferenceView);
-::buffa::unsafe_impl_view_lifetime_parametric!(AbsentPartyReferenceView);
+::buffa::impl_default_view_instance!(CredentialSubjectIdentifierOmissionView);
+::buffa::impl_view_reborrow!(CredentialSubjectIdentifierOmissionView);
+::buffa::unsafe_impl_view_lifetime_parametric!(CredentialSubjectIdentifierOmissionView);
 #[derive(Clone, Default)]
 pub struct X509SubjectReferenceView<'a> {
     pub reference: ::core::option::Option<
@@ -3995,9 +4454,9 @@ pub struct CredentialEnvelopeView<'a> {
     pub profile_id: &'a str,
     /// Field 3: `assurance`
     pub assurance: ::buffa::EnumValue<super::super::AssuranceLevel>,
-    /// Field 4: `issuer_reference`
-    pub issuer_reference: ::buffa::MessageFieldView<
-        super::super::__buffa::view::PartyReferenceView<'a>,
+    /// Field 4: `issuer_identifier`
+    pub issuer_identifier: ::buffa::MessageFieldView<
+        super::super::__buffa::view::IssuerIdentifierView<'a>,
     >,
     /// Field 5: `issuer_country`
     pub issuer_country: &'a str,
@@ -4013,8 +4472,8 @@ pub struct CredentialEnvelopeView<'a> {
     pub status: ::buffa::MessageFieldView<
         super::super::__buffa::view::CredentialStatusView<'a>,
     >,
-    /// Field 9: `subject`
-    pub subject: ::buffa::MessageFieldView<
+    /// Field 9: `credential_subject`
+    pub credential_subject: ::buffa::MessageFieldView<
         super::super::__buffa::view::CredentialSubjectView<'a>,
     >,
     /// Field 10: `claims_commitment`
@@ -4038,12 +4497,12 @@ impl<'a> ::core::fmt::Debug for CredentialEnvelopeView<'a> {
             .field("kind", &::core::format_args!("[REDACTED]"))
             .field("profile_id", &::core::format_args!("[REDACTED]"))
             .field("assurance", &::core::format_args!("[REDACTED]"))
-            .field("issuer_reference", &::core::format_args!("[REDACTED]"))
+            .field("issuer_identifier", &::core::format_args!("[REDACTED]"))
             .field("issuer_country", &::core::format_args!("[REDACTED]"))
             .field("valid_from", &::core::format_args!("[REDACTED]"))
             .field("valid_until", &::core::format_args!("[REDACTED]"))
             .field("status", &::core::format_args!("[REDACTED]"))
-            .field("subject", &::core::format_args!("[REDACTED]"))
+            .field("credential_subject", &::core::format_args!("[REDACTED]"))
             .field("claims_commitment", &::core::format_args!("[REDACTED]"))
             .field("qeaa_compliance", &::core::format_args!("[REDACTED]"))
             .field("issuer_signature", &::core::format_args!("[REDACTED]"))
@@ -4056,7 +4515,7 @@ impl<'a> ::buffa::sensitive::Zeroize for CredentialEnvelopeView<'a> {
             T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
         >() {}
         __requires_view_wipe_owner::<
-            super::super::__buffa::view::PartyReferenceView<'a>,
+            super::super::__buffa::view::IssuerIdentifierView<'a>,
         >();
         __requires_view_wipe_owner::<
             ::buffa_types::sensitive::__buffa::view::TimestampView<'a>,
@@ -4079,11 +4538,11 @@ impl<'a> ::buffa::sensitive::Zeroize for CredentialEnvelopeView<'a> {
         __requires_view_wipe_owner::<super::super::__buffa::view::SignatureView<'a>>();
         ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.assurance);
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuer_reference);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuer_identifier);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.valid_from);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.valid_until);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.subject);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.credential_subject);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.claims_commitment);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.qeaa_compliance);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.issuer_signature);
@@ -4157,13 +4616,13 @@ impl<'a> ::buffa::MessageView<'a> for CredentialEnvelopeView<'a> {
                 )?;
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
-                match view.issuer_reference.as_mut() {
+                match view.issuer_identifier.as_mut() {
                     ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     None => {
-                        view.issuer_reference = ::buffa::MessageFieldView::set(
-                            <super::super::__buffa::view::PartyReferenceView as ::buffa::MessageView>::decode_view_ctx(
+                        view.issuer_identifier = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::IssuerIdentifierView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -4248,12 +4707,12 @@ impl<'a> ::buffa::MessageView<'a> for CredentialEnvelopeView<'a> {
                 )?;
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
-                match view.subject.as_mut() {
+                match view.credential_subject.as_mut() {
                     ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     None => {
-                        view.subject = ::buffa::MessageFieldView::set(
+                        view.credential_subject = ::buffa::MessageFieldView::set(
                             <super::super::__buffa::view::CredentialSubjectView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
@@ -4352,11 +4811,11 @@ impl<'a> ::buffa::MessageView<'a> for CredentialEnvelopeView<'a> {
         __owned.kind = self.kind;
         __owned.profile_id = ::buffa::ProtoString::copy_from_str(self.profile_id);
         __owned.assurance = self.assurance;
-        __owned.issuer_reference = match self.issuer_reference.as_option() {
+        __owned.issuer_identifier = match self.issuer_identifier.as_option() {
             Some(v) => {
                 ::buffa::MessageField::<
-                    super::super::PartyReference,
-                    ::buffa::Inline<super::super::PartyReference>,
+                    super::super::IssuerIdentifier,
+                    ::buffa::Inline<super::super::IssuerIdentifier>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             None => ::buffa::MessageField::none(),
@@ -4391,7 +4850,7 @@ impl<'a> ::buffa::MessageView<'a> for CredentialEnvelopeView<'a> {
             }
             None => ::buffa::MessageField::none(),
         };
-        __owned.subject = match self.subject.as_option() {
+        __owned.credential_subject = match self.credential_subject.as_option() {
             Some(v) => {
                 ::buffa::MessageField::<
                     super::super::CredentialSubject,
@@ -4453,7 +4912,7 @@ impl<'a> ::buffa::ViewEncode<'a> for CredentialEnvelopeView<'a> {
                 size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
             }
         }
-        if let ::core::option::Option::Some(__v) = self.issuer_reference.as_option() {
+        if let ::core::option::Option::Some(__v) = self.issuer_identifier.as_option() {
             let __slot = __cache.reserve();
             let inner_size = __v.compute_size(__cache);
             __cache.set(__slot, inner_size);
@@ -4490,7 +4949,7 @@ impl<'a> ::buffa::ViewEncode<'a> for CredentialEnvelopeView<'a> {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        if let ::core::option::Option::Some(__v) = self.subject.as_option() {
+        if let ::core::option::Option::Some(__v) = self.credential_subject.as_option() {
             let __slot = __cache.reserve();
             let inner_size = __v.compute_size(__cache);
             __cache.set(__slot, inner_size);
@@ -4547,7 +5006,7 @@ impl<'a> ::buffa::ViewEncode<'a> for CredentialEnvelopeView<'a> {
                 ::buffa::types::put_int32_field(3u32, val, buf);
             }
         }
-        if let ::core::option::Option::Some(__v) = self.issuer_reference.as_option() {
+        if let ::core::option::Option::Some(__v) = self.issuer_identifier.as_option() {
             ::buffa::types::put_len_delimited_header(
                 4u32,
                 u64::from(__cache.consume_next()),
@@ -4582,7 +5041,7 @@ impl<'a> ::buffa::ViewEncode<'a> for CredentialEnvelopeView<'a> {
             );
             __v.write_to(__cache, buf);
         }
-        if let ::core::option::Option::Some(__v) = self.subject.as_option() {
+        if let ::core::option::Option::Some(__v) = self.credential_subject.as_option() {
             ::buffa::types::put_len_delimited_header(
                 9u32,
                 u64::from(__cache.consume_next()),
@@ -4650,9 +5109,9 @@ impl<'__a> ::serde::Serialize for CredentialEnvelopeView<'__a> {
             __map.serialize_entry("assurance", &self.assurance)?;
         }
         {
-            if let ::core::option::Option::Some(__v) = self.issuer_reference.as_option()
+            if let ::core::option::Option::Some(__v) = self.issuer_identifier.as_option()
             {
-                __map.serialize_entry("issuerReference", __v)?;
+                __map.serialize_entry("issuerIdentifier", __v)?;
             }
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.issuer_country) {
@@ -4680,8 +5139,11 @@ impl<'__a> ::serde::Serialize for CredentialEnvelopeView<'__a> {
             }
         }
         {
-            if let ::core::option::Option::Some(__v) = self.subject.as_option() {
-                __map.serialize_entry("subject", __v)?;
+            if let ::core::option::Option::Some(__v) = self
+                .credential_subject
+                .as_option()
+            {
+                __map.serialize_entry("credentialSubject", __v)?;
             }
         }
         {
@@ -4717,9 +5179,9 @@ impl<'a> ::buffa::MessageName for CredentialEnvelopeView<'a> {
 /// authorised to present the credential.
 #[derive(Clone, Default)]
 pub struct CredentialSubjectView<'a> {
-    /// Field 1: `subject_reference`
-    pub subject_reference: ::buffa::MessageFieldView<
-        super::super::__buffa::view::PartyReferenceView<'a>,
+    /// Field 1: `credential_subject_identifier`
+    pub credential_subject_identifier: ::buffa::MessageFieldView<
+        super::super::__buffa::view::CredentialSubjectIdentifierView<'a>,
     >,
     /// Field 2: `holder_binding`
     pub holder_binding: ::buffa::MessageFieldView<
@@ -4731,7 +5193,7 @@ pub struct CredentialSubjectView<'a> {
 impl<'a> ::core::fmt::Debug for CredentialSubjectView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("CredentialSubjectView")
-            .field("subject_reference", &::core::format_args!("[REDACTED]"))
+            .field("credential_subject_identifier", &::core::format_args!("[REDACTED]"))
             .field("holder_binding", &::core::format_args!("[REDACTED]"))
             .finish()
     }
@@ -4742,12 +5204,12 @@ impl<'a> ::buffa::sensitive::Zeroize for CredentialSubjectView<'a> {
             T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
         >() {}
         __requires_view_wipe_owner::<
-            super::super::__buffa::view::PartyReferenceView<'a>,
+            super::super::__buffa::view::CredentialSubjectIdentifierView<'a>,
         >();
         __requires_view_wipe_owner::<
             super::super::__buffa::view::HolderBindingView<'a>,
         >();
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.subject_reference);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.credential_subject_identifier);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.holder_binding);
     }
 }
@@ -4794,13 +5256,13 @@ impl<'a> ::buffa::MessageView<'a> for CredentialSubjectView<'a> {
                 )?;
                 let __sub_ctx = ctx.descend()?;
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
-                match view.subject_reference.as_mut() {
+                match view.credential_subject_identifier.as_mut() {
                     ::core::option::Option::Some(existing) => {
                         ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
                     }
                     None => {
-                        view.subject_reference = ::buffa::MessageFieldView::set(
-                            <super::super::__buffa::view::PartyReferenceView as ::buffa::MessageView>::decode_view_ctx(
+                        view.credential_subject_identifier = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::CredentialSubjectIdentifierView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -4853,11 +5315,14 @@ impl<'a> ::buffa::MessageView<'a> for CredentialSubjectView<'a> {
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
         let mut __owned = <super::super::CredentialSubject as ::core::default::Default>::default();
-        __owned.subject_reference = match self.subject_reference.as_option() {
+        __owned.credential_subject_identifier = match self
+            .credential_subject_identifier
+            .as_option()
+        {
             Some(v) => {
                 ::buffa::MessageField::<
-                    super::super::PartyReference,
-                    ::buffa::Inline<super::super::PartyReference>,
+                    super::super::CredentialSubjectIdentifier,
+                    ::buffa::Inline<super::super::CredentialSubjectIdentifier>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             None => ::buffa::MessageField::none(),
@@ -4880,7 +5345,10 @@ impl<'a> ::buffa::ViewEncode<'a> for CredentialSubjectView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let ::core::option::Option::Some(__v) = self.subject_reference.as_option() {
+        if let ::core::option::Option::Some(__v) = self
+            .credential_subject_identifier
+            .as_option()
+        {
             let __slot = __cache.reserve();
             let inner_size = __v.compute_size(__cache);
             __cache.set(__slot, inner_size);
@@ -4906,7 +5374,10 @@ impl<'a> ::buffa::ViewEncode<'a> for CredentialSubjectView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let ::core::option::Option::Some(__v) = self.subject_reference.as_option() {
+        if let ::core::option::Option::Some(__v) = self
+            .credential_subject_identifier
+            .as_option()
+        {
             ::buffa::types::put_len_delimited_header(
                 1u32,
                 u64::from(__cache.consume_next()),
@@ -4943,9 +5414,11 @@ impl<'__a> ::serde::Serialize for CredentialSubjectView<'__a> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
         {
-            if let ::core::option::Option::Some(__v) = self.subject_reference.as_option()
+            if let ::core::option::Option::Some(__v) = self
+                .credential_subject_identifier
+                .as_option()
             {
-                __map.serialize_entry("subjectReference", __v)?;
+                __map.serialize_entry("credentialSubjectIdentifier", __v)?;
             }
         }
         {

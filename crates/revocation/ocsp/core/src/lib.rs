@@ -2,32 +2,12 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![cfg_attr(
-    test,
-    allow(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        clippy::panic,
-        clippy::print_stdout,
-        clippy::print_stderr
-    )
-)]
-
-//! OCSP-based revocation checking (portable core).
-//!
-//! Overview: OCSP semantics and integration points for trust evaluation.
-//!
-//! Non-goals:
-//! - Fetching OCSP responses.
-//! - ASN.1 parsing.
-//! - Signature verification.
-//!
-//! Backend crates keep verified response construction private and expose only
-//! opaque receipts through the platform dispatch crate.
+//! Compatibility exports for shared OCSP policy and verification errors.
 
 /// Typed OCSP evaluation errors.
 pub mod error;
-/// OCSP status model and policy knobs.
+
+/// OCSP status model and policy controls.
 pub mod model;
 
 pub use error::OcspError;

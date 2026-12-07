@@ -129,6 +129,9 @@ fn valid_public_key_representation(
                 (CredentialAlgorithm::MlKem1024, RawPublicKeySerialization::FixedWidth) => {
                     bytes.len() == 1_568
                 }
+                (algorithm, RawPublicKeySerialization::FixedWidth) => {
+                    slh_dsa_public_key_length(algorithm) == Some(bytes.len())
+                }
                 _ => false,
             }
         }
@@ -173,6 +176,9 @@ fn valid_public_jwk(algorithm: CredentialAlgorithm, value: &[u8]) -> bool {
         (reallyme_crypto::jwk::Jwk::Akp(value), CredentialAlgorithm::MlKem1024) => {
             value.alg == "ML-KEM-1024"
         }
+        (reallyme_crypto::jwk::Jwk::Akp(value), algorithm) => algorithm
+            .crypto_signature_algorithm()
+            .is_some_and(|scheme| scheme.slh_dsa_sizes().is_some() && value.alg == scheme.as_str()),
         _ => false,
     };
     exact_algorithm_matches
@@ -274,8 +280,19 @@ fn public_key_shape_matches(algorithm: CredentialAlgorithm, value: &[u8]) -> boo
         CredentialAlgorithm::MlDsa87 => value.len() == 2_592,
         CredentialAlgorithm::MlKem768 => value.len() == 1_184,
         CredentialAlgorithm::MlKem1024 => value.len() == 1_568,
+        CredentialAlgorithm::SlhDsaSha2128s
+        | CredentialAlgorithm::SlhDsaSha2128f
+        | CredentialAlgorithm::SlhDsaSha2192s
+        | CredentialAlgorithm::SlhDsaSha2192f
+        | CredentialAlgorithm::SlhDsaSha2256s
+        | CredentialAlgorithm::SlhDsaSha2256f =>
+            slh_dsa_public_key_length(algorithm) == Some(value.len()),
         CredentialAlgorithm::Unspecified => false,
     }
+}
+
+fn slh_dsa_public_key_length(algorithm: CredentialAlgorithm) -> Option<usize> {
+    algorithm.crypto_signature_algorithm()?.slh_dsa_sizes().map(|sizes| sizes.public_key)
 }
 
 fn valid_sec1_public_key(algorithm: CredentialAlgorithm, value: &[u8]) -> bool {
@@ -332,7 +349,13 @@ fn subject_public_key_algorithm_matches(
         CredentialAlgorithm::MlDsa87 => parsed == SubjectPublicKeyAlgorithm::MlDsa87,
         CredentialAlgorithm::MlKem768 => parsed == SubjectPublicKeyAlgorithm::MlKem768,
         CredentialAlgorithm::MlKem1024 => parsed == SubjectPublicKeyAlgorithm::MlKem1024,
-        CredentialAlgorithm::Unspecified => false,
+        CredentialAlgorithm::SlhDsaSha2128s
+        | CredentialAlgorithm::SlhDsaSha2128f
+        | CredentialAlgorithm::SlhDsaSha2192s
+        | CredentialAlgorithm::SlhDsaSha2192f
+        | CredentialAlgorithm::SlhDsaSha2256s
+        | CredentialAlgorithm::SlhDsaSha2256f
+        | CredentialAlgorithm::Unspecified => false,
     }
 }
 

@@ -15,8 +15,8 @@ use reallyme_trust_x509::{parse_cert_der, parse_subject_public_key_info_der};
 use super::bind_x509_issuer_key;
 use crate::{
     AssuranceLevel, CredentialEnvelope, CredentialError, CredentialInvalidReason, CredentialKind,
-    CredentialSignatureReason, CredentialStatus, CredentialSubject, HolderBinding, PartyReference,
-    X509SubjectReference,
+    CredentialSignatureReason, CredentialStatus, CredentialSubject, CredentialSubjectIdentifier,
+    HolderBinding, IssuerIdentifier, X509SubjectReference,
 };
 
 const LEAF: &[u8] = include_bytes!("../../envelopes/mdoc/tests/fixtures/issuer_suites/p256.der");
@@ -40,14 +40,14 @@ fn issuer_key(certificate: &[u8], path: Vec<Vec<u8>>) -> PublicKeyRef {
 }
 
 fn envelope(
-    issuer_reference: PartyReference,
+    issuer_identifier: IssuerIdentifier,
     verification_key: PublicKeyRef,
 ) -> CredentialEnvelope {
     CredentialEnvelope {
         kind: CredentialKind::Generic,
         profile_id: "example.membership.v1".to_owned(),
         assurance: AssuranceLevel::Substantial,
-        issuer_reference,
+        issuer_identifier,
         issuer_country: "EU".to_owned(),
         valid_from: 1_750_000_000,
         valid_until: 1_760_000_000,
@@ -58,7 +58,9 @@ fn envelope(
             purpose: StatusPurpose::Revocation,
         },
         subject: CredentialSubject {
-            subject_reference: PartyReference::OpaqueIdentifier("subject-1".to_owned()),
+            credential_subject_identifier: Some(CredentialSubjectIdentifier::OpaqueIdentifier(
+                "subject-1".to_owned(),
+            )),
             holder_binding: HolderBinding::CryptographicKey(PublicKeyRef {
                 alg: CredentialAlgorithm::Ed25519,
                 reference: KeyReference::DirectPublicKey,
@@ -92,25 +94,25 @@ fn envelope(
     }
 }
 
-fn certificate_digest(certificate: &[u8]) -> PartyReference {
+fn certificate_digest(certificate: &[u8]) -> IssuerIdentifier {
     let mut digest = [0; 32];
     digest.copy_from_slice(sha2_256_digest(certificate).as_bytes());
-    PartyReference::X509Subject(X509SubjectReference::CertificateSha256(digest))
+    IssuerIdentifier::X509Subject(X509SubjectReference::CertificateSha256(digest))
 }
 
 #[test]
-fn binds_the_leaf_certificate_key_for_every_x509_issuer_reference() {
+fn binds_the_leaf_certificate_key_for_every_x509_issuer_identifier() {
     let parsed = parse_cert_der(LEAF).expect("fixture certificate");
     let expected_key = parse_subject_public_key_info_der(&parsed.spki_der)
         .expect("fixture key")
         .public_key;
     for reference in [
         certificate_digest(LEAF),
-        PartyReference::X509Subject(X509SubjectReference::IssuerAndSerial {
+        IssuerIdentifier::X509Subject(X509SubjectReference::IssuerAndSerial {
             issuer_name_der: parsed.issuer_der.clone(),
             serial_number: parsed.serial.clone(),
         }),
-        PartyReference::X509Subject(X509SubjectReference::ValidatedCertificateDer(LEAF.to_vec())),
+        IssuerIdentifier::X509Subject(X509SubjectReference::ValidatedCertificateDer(LEAF.to_vec())),
     ] {
         let bound =
             bind_x509_issuer_key(&envelope(reference, issuer_key(LEAF, vec![LEAF.to_vec()])))
@@ -154,10 +156,10 @@ fn rejects_a_path_that_does_not_start_with_the_leaf() {
 fn rejects_a_certificate_for_a_different_issuer() {
     for reference in [
         certificate_digest(OTHER),
-        PartyReference::X509Subject(X509SubjectReference::ValidatedCertificateDer(
+        IssuerIdentifier::X509Subject(X509SubjectReference::ValidatedCertificateDer(
             OTHER.to_vec(),
         )),
-        PartyReference::Did("did:web:issuer.example".to_owned()),
+        IssuerIdentifier::Did("did:web:issuer.example".to_owned()),
     ] {
         assert!(matches!(
             bind_x509_issuer_key(&envelope(reference, issuer_key(LEAF, vec![LEAF.to_vec()]))),

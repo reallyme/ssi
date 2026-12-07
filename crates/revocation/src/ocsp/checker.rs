@@ -2,13 +2,11 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use identity_revocation_ocsp_core::{OcspCertStatus, OcspPolicy};
+use crate::ocsp::{OcspCertStatus, OcspPolicy};
 
-use crate::ParsedOcspResponse;
-use envelopes_x509::{model::X509Certificate, parse_cert_der};
-use identity_revocation_core::{
-    CompositeRevocationPolicy, OcspStatusChecker, StatusCheckError, StatusChecker,
-};
+use super::ParsedOcspResponse;
+use crate::{CompositeRevocationPolicy, OcspStatusChecker, StatusCheckError, StatusChecker};
+use reallyme_trust_x509::{model::X509Certificate, parse_cert_der};
 
 /// OCSP-based status checker (core logic, no networking).
 pub struct OcspChecker {
@@ -34,7 +32,7 @@ impl OcspChecker {
         Self::new(responses).with_policy(policy.ocsp)
     }
 
-    /// Override OCSP freshness and responder-verification policy.
+    /// Override OCSP freshness policy.
     pub fn with_policy(mut self, policy: OcspPolicy) -> Self {
         self.policy = policy;
         self

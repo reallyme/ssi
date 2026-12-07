@@ -23,11 +23,11 @@ impl StatusListVerifier for StatefulStatusVerifier {
 }
 
 impl reallyme_credential::CredentialStatusListVerifier for StatefulStatusVerifier {
-    fn verified_signer(&self) -> PartyReference {
+    fn verified_signer(&self) -> IssuerIdentifier {
         if self.verified.get() {
-            PartyReference::Did("did:web:issuer.example".to_owned())
+            IssuerIdentifier::Did("did:web:issuer.example".to_owned())
         } else {
-            PartyReference::Did("did:web:stale.example".to_owned())
+            IssuerIdentifier::Did("did:web:stale.example".to_owned())
         }
     }
 }

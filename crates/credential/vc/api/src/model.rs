@@ -10,7 +10,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 use identity_credential_claims_core::ClaimsRegistry;
 use reallyme_credential::committed::model::{
     AssuranceLevel, CommitmentLimits, CredentialEnvelope, CredentialKind, CredentialStatus,
-    CredentialSubject, DomainTags, PartyReference, PublicKeyRef, SubjectPrivateBundle,
+    CredentialSubject, DomainTags, IssuerIdentifier, PublicKeyRef, SubjectPrivateBundle,
 };
 use reallyme_credential_audit::QeaaCompliance;
 
@@ -49,7 +49,7 @@ pub struct IssueCredentialRequest {
     pub profile: CredentialProfile,
 
     /// Stable reference identifying the credential issuer.
-    pub issuer_reference: PartyReference,
+    pub issuer_identifier: IssuerIdentifier,
     /// Public key reference placed in the signed envelope.
     pub issuer_verification_key: PublicKeyRef,
     /// ISO country identifier asserted for the issuer.
@@ -230,7 +230,7 @@ impl core::fmt::Debug for IssueCredentialRequest {
         formatter
             .debug_struct("IssueCredentialRequest")
             .field("profile", &self.profile)
-            .field("issuer_reference", &self.issuer_reference)
+            .field("issuer_identifier", &self.issuer_identifier)
             .field("issuer_verification_key", &self.issuer_verification_key)
             .field("issuer_country", &redacted_len(self.issuer_country.len()))
             .field("subject", &self.subject)
@@ -246,7 +246,7 @@ impl core::fmt::Debug for IssueCredentialRequest {
 impl Zeroize for IssueCredentialRequest {
     fn zeroize(&mut self) {
         zeroize_profile(&mut self.profile);
-        self.issuer_reference.zeroize();
+        self.issuer_identifier.zeroize();
         self.issuer_verification_key.zeroize();
         self.issuer_country.zeroize();
         self.subject.zeroize();

@@ -21,17 +21,24 @@ use reallyme_credential::committed::issue::{
 };
 use reallyme_credential::committed::model::{
     AssuranceLevel, CommitmentLimits, CredentialAlgorithm, CredentialKind, CredentialStatus,
-    CredentialSubject, DomainTags, HolderBinding, KeyAssurance, KeyReference, PartyReference,
-    PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization, StatusPurpose,
+    CredentialSubject, CredentialSubjectIdentifier, DomainTags, HolderBinding, IssuerIdentifier,
+    KeyAssurance, KeyReference, PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization,
+    StatusPurpose,
 };
 use reallyme_credential::committed::proof_binding::{
     issue_credential_proof_binding, validate_credential_proof_binding,
 };
-use reallyme_credential::DispatchCredentialIssuerSigner;
+use reallyme_credential::{
+    sign_credential_envelope, verify_credential_issuer_signature, CredentialSignatureReason,
+    DispatchCredentialIssuerSigner, DispatchCredentialIssuerVerifier,
+};
 
 use crypto_core::Algorithm as CryptoAlgorithm;
 use crypto_dispatch::{generate_keypair, verify};
 use zeroize::Zeroize;
+
+#[path = "committed_issue_tests/pq_signatures.rs"]
+mod pq_signatures;
 
 #[path = "committed_issue_tests/p256_high_s.rs"]
 mod p256_high_s;
@@ -43,7 +50,7 @@ fn base_input() -> IssueInput {
         profile_id: "claims-v1".into(),
         assurance: AssuranceLevel::Substantial,
 
-        issuer_reference: PartyReference::Did("did:test:issuer".into()),
+        issuer_identifier: IssuerIdentifier::Did("did:test:issuer".into()),
         issuer_verification_key: ed25519_key("did:test:issuer#key-1", 2),
         issuer_country: "EU".into(),
 
@@ -58,7 +65,9 @@ fn base_input() -> IssueInput {
         },
 
         subject: CredentialSubject {
-            subject_reference: PartyReference::Did("did:test:subject".into()),
+            credential_subject_identifier: Some(CredentialSubjectIdentifier::Did(
+                "did:test:subject".into(),
+            )),
             holder_binding: HolderBinding::CryptographicKey(ed25519_key(
                 "did:test:subject#key-1",
                 1,
@@ -167,7 +176,7 @@ fn p256_issuance_emits_and_validates_atomic_proof_binding() {
     let mut claims = BTreeMap::new();
     claims.insert("age".into(), serde_json::json!(42));
 
-    let result = issue_credential(
+    let mut result = issue_credential(
         p256_input(issuer_public.clone(), holder_public),
         &claims,
         CryptoAlgorithm::P256,
@@ -176,6 +185,17 @@ fn p256_issuance_emits_and_validates_atomic_proof_binding() {
     )
     .unwrap();
     let binding = result.proof_binding.as_ref().unwrap();
+    let verification_key = result.envelope.issuer_signature.verification_key.clone();
+    let verifier = DispatchCredentialIssuerVerifier {
+        public_key: &issuer_public,
+        expected_verification_key: &verification_key,
+    };
+
+    verify_credential_issuer_signature(&result.envelope, &verifier).unwrap();
+    assert_eq!(
+        result.envelope.issuer_signature.raw_rs,
+        binding.issuer_envelope_signature
+    );
 
     validate_credential_proof_binding(
         &result.envelope,
@@ -203,6 +223,20 @@ fn p256_issuance_emits_and_validates_atomic_proof_binding() {
             .unwrap()
     );
     assert!(!format!("{binding:?}").contains("102"));
+
+    sign_credential_envelope(
+        &mut result.envelope,
+        &DispatchCredentialIssuerSigner {
+            private_key: &issuer_private,
+            verification_key: &verification_key,
+        },
+    )
+    .unwrap();
+    reallyme_crypto::p256::p256_ecdsa_der_to_jose_signature(
+        &result.envelope.issuer_signature.raw_rs,
+    )
+    .unwrap();
+    verify_credential_issuer_signature(&result.envelope, &verifier).unwrap();
 }
 
 #[test]
@@ -275,7 +309,7 @@ fn proof_binding_canonicalizes_high_s_signer_output_and_rejects_high_s_artifacts
         private_key: &issuer_private,
         verification_key: &verification_key,
     };
-    let result =
+    let mut result =
         issue_credential_with_payload_signer(input, &claims, &signer, &mut OsSaltRng).unwrap();
     let binding = issue_credential_proof_binding(&result.envelope, &signer).unwrap();
     let envelope_signature: [u8; 64] = result
@@ -287,6 +321,30 @@ fn proof_binding_canonicalizes_high_s_signer_output_and_rejects_high_s_artifacts
         .unwrap();
 
     assert_low_s(&envelope_signature);
+    assert_eq!(envelope_signature, binding.issuer_envelope_signature);
+    assert!(result.envelope.issuer_signature == result.subject_bundle.issuer_signature);
+    let verifier = DispatchCredentialIssuerVerifier {
+        public_key: &issuer_public,
+        expected_verification_key: &verification_key,
+    };
+    verify_credential_issuer_signature(&result.envelope, &verifier).unwrap();
+    let status_list_index = result.envelope.status.status_list_index;
+    result.envelope.status.status_list_index = status_list_index.checked_add(1).unwrap();
+    assert_eq!(
+        IdentityReason::from(
+            verify_credential_issuer_signature(&result.envelope, &verifier).unwrap_err()
+        ),
+        IdentityReason::from(CredentialSignatureReason::VerificationFailed)
+    );
+    result.envelope.status.status_list_index = status_list_index;
+    result.envelope.issuer_signature.raw_rs.fill(0);
+    assert_eq!(
+        IdentityReason::from(
+            verify_credential_issuer_signature(&result.envelope, &verifier).unwrap_err()
+        ),
+        IdentityReason::from(CredentialSignatureReason::VerificationFailed)
+    );
+    result.envelope.issuer_signature.raw_rs = envelope_signature.to_vec();
     assert_low_s(
         &result
             .proof_binding
@@ -670,13 +728,10 @@ fn issued_credential_debug_is_privacy_safe_and_owned_material_can_be_zeroized() 
     res.subject_bundle.zeroize();
 
     assert!(matches!(
-        &res.envelope.issuer_reference,
-        PartyReference::Did(value) if value.is_empty()
+        &res.envelope.issuer_identifier,
+        IssuerIdentifier::Did(value) if value.is_empty()
     ));
-    assert!(matches!(
-        &res.envelope.subject.subject_reference,
-        PartyReference::Did(value) if value.is_empty()
-    ));
+    assert!(res.envelope.subject.credential_subject_identifier.is_none());
     assert!(res.envelope.status.status_list_url.is_empty());
     assert!(res.envelope.issuer_signature.raw_rs.is_empty());
     assert!(res.subject_bundle.holder_key.is_none());

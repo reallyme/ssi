@@ -22,8 +22,9 @@ use identity_vc_jwt::{
 use reallyme_credential::committed::issue::{issue_credential, IssueInput, OsSaltRng};
 use reallyme_credential::committed::model::{
     AssuranceLevel, CommitmentLimits, CredentialAlgorithm, CredentialKind, CredentialStatus,
-    CredentialSubject, DomainTags, HolderBinding, KeyAssurance, KeyReference, PartyReference,
-    PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization, StatusPurpose,
+    CredentialSubject, CredentialSubjectIdentifier, DomainTags, HolderBinding, IssuerIdentifier,
+    KeyAssurance, KeyReference, PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization,
+    StatusPurpose,
 };
 use reallyme_credential::committed::signed_envelope::decode_signed_envelope_cbor;
 
@@ -37,7 +38,7 @@ fn base_input() -> IssueInput {
         kind: CredentialKind::Pid,
         profile_id: "claims-v1".into(),
         assurance: AssuranceLevel::Substantial,
-        issuer_reference: PartyReference::Did("did:test:issuer".into()),
+        issuer_identifier: IssuerIdentifier::Did("did:test:issuer".into()),
         issuer_verification_key: ed25519_key("did:test:issuer#key-1", vec![2; 32]),
         issuer_country: "EU".into(),
         valid_from: 1_700_000_000,
@@ -49,7 +50,9 @@ fn base_input() -> IssueInput {
             purpose: StatusPurpose::Revocation,
         },
         subject: CredentialSubject {
-            subject_reference: PartyReference::Did("did:test:subject".into()),
+            credential_subject_identifier: Some(CredentialSubjectIdentifier::Did(
+                "did:test:subject".into(),
+            )),
             holder_binding: HolderBinding::CryptographicKey(ed25519_key(
                 "did:test:subject#key-1",
                 vec![1; 32],

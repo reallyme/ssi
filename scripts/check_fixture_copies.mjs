@@ -25,10 +25,10 @@ const copies = [
   ["vectors/protocol-wire-formats.json", "crates/presentation/sd-jwt/tests/fixtures/protocol-wire-formats.json"],
   ["vectors/protocol-wire-formats.json", "crates/envelopes/data_integrity/tests/fixtures/protocol-wire-formats.json"],
   ["vectors/protocol-wire-formats.json", "crates/delivery/contact/core/tests/fixtures/protocol-wire-formats.json"],
-  ["crates/revocation/ocsp/openssl/tests/fixtures/leaf.der", "crates/envelopes/mdoc/src/fixtures/ocsp-leaf.der"],
-  ["crates/revocation/ocsp/openssl/tests/fixtures/leaf.der", "crates/envelopes/mdoc/tests/fixtures/ocsp-leaf.der"],
-  ["crates/revocation/ocsp/openssl/tests/fixtures/issuer.der", "crates/envelopes/mdoc/tests/fixtures/ocsp-issuer.der"],
-  ["crates/revocation/ocsp/openssl/tests/fixtures/root.der", "crates/envelopes/mdoc/tests/fixtures/ocsp-root.der"],
+  ["crates/revocation/tests/ocsp-fixtures/leaf.der", "crates/envelopes/mdoc/src/fixtures/ocsp-leaf.der"],
+  ["crates/revocation/tests/ocsp-fixtures/leaf.der", "crates/envelopes/mdoc/tests/fixtures/ocsp-leaf.der"],
+  ["crates/revocation/tests/ocsp-fixtures/issuer.der", "crates/envelopes/mdoc/tests/fixtures/ocsp-issuer.der"],
+  ["crates/revocation/tests/ocsp-fixtures/root.der", "crates/envelopes/mdoc/tests/fixtures/ocsp-root.der"],
 ];
 
 const fail = (canonical, copy) => {

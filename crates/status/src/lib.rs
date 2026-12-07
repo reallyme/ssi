@@ -7,6 +7,8 @@
 //! This crate owns local status-list checks only. It does not fetch status
 //! lists, resolve DIDs, or prescribe OpenID/OAuth transport behavior.
 
+#[cfg(any(feature = "native", feature = "wasm"))]
+pub mod bitstring_status_list;
 mod error;
 mod model;
 mod payload;
@@ -20,6 +22,11 @@ pub use model::{StatusList, StatusListAlgorithm, StatusListSignature, StatusPurp
 pub use payload::status_list_signing_payload;
 #[cfg(feature = "proto")]
 pub use proto::{status_list_from_proto, status_list_to_proto};
+pub use token_status_list::aggregation::{
+    parse_token_status_list_aggregation, TokenStatusListAggregation,
+    TokenStatusListAggregationError, MAX_STATUS_AGGREGATION_BYTES, MAX_STATUS_AGGREGATION_URIS,
+    MAX_STATUS_AGGREGATION_URI_BYTES,
+};
 pub use token_status_list::{
     build_token_status_list_payload, pack_token_status_values, TokenStatusBits,
     TokenStatusListClaims, TokenStatusListError, TokenStatusListFreshnessPolicy,

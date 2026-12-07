@@ -53,15 +53,16 @@ pub use issue_provider::{
 };
 pub use model::{
     AssuranceLevel, CredentialEnvelope, CredentialKind, CredentialStatus, CredentialSubject,
-    HolderBinding, PartyReference, PublicKeyIdentity, UnixSeconds, X509SubjectReference,
-    MAX_CREDENTIAL_COUNTRY_BYTES, MAX_CREDENTIAL_TEXT_BYTES, MAX_PUBLIC_KEY_BYTES,
-    MAX_STATUS_LIST_URL_BYTES,
+    CredentialSubjectIdentifier, HolderBinding, IssuerIdentifier, PublicKeyIdentity, UnixSeconds,
+    X509SubjectReference, MAX_CREDENTIAL_COUNTRY_BYTES, MAX_CREDENTIAL_TEXT_BYTES,
+    MAX_PUBLIC_KEY_BYTES, MAX_STATUS_LIST_URL_BYTES,
 };
 #[cfg(feature = "proto")]
 pub use proto::{
     credential_envelope_from_proto, credential_envelope_to_proto, credential_status_from_proto,
     credential_status_to_proto, holder_binding_from_proto, holder_binding_to_proto,
-    party_reference_from_proto, party_reference_to_proto, qeaa_compliance_from_proto,
+    issuer_identifier_from_proto, issuer_identifier_to_proto, qeaa_compliance_from_proto,
+    subject_identifier_from_proto, subject_identifier_to_proto,
 };
 pub use signature::{
     sign_credential_envelope, verify_credential_issuer_signature, CredentialIssuerSigner,

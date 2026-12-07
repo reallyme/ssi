@@ -23,8 +23,9 @@ use reallyme_credential::committed::{
     issue::{issue_credential, IssueInput, OsSaltRng},
     model::{
         AssuranceLevel, CommitmentLimits, CredentialAlgorithm, CredentialKind, CredentialStatus,
-        CredentialSubject, DomainTags, HolderBinding, KeyAssurance, KeyReference, PartyReference,
-        PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization, StatusPurpose,
+        CredentialSubject, CredentialSubjectIdentifier, DomainTags, HolderBinding,
+        IssuerIdentifier, KeyAssurance, KeyReference, PublicKeyRef, PublicKeyRepresentation,
+        RawPublicKeySerialization, StatusPurpose,
     },
 };
 
@@ -34,7 +35,7 @@ fn base_input(issuer_public_key: &[u8]) -> IssueInput {
         profile_id: "claims-v1".into(),
         assurance: AssuranceLevel::Substantial,
 
-        issuer_reference: PartyReference::Did("did:test:issuer".into()),
+        issuer_identifier: IssuerIdentifier::Did("did:test:issuer".into()),
         issuer_verification_key: ed25519_key("did:test:issuer#key-1", issuer_public_key.to_vec()),
         issuer_country: "EU".into(),
 
@@ -49,7 +50,9 @@ fn base_input(issuer_public_key: &[u8]) -> IssueInput {
         },
 
         subject: CredentialSubject {
-            subject_reference: PartyReference::Did("did:test:subject".into()),
+            credential_subject_identifier: Some(CredentialSubjectIdentifier::Did(
+                "did:test:subject".into(),
+            )),
             holder_binding: HolderBinding::CryptographicKey(ed25519_key(
                 "did:test:subject#key-1",
                 vec![1; 32],

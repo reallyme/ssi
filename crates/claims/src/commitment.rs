@@ -4,6 +4,8 @@
 
 #[path = "commitment/encode_claim_value.rs"]
 mod encode_claim_value;
+#[path = "commitment/signature_algorithm.rs"]
+mod signature_algorithm;
 
 include!("commitment/section_01.rs");
 include!("commitment/section_02.rs");

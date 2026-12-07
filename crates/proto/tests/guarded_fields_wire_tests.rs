@@ -41,7 +41,8 @@ fn compare_wire<T: Message + Serialize + DeserializeOwned + ZeroizeOnDrop>(fixtu
 
 #[test]
 fn migrated_messages_match_baseline_binary_and_protojson() {
-    // Captured from the ordinary generated bindings before enabling guards.
+    // Binary fixtures predate the guards. The credential JSON uses the v1
+    // issuer and credential-subject identifier names.
     let fixtures: BTreeMap<String, WireFixture> =
         serde_json::from_str(include_str!("fixtures/guarded-fields-wire.json"))
             .expect("baseline wire fixtures parse");

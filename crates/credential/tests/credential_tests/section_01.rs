@@ -5,18 +5,18 @@
 #[cfg(feature = "proto")]
 use buffa::MessageField;
 use reallyme_credential::{
+    AssuranceLevel, CredentialCheckCode, CredentialCheckName, CredentialCheckOutcome,
+    CredentialDecision, CredentialEnvelope, CredentialError, CredentialEvidenceValidationInput,
+    CredentialInvalidReason, CredentialIssuerSigner, CredentialIssuerVerifier, CredentialKind,
+    CredentialRevocationVerificationInput, CredentialSignatureReason, CredentialStatus,
+    CredentialStatusListPolicyInput, CredentialStatusListPolicyStatusInput, CredentialStatusReason,
+    CredentialSubject, CredentialSubjectIdentifier, CredentialValidateRequest,
+    CredentialValidationPolicy, CredentialValidityReason, CredentialVerificationContext,
+    CredentialVerificationInput, HolderBinding, IssuerIdentifier, X509SubjectReference,
     check_credential_envelope_status_command, credential_envelope_hash, credential_signing_payload,
     validate_credential_envelope, validate_credential_envelope_command,
     validate_credential_unsigned_envelope, validate_credential_with_bundle,
-    validate_credential_with_evidence, AssuranceLevel, CredentialCheckCode, CredentialCheckName,
-    CredentialCheckOutcome, CredentialDecision, CredentialEnvelope, CredentialError,
-    CredentialEvidenceValidationInput, CredentialInvalidReason, CredentialIssuerSigner,
-    CredentialIssuerVerifier, CredentialKind, CredentialRevocationVerificationInput,
-    CredentialSignatureReason, CredentialStatus, CredentialStatusListPolicyInput,
-    CredentialStatusListPolicyStatusInput, CredentialStatusReason, CredentialSubject,
-    CredentialValidateRequest, CredentialValidationPolicy, CredentialValidityReason,
-    CredentialVerificationContext, CredentialVerificationInput, HolderBinding, PartyReference,
-    X509SubjectReference,
+    validate_credential_with_evidence,
 };
 #[cfg(feature = "proto")]
 use reallyme_credential::{credential_envelope_from_proto, credential_envelope_to_proto};
@@ -26,20 +26,20 @@ use reallyme_credential_audit::{
     RevocationPolicy, StatusMethod,
 };
 use reallyme_credential_claims::{
-    build_claims_commitment, default_commitment_domain_tags, default_commitment_limits,
     BuiltClaimsCommitment, ClaimCommitmentBuildInput, ClaimDefinition, ClaimDisclosurePolicy,
     ClaimSaltSource, ClaimType, ClaimValue, ClaimsCommitment, ClaimsError, CommitmentLimits,
-    CredentialAlgorithm, DisclosureMode, DomainTags, KeyAssurance, KeyReference, PublicKeyRef,
-    PublicKeyRepresentation, RawPublicKeySerialization, Signature, SubjectPrivateBundle,
-    ENCODING_JCS_UTF8,
+    CredentialAlgorithm, DisclosureMode, DomainTags, ENCODING_JCS_UTF8, KeyAssurance, KeyReference,
+    PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization, Signature,
+    SubjectPrivateBundle, build_claims_commitment, default_commitment_domain_tags,
+    default_commitment_limits,
 };
 use reallyme_credential_status::{
     CredentialStatusError, StatusList, StatusListAlgorithm, StatusListSignature,
     StatusListVerifier, StatusPurpose,
 };
 use reallyme_revocation::{
-    eu_qtsp_x509, hybrid_fallback, vc_statuslist, OcspPolicy, OcspStatusChecker,
-    StatusCheckError, StatusChecker,
+    OcspPolicy, OcspStatusChecker, StatusCheckError, StatusChecker, eu_qtsp_x509, hybrid_fallback,
+    vc_statuslist,
 };
 use reallyme_trust_x509::{BasicConstraints, KeyUsage, QcStatements, X509Certificate};
 use std::collections::BTreeMap;
@@ -50,7 +50,7 @@ fn sample_envelope(kind: CredentialKind) -> CredentialEnvelope {
         kind,
         profile_id: "eu.pid.v1".to_owned(),
         assurance: AssuranceLevel::High,
-        issuer_reference: PartyReference::Did("did:web:issuer.example".to_owned()),
+        issuer_identifier: IssuerIdentifier::Did("did:web:issuer.example".to_owned()),
         issuer_country: "EU".to_owned(),
         valid_from: 1_750_000_000,
         valid_until: 1_760_000_000,
@@ -61,7 +61,9 @@ fn sample_envelope(kind: CredentialKind) -> CredentialEnvelope {
             purpose: StatusPurpose::Revocation,
         },
         subject: CredentialSubject {
-            subject_reference: PartyReference::OpaqueIdentifier("pairwise-subject-1".to_owned()),
+            credential_subject_identifier: Some(CredentialSubjectIdentifier::OpaqueIdentifier(
+                "pairwise-subject-1".to_owned(),
+            )),
             holder_binding: HolderBinding::CryptographicKey(sample_key(1)),
         },
         claims_commitment: sample_commitment(),
@@ -142,7 +144,7 @@ struct TestVerifier {
 impl CredentialIssuerVerifier for TestVerifier {
     fn verify_credential_payload(
         &self,
-        _issuer_reference: &PartyReference,
+        _issuer_reference: &IssuerIdentifier,
         verification_key: &PublicKeyRef,
         payload: &[u8],
         signature: &[u8],
@@ -190,8 +192,8 @@ impl StatusListVerifier for TestStatusVerifier {
 }
 
 impl reallyme_credential::CredentialStatusListVerifier for TestStatusVerifier {
-    fn verified_signer(&self) -> PartyReference {
-        PartyReference::Did("did:web:issuer.example".to_owned())
+    fn verified_signer(&self) -> IssuerIdentifier {
+        IssuerIdentifier::Did("did:web:issuer.example".to_owned())
     }
 }
 
@@ -210,7 +212,7 @@ impl StatusListVerifier for X509StatusVerifier {
 }
 
 impl reallyme_credential::CredentialStatusListVerifier for X509StatusVerifier {
-    fn verified_signer(&self) -> PartyReference {
+    fn verified_signer(&self) -> IssuerIdentifier {
         sample_certificate_reference()
     }
 }
@@ -282,8 +284,8 @@ fn sample_certificate() -> X509Certificate {
     }
 }
 
-fn sample_certificate_reference() -> PartyReference {
-    PartyReference::X509Subject(X509SubjectReference::CertificateSha256([
+fn sample_certificate_reference() -> IssuerIdentifier {
+    IssuerIdentifier::X509Subject(X509SubjectReference::CertificateSha256([
         0x52, 0x21, 0x7a, 0xb4, 0x17, 0x1c, 0xf5, 0x19, 0xc3, 0x77, 0xa4, 0x20, 0x1a, 0xdc, 0x23,
         0x4b, 0xeb, 0xe6, 0xbd, 0x00, 0x33, 0x2b, 0x6b, 0x3c, 0x1f, 0x96, 0xfc, 0xaf, 0x07, 0x32,
         0xf4, 0x7e,

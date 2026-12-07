@@ -11,12 +11,12 @@
 )]
 //! Tests for portable OCSP status checking.
 
-use envelopes_x509::{parse_cert_der, X509Certificate};
-use identity_revocation_core::{StatusCheckError, StatusChecker};
-use identity_revocation_ocsp_core::{OcspCertStatus, OcspPolicy};
+use crate::ocsp::{OcspCertStatus, OcspPolicy};
+use crate::{StatusCheckError, StatusChecker};
+use reallyme_trust_x509::{parse_cert_der, X509Certificate};
 use time::OffsetDateTime;
 
-use crate::{OcspChecker, ParsedOcspResponse};
+use super::{OcspChecker, ParsedOcspResponse};
 
 impl ParsedOcspResponse {
     fn for_test(
@@ -40,7 +40,7 @@ impl ParsedOcspResponse {
 
 fn fixture(name: &str) -> Vec<u8> {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../openssl/tests/fixtures")
+        .join("tests/ocsp-fixtures")
         .join(name);
     std::fs::read(path).unwrap()
 }
@@ -342,8 +342,8 @@ fn composite_policy_ocsp_section_governs_checker() {
     let cert = mock_cert();
     let strict_response = response(OcspCertStatus::Good, 1_000, None);
     let default_response = response(OcspCertStatus::Good, 1_000, None);
-    let mut policy = identity_revocation_core::hybrid_fallback(OffsetDateTime::UNIX_EPOCH)
-        .expect("Unix epoch is representable");
+    let mut policy =
+        crate::hybrid_fallback(OffsetDateTime::UNIX_EPOCH).expect("Unix epoch is representable");
     policy.ocsp.require_next_update = true;
 
     assert_eq!(

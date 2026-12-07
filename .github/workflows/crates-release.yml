@@ -125,7 +125,7 @@ jobs:
               --deny-self-hosted-runners
             archive_count=$((archive_count + 1))
           done
-          test "$archive_count" -eq 35
+          test "$archive_count" -eq 36
           node scripts/verify_release_attestation.mjs
 
       - name: Download reviewed conformance evidence before publication

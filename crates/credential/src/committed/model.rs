@@ -10,7 +10,8 @@
 
 pub use crate::{
     AssuranceLevel, CredentialEnvelope, CredentialKind, CredentialStatus, CredentialSubject,
-    HolderBinding, PartyReference, PublicKeyIdentity, X509SubjectReference,
+    CredentialSubjectIdentifier, HolderBinding, IssuerIdentifier, PublicKeyIdentity,
+    X509SubjectReference,
 };
 pub use reallyme_credential_claims::{
     ClaimOpening, ClaimsCommitment, CommitmentLimits, CredentialAlgorithm, DomainTags,

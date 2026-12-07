@@ -2143,40 +2143,6 @@
       "reviewBy": "2027-02-17"
     },
     {
-      "rule": "dependency-owner",
-      "path": "crates/revocation/ocsp/dispatch/Cargo.toml",
-      "symbol": "openssl",
-      "package": "openssl",
-      "kind": "dependencies",
-      "target": null,
-      "fingerprint": "59ac2ba5420b7300636351a746de8bb67f915825ff3966df526f0164b5c6888a",
-      "reason": "owner-policy-required",
-      "id": "dependency-owner-dc56cd1dfc40",
-      "status": "policy-binding",
-      "basis": "parser-owner",
-      "owner": "SSI parser and backend maintainers",
-      "evidence": "docs/ARCHITECTURE.md#protobuf-ownership",
-      "rationale": "External-format parser or native verifier confined to crates/revocation/ocsp/dispatch/Cargo.toml; shared primitives remain facade-owned.",
-      "reviewBy": "2027-02-17"
-    },
-    {
-      "rule": "dependency-owner",
-      "path": "crates/revocation/ocsp/openssl/Cargo.toml",
-      "symbol": "openssl",
-      "package": "openssl",
-      "kind": "dependencies",
-      "target": "cfg(not(target_arch = \"wasm32\"))",
-      "fingerprint": "e3b11a8e5f01f52541439e9c6b1d85ce6665b5feb1096ceedaa43a15770cdf1d",
-      "reason": "owner-policy-required",
-      "id": "dependency-owner-315ff9bedbf8",
-      "status": "policy-binding",
-      "basis": "parser-owner",
-      "owner": "SSI parser and backend maintainers",
-      "evidence": "docs/ARCHITECTURE.md#protobuf-ownership",
-      "rationale": "External-format parser or native verifier confined to crates/revocation/ocsp/openssl/Cargo.toml; shared primitives remain facade-owned.",
-      "reviewBy": "2027-02-17"
-    },
-    {
       "rule": "serde-adapter",
       "path": "crates/revocation/src/legacy_json.rs",
       "symbol": "CompositeRevocationPolicy",
@@ -3471,6 +3437,36 @@
       "owner": "SSI schema maintainers",
       "evidence": "crates/proto/proto/identity/eudi/registration/legacy/v1/registration.proto",
       "rationale": "Public validated records serialize only through generated guarded projections. The schema owns member names, omission, flattening, scalar presence and collection representations.",
+      "reviewBy": "2027-02-17"
+    },
+    {
+      "rule": "serde-adapter",
+      "path": "crates/status/src/token_status_list/aggregation.rs",
+      "symbol": "AggregationDocument",
+      "fingerprint": "603fa234b8c48dbbab32d53b197a760da402458abeffb5d6d63ac2dc17b9c177",
+      "id": "serde-adapter-603fa234b8c4",
+      "status": "policy-binding",
+      "basis": "external-wire",
+      "owner": "SSI schema and protocol maintainers",
+      "evidence": "crates/status/tests/token_status_list_aggregation_tests.rs",
+      "rationale": "Read-only adapter for the IETF Token Status List aggregation JSON object. Codec bounds and validates the entire document. The adapter requires the status_lists array and discards extension members.",
+      "reviewBy": "2027-02-17"
+    },
+    {
+      "rule": "dependency-owner",
+      "path": "crates/status/Cargo.toml",
+      "symbol": "iri-string",
+      "package": "iri-string",
+      "kind": "dependencies",
+      "target": null,
+      "fingerprint": "b0afb3ecf971c93c2f11d0dff8daba71bc798dc4cf34ff7b315bd029de0a9d3f",
+      "reason": "owner-policy-required",
+      "id": "dependency-owner-status-iri-string",
+      "status": "policy-binding",
+      "basis": "parser-owner",
+      "owner": "SSI parser and backend maintainers",
+      "evidence": "crates/status/tests/token_status_list_aggregation_tests.rs",
+      "rationale": "The status-list parser uses UriStr for RFC 3986 syntax validation of aggregation references. The parser preserves the supplied spelling and leaves retrieval authorization to the caller.",
       "reviewBy": "2027-02-17"
     }
   ]

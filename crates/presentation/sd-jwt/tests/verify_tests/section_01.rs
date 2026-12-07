@@ -3,16 +3,17 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use identity_presentation_vp_sd_jwt::{
-    build_sd_jwt_presentation, build_sd_jwt_presentation_with_kb_binding, verify_sd_jwt_vp,
-    verify_sd_jwt_vp_with_binding, ExpectedKbJwtBinding, KbJwtBindingInput, SdJwtVpError,
+    ExpectedKbJwtBinding, KbJwtBindingInput, SdJwtVpError, build_sd_jwt_presentation,
+    build_sd_jwt_presentation_with_kb_binding, verify_sd_jwt_vp, verify_sd_jwt_vp_with_binding,
 };
 
 use reallyme_credential::committed::{
-    issue::{issue_credential, OsSaltRng, MAX_COMMITMENT_CLAIMS, MAX_COMMITMENT_VALUE_BYTES},
+    issue::{MAX_COMMITMENT_CLAIMS, MAX_COMMITMENT_VALUE_BYTES, OsSaltRng, issue_credential},
     model::{
         AssuranceLevel, CommitmentLimits, CredentialAlgorithm, CredentialKind, CredentialStatus,
-        CredentialSubject, DomainTags, HolderBinding, KeyAssurance, KeyReference, PartyReference,
-        PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization, StatusPurpose,
+        CredentialSubject, CredentialSubjectIdentifier, DomainTags, HolderBinding,
+        IssuerIdentifier, KeyAssurance, KeyReference, PublicKeyRef, PublicKeyRepresentation,
+        RawPublicKeySerialization, StatusPurpose,
     },
 };
 
@@ -23,7 +24,7 @@ use reallyme_credential::committed::issue::IssueInput;
 use codec_base64url::bytes_to_base64url;
 use envelopes_jwk::{Jwk, OkpJwk};
 use envelopes_jwt::jwt::{
-    encode_signed_jwt, encode_signed_jwt_with_header_options, JwtHeaderEncodeOptions,
+    JwtHeaderEncodeOptions, encode_signed_jwt, encode_signed_jwt_with_header_options,
 };
 use reallyme_crypto::sha2::digest as sha2_256_digest;
 
@@ -42,7 +43,7 @@ fn base_input(subject_pub: Vec<u8>, issuer_pub: Vec<u8>) -> IssueInput {
         profile_id: "claims-v1".into(),
         assurance: AssuranceLevel::Substantial,
 
-        issuer_reference: PartyReference::Did("did:test:issuer".into()),
+        issuer_identifier: IssuerIdentifier::Did("did:test:issuer".into()),
         issuer_verification_key: key("did:test:issuer#key-1", issuer_pub),
         issuer_country: "EU".into(),
 
@@ -57,7 +58,9 @@ fn base_input(subject_pub: Vec<u8>, issuer_pub: Vec<u8>) -> IssueInput {
         },
 
         subject: CredentialSubject {
-            subject_reference: PartyReference::Did("did:test:subject".into()),
+            credential_subject_identifier: Some(CredentialSubjectIdentifier::Did(
+                "did:test:subject".into(),
+            )),
             holder_binding: HolderBinding::CryptographicKey(key(
                 "did:test:subject#key-1",
                 subject_pub,
@@ -610,12 +613,7 @@ fn sd_jwt_vp_rejects_unsigned_issuer_algorithm_substitution() {
     let (issuer_pub, issuer_priv) = generate_keypair(Algorithm::Ed25519).unwrap();
     let (holder_pub, _) = generate_keypair(Algorithm::Ed25519).unwrap();
     let issuer_jwk = ed25519_issuer_jwk(&issuer_pub);
-    let mut issued = issue_age_credential(
-        holder_pub,
-        issuer_pub.clone(),
-        &issuer_priv,
-        42,
-    );
+    let mut issued = issue_age_credential(holder_pub, issuer_pub.clone(), &issuer_priv, 42);
     let issuer_sd_jwt = issuer_sd_jwt_for_issued(&issued, &issuer_jwk, &issuer_priv);
     let presentation = build_sd_jwt_presentation(
         &issued.subject_bundle,

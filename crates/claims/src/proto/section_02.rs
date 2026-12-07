@@ -80,6 +80,12 @@ fn algorithm_to_proto(algorithm: CredentialAlgorithm) -> pb::Algorithm {
         CredentialAlgorithm::MlKem768 => pb::Algorithm::MlKem768,
         CredentialAlgorithm::MlKem1024 => pb::Algorithm::MlKem1024,
         CredentialAlgorithm::MlDsa44 => pb::Algorithm::MlDsa44,
+        CredentialAlgorithm::SlhDsaSha2128s => pb::Algorithm::SlhDsaSha2128s,
+        CredentialAlgorithm::SlhDsaSha2128f => pb::Algorithm::SlhDsaSha2128f,
+        CredentialAlgorithm::SlhDsaSha2192s => pb::Algorithm::SlhDsaSha2192s,
+        CredentialAlgorithm::SlhDsaSha2192f => pb::Algorithm::SlhDsaSha2192f,
+        CredentialAlgorithm::SlhDsaSha2256s => pb::Algorithm::SlhDsaSha2256s,
+        CredentialAlgorithm::SlhDsaSha2256f => pb::Algorithm::SlhDsaSha2256f,
     }
 }
 
@@ -98,5 +104,11 @@ fn algorithm_from_proto(value: i32) -> Result<CredentialAlgorithm, ClaimsError> 
         pb::Algorithm::MlKem768 => Ok(CredentialAlgorithm::MlKem768),
         pb::Algorithm::MlKem1024 => Ok(CredentialAlgorithm::MlKem1024),
         pb::Algorithm::MlDsa44 => Ok(CredentialAlgorithm::MlDsa44),
+        pb::Algorithm::SlhDsaSha2128s => Ok(CredentialAlgorithm::SlhDsaSha2128s),
+        pb::Algorithm::SlhDsaSha2128f => Ok(CredentialAlgorithm::SlhDsaSha2128f),
+        pb::Algorithm::SlhDsaSha2192s => Ok(CredentialAlgorithm::SlhDsaSha2192s),
+        pb::Algorithm::SlhDsaSha2192f => Ok(CredentialAlgorithm::SlhDsaSha2192f),
+        pb::Algorithm::SlhDsaSha2256s => Ok(CredentialAlgorithm::SlhDsaSha2256s),
+        pb::Algorithm::SlhDsaSha2256f => Ok(CredentialAlgorithm::SlhDsaSha2256f),
     }
 }

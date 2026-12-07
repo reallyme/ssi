@@ -4,7 +4,7 @@
 
 [package]
 name = "identity-revocation-ocsp-dispatch"
-version = "0.8.4"
+version = "0.9.0"
 edition = "2021"
 publish = false
 license = "MIT OR Apache-2.0"
@@ -17,29 +17,17 @@ crate-type = ["rlib"]
 default = []
 
 # Native uses the OpenSSL backend.
-native = ["dep:identity-revocation-ocsp-openssl", "dep:openssl"]
+native = ["identity-revocation-core/ocsp-openssl"]
 
 # The Wasm lane uses the pure Rust unsupported-provider boundary.
 wasm = []
 
 [dependencies]
-identity-revocation-ocsp-core = { version = "^0.8.4", path = "../core" }
 identity-revocation-core = { workspace = true }
-envelopes-x509 = { workspace = true }
-reallyme-crypto = { workspace = true }
-
-serde_json = "1.0.154"
-codec-base64url = { package = "reallyme-codec-base64url", version = "^0.4.7" }
-
-# Native backend deps
-identity-revocation-ocsp-openssl = { version = "^0.8.4", path = "../openssl", default-features = false, optional = true }
-openssl = { version = "0.10.82", optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+identity-revocation-ocsp-core = { version = "^0.9.0", path = "../core" }
 wasm-bindgen-test = "0.3.80"
-
-[dev-dependencies]
-time = "0.3.55"
 
 [lints]
 workspace = true

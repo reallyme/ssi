@@ -7,7 +7,7 @@ use reallyme_credential::{
     CredentialKind, CredentialValidationPolicy, CredentialVerificationContext,
 };
 
-use super::{sample_envelope, test_signer, TestVerifier};
+use super::{TestVerifier, sample_envelope, test_signer};
 
 #[test]
 fn signature_only_report_preserves_required_absence_and_expiration() {
@@ -28,7 +28,11 @@ fn signature_only_report_preserves_required_absence_and_expiration() {
             reallyme_credential::sign_credential_envelope(&mut envelope, &test_signer()),
             Ok(())
         );
-        let now_unix = if expired { envelope.valid_until } else { envelope.valid_from };
+        let now_unix = if expired {
+            envelope.valid_until
+        } else {
+            envelope.valid_from
+        };
         let result = reallyme_credential::validate_credential_envelope_command(
             envelope,
             None,

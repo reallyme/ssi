@@ -12,10 +12,8 @@
 )]
 //! Tests for OpenSSL-backed OCSP parsing.
 
-use identity_revocation_ocsp_core::{OcspCertStatus, OcspError};
-use identity_revocation_ocsp_openssl::{
-    parse_ocsp_response_der, parse_ocsp_response_der_with_nonce,
-};
+#![cfg(all(feature = "ocsp-openssl", not(target_arch = "wasm32")))]
+
 use openssl::asn1::{Asn1Integer, Asn1Time};
 use openssl::bn::BigNum;
 use openssl::hash::MessageDigest;
@@ -23,6 +21,8 @@ use openssl::pkey::PKey;
 use openssl::rsa::Rsa;
 use openssl::x509::extension::{ExtendedKeyUsage, KeyUsage};
 use openssl::x509::{X509NameBuilder, X509};
+use reallyme_revocation::ocsp::{parse_ocsp_response_der, parse_ocsp_response_der_with_nonce};
+use reallyme_revocation::ocsp::{OcspCertStatus, OcspError};
 
 /// 2026-01-06T00:00:00Z, inside the fixture certificate and response validity.
 const FIXTURE_NOW: u64 = 1_767_657_600;
@@ -33,10 +33,10 @@ fn read(path: &str) -> Vec<u8> {
 
 fn fixture_certs() -> (Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>) {
     (
-        read("tests/fixtures/ocsp.resp.der"),
-        read("tests/fixtures/leaf.der"),
-        read("tests/fixtures/issuer.der"),
-        read("tests/fixtures/root.der"),
+        read("tests/ocsp-fixtures/ocsp.resp.der"),
+        read("tests/ocsp-fixtures/leaf.der"),
+        read("tests/ocsp-fixtures/issuer.der"),
+        read("tests/ocsp-fixtures/root.der"),
     )
 }
 
@@ -152,10 +152,10 @@ fn embedded_responder_without_digital_signature() -> Vec<u8> {
 
 #[test]
 fn parses_and_verifies_ocsp_response_fixture() {
-    let issuer_der = read("tests/fixtures/issuer.der");
-    let leaf_der = read("tests/fixtures/leaf.der");
-    let ocsp_resp_der = read("tests/fixtures/ocsp.resp.der");
-    let root_der = read("tests/fixtures/root.der");
+    let issuer_der = read("tests/ocsp-fixtures/issuer.der");
+    let leaf_der = read("tests/ocsp-fixtures/leaf.der");
+    let ocsp_resp_der = read("tests/ocsp-fixtures/ocsp.resp.der");
+    let root_der = read("tests/ocsp-fixtures/root.der");
 
     let parsed = parse_ocsp_response_der(
         &ocsp_resp_der,
@@ -168,7 +168,9 @@ fn parses_and_verifies_ocsp_response_fixture() {
 
     assert_eq!(
         parsed.serial(),
-        envelopes_x509::parse_cert_der(&leaf_der).unwrap().serial
+        reallyme_trust_x509::parse_cert_der(&leaf_der)
+            .unwrap()
+            .serial
     );
 
     assert!(!parsed.issuer_key().is_empty());
@@ -244,9 +246,9 @@ fn signed_response_nonce_is_extracted_and_bound() {
 
 #[test]
 fn expected_nonce_rejects_a_signed_response_without_a_nonce() {
-    let response = read("tests/fixtures/sha256-response.der");
-    let leaf = read("tests/fixtures/sha256-leaf.der");
-    let issuer = read("tests/fixtures/sha256-issuer.der");
+    let response = read("tests/ocsp-fixtures/sha256-response.der");
+    let leaf = read("tests/ocsp-fixtures/sha256-leaf.der");
+    let issuer = read("tests/ocsp-fixtures/sha256-issuer.der");
 
     assert_eq!(
         parse_ocsp_response_der_with_nonce(
@@ -264,9 +266,9 @@ fn expected_nonce_rejects_a_signed_response_without_a_nonce() {
 
 #[test]
 fn verifies_end_to_end_sha256_cert_id() {
-    let response = read("tests/fixtures/sha256-response.der");
-    let leaf = read("tests/fixtures/sha256-leaf.der");
-    let issuer = read("tests/fixtures/sha256-issuer.der");
+    let response = read("tests/ocsp-fixtures/sha256-response.der");
+    let leaf = read("tests/ocsp-fixtures/sha256-leaf.der");
+    let issuer = read("tests/ocsp-fixtures/sha256-issuer.der");
 
     let parsed = parse_ocsp_response_der(&response, &leaf, &issuer, &[], 1_790_467_200).unwrap();
     assert_eq!(parsed.status(), OcspCertStatus::Good);
@@ -274,9 +276,9 @@ fn verifies_end_to_end_sha256_cert_id() {
 
 #[test]
 fn rejects_signed_response_with_duplicate_cert_id_entries() {
-    let response = read("tests/fixtures/sha256-duplicate-response.der");
-    let leaf = read("tests/fixtures/sha256-leaf.der");
-    let issuer = read("tests/fixtures/sha256-issuer.der");
+    let response = read("tests/ocsp-fixtures/sha256-duplicate-response.der");
+    let leaf = read("tests/ocsp-fixtures/sha256-leaf.der");
+    let issuer = read("tests/ocsp-fixtures/sha256-issuer.der");
 
     assert_eq!(
         parse_ocsp_response_der(&response, &leaf, &issuer, &[], 1_790_467_200).unwrap_err(),
@@ -343,7 +345,7 @@ fn extra_certificates_cannot_replace_the_configured_issuer() {
 #[test]
 fn leaf_authority_key_identifier_must_bind_the_configured_issuer() {
     let (ocsp, mut leaf, issuer, root) = fixture_certs();
-    let parsed_leaf = envelopes_x509::parse_cert_der(&leaf).unwrap();
+    let parsed_leaf = reallyme_trust_x509::parse_cert_der(&leaf).unwrap();
     let authority_key_identifier = parsed_leaf
         .authority_key_identifier
         .as_deref()

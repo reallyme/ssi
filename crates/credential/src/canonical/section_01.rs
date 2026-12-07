@@ -3,14 +3,14 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use buffa::{EnumValue, Enumeration, MessageField, ProtoBox};
-use reallyme_codec::cbor::{encode_dag_cbor, CborValue};
+use reallyme_codec::cbor::{CborValue, encode_dag_cbor};
 use reallyme_crypto::{core::HashAlgorithm, dispatch::hash_digest};
 use reallyme_ssi_proto::generated::proto::identity::{audit::v1 as audit, credential::v1 as pb};
 use zeroize::Zeroizing;
 
 use crate::{
-    proto::unsigned_envelope_to_proto, CredentialCanonicalReason, CredentialEnvelope,
-    CredentialError,
+    CredentialCanonicalReason, CredentialEnvelope, CredentialError,
+    proto::unsigned_envelope_to_proto,
 };
 
 fn field<T: Default, Storage: ProtoBox<T>>(
@@ -30,8 +30,8 @@ fn known<E: Enumeration>(value: EnumValue<E>) -> Result<E, CredentialError> {
 /// Produce canonical CBOR bytes covered by the issuer signature.
 ///
 /// The issuer signature is intentionally excluded. All other public envelope
-/// fields, including QEAA evidence when present, are encoded with proto-JSON
-/// field names and explicit protocol labels.
+/// fields, including QEAA evidence when present, use the frozen v1 signing
+/// labels.
 pub fn credential_signing_payload(
     envelope: &CredentialEnvelope,
 ) -> Result<Vec<u8>, CredentialError> {
@@ -45,7 +45,14 @@ pub fn credential_envelope_hash(
     envelope: &CredentialEnvelope,
 ) -> Result<[u8; 32], CredentialError> {
     let payload = Zeroizing::new(credential_signing_payload(envelope)?);
-    let digest = hash_digest(HashAlgorithm::Sha2_256, payload.as_slice()).map_err(|error| { CredentialError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(error.reason(), (CredentialError::Canonical(CredentialCanonicalReason::Hash)).into())) })?;
+    let digest = hash_digest(HashAlgorithm::Sha2_256, payload.as_slice()).map_err(|error| {
+        CredentialError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                (CredentialError::Canonical(CredentialCanonicalReason::Hash)).into(),
+            ),
+        )
+    })?;
     <[u8; 32]>::try_from(digest.as_slice())
         .map_err(|_| CredentialError::Canonical(CredentialCanonicalReason::Hash))
 }
@@ -59,12 +66,12 @@ fn credential_envelope_to_cbor(
         kind,
         profile_id,
         assurance,
-        issuer_reference,
+        issuer_identifier,
         issuer_country,
         valid_from,
         valid_until,
         status,
-        subject,
+        credential_subject,
         claims_commitment,
         qeaa_compliance,
         issuer_signature: _,
@@ -87,7 +94,7 @@ fn credential_envelope_to_cbor(
         ),
         (
             "issuerReference".to_owned(),
-            party_reference_to_cbor(field(issuer_reference)?)?,
+            issuer_identifier_to_cbor(field(issuer_identifier)?)?,
         ),
         (
             "issuerCountry".to_owned(),
@@ -101,7 +108,7 @@ fn credential_envelope_to_cbor(
         ),
         (
             "subject".to_owned(),
-            credential_subject_to_cbor(field(subject)?)?,
+            credential_subject_to_cbor(field(credential_subject)?)?,
         ),
         (
             "claimsCommitment".to_owned(),
@@ -122,7 +129,10 @@ fn credential_subject_to_cbor(
     Ok(CborValue::Map(vec![
         (
             "subjectReference".to_owned(),
-            party_reference_to_cbor(field(&subject.subject_reference)?)?,
+            match subject.credential_subject_identifier.as_option() {
+                Some(identifier) => subject_identifier_to_cbor(identifier)?,
+                None => identifier_to_cbor("absent", CborValue::Bool(true)),
+            },
         ),
         (
             "holderBinding".to_owned(),
@@ -238,8 +248,10 @@ fn public_key_ref_to_cbor(key: &pb::PublicKeyRef) -> Result<CborValue, Credentia
     ]))
 }
 
-fn party_reference_to_cbor(reference: &pb::PartyReference) -> Result<CborValue, CredentialError> {
-    use pb::__buffa::oneof::party_reference::Kind;
+fn issuer_identifier_to_cbor(
+    reference: &pb::IssuerIdentifier,
+) -> Result<CborValue, CredentialError> {
+    use pb::__buffa::oneof::issuer_identifier::Kind;
 
     let (kind, value) = match present(reference.kind.as_ref())? {
         Kind::Did(value) => ("did", CborValue::String(value.as_ref().to_owned())),
@@ -254,12 +266,39 @@ fn party_reference_to_cbor(reference: &pb::PartyReference) -> Result<CborValue, 
             CborValue::String(value.as_ref().to_owned()),
         ),
         Kind::Uri(value) => ("uri", CborValue::String(value.as_ref().to_owned())),
-        Kind::Absent(_) => ("absent", CborValue::Bool(true)),
     };
-    Ok(CborValue::Map(vec![
+    Ok(identifier_to_cbor(kind, value))
+}
+
+fn subject_identifier_to_cbor(
+    reference: &pb::CredentialSubjectIdentifier,
+) -> Result<CborValue, CredentialError> {
+    use pb::__buffa::oneof::credential_subject_identifier::Kind;
+
+    let (kind, value) = match present(reference.kind.as_ref())? {
+        Kind::Did(value) => ("did", CborValue::String(value.as_ref().to_owned())),
+        Kind::X509Subject(value) => ("x509Subject", x509_subject_to_cbor(value)?),
+        Kind::PublicKey(value) => ("publicKey", public_key_identity_to_cbor(value)?),
+        Kind::FederationEntityId(value) => (
+            "federationEntityId",
+            CborValue::String(value.as_ref().to_owned()),
+        ),
+        Kind::OpaqueIdentifier(value) => (
+            "opaqueIdentifier",
+            CborValue::String(value.as_ref().to_owned()),
+        ),
+        Kind::Uri(value) => ("uri", CborValue::String(value.as_ref().to_owned())),
+        Kind::OmittedIdentifier(_) => ("absent", CborValue::Bool(true)),
+    };
+    Ok(identifier_to_cbor(kind, value))
+}
+
+// These labels are part of the v1 issuer signing transcript.
+fn identifier_to_cbor(kind: &str, value: CborValue) -> CborValue {
+    CborValue::Map(vec![
         ("kind".to_owned(), CborValue::String(kind.to_owned())),
         ("value".to_owned(), value),
-    ]))
+    ])
 }
 
 fn public_key_identity_to_cbor(
@@ -382,7 +421,7 @@ fn public_key_representation_to_cbor(
                 pb::RawPublicKeySerialization::Sec1Compressed => "sec1Compressed",
                 pb::RawPublicKeySerialization::Sec1Uncompressed => "sec1Uncompressed",
                 pb::RawPublicKeySerialization::Unspecified => {
-                    return Err(canonical_encoding_error())
+                    return Err(canonical_encoding_error());
                 }
             };
             (

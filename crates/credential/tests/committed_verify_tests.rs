@@ -18,8 +18,9 @@ use std::collections::BTreeMap;
 use reallyme_credential::committed::issue::{issue_credential, IssueInput, OsSaltRng};
 use reallyme_credential::committed::model::{
     AssuranceLevel, CommitmentLimits, CredentialAlgorithm, CredentialKind, CredentialStatus,
-    CredentialSubject, DomainTags, HolderBinding, KeyAssurance, KeyReference, PartyReference,
-    PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization, StatusPurpose,
+    CredentialSubject, CredentialSubjectIdentifier, DomainTags, HolderBinding, IssuerIdentifier,
+    KeyAssurance, KeyReference, PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization,
+    StatusPurpose,
 };
 use reallyme_credential::committed::verify::verify_credential;
 
@@ -34,7 +35,7 @@ fn base_input() -> IssueInput {
         profile_id: "claims-v1".into(),
         assurance: AssuranceLevel::Substantial,
 
-        issuer_reference: PartyReference::Did("did:test:issuer".into()),
+        issuer_identifier: IssuerIdentifier::Did("did:test:issuer".into()),
         issuer_verification_key: ed25519_key("did:test:issuer#key-1", 2),
         issuer_country: "EU".into(),
 
@@ -49,7 +50,9 @@ fn base_input() -> IssueInput {
         },
 
         subject: CredentialSubject {
-            subject_reference: PartyReference::Did("did:test:subject".into()),
+            credential_subject_identifier: Some(CredentialSubjectIdentifier::Did(
+                "did:test:subject".into(),
+            )),
             holder_binding: HolderBinding::CryptographicKey(ed25519_key(
                 "did:test:subject#key-1",
                 1,
@@ -208,7 +211,7 @@ fn issue_and_verify_support_all_declared_holder_key_representations() {
     for (reference, representation) in cases {
         let mut input = base_input_with_issuer_public(&issuer_public);
         input.subject = CredentialSubject {
-            subject_reference: PartyReference::Absent,
+            credential_subject_identifier: None,
             holder_binding: HolderBinding::CryptographicKey(PublicKeyRef {
                 alg: CredentialAlgorithm::Ed25519,
                 reference,
@@ -234,8 +237,8 @@ fn issue_and_verify_support_all_declared_holder_key_representations() {
         )
         .unwrap();
         assert!(matches!(
-            issued.envelope.subject.subject_reference,
-            PartyReference::Absent
+            issued.envelope.subject.credential_subject_identifier,
+            None
         ));
         assert!(issued.subject_bundle.holder_key.is_some());
     }
@@ -252,7 +255,7 @@ fn issue_and_verify_keep_claims_and_bearer_binding_independent_from_subject_iden
     for binding in bindings {
         let mut input = base_input_with_issuer_public(&issuer_public);
         input.subject = CredentialSubject {
-            subject_reference: PartyReference::Absent,
+            credential_subject_identifier: None,
             holder_binding: binding,
         };
         let mut rng = OsSaltRng;

@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(clippy::unwrap_used)]
+
 use openssl::asn1::Asn1Time;
 use openssl::bn::{BigNum, BigNumContext};
 use openssl::ec::{EcGroup, EcKey, PointConversionForm};
@@ -12,7 +14,7 @@ use openssl::sha::sha1;
 use openssl::x509::{X509Builder, X509NameBuilder, X509};
 
 use super::subject_public_key_bits;
-use identity_revocation_ocsp_core::OcspError;
+use crate::ocsp::OcspError;
 
 fn issuer_key_identifier(issuer: &X509) -> Result<Vec<u8>, OcspError> {
     if let Some(ski) = issuer.subject_key_id() {

@@ -32,30 +32,32 @@ fn key(did_url: &str, marker: u8) -> pb::PublicKeyRef {
     }
 }
 
-fn party(kind: pb::__buffa::oneof::party_reference::Kind) -> pb::PartyReference {
-    pb::PartyReference::default().with_kind(kind)
-}
-
 #[test]
 fn credential_cleanup_recursively_clears_identifying_and_signature_material() {
     let mut envelope = pb::CredentialEnvelope::default()
         .with_profile_id("sensitive-profile")
         .with_issuer_country("GB")
-        .with_issuer_reference(MessageField::some(party(
-            pb::__buffa::oneof::party_reference::Kind::Did("did:example:sensitive-issuer".into()),
-        )))
+        .with_issuer_identifier(MessageField::some(
+            pb::IssuerIdentifier::default().with_kind(
+                pb::__buffa::oneof::issuer_identifier::Kind::Did(
+                    "did:example:sensitive-issuer".into(),
+                ),
+            ),
+        ))
         .with_status(MessageField::some(
             pb::CredentialStatus::default()
                 .with_status_list_url("https://private.example/status")
                 .with_status_list_id(vec![4; 32])
                 .with_status_list_index(7),
         ))
-        .with_subject(MessageField::some(pb::CredentialSubject {
-            subject_reference: MessageField::some(party(
-                pb::__buffa::oneof::party_reference::Kind::OpaqueIdentifier(
-                    "sensitive-subject".into(),
+        .with_credential_subject(MessageField::some(pb::CredentialSubject {
+            credential_subject_identifier: MessageField::some(
+                pb::CredentialSubjectIdentifier::default().with_kind(
+                    pb::__buffa::oneof::credential_subject_identifier::Kind::OpaqueIdentifier(
+                        "sensitive-subject".into(),
+                    ),
                 ),
-            )),
+            ),
             holder_binding: MessageField::some(pb::HolderBinding::default().with_mode(
                 pb::__buffa::oneof::holder_binding::Mode::CryptographicKey(Box::new(key(
                     "did:example:sensitive-subject#key-1",

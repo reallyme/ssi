@@ -72,7 +72,7 @@ pub(super) fn validate_bound_status(
         Ok(()) => {
             let signer_matches = matches!(
                 status.verifier.verified_signer(),
-                reallyme_credential::PartyReference::Did(ref signer)
+                reallyme_credential::IssuerIdentifier::Did(ref signer)
                     if signer == reference.issuer_did
             );
             if !signer_matches {

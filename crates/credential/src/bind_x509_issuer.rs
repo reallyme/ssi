@@ -16,7 +16,7 @@ use reallyme_trust_x509::{parse_cert_der, MAX_X509_CHAIN_CERTIFICATES};
 
 use crate::{
     validate_credential_envelope, CredentialEnvelope, CredentialError, CredentialInvalidReason,
-    CredentialSignatureReason, PartyReference, X509SubjectReference,
+    CredentialSignatureReason, IssuerIdentifier, X509SubjectReference,
 };
 
 /// Issuer key material taken from an X.509-identified credential issuer.
@@ -57,7 +57,7 @@ pub fn bind_x509_issuer_key(
         return Err(invalid_key());
     }
 
-    if !certificate_identifies_issuer(&envelope.issuer_reference, leaf_der)? {
+    if !certificate_identifies_issuer(&envelope.issuer_identifier, leaf_der)? {
         return Err(CredentialError::Signature(
             CredentialSignatureReason::VerificationMethodMismatch,
         ));
@@ -78,14 +78,14 @@ pub fn bind_x509_issuer_key(
 /// A non-X.509 issuer reference never matches. Certificate evidence for one
 /// party is never accepted as evidence for another.
 pub(crate) fn certificate_identifies_issuer(
-    issuer: &PartyReference,
+    issuer: &IssuerIdentifier,
     certificate_der: &[u8],
 ) -> Result<bool, CredentialError> {
     Ok(match issuer {
-        PartyReference::X509Subject(X509SubjectReference::CertificateSha256(expected)) => {
+        IssuerIdentifier::X509Subject(X509SubjectReference::CertificateSha256(expected)) => {
             sha2_256_digest(certificate_der).as_bytes() == expected
         }
-        PartyReference::X509Subject(X509SubjectReference::IssuerAndSerial {
+        IssuerIdentifier::X509Subject(X509SubjectReference::IssuerAndSerial {
             issuer_name_der,
             serial_number,
         }) => {
@@ -97,7 +97,7 @@ pub(crate) fn certificate_identifies_issuer(
             })?;
             parsed.issuer_der == *issuer_name_der && parsed.serial == *serial_number
         }
-        PartyReference::X509Subject(X509SubjectReference::ValidatedCertificateDer(expected)) => {
+        IssuerIdentifier::X509Subject(X509SubjectReference::ValidatedCertificateDer(expected)) => {
             certificate_der == expected.as_slice()
         }
         _ => false,

@@ -540,6 +540,7 @@ const publicPackageManifests = [
   "crates/proto-codec/Cargo.toml",
   "crates/revocation/Cargo.toml",
   "crates/status/Cargo.toml",
+  "crates/single-use/Cargo.toml",
   "crates/trust/core/Cargo.toml",
   "crates/trust/facade/Cargo.toml",
   "crates/trust/x509/Cargo.toml",
@@ -596,6 +597,7 @@ const approvedPublicPackages = new Set([
   "reallyme-credential-audit",
   "reallyme-credential-claims",
   "reallyme-credential-status",
+  "reallyme-single-use",
   "reallyme-disclosure-policy",
   "reallyme-credential",
   "reallyme-ssi-core",
@@ -1005,8 +1007,10 @@ for (const manifestPath of publicPackageManifests) {
     }
   }
 
-  for (const file of ["README.md", "LICENSE-MIT", "LICENSE-APACHE"]) {
-    assertExists(`${rootPath}/${file}`);
+  const sharesWorkspaceReadme = manifest.includes('readme = "../../README.md"');
+  assertExists(sharesWorkspaceReadme ? "README.md" : `${rootPath}/README.md`);
+  for (const license of ["LICENSE-MIT", "LICENSE-APACHE"]) {
+    assertExists(`${rootPath}/${license}`);
   }
   for (const licenseFile of ["LICENSE-MIT", "LICENSE-APACHE"]) {
     if (readText(`${rootPath}/${licenseFile}`) !== readText(licenseFile)) {
@@ -1576,7 +1580,7 @@ assertNotContains(
 );
 assertContains(releaseWorkflow, "reallyme-ssi-crate-archives-${{");
 assertContains(releaseWorkflow, "REVIEWED_CRATE_ARCHIVES_DIRECTORY: reviewed-crates");
-assertContains(releaseWorkflow, 'test "$archive_count" -eq 35');
+assertContains(releaseWorkflow, 'test "$archive_count" -eq 36');
 assertContains(
   releaseWorkflow,
   "node scripts/publish_crates_in_order.mjs publish",

@@ -2,31 +2,49 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use identity_revocation_ocsp_core::{OcspCertStatus, OcspExtension};
+use zeroize::ZeroizeOnDrop;
 
-/// Signature-verified OCSP response produced only by this backend.
+use super::OcspCertStatus;
+
+/// Signature-verified OCSP response for one certificate and its issuer.
 ///
 /// All fields are private so downstream callers cannot synthesize a positive
 /// status receipt. The only production constructor is reached after OpenSSL
 /// has authenticated the response signature and responder path.
-pub struct VerifiedOcspResponse {
-    pub(crate) issuer_key: Vec<u8>,
-    pub(crate) certificate_sha256: [u8; 32],
-    pub(crate) serial: Vec<u8>,
-    pub(crate) status: OcspCertStatus,
-    pub(crate) this_update: u64,
-    pub(crate) next_update: Option<u64>,
-    pub(crate) response_nonce: Option<Vec<u8>>,
+///
+/// ```compile_fail
+/// use reallyme_revocation::ocsp::{OcspCertStatus, ParsedOcspResponse};
+/// let receipt = ParsedOcspResponse {
+///     issuer_key: Vec::new(),
+///     certificate_sha256: [0; 32],
+///     serial: Vec::new(),
+///     status: OcspCertStatus::Good,
+///     this_update: 1,
+///     next_update: None,
+///     response_nonce: None,
+/// };
+/// ```
+#[derive(ZeroizeOnDrop)]
+pub struct ParsedOcspResponse {
+    pub(super) issuer_key: Vec<u8>,
+    pub(super) certificate_sha256: [u8; 32],
+    pub(super) serial: Vec<u8>,
+    #[zeroize(skip)]
+    pub(super) status: OcspCertStatus,
+    pub(super) this_update: u64,
+    pub(super) next_update: Option<u64>,
+    pub(super) response_nonce: Option<Vec<u8>>,
 }
 
-impl core::fmt::Debug for VerifiedOcspResponse {
+impl core::fmt::Debug for ParsedOcspResponse {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        formatter.write_str("VerifiedOcspResponse([VERIFIED])")
+        formatter.write_str("ParsedOcspResponse([VERIFIED])")
     }
 }
 
-impl VerifiedOcspResponse {
-    pub(crate) fn new(
+impl ParsedOcspResponse {
+    #[cfg(all(feature = "ocsp-openssl", not(target_arch = "wasm32")))]
+    pub(super) fn new(
         issuer_key: Vec<u8>,
         certificate_sha256: [u8; 32],
         serial: Vec<u8>,
@@ -79,38 +97,5 @@ impl VerifiedOcspResponse {
     /// Return the authenticated response nonce when present.
     pub fn response_nonce(&self) -> Option<&[u8]> {
         self.response_nonce.as_deref()
-    }
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct UnverifiedOcspResponse {
-    pub(crate) issuer_key: Vec<u8>,
-    pub(crate) serial: Vec<u8>,
-    pub(crate) status: OcspCertStatus,
-    pub(crate) this_update: u64,
-    pub(crate) next_update: Option<u64>,
-    pub(crate) response_nonce: Option<Vec<u8>>,
-    pub(crate) extensions: Option<Vec<OcspExtension>>,
-}
-
-impl UnverifiedOcspResponse {
-    pub(crate) fn new(
-        issuer_key: Vec<u8>,
-        serial: Vec<u8>,
-        status: OcspCertStatus,
-        this_update: u64,
-        next_update: Option<u64>,
-        response_nonce: Option<Vec<u8>>,
-        extensions: Option<Vec<OcspExtension>>,
-    ) -> Self {
-        Self {
-            issuer_key,
-            serial,
-            status,
-            this_update,
-            next_update,
-            response_nonce,
-            extensions,
-        }
     }
 }

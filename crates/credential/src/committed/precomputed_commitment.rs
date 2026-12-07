@@ -67,7 +67,7 @@ pub fn issue_credential_with_precomputed_commitment(
         kind: input.kind,
         profile_id: input.profile_id,
         assurance: input.assurance,
-        issuer_reference: input.issuer_reference,
+        issuer_identifier: input.issuer_identifier,
         issuer_country: input.issuer_country,
         valid_from: input.valid_from,
         valid_until: input.valid_until,

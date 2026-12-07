@@ -41,8 +41,9 @@ use envelopes_jwt::jwt::encode_signed_jwt;
 use reallyme_credential::committed::issue::{issue_credential, IssueInput, OsSaltRng};
 use reallyme_credential::committed::model::{
     AssuranceLevel, CommitmentLimits, CredentialAlgorithm, CredentialEnvelope, CredentialKind,
-    CredentialStatus, CredentialSubject, DomainTags, HolderBinding, KeyAssurance, KeyReference,
-    PartyReference, PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization,
+    CredentialStatus, CredentialSubject, CredentialSubjectIdentifier, DomainTags, HolderBinding,
+    IssuerIdentifier, KeyAssurance, KeyReference, PublicKeyRef, PublicKeyRepresentation,
+    RawPublicKeySerialization,
 };
 use reallyme_crypto::sha2::digest as sha2_256_digest;
 
@@ -142,7 +143,7 @@ fn issue_fixture(
         },
         profile_id: "eu.pid.v1".into(),
         assurance: AssuranceLevel::High,
-        issuer_reference: PartyReference::Did(ISSUER_DID.into()),
+        issuer_identifier: IssuerIdentifier::Did(ISSUER_DID.into()),
         issuer_verification_key: ed25519_key("did:test:issuer#key-1", issuer_pub.clone()),
         issuer_country: "EU".into(),
         valid_from,
@@ -154,7 +155,9 @@ fn issue_fixture(
             purpose: reallyme_credential::committed::model::StatusPurpose::Revocation,
         },
         subject: CredentialSubject {
-            subject_reference: PartyReference::OpaqueIdentifier("subject".into()),
+            credential_subject_identifier: Some(CredentialSubjectIdentifier::OpaqueIdentifier(
+                "subject".into(),
+            )),
             holder_binding: match holder_binding {
                 FixtureHolderBinding::Key => HolderBinding::CryptographicKey(ed25519_key(
                     "did:test:subject#key-1",
@@ -369,8 +372,8 @@ impl StatusListVerifier for AcceptAllStatusVerifier {
 }
 
 impl reallyme_credential::CredentialStatusListVerifier for AcceptAllStatusVerifier {
-    fn verified_signer(&self) -> reallyme_credential::PartyReference {
-        reallyme_credential::PartyReference::Did(ISSUER_DID.to_owned())
+    fn verified_signer(&self) -> reallyme_credential::IssuerIdentifier {
+        reallyme_credential::IssuerIdentifier::Did(ISSUER_DID.to_owned())
     }
 }
 
@@ -389,8 +392,8 @@ impl StatusListVerifier for RevokedStatusVerifier {
 }
 
 impl reallyme_credential::CredentialStatusListVerifier for RevokedStatusVerifier {
-    fn verified_signer(&self) -> reallyme_credential::PartyReference {
-        reallyme_credential::PartyReference::Did(ISSUER_DID.to_owned())
+    fn verified_signer(&self) -> reallyme_credential::IssuerIdentifier {
+        reallyme_credential::IssuerIdentifier::Did(ISSUER_DID.to_owned())
     }
 }
 

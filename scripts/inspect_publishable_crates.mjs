@@ -36,6 +36,7 @@ const approvedPublicPackages = new Set([
   "reallyme-credential-audit",
   "reallyme-credential-claims",
   "reallyme-credential-status",
+  "reallyme-single-use",
   "reallyme-disclosure-policy",
   "reallyme-credential",
   "reallyme-ssi-core",

@@ -42,6 +42,7 @@ const REQUIRED_PUBLISH_ORDER_EDGES = [
 
   ["reallyme-ssi-proto", "reallyme-credential-audit"],
   ["reallyme-ssi-proto", "reallyme-credential-status"],
+  ["reallyme-ssi-proto", "reallyme-single-use"],
   ["reallyme-ssi-proto", "reallyme-ssi-core"],
   ["reallyme-ssi-proto", "reallyme-vp-core"],
   ["reallyme-ssi-proto", "reallyme-trust-x509"],

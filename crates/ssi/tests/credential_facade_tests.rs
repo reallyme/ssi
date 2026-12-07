@@ -19,8 +19,9 @@ use reallyme_ssi::credential::committed::{
     issue::OsSaltRng,
     model::{
         AssuranceLevel, CommitmentLimits, CredentialAlgorithm, CredentialKind, CredentialStatus,
-        CredentialSubject, DomainTags, HolderBinding, KeyAssurance, KeyReference, PartyReference,
-        PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization, StatusPurpose,
+        CredentialSubject, CredentialSubjectIdentifier, DomainTags, HolderBinding,
+        IssuerIdentifier, KeyAssurance, KeyReference, PublicKeyRef, PublicKeyRepresentation,
+        RawPublicKeySerialization, StatusPurpose,
     },
 };
 
@@ -76,11 +77,13 @@ fn root_facade_issues_typed_credential_without_parallel_json_transport() {
 
     let request = IssueCredentialRequest {
         profile: CredentialProfile::Custom(test_profile()),
-        issuer_reference: PartyReference::Did("did:test:issuer".to_owned()),
+        issuer_identifier: IssuerIdentifier::Did("did:test:issuer".to_owned()),
         issuer_verification_key: ed25519_key("did:test:issuer#key-1", issuer_public_key),
         issuer_country: "EU".to_owned(),
         subject: CredentialSubject {
-            subject_reference: PartyReference::Did("did:test:subject".to_owned()),
+            credential_subject_identifier: Some(CredentialSubjectIdentifier::Did(
+                "did:test:subject".to_owned(),
+            )),
             holder_binding: HolderBinding::CryptographicKey(ed25519_key(
                 "did:test:subject#key-1",
                 subject_public_key,
@@ -104,8 +107,8 @@ fn root_facade_issues_typed_credential_without_parallel_json_transport() {
     let issued = issue_with_rng(request, &signing, &mut rng, 1_700_000_100).unwrap();
 
     assert_eq!(
-        issued.envelope.issuer_reference,
-        PartyReference::Did("did:test:issuer".to_owned())
+        issued.envelope.issuer_identifier,
+        IssuerIdentifier::Did("did:test:issuer".to_owned())
     );
     assert_eq!(issued.envelope.claims_commitment.merkle_root.len(), 32);
     assert_eq!(issued.subject_bundle.claims.len(), 1);

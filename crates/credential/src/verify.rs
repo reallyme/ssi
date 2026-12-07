@@ -5,7 +5,7 @@
 use crate::{
     validate_credential_envelope, verify_credential_issuer_signature, CredentialEnvelope,
     CredentialError, CredentialInvalidReason, CredentialIssuerVerifier, CredentialStatus,
-    CredentialStatusReason, CredentialValidityReason, PartyReference,
+    CredentialStatusReason, CredentialValidityReason, IssuerIdentifier,
 };
 use reallyme_credential_status::{
     verify_status, CredentialStatusError, CredentialStatusInvalidReason, StatusList,
@@ -30,7 +30,7 @@ mod status_binding_proof_tests;
 /// status list's free-form `issuer` string.
 pub trait CredentialStatusListVerifier: StatusListVerifier {
     /// Identity authenticated by this verifier's status-list signature check.
-    fn verified_signer(&self) -> crate::PartyReference;
+    fn verified_signer(&self) -> crate::IssuerIdentifier;
 }
 
 /// Inputs for complete local credential verification.
@@ -189,7 +189,7 @@ pub fn verify_credential_status(
 ) -> Result<(), CredentialError> {
     validate_credential_envelope(envelope)?;
     verify_bound_status_list(
-        &envelope.issuer_reference,
+        &envelope.issuer_identifier,
         &envelope.status,
         status_list,
         |index| verify_status(status_list, index, now_unix, verifier).map_err(map_status_error),
@@ -198,11 +198,11 @@ pub fn verify_credential_status(
 }
 
 fn verify_bound_status_list(
-    issuer: &PartyReference,
+    issuer: &IssuerIdentifier,
     status: &CredentialStatus,
     status_list: &StatusList,
     verify: impl FnOnce(u64) -> Result<(), CredentialError>,
-    verified_signer: impl FnOnce() -> PartyReference,
+    verified_signer: impl FnOnce() -> IssuerIdentifier,
 ) -> Result<(), CredentialError> {
     validate_status_pointer(issuer, status, status_list)?;
     verify(status.status_list_index)?;
@@ -242,11 +242,11 @@ fn validate_certificate_binding(
     envelope: &CredentialEnvelope,
     certificate: &X509Certificate,
 ) -> Result<(), CredentialError> {
-    let matches = match &envelope.issuer_reference {
-        crate::PartyReference::X509Subject(crate::X509SubjectReference::CertificateSha256(
+    let matches = match &envelope.issuer_identifier {
+        crate::IssuerIdentifier::X509Subject(crate::X509SubjectReference::CertificateSha256(
             expected,
         )) => sha2_256_digest(&certificate.der).as_bytes() == expected,
-        crate::PartyReference::X509Subject(crate::X509SubjectReference::IssuerAndSerial {
+        crate::IssuerIdentifier::X509Subject(crate::X509SubjectReference::IssuerAndSerial {
             issuer_name_der,
             serial_number,
         }) => {
@@ -258,7 +258,7 @@ fn validate_certificate_binding(
             })?;
             parsed.issuer_der == *issuer_name_der && parsed.serial == *serial_number
         }
-        crate::PartyReference::X509Subject(
+        crate::IssuerIdentifier::X509Subject(
             crate::X509SubjectReference::ValidatedCertificateDer(expected),
         ) => certificate.der == *expected,
         _ => false,
@@ -334,17 +334,16 @@ fn verify_credential_validity_window(
 }
 
 fn validate_status_pointer(
-    issuer: &PartyReference,
+    issuer: &IssuerIdentifier,
     status: &CredentialStatus,
     status_list: &StatusList,
 ) -> Result<(), CredentialError> {
     let textual_issuer_matches = match issuer {
-        crate::PartyReference::Did(value)
-        | crate::PartyReference::Uri(value)
-        | crate::PartyReference::FederationEntityId(value)
-        | crate::PartyReference::OpaqueIdentifier(value) => status_list.issuer == *value,
-        crate::PartyReference::X509Subject(_) | crate::PartyReference::PublicKey(_) => true,
-        crate::PartyReference::Absent => false,
+        crate::IssuerIdentifier::Did(value)
+        | crate::IssuerIdentifier::Uri(value)
+        | crate::IssuerIdentifier::FederationEntityId(value)
+        | crate::IssuerIdentifier::OpaqueIdentifier(value) => status_list.issuer == *value,
+        crate::IssuerIdentifier::X509Subject(_) | crate::IssuerIdentifier::PublicKey(_) => true,
     };
     if !textual_issuer_matches
         || status_list.purpose != status.purpose

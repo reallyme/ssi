@@ -11,15 +11,15 @@
 )]
 //! Tests for native OCSP dispatch selection.
 
-#[cfg(all(feature = "native", not(all(feature = "wasm", target_arch = "wasm32"))))]
+#[cfg(all(feature = "ocsp-openssl", not(target_arch = "wasm32")))]
 mod native {
-    use identity_revocation_core::{StatusCheckError, StatusChecker};
-    use identity_revocation_ocsp_core::OcspCertStatus;
-    use identity_revocation_ocsp_dispatch::{parse_ocsp_response_der, OcspChecker};
+    use reallyme_revocation::ocsp::OcspCertStatus;
+    use reallyme_revocation::ocsp::{parse_ocsp_response_der, OcspChecker};
+    use reallyme_revocation::{StatusCheckError, StatusChecker};
 
     fn read_fixture(name: &str) -> Vec<u8> {
         let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../openssl/tests/fixtures")
+            .join("tests/ocsp-fixtures")
             .join(name);
         std::fs::read(path).unwrap()
     }
@@ -56,9 +56,9 @@ mod native {
         let verified =
             parse_ocsp_response_der(&response_der, &rogue_leaf_der, &rogue_issuer_der, &[], now)
                 .expect("rogue-chain fixture is internally valid");
-        let rogue_leaf =
-            envelopes_x509::parse_cert_der(&rogue_leaf_der).expect("rogue leaf fixture must parse");
-        let legitimate_leaf = envelopes_x509::parse_cert_der(&legitimate_leaf_der)
+        let rogue_leaf = reallyme_trust_x509::parse_cert_der(&rogue_leaf_der)
+            .expect("rogue leaf fixture must parse");
+        let legitimate_leaf = reallyme_trust_x509::parse_cert_der(&legitimate_leaf_der)
             .expect("legitimate leaf fixture must parse");
         assert_eq!(rogue_leaf.serial, legitimate_leaf.serial);
 

@@ -36,7 +36,7 @@ const publicPackages = metadata.packages.filter((pkg) => pkg.publish === null);
 const releaseVersion = byName.get("reallyme-credential").version;
 
 test("the fifteen Identity dependencies join the public release without a version split", () => {
-  assert.equal(publicPackages.length, 35);
+  assert.equal(publicPackages.length, 36);
   for (const pkg of publicPackages) {
     assert.ok(pkg.name.startsWith("reallyme-"), pkg.name);
     assert.equal(pkg.version, releaseVersion, pkg.name);

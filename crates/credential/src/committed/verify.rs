@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::BTreeSet;
+use std::{borrow::Cow, collections::BTreeSet};
 
 use reallyme_crypto::{p256::p256_ecdsa_jose_signature_to_der, sha2::digest as sha2_256_digest};
 use zeroize::Zeroizing;
@@ -19,7 +19,8 @@ use crate::committed::{
     },
     model::{ClaimsCommitment, CredentialEnvelope, SubjectPrivateBundle},
 };
-use reallyme_credential_claims::public_key_bytes;
+use crate::signature::signature_length_matches;
+use reallyme_credential_claims::{public_key_bytes, CredentialAlgorithm};
 
 /// Result of VC verification.
 #[derive(Debug, Clone)]
@@ -56,7 +57,12 @@ pub fn verify_credential(
     // 2) Verify issuer signature
     let sig = &envelope.issuer_signature;
 
-    if sig.verification_key.alg != issuer_credential_algorithm(issuer_crypto_alg)? {
+    let credential_algorithm =
+        CredentialAlgorithm::from_crypto_signature_algorithm(issuer_crypto_alg)
+            .ok_or(VcError::UnsupportedProfile)?;
+    if sig.verification_key.alg != credential_algorithm
+        || !signature_length_matches(credential_algorithm, sig.raw_rs.len())
+    {
         return Err(VcError::InvalidCredential);
     }
     let embedded_public_key = public_key_bytes(&sig.verification_key)
@@ -66,21 +72,23 @@ pub fn verify_credential(
     }
 
     let normalized_signature = match issuer_crypto_alg {
-        CryptoAlg::P256 => p256_ecdsa_jose_signature_to_der(&sig.raw_rs).map_err(|error| {
-            VcError::Upstream(
-                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
-                    error.reason(),
-                    (VcError::InvalidCredential).into(),
-                ),
-            )
-        })?,
-        _ => sig.raw_rs.clone(),
+        CryptoAlg::P256 => Cow::Owned(p256_ecdsa_jose_signature_to_der(&sig.raw_rs).map_err(
+            |error| {
+                VcError::Upstream(
+                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                        error.reason(),
+                        (VcError::InvalidCredential).into(),
+                    ),
+                )
+            },
+        )?),
+        _ => Cow::Borrowed(sig.raw_rs.as_slice()),
     };
     dispatch_verify(
         issuer_crypto_alg,
         issuer_public_key,
         &canonical,
-        normalized_signature.as_slice(),
+        normalized_signature.as_ref(),
     )
     .map_err(|_| VcError::InvalidCredential)?;
 
@@ -225,19 +233,4 @@ fn sha256_parts(parts: &[&[u8]]) -> Result<[u8; 32], VcError> {
         input.extend_from_slice(part);
     }
     Ok(sha2_256_digest(&input).into_bytes())
-}
-
-// -----------------------------------------------------------------------------
-// Helpers
-// -----------------------------------------------------------------------------
-
-fn issuer_credential_algorithm(
-    a: CryptoAlg,
-) -> Result<crate::committed::model::CredentialAlgorithm, VcError> {
-    match a {
-        CryptoAlg::P256 => Ok(crate::committed::model::CredentialAlgorithm::P256),
-        CryptoAlg::Secp256k1 => Ok(crate::committed::model::CredentialAlgorithm::Secp256k1),
-        CryptoAlg::Ed25519 => Ok(crate::committed::model::CredentialAlgorithm::Ed25519),
-        _ => Err(VcError::UnsupportedProfile),
-    }
 }

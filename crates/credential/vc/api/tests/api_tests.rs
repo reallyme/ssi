@@ -33,8 +33,9 @@ use reallyme_credential::committed::{
     issue::OsSaltRng,
     model::{
         AssuranceLevel, CommitmentLimits, CredentialAlgorithm, CredentialKind, CredentialStatus,
-        CredentialSubject, DomainTags, HolderBinding, KeyAssurance, KeyReference, PartyReference,
-        PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization,
+        CredentialSubject, CredentialSubjectIdentifier, DomainTags, HolderBinding,
+        IssuerIdentifier, KeyAssurance, KeyReference, PublicKeyRef, PublicKeyRepresentation,
+        RawPublicKeySerialization,
     },
 };
 
@@ -134,7 +135,7 @@ fn sample_issue_request(issuer_pub: Vec<u8>, subject_pub: Vec<u8>) -> IssueCrede
     IssueCredentialRequest {
         profile: CredentialProfile::Custom(pid_profile()),
 
-        issuer_reference: PartyReference::Did("did:test:issuer".into()),
+        issuer_identifier: IssuerIdentifier::Did("did:test:issuer".into()),
         issuer_verification_key: public_key(
             "did:test:issuer#key-1",
             CredentialAlgorithm::Ed25519,
@@ -143,7 +144,9 @@ fn sample_issue_request(issuer_pub: Vec<u8>, subject_pub: Vec<u8>) -> IssueCrede
         issuer_country: "EU".into(),
 
         subject: CredentialSubject {
-            subject_reference: PartyReference::Did("did:test:subject".into()),
+            credential_subject_identifier: Some(CredentialSubjectIdentifier::Did(
+                "did:test:subject".into(),
+            )),
             holder_binding: HolderBinding::CryptographicKey(public_key(
                 "did:test:subject#key-1",
                 CredentialAlgorithm::Ed25519,
@@ -204,18 +207,15 @@ fn issuance_request_debug_is_privacy_safe_and_zeroization_is_recursive() {
     assert!(profile.registry.claims.is_empty());
     assert!(profile.required_claim_ids.is_empty());
     assert!(matches!(
-        &request.issuer_reference,
-        PartyReference::Did(value) if value.is_empty()
+        &request.issuer_identifier,
+        IssuerIdentifier::Did(value) if value.is_empty()
     ));
     assert_eq!(
         request.issuer_verification_key.alg,
         CredentialAlgorithm::Unspecified
     );
     assert!(request.issuer_country.is_empty());
-    assert!(matches!(
-        &request.subject.subject_reference,
-        PartyReference::Did(value) if value.is_empty()
-    ));
+    assert!(request.subject.credential_subject_identifier.is_none());
     assert!(matches!(
         &request.subject.holder_binding,
         HolderBinding::CryptographicKey(key)

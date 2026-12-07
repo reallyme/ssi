@@ -4,11 +4,11 @@
 
 //! Strict, bounded selection of one OCSP `SingleResponse` for a certificate.
 
-use envelopes_x509::parse_cert_der;
-use identity_revocation_ocsp_core::{OcspError, MAX_OCSP_NONCE_BYTES};
+use crate::ocsp::{OcspError, MAX_OCSP_NONCE_BYTES};
 use openssl::hash::{hash, MessageDigest};
+use reallyme_trust_x509::parse_cert_der;
 
-use crate::issuer_key_identifier::subject_public_key_bits;
+use super::issuer_key_identifier::subject_public_key_bits;
 
 const MAX_DER_LENGTH_OCTETS: usize = 4;
 const OID_BASIC_OCSP_RESPONSE: &[u8] = &[0x2b, 0x06, 0x01, 0x05, 0x05, 0x07, 0x30, 0x01, 0x01];
@@ -24,6 +24,7 @@ const MAX_OCSP_EXTENSIONS: usize = 64;
 
 /// Digest algorithm of the unique matching `SingleResponse`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub(crate) enum MatchingDigest {
     Sha1,
     Sha256,
