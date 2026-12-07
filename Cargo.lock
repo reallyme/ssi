@@ -897,7 +897,7 @@ dependencies = [
 
 [[package]]
 name = "envelopes-jwt-vc"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-codec",
  "reallyme-crypto",
@@ -912,7 +912,7 @@ dependencies = [
 
 [[package]]
 name = "envelopes-profiles"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-ssi-proto",
  "thiserror",
@@ -1241,7 +1241,7 @@ dependencies = [
 
 [[package]]
 name = "identity-credential-trust-api"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "identity-trust-openssl",
  "identity-trust-tsl-core",
@@ -1264,7 +1264,7 @@ dependencies = [
 
 [[package]]
 name = "identity-credential-vc-api"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "identity-vc-ietf-sd-jwt",
  "identity-vc-jwt",
@@ -1286,7 +1286,7 @@ dependencies = [
 
 [[package]]
 name = "identity-presentation-delivery-contact-api"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "identity-presentation-delivery-contact-core",
  "identity-presentation-delivery-contact-validator",
@@ -1297,7 +1297,7 @@ dependencies = [
 
 [[package]]
 name = "identity-presentation-delivery-contact-core"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-buffa-types",
  "reallyme-codec",
@@ -1310,7 +1310,7 @@ dependencies = [
 
 [[package]]
 name = "identity-presentation-delivery-contact-validator"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "identity-presentation-delivery-contact-core",
  "reallyme-ssi-proto",
@@ -1320,7 +1320,7 @@ dependencies = [
 
 [[package]]
 name = "identity-presentation-delivery-core"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-ssi-proto",
  "thiserror",
@@ -1329,7 +1329,7 @@ dependencies = [
 
 [[package]]
 name = "identity-presentation-delivery-siop-api"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "identity-presentation-delivery-siop-core",
  "identity-presentation-delivery-siop-verifier",
@@ -1342,7 +1342,7 @@ dependencies = [
 
 [[package]]
 name = "identity-presentation-delivery-siop-core"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-ssi-proto",
  "serde",
@@ -1352,7 +1352,7 @@ dependencies = [
 
 [[package]]
 name = "identity-presentation-delivery-siop-verifier"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "identity-presentation-delivery-siop-core",
  "reallyme-codec-base64url",
@@ -1371,7 +1371,7 @@ dependencies = [
 
 [[package]]
 name = "identity-presentation-delivery-web-core"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "identity-presentation-delivery-core",
  "reallyme-codec-base64url",
@@ -1389,7 +1389,7 @@ dependencies = [
 
 [[package]]
 name = "identity-presentation-delivery-web-validator"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "identity-presentation-delivery-web-core",
  "identity-presentation-vp-sd-jwt",
@@ -1415,7 +1415,7 @@ dependencies = [
 
 [[package]]
 name = "identity-presentation-vp-sd-jwt"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-buffa",
  "reallyme-codec-base64url",
@@ -1438,7 +1438,7 @@ dependencies = [
 
 [[package]]
 name = "identity-presentation-vp-validator"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "identity-presentation-vp-sd-jwt",
  "reallyme-credential",
@@ -1456,14 +1456,14 @@ dependencies = [
 
 [[package]]
 name = "identity-revocation-crl-openssl"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-revocation",
 ]
 
 [[package]]
 name = "identity-revocation-ocsp-core"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-crypto",
  "reallyme-revocation",
@@ -1476,7 +1476,7 @@ dependencies = [
 
 [[package]]
 name = "identity-revocation-ocsp-dispatch"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "identity-revocation-ocsp-core",
  "identity-revocation-ocsp-openssl",
@@ -1492,7 +1492,7 @@ dependencies = [
 
 [[package]]
 name = "identity-revocation-ocsp-openssl"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "identity-revocation-ocsp-core",
  "openssl",
@@ -1505,7 +1505,7 @@ dependencies = [
 
 [[package]]
 name = "identity-trust-openssl"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "openssl",
  "reallyme-trust-core",
@@ -1515,7 +1515,7 @@ dependencies = [
 
 [[package]]
 name = "identity-trust-tsl-core"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "quick-xml",
  "reallyme-codec-base64",
@@ -1531,7 +1531,7 @@ dependencies = [
 
 [[package]]
 name = "identity-trust-tsl-openssl"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "identity-trust-openssl",
  "identity-trust-tsl-core",
@@ -1549,7 +1549,7 @@ dependencies = [
 
 [[package]]
 name = "identity-trust-tsl-xmlsec"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "identity-trust-tsl-xmlsec-sys",
  "libc",
@@ -1564,11 +1564,11 @@ dependencies = [
 
 [[package]]
 name = "identity-trust-tsl-xmlsec-sys"
-version = "0.8.4"
+version = "0.8.5"
 
 [[package]]
 name = "identity-trust-wasm"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "identity-trust-tsl-core",
  "openssl",
@@ -1581,7 +1581,7 @@ dependencies = [
 
 [[package]]
 name = "identity-vc-ietf-sd-jwt"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "js-sys",
  "reallyme-codec-base64url",
@@ -1606,7 +1606,7 @@ dependencies = [
 
 [[package]]
 name = "identity-vc-jwt"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-codec-base64url",
  "reallyme-credential",
@@ -2606,7 +2606,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-compression-brotli"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "brotli",
  "reallyme-ssi-proto",
@@ -2650,7 +2650,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-credential"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "ciborium",
  "reallyme-buffa",
@@ -2676,7 +2676,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-credential-audit"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-crypto",
  "reallyme-ssi-proto",
@@ -2686,7 +2686,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-credential-claims"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-types",
@@ -2704,7 +2704,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-credential-status"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "ciborium",
  "flate2",
@@ -3324,7 +3324,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-data-integrity"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-codec",
  "reallyme-crypto",
@@ -3339,7 +3339,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-did-api"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-compression-brotli",
  "reallyme-cose",
@@ -3366,7 +3366,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-did-core"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-buffa-types",
  "reallyme-codec",
@@ -3384,7 +3384,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-did-method-cheqd"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-codec",
  "reallyme-ssi-proto",
@@ -3393,7 +3393,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-did-method-conformance"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-buffa",
  "reallyme-codec",
@@ -3412,7 +3412,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-did-method-ebsi"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-codec",
  "reallyme-did-method-jwk",
@@ -3427,7 +3427,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-did-method-ion"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-codec",
  "reallyme-crypto",
@@ -3440,7 +3440,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-did-method-jwk"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-codec",
  "reallyme-crypto",
@@ -3453,7 +3453,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-did-method-key"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-codec",
  "reallyme-crypto",
@@ -3464,7 +3464,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-did-method-me"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-codec",
  "reallyme-crypto",
@@ -3476,7 +3476,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-did-method-web"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "percent-encoding",
  "reallyme-codec",
@@ -3492,7 +3492,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-did-types"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-buffa",
  "reallyme-ssi-core",
@@ -3504,7 +3504,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-disclosure-policy"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-credential-claims",
  "reallyme-ssi-core",
@@ -3517,7 +3517,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-etsi-eaa-conformance"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "email_address",
  "reallyme-codec",
@@ -3531,7 +3531,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-eudi-rp-registration"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "openssl",
  "reallyme-codec",
@@ -3583,7 +3583,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-keys"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-types",
@@ -3600,7 +3600,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-mdoc"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "ciborium",
  "reallyme-buffa",
@@ -3623,7 +3623,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid-oauth"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "percent-encoding",
  "reallyme-buffa",
@@ -3645,7 +3645,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vc-profiles"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-ssi-proto",
  "serde",
@@ -3655,7 +3655,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-revocation"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "openssl",
  "reallyme-codec",
@@ -3672,7 +3672,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-sd-jwt"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "js-sys",
  "reallyme-codec",
@@ -3691,7 +3691,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-single-use"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-ssi-proto",
  "thiserror",
@@ -3700,7 +3700,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-ssi"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "envelopes-jwt-vc",
  "envelopes-profiles",
@@ -3764,7 +3764,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-ssi-core"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-buffa",
  "reallyme-codec",
@@ -3778,7 +3778,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-ssi-proto"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-build",
@@ -3796,7 +3796,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-ssi-proto-codec"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-types",
@@ -3815,7 +3815,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-trust"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "openssl",
  "reallyme-buffa",
@@ -3832,7 +3832,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-trust-core"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-revocation",
  "reallyme-ssi-proto",
@@ -3843,7 +3843,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-trust-jades"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "openssl",
  "reallyme-codec",
@@ -3862,7 +3862,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-trust-x509"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "asn1-rs",
  "iri-string",
@@ -3883,7 +3883,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-vp-api"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-buffa",
  "reallyme-credential-claims",
@@ -3899,7 +3899,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-vp-core"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-ssi-proto",
  "serde",
@@ -3910,7 +3910,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-vp-policy"
-version = "0.8.4"
+version = "0.8.5"
 dependencies = [
  "reallyme-codec-base64url",
  "reallyme-credential",

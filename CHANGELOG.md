@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.5
+
+- Verify committed P-256 credentials issued through system and external
+  signing providers while preserving their fixed-width signatures and proof
+  bindings.
+
 ## 0.8.4
 
 - Use ReallyMe Crypto 0.5.3, COSE 0.5.2, JOSE 0.8.3, and Codec 0.4.7.

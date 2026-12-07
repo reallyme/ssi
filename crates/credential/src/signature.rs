@@ -8,7 +8,15 @@ use crate::{
     CredentialSignatureReason, PartyReference,
 };
 use reallyme_credential_claims::{CredentialAlgorithm, PublicKeyRef, Signature};
-use reallyme_crypto::{core::Algorithm, dispatch};
+use reallyme_crypto::{
+    core::{Algorithm, CryptoError},
+    dispatch,
+    p256::{
+        p256_ecdsa_der_to_jose_signature, p256_ecdsa_jose_signature_to_der,
+        P256_ECDSA_JOSE_SIGNATURE_LEN,
+    },
+};
+use reallyme_ssi_proto::upstream_failure::UpstreamFailure;
 use zeroize::Zeroizing;
 
 /// Issuer signer for a credential's canonical signing payload.
@@ -90,6 +98,9 @@ impl CredentialIssuerSigner for DispatchCredentialIssuerSigner<'_> {
 }
 
 /// Dispatch-backed issuer verifier using ReallyMe Crypto.
+///
+/// P-256 verification accepts the fixed-width signatures used by committed
+/// issuance and the DER signatures produced by the direct dispatch signer.
 pub struct DispatchCredentialIssuerVerifier<'a> {
     /// Issuer public key bytes accepted by the selected ReallyMe Crypto lane.
     pub public_key: &'a [u8],
@@ -112,15 +123,41 @@ impl CredentialIssuerVerifier for DispatchCredentialIssuerVerifier<'_> {
             ));
         }
         let algorithm = credential_algorithm_to_crypto_algorithm(verification_key.alg)?;
-        dispatch::verify(algorithm, self.public_key, payload, signature).map_err(|error| {
-            CredentialError::Upstream(
-                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
-                    error.reason(),
-                    CredentialSignatureReason::VerificationFailed.into(),
-                ),
-            )
+        let result = match algorithm {
+            Algorithm::P256 => {
+                verify_p256_credential_signature(self.public_key, payload, signature)
+            }
+            _ => dispatch::verify(algorithm, self.public_key, payload, signature),
+        };
+        result.map_err(|error| {
+            CredentialError::Upstream(UpstreamFailure::crypto(
+                error.reason(),
+                CredentialSignatureReason::VerificationFailed.into(),
+            ))
         })
     }
+}
+
+fn verify_p256_credential_signature(
+    public_key: &[u8],
+    payload: &[u8],
+    signature: &[u8],
+) -> Result<(), CryptoError> {
+    if signature.len() != P256_ECDSA_JOSE_SIGNATURE_LEN {
+        return dispatch::verify(Algorithm::P256, public_key, payload, signature);
+    }
+
+    // Committed issuance stores fixed-width R||S. Convert at dispatch so the
+    // stored bytes and the proof transcript retain their canonical form.
+    let raw_result = p256_ecdsa_jose_signature_to_der(signature)
+        .and_then(|der| dispatch::verify(Algorithm::P256, public_key, payload, &der));
+
+    // The direct issuer signer has historically stored DER. A DER signature
+    // can also be 64 bytes, so length alone cannot rule out that encoding.
+    if raw_result.is_err() && p256_ecdsa_der_to_jose_signature(signature).is_ok() {
+        return dispatch::verify(Algorithm::P256, public_key, payload, signature);
+    }
+    raw_result
 }
 
 fn credential_algorithm_to_crypto_algorithm(
