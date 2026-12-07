@@ -172,8 +172,8 @@ impl StatusListVerifier for AcceptAllStatusVerifier {
 }
 
 impl reallyme_credential::CredentialStatusListVerifier for AcceptAllStatusVerifier {
-    fn verified_signer(&self) -> reallyme_credential::PartyReference {
-        reallyme_credential::PartyReference::Did("did:test:issuer".to_owned())
+    fn verified_signer(&self) -> reallyme_credential::IssuerIdentifier {
+        reallyme_credential::IssuerIdentifier::Did("did:test:issuer".to_owned())
     }
 }
 
@@ -192,8 +192,8 @@ impl StatusListVerifier for WrongSignerStatusVerifier {
 }
 
 impl reallyme_credential::CredentialStatusListVerifier for WrongSignerStatusVerifier {
-    fn verified_signer(&self) -> reallyme_credential::PartyReference {
-        reallyme_credential::PartyReference::Did("did:test:other".to_owned())
+    fn verified_signer(&self) -> reallyme_credential::IssuerIdentifier {
+        reallyme_credential::IssuerIdentifier::Did("did:test:other".to_owned())
     }
 }
 

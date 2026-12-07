@@ -18,8 +18,9 @@ use buffa::Message;
 use reallyme_credential::committed::issue::{issue_credential, IssueInput, OsSaltRng};
 use reallyme_credential::committed::model::{
     AssuranceLevel, CommitmentLimits, CredentialAlgorithm, CredentialKind, CredentialStatus,
-    CredentialSubject, DomainTags, HolderBinding, KeyAssurance, KeyReference, PartyReference,
-    PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization, StatusPurpose,
+    CredentialSubject, CredentialSubjectIdentifier, DomainTags, HolderBinding, IssuerIdentifier,
+    KeyAssurance, KeyReference, PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization,
+    StatusPurpose,
 };
 use reallyme_credential::committed::signed_envelope::{
     decode_signed_envelope_cbor, encode_signed_envelope_cbor,
@@ -38,7 +39,7 @@ fn base_input() -> IssueInput {
         kind: CredentialKind::Pid,
         profile_id: "claims-v1".into(),
         assurance: AssuranceLevel::Substantial,
-        issuer_reference: PartyReference::Did("did:test:issuer".into()),
+        issuer_identifier: IssuerIdentifier::Did("did:test:issuer".into()),
         issuer_verification_key: ed25519_key("did:test:issuer#key-1", 2),
         issuer_country: "EU".into(),
         valid_from: 1_700_000_000,
@@ -50,7 +51,9 @@ fn base_input() -> IssueInput {
             purpose: StatusPurpose::Revocation,
         },
         subject: CredentialSubject {
-            subject_reference: PartyReference::Did("did:test:subject".into()),
+            credential_subject_identifier: Some(CredentialSubjectIdentifier::Did(
+                "did:test:subject".into(),
+            )),
             holder_binding: HolderBinding::CryptographicKey(ed25519_key(
                 "did:test:subject#key-1",
                 1,
@@ -303,4 +306,57 @@ fn signed_envelope_decoder_keeps_fragmented_byte_strings() {
     let (payload, signature) = decode_signed_envelope_cbor(&encoded).unwrap();
     assert_eq!(payload, [1, 2]);
     assert_eq!(signature.raw_rs, [3]);
+}
+
+#[test]
+fn previously_signed_v1_canonical_vector_still_verifies() {
+    fn fixture_hex(value: &str) -> Vec<u8> {
+        assert_eq!(value.len() % 2, 0);
+        value
+            .as_bytes()
+            .chunks_exact(2)
+            .map(|pair| {
+                let digits = std::str::from_utf8(pair).expect("hex fixture text");
+                u8::from_str_radix(digits, 16).expect("hex fixture bytes")
+            })
+            .collect()
+    }
+
+    let corpus: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/canonical.json")).expect("v1 vector corpus");
+    let canonical_bytes = fixture_hex(
+        corpus
+            .pointer("/cases/0/expected/canonical_payload_hex")
+            .and_then(serde_json::Value::as_str)
+            .expect("frozen v1 CBOR payload"),
+    );
+    // The signature was produced once over these fixture bytes using the
+    // Ed25519 key from RFC 8032 test vector 1.
+    let public_key =
+        fixture_hex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a");
+    let signature = fixture_hex(concat!(
+        "710da83cd19e4732ae8b1bc91f726ef7595ca567734356cd7dbbc5191bb78ea36a",
+        "c9694730bc7f1ab03be22e08b4506a1dcca262107cd873336f900b94eef40f"
+    ));
+    let mut key = ed25519_key("did:test:issuer#key-1", 2);
+    key.public_key = PublicKeyRepresentation::Raw {
+        serialization: RawPublicKeySerialization::FixedWidth,
+        bytes: public_key.clone(),
+    };
+    let envelope = signed_fields(
+        canonical_bytes.clone(),
+        public_key_ref_to_proto(&key).encode_to_vec(),
+        signature.clone(),
+    );
+    let (verified_bytes, decoded) =
+        decode_signed_envelope_cbor(&envelope).expect("previously signed v1 envelope");
+    assert_eq!(verified_bytes, canonical_bytes);
+    assert_eq!(decoded.raw_rs, signature);
+    verify(
+        CryptoAlgorithm::Ed25519,
+        &public_key,
+        &verified_bytes,
+        &decoded.raw_rs,
+    )
+    .expect("previous v1 signature still verifies");
 }

@@ -5,9 +5,9 @@
 use crate::signature::signature_length_matches;
 use crate::{
     credential_envelope_hash, CredentialEnvelope, CredentialError, CredentialInvalidReason,
-    CredentialKind, HolderBinding, PartyReference, X509SubjectReference,
-    MAX_CREDENTIAL_COUNTRY_BYTES, MAX_CREDENTIAL_TEXT_BYTES, MAX_PUBLIC_KEY_BYTES,
-    MAX_STATUS_LIST_URL_BYTES,
+    CredentialKind, CredentialSubjectIdentifier, HolderBinding, IssuerIdentifier,
+    X509SubjectReference, MAX_CREDENTIAL_COUNTRY_BYTES, MAX_CREDENTIAL_TEXT_BYTES,
+    MAX_PUBLIC_KEY_BYTES, MAX_STATUS_LIST_URL_BYTES,
 };
 use reallyme_credential_audit::screen_qeaa_metadata;
 use reallyme_credential_claims::{
@@ -15,7 +15,9 @@ use reallyme_credential_claims::{
     validate_public_key_representation, verify_subject_private_bundle, PublicKeyRef, Signature,
     SubjectPrivateBundle,
 };
-use reallyme_trust_x509::{validate_certificate_der, validate_x509_name_der};
+use reallyme_trust_x509::{
+    validate_certificate_der, validate_x509_name_der, MAX_X509_SERIAL_BYTES,
+};
 use std::collections::BTreeSet;
 
 /// Validate a public credential envelope without resolving network trust data.
@@ -37,7 +39,11 @@ pub fn validate_credential_unsigned_envelope(
         MAX_CREDENTIAL_TEXT_BYTES,
         CredentialInvalidReason::InvalidProfileId,
     )?;
-    validate_party_reference(&envelope.issuer_reference, PartyReferenceContext::Issuer)?;
+    if !valid_issuer_identifier(&envelope.issuer_identifier) {
+        return Err(CredentialError::InvalidInput(
+            CredentialInvalidReason::InvalidIssuerId,
+        ));
+    }
     validate_text(
         envelope.issuer_country.as_str(),
         MAX_CREDENTIAL_COUNTRY_BYTES,
@@ -59,10 +65,16 @@ pub fn validate_credential_unsigned_envelope(
             CredentialInvalidReason::InvalidStatusListIndex,
         ));
     }
-    validate_party_reference(
-        &envelope.subject.subject_reference,
-        PartyReferenceContext::CredentialSubject,
-    )?;
+    if envelope
+        .subject
+        .credential_subject_identifier
+        .as_ref()
+        .is_some_and(|identifier| !valid_subject_identifier(identifier))
+    {
+        return Err(CredentialError::InvalidInput(
+            CredentialInvalidReason::InvalidSubjectId,
+        ));
+    }
     validate_holder_binding(&envelope.subject.holder_binding)?;
     validate_claims_commitment(&envelope.claims_commitment).map_err(CredentialError::Claims)?;
     if envelope.profile_id != envelope.claims_commitment.claimset_id {
@@ -129,61 +141,54 @@ pub(crate) fn validate_signature(signature: &Signature) -> Result<(), Credential
     Ok(())
 }
 
-#[derive(Clone, Copy)]
-enum PartyReferenceContext {
-    Issuer,
-    CredentialSubject,
-}
-
-impl PartyReferenceContext {
-    const fn allows_absent(self) -> bool {
-        matches!(self, Self::CredentialSubject)
-    }
-
-    const fn invalid_reason(self) -> CredentialInvalidReason {
-        match self {
-            Self::Issuer => CredentialInvalidReason::InvalidIssuerId,
-            Self::CredentialSubject => CredentialInvalidReason::InvalidSubjectId,
-        }
-    }
-}
-
-fn validate_party_reference(
-    reference: &PartyReference,
-    context: PartyReferenceContext,
-) -> Result<(), CredentialError> {
-    let valid = match reference {
-        PartyReference::Did(value) => valid_reference_text(value) && value.starts_with("did:"),
-        PartyReference::FederationEntityId(value) | PartyReference::OpaqueIdentifier(value) => {
+fn valid_issuer_identifier(identifier: &IssuerIdentifier) -> bool {
+    match identifier {
+        IssuerIdentifier::Did(value) => valid_reference_text(value) && value.starts_with("did:"),
+        IssuerIdentifier::FederationEntityId(value) | IssuerIdentifier::OpaqueIdentifier(value) => {
             valid_reference_text(value)
         }
-        PartyReference::Uri(value) => valid_reference_text(value) && value.contains(':'),
-        PartyReference::X509Subject(value) => match value {
-            X509SubjectReference::CertificateSha256(_) => true,
-            X509SubjectReference::IssuerAndSerial {
-                issuer_name_der,
-                serial_number,
-            } => {
-                valid_x509_name(issuer_name_der)
-                    && !serial_number.is_empty()
-                    && serial_number.len() <= 20
-                    && serial_number.first().is_some_and(|first| *first != 0)
-            }
-            X509SubjectReference::ValidatedCertificateDer(value) => valid_x509_certificate(value),
-        },
-        PartyReference::PublicKey(value) => {
-            !matches!(
-                value.alg,
-                reallyme_credential_claims::CredentialAlgorithm::Unspecified
-            ) && validate_public_key_representation(value.alg, &value.public_key).is_ok()
-        }
-        PartyReference::Absent => context.allows_absent(),
-    };
-    if valid {
-        Ok(())
-    } else {
-        Err(CredentialError::InvalidInput(context.invalid_reason()))
+        IssuerIdentifier::Uri(value) => valid_reference_text(value) && value.contains(':'),
+        IssuerIdentifier::X509Subject(value) => valid_certificate_identifier(value),
+        IssuerIdentifier::PublicKey(value) => valid_public_key_identifier(value),
     }
+}
+
+fn valid_subject_identifier(identifier: &CredentialSubjectIdentifier) -> bool {
+    match identifier {
+        CredentialSubjectIdentifier::Did(value) => {
+            valid_reference_text(value) && value.starts_with("did:")
+        }
+        CredentialSubjectIdentifier::FederationEntityId(value)
+        | CredentialSubjectIdentifier::OpaqueIdentifier(value) => valid_reference_text(value),
+        CredentialSubjectIdentifier::Uri(value) => {
+            valid_reference_text(value) && value.contains(':')
+        }
+        CredentialSubjectIdentifier::X509Subject(value) => valid_certificate_identifier(value),
+        CredentialSubjectIdentifier::PublicKey(value) => valid_public_key_identifier(value),
+    }
+}
+
+fn valid_certificate_identifier(value: &X509SubjectReference) -> bool {
+    match value {
+        X509SubjectReference::CertificateSha256(_) => true,
+        X509SubjectReference::IssuerAndSerial {
+            issuer_name_der,
+            serial_number,
+        } => {
+            valid_x509_name(issuer_name_der)
+                && !serial_number.is_empty()
+                && serial_number.len() <= MAX_X509_SERIAL_BYTES
+                && serial_number.first().is_some_and(|first| *first != 0)
+        }
+        X509SubjectReference::ValidatedCertificateDer(value) => valid_x509_certificate(value),
+    }
+}
+
+fn valid_public_key_identifier(value: &crate::PublicKeyIdentity) -> bool {
+    !matches!(
+        value.alg,
+        reallyme_credential_claims::CredentialAlgorithm::Unspecified
+    ) && validate_public_key_representation(value.alg, &value.public_key).is_ok()
 }
 
 fn valid_reference_text(value: &str) -> bool {
@@ -245,5 +250,5 @@ fn validate_text(
 }
 
 #[cfg(test)]
-#[path = "validate_party_reference_tests.rs"]
-mod party_reference_tests;
+#[path = "validate_identifier_tests.rs"]
+mod identifier_tests;

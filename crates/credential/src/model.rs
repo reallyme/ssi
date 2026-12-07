@@ -67,8 +67,8 @@ pub struct CredentialEnvelope {
     /// Assurance level asserted by the issuer.
     pub assurance: AssuranceLevel,
 
-    /// Identity reference for the issuing party.
-    pub issuer_reference: PartyReference,
+    /// Identifier of the credential issuer.
+    pub issuer_identifier: IssuerIdentifier,
 
     /// Issuer country or trust-framework jurisdiction code.
     pub issuer_country: String,
@@ -82,7 +82,7 @@ pub struct CredentialEnvelope {
     /// Status-list pointer for revocation or suspension checks.
     pub status: CredentialStatus,
 
-    /// Subject identifier and public-key binding.
+    /// Credential subject and holder binding.
     pub subject: CredentialSubject,
 
     /// Public commitment to the normalized claim set.
@@ -95,15 +95,15 @@ pub struct CredentialEnvelope {
     pub issuer_signature: Signature,
 }
 
-/// Reference used to identify a party independently from holder binding.
-#[derive(Clone, Eq, PartialEq)]
+/// Profile-specific identifier of a credential issuer.
+#[derive(Clone, Eq, PartialEq, Zeroize, ZeroizeOnDrop)]
 #[non_exhaustive]
-pub enum PartyReference {
+pub enum IssuerIdentifier {
     /// DID or DID URL.
     Did(String),
     /// Subject identified by validated X.509 material.
     X509Subject(X509SubjectReference),
-    /// Party identified only by a public key or profile-defined thumbprint.
+    /// Issuer identified by a public key or profile-defined thumbprint.
     PublicKey(PublicKeyIdentity),
     /// Federation profile entity identifier.
     FederationEntityId(String),
@@ -111,11 +111,27 @@ pub enum PartyReference {
     OpaqueIdentifier(String),
     /// Absolute URI identifier.
     Uri(String),
-    /// The credential format deliberately omits an encoded subject reference.
-    Absent,
 }
 
-/// Public-key party reference with explicit algorithm and representation.
+/// Optional profile-specific credential subject identifier, when encoded.
+#[derive(Clone, Eq, PartialEq, Zeroize, ZeroizeOnDrop)]
+#[non_exhaustive]
+pub enum CredentialSubjectIdentifier {
+    /// DID or DID URL.
+    Did(String),
+    /// Subject identified by validated X.509 material.
+    X509Subject(X509SubjectReference),
+    /// Credential subject identified by a public key or profile-defined thumbprint.
+    PublicKey(PublicKeyIdentity),
+    /// Federation profile entity identifier.
+    FederationEntityId(String),
+    /// Profile-scoped opaque identifier.
+    OpaqueIdentifier(String),
+    /// Absolute URI identifier.
+    Uri(String),
+}
+
+/// Identifier with an explicit public-key algorithm and representation.
 #[derive(Clone, Eq, PartialEq)]
 pub struct PublicKeyIdentity {
     /// Algorithm associated with the public key.
@@ -156,8 +172,8 @@ pub enum HolderBinding {
 /// Credential subject and independently selected holder binding.
 #[derive(Clone, Eq, PartialEq)]
 pub struct CredentialSubject {
-    /// Optional encoded identity reference for the subject.
-    pub subject_reference: PartyReference,
+    /// Profile-specific subject identifier, when encoded.
+    pub credential_subject_identifier: Option<CredentialSubjectIdentifier>,
 
     /// Holder-authorisation mode, independent from the subject reference.
     pub holder_binding: HolderBinding,
@@ -186,7 +202,7 @@ impl core::fmt::Debug for CredentialEnvelope {
             .field("kind", &self.kind)
             .field("profile_id", &self.profile_id)
             .field("assurance", &self.assurance)
-            .field("issuer_reference", &self.issuer_reference)
+            .field("issuer_identifier", &self.issuer_identifier)
             .field("issuer_country", &self.issuer_country)
             .field("valid_from", &self.valid_from)
             .field("valid_until", &self.valid_until)
@@ -203,13 +219,16 @@ impl core::fmt::Debug for CredentialSubject {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         formatter
             .debug_struct("CredentialSubject")
-            .field("subject_reference", &self.subject_reference)
+            .field(
+                "credential_subject_identifier",
+                &self.credential_subject_identifier,
+            )
             .field("holder_binding", &self.holder_binding)
             .finish()
     }
 }
 
-impl core::fmt::Debug for PartyReference {
+impl core::fmt::Debug for IssuerIdentifier {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::Did(value) => formatter
@@ -230,7 +249,31 @@ impl core::fmt::Debug for PartyReference {
                 .debug_tuple("Uri")
                 .field(&redacted_len(value.len()))
                 .finish(),
-            Self::Absent => formatter.write_str("Absent"),
+        }
+    }
+}
+
+impl core::fmt::Debug for CredentialSubjectIdentifier {
+    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Did(value) => formatter
+                .debug_tuple("Did")
+                .field(&redacted_len(value.len()))
+                .finish(),
+            Self::X509Subject(value) => formatter.debug_tuple("X509Subject").field(value).finish(),
+            Self::PublicKey(value) => formatter.debug_tuple("PublicKey").field(value).finish(),
+            Self::FederationEntityId(value) => formatter
+                .debug_tuple("FederationEntityId")
+                .field(&redacted_len(value.len()))
+                .finish(),
+            Self::OpaqueIdentifier(value) => formatter
+                .debug_tuple("OpaqueIdentifier")
+                .field(&redacted_len(value.len()))
+                .finish(),
+            Self::Uri(value) => formatter
+                .debug_tuple("Uri")
+                .field(&redacted_len(value.len()))
+                .finish(),
         }
     }
 }
@@ -296,7 +339,7 @@ impl core::fmt::Debug for CredentialStatus {
 impl Zeroize for CredentialEnvelope {
     fn zeroize(&mut self) {
         self.profile_id.zeroize();
-        self.issuer_reference.zeroize();
+        self.issuer_identifier.zeroize();
         self.issuer_country.zeroize();
         self.status.zeroize();
         self.subject.zeroize();
@@ -318,7 +361,7 @@ impl ZeroizeOnDrop for CredentialEnvelope {}
 
 impl Zeroize for CredentialSubject {
     fn zeroize(&mut self) {
-        self.subject_reference.zeroize();
+        self.credential_subject_identifier.zeroize();
         self.holder_binding.zeroize();
     }
 }
@@ -330,28 +373,6 @@ impl Drop for CredentialSubject {
 }
 
 impl ZeroizeOnDrop for CredentialSubject {}
-
-impl Zeroize for PartyReference {
-    fn zeroize(&mut self) {
-        match self {
-            Self::Did(value)
-            | Self::FederationEntityId(value)
-            | Self::OpaqueIdentifier(value)
-            | Self::Uri(value) => value.zeroize(),
-            Self::X509Subject(value) => value.zeroize(),
-            Self::PublicKey(value) => value.zeroize(),
-            Self::Absent => {}
-        }
-    }
-}
-
-impl Drop for PartyReference {
-    fn drop(&mut self) {
-        self.zeroize();
-    }
-}
-
-impl ZeroizeOnDrop for PartyReference {}
 
 impl Zeroize for X509SubjectReference {
     fn zeroize(&mut self) {

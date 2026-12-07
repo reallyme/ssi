@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use crypto_core::Algorithm as CryptoAlg;
 use crypto_signer::{DispatchSigner, Signer};
 use reallyme_credential_audit::QeaaCompliance;
-use reallyme_credential_claims::{public_key_bytes, CLAIM_COMMITMENT_VALUE_ENCODING};
+use reallyme_credential_claims::{CLAIM_COMMITMENT_VALUE_ENCODING, public_key_bytes};
 use reallyme_crypto::{
     core::RngOutputKind, operations::random::fill_bytes as fill_secure_random,
     p256::p256_ecdsa_der_to_jose_signature, secp256k1::secp256k1_ecdsa_der_to_jose_signature,
@@ -24,22 +24,22 @@ pub const MAX_COMMITMENT_VALUE_BYTES: u32 = 1_048_576;
 /// Absolute maximum number of claims accepted by a commitment tree.
 pub const MAX_COMMITMENT_CLAIMS: usize = 4_096;
 
-use crate::signature::fixed_signature_size;
 use crate::committed::{
     canonical::canonical_credential_bytes,
     error::VcError,
     model::{
         AssuranceLevel, ClaimOpening, ClaimsCommitment, CommitmentLimits, CredentialAlgorithm,
         CredentialEnvelope, CredentialKind, CredentialStatus, CredentialSubject, DomainTags,
-        HolderBinding, MerkleTreeInfo, PartyReference, PublicKeyRef, PublicKeyRepresentation, Signature,
-        SubjectPrivateBundle,
+        HolderBinding, IssuerIdentifier, MerkleTreeInfo, PublicKeyRef, PublicKeyRepresentation,
+        Signature, SubjectPrivateBundle,
     },
     proof_binding::{
+        CREDENTIAL_PROOF_BINDING_VERSION, CredentialProofBinding,
         normalize_p256_zk_signature_low_s, p256_coordinates, require_p256_zk_signature_low_s,
-        validate_credential_proof_binding_public, CredentialProofBinding,
-        CREDENTIAL_PROOF_BINDING_VERSION,
+        validate_credential_proof_binding_public,
     },
 };
+use crate::signature::fixed_signature_size;
 
 /// Input for issuing a credential (public envelope).
 #[derive(Debug)]
@@ -52,7 +52,7 @@ pub struct IssueInput {
     pub assurance: AssuranceLevel,
 
     /// Stable reference identifying the credential issuer.
-    pub issuer_reference: PartyReference,
+    pub issuer_identifier: IssuerIdentifier,
     /// Public verification key attached to the issuer signature.
     pub issuer_verification_key: PublicKeyRef,
     /// ISO country identifier asserted for the issuer.
@@ -243,7 +243,7 @@ pub fn issue_credential_with_payload_signer<R: SaltRng + ?Sized>(
         kind,
         profile_id,
         assurance,
-        issuer_reference,
+        issuer_identifier,
         issuer_verification_key,
         issuer_country,
         valid_from,
@@ -277,7 +277,7 @@ pub fn issue_credential_with_payload_signer<R: SaltRng + ?Sized>(
         profile_id,
         assurance,
 
-        issuer_reference,
+        issuer_identifier,
         issuer_country,
 
         valid_from,
@@ -313,10 +313,12 @@ pub fn issue_credential_with_payload_signer<R: SaltRng + ?Sized>(
             .map_err(|source| VcError::from_component(source, VcError::InvalidCredential))?;
         crypto_dispatch::verify(issuer_crypto_alg, &issuer_public, &signing_bytes, &sig_raw)
             .map_err(|error| {
-                VcError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
-                    error.reason(),
-                    VcError::InvalidCredential.into(),
-                ))
+                VcError::Upstream(
+                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                        error.reason(),
+                        VcError::InvalidCredential.into(),
+                    ),
+                )
             })?;
     }
 
@@ -369,7 +371,14 @@ fn normalize_signature_to_raw(alg: CryptoAlg, sig: &[u8]) -> Result<Vec<u8>, VcE
             let signature = if sig.len() == 64 {
                 sig.try_into().map_err(|_| VcError::InvalidCredential)?
             } else {
-                p256_ecdsa_der_to_jose_signature(sig).map_err(|error| { VcError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(error.reason(), (VcError::InvalidCredential).into())) })?
+                p256_ecdsa_der_to_jose_signature(sig).map_err(|error| {
+                    VcError::Upstream(
+                        reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                            error.reason(),
+                            (VcError::InvalidCredential).into(),
+                        ),
+                    )
+                })?
             };
             normalize_p256_zk_signature_low_s(signature).map(|signature| signature.to_vec())
         }
@@ -379,7 +388,15 @@ fn normalize_signature_to_raw(alg: CryptoAlg, sig: &[u8]) -> Result<Vec<u8>, VcE
                 return Ok(sig.to_vec());
             }
             secp256k1_ecdsa_der_to_jose_signature(sig)
-                .map(|signature| signature.to_vec()).map_err(|error| { VcError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(error.reason(), (VcError::InvalidCredential).into())) })
+                .map(|signature| signature.to_vec())
+                .map_err(|error| {
+                    VcError::Upstream(
+                        reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                            error.reason(),
+                            (VcError::InvalidCredential).into(),
+                        ),
+                    )
+                })
         }
 
         _ => match fixed_signature_size(alg) {

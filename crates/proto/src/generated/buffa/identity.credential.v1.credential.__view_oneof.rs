@@ -120,7 +120,7 @@ pub mod key_assurance {
         }
     }
 }
-pub mod party_reference {
+pub mod issuer_identifier {
     #[allow(unused_imports)]
     use super::*;
     impl<'a> ::buffa::sensitive::Zeroize for Kind<'a> {
@@ -136,7 +136,6 @@ pub mod party_reference {
                 Self::FederationEntityId(_) => {}
                 Self::OpaqueIdentifier(_) => {}
                 Self::Uri(_) => {}
-                Self::Absent(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
             }
         }
     }
@@ -162,9 +161,62 @@ pub mod party_reference {
         FederationEntityId(&'a str),
         OpaqueIdentifier(&'a str),
         Uri(&'a str),
-        Absent(
+    }
+    impl<'a> ::core::fmt::Debug for Kind<'a> {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Kind([REDACTED])")
+        }
+    }
+}
+pub mod credential_subject_identifier {
+    #[allow(unused_imports)]
+    use super::*;
+    impl<'a> ::buffa::sensitive::Zeroize for Kind<'a> {
+        fn zeroize(&mut self) {
+            match self {
+                Self::Did(_) => {}
+                Self::X509Subject(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::PublicKey(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::FederationEntityId(_) => {}
+                Self::OpaqueIdentifier(_) => {}
+                Self::Uri(_) => {}
+                Self::OmittedIdentifier(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+            }
+        }
+    }
+    impl<'a> ::buffa::sensitive::ZeroizeOnDrop for Kind<'a> {}
+    impl<'a> ::core::ops::Drop for Kind<'a> {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
+    #[derive(Clone)]
+    pub enum Kind<'a> {
+        Did(&'a str),
+        X509Subject(
             ::buffa::alloc::boxed::Box<
-                super::super::super::super::__buffa::view::AbsentPartyReferenceView<'a>,
+                super::super::super::super::__buffa::view::X509SubjectReferenceView<'a>,
+            >,
+        ),
+        PublicKey(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::PublicKeyMaterialView<'a>,
+            >,
+        ),
+        FederationEntityId(&'a str),
+        OpaqueIdentifier(&'a str),
+        Uri(&'a str),
+        OmittedIdentifier(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::CredentialSubjectIdentifierOmissionView<
+                    'a,
+                >,
             >,
         ),
     }

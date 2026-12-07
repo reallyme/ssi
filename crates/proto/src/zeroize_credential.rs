@@ -26,9 +26,14 @@ pub fn zeroize_public_key_ref(key: &mut pb::PublicKeyRef) {
     key.zeroize();
 }
 
-/// Recursively clear a generated party reference.
-pub fn zeroize_party_reference(reference: &mut pb::PartyReference) {
-    reference.zeroize();
+/// Clear a generated issuer identifier.
+pub fn zeroize_issuer_identifier(identifier: &mut pb::IssuerIdentifier) {
+    identifier.zeroize();
+}
+
+/// Clear a generated credential subject identifier.
+pub fn zeroize_credential_subject_identifier(identifier: &mut pb::CredentialSubjectIdentifier) {
+    identifier.zeroize();
 }
 
 /// Recursively clear a generated holder binding.

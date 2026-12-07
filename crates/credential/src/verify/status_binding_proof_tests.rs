@@ -11,7 +11,7 @@ use reallyme_credential_status::{
 
 use super::{
     verify_bound_status_list, CredentialError, CredentialStatus, CredentialStatusReason,
-    PartyReference,
+    IssuerIdentifier,
 };
 
 #[kani::proof]
@@ -29,7 +29,7 @@ fn status_list_binding_preserves_pointer_and_authenticated_signer() {
     let authenticated_signer_matches: bool = kani::any();
     let signature_passes: bool = kani::any();
     let index: u64 = kani::any();
-    let issuer = PartyReference::Did("i".to_owned());
+    let issuer = IssuerIdentifier::Did("i".to_owned());
     let status = CredentialStatus {
         status_list_url: String::new(),
         status_list_id: id,
@@ -75,7 +75,7 @@ fn status_list_binding_preserves_pointer_and_authenticated_signer() {
             if authenticated_signer_matches {
                 issuer.clone()
             } else {
-                PartyReference::Did("j".to_owned())
+                IssuerIdentifier::Did("j".to_owned())
             }
         },
     );

@@ -5,7 +5,7 @@
 use crate::{
     credential_signing_payload, validate_credential_envelope,
     validate_credential_unsigned_envelope, CredentialEnvelope, CredentialError,
-    CredentialSignatureReason, PartyReference,
+    CredentialSignatureReason, IssuerIdentifier,
 };
 use reallyme_credential_claims::{CredentialAlgorithm, PublicKeyRef, Signature};
 use reallyme_crypto::{
@@ -60,7 +60,7 @@ pub trait CredentialIssuerVerifier {
     /// Verify an issuer signature over the canonical credential payload.
     fn verify_credential_payload(
         &self,
-        issuer_reference: &PartyReference,
+        issuer_identifier: &IssuerIdentifier,
         verification_key: &PublicKeyRef,
         payload: &[u8],
         signature: &[u8],
@@ -90,7 +90,7 @@ pub fn verify_credential_issuer_signature(
     validate_credential_envelope(envelope)?;
     let payload = Zeroizing::new(credential_signing_payload(envelope)?);
     verifier.verify_credential_payload(
-        &envelope.issuer_reference,
+        &envelope.issuer_identifier,
         &envelope.issuer_signature.verification_key,
         payload.as_slice(),
         envelope.issuer_signature.raw_rs.as_slice(),
@@ -145,7 +145,7 @@ pub struct DispatchCredentialIssuerVerifier<'a> {
 impl CredentialIssuerVerifier for DispatchCredentialIssuerVerifier<'_> {
     fn verify_credential_payload(
         &self,
-        _issuer_reference: &PartyReference,
+        _issuer_reference: &IssuerIdentifier,
         verification_key: &PublicKeyRef,
         payload: &[u8],
         signature: &[u8],

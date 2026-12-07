@@ -56,7 +56,7 @@ fn generated_dispatch_entry_validates_owned_envelopes_without_dto_conversion() {
 #[test]
 fn generated_dispatch_entry_rejects_malformed_owned_envelopes() {
     let mut malformed = sample_envelope(CredentialKind::Pid);
-    malformed.issuer_reference = PartyReference::Absent;
+    malformed.issuer_identifier = IssuerIdentifier::Did(String::new());
 
     let result = validate_credential_envelope_command(
         malformed,
@@ -213,7 +213,7 @@ fn credential_revocation_policy_falls_back_to_available_source() {
     let mut envelope = sample_envelope(CredentialKind::Pid);
     let status_list = sample_status_list(vec![0]);
     let cert = sample_certificate();
-    envelope.issuer_reference = sample_certificate_reference();
+    envelope.issuer_identifier = sample_certificate_reference();
     let status_verifier = X509StatusVerifier;
     let ocsp = StaticStatusChecker {
         result: Err(StatusCheckError::Unavailable),
@@ -241,7 +241,7 @@ fn credential_status_revocation_is_terminal_before_certificate_fallback() {
     let mut envelope = sample_envelope(CredentialKind::Pid);
     let status_list = sample_status_list(vec![0b1000_0000]);
     let cert = sample_certificate();
-    envelope.issuer_reference = sample_certificate_reference();
+    envelope.issuer_identifier = sample_certificate_reference();
     let status_verifier = X509StatusVerifier;
     let ocsp = StaticStatusChecker { result: Ok(()) };
     let crl = StaticStatusChecker { result: Ok(()) };
@@ -284,7 +284,7 @@ fn credential_revocation_policy_maps_unavailable_sources() {
     let mut envelope = sample_envelope(CredentialKind::Pid);
     let cert = sample_certificate();
     let status_list = sample_status_list(vec![0]);
-    envelope.issuer_reference = sample_certificate_reference();
+    envelope.issuer_identifier = sample_certificate_reference();
     let checker = StaticStatusChecker {
         result: Err(StatusCheckError::Unavailable),
     };
@@ -326,7 +326,7 @@ fn credential_revocation_rejects_certificate_not_bound_to_issuer() {
 fn verify_credential_composes_signature_and_revocation_policy() {
     let mut envelope = sample_envelope(CredentialKind::Pid);
     let cert = sample_certificate();
-    envelope.issuer_reference = sample_certificate_reference();
+    envelope.issuer_identifier = sample_certificate_reference();
     reallyme_credential::sign_credential_envelope(&mut envelope, &test_signer()).unwrap();
     let checker = StaticStatusChecker { result: Ok(()) };
     let status_list = sample_status_list(vec![0]);
@@ -350,7 +350,7 @@ fn verify_credential_composes_signature_and_revocation_policy() {
 #[test]
 fn credential_revocation_rejects_revoked_credential_when_certificate_is_clean() {
     let mut envelope = sample_envelope(CredentialKind::Pid);
-    envelope.issuer_reference = sample_certificate_reference();
+    envelope.issuer_identifier = sample_certificate_reference();
     reallyme_credential::sign_credential_envelope(&mut envelope, &test_signer()).unwrap();
     let cert = sample_certificate();
     let status_list = sample_status_list(vec![0b1000_0000]);
@@ -713,11 +713,16 @@ fn dispatch_signing_keeps_the_same_crypto_reason_through_credential_context() {
     use reallyme_ssi_proto::upstream_failure::UpstreamFailure;
 
     let key = sample_key(1);
-    let signer = DispatchCredentialIssuerSigner { private_key: &[], verification_key: &key };
+    let signer = DispatchCredentialIssuerSigner {
+        private_key: &[],
+        verification_key: &key,
+    };
     let payload = b"credential signing failure fixture";
     let native = dispatch::sign(Algorithm::Ed25519, &[], payload).err().unwrap();
     let credential = signer.sign_credential_payload(payload).err().unwrap();
-    let context = IdentityReason::from(CredentialError::Signature(CredentialSignatureReason::SigningFailed));
+    let context = IdentityReason::from(CredentialError::Signature(
+        CredentialSignatureReason::SigningFailed,
+    ));
     assert_eq!(IdentityReason::from(credential), context);
     let expected: IdentityStackError = UpstreamFailure::crypto(native.reason(), context).into();
     assert_eq!(IdentityStackError::from(credential), expected);

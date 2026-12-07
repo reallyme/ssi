@@ -3244,32 +3244,32 @@ pub const __PUBLIC_KEY_REF_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::bu
 };
 /// Issuer and subject references, holder binding, and issuer signatures.
 ///
-/// PartyReference identifies an issuer or credential subject. Absence is an
-/// explicit semantic state rather than an empty string.
+/// A profile-specific credential issuer identifier. A credential must identify
+/// its issuer. Field 7 was used for omission by the former shared message.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
-pub struct PartyReference {
+pub struct IssuerIdentifier {
     #[serde(flatten)]
-    pub kind: ::core::option::Option<__buffa::oneof::party_reference::Kind>,
+    pub kind: ::core::option::Option<__buffa::oneof::issuer_identifier::Kind>,
 }
-impl ::core::fmt::Debug for PartyReference {
+impl ::core::fmt::Debug for IssuerIdentifier {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("PartyReference")
+        f.debug_struct("IssuerIdentifier")
             .field("kind", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
-impl PartyReference {
+impl IssuerIdentifier {
     /// Protobuf type URL for this message, for use with `Any::pack` and
     /// `Any::unpack_if`.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
-    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.PartyReference";
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.IssuerIdentifier";
 }
-impl PartyReference {
+impl IssuerIdentifier {
     /// Sets this oneof, wiping an earlier value before replacement.
     #[must_use]
-    pub fn with_kind(mut self, value: __buffa::oneof::party_reference::Kind) -> Self {
+    pub fn with_kind(mut self, value: __buffa::oneof::issuer_identifier::Kind) -> Self {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
         self.kind = ::core::option::Option::Some(value);
         self
@@ -3285,27 +3285,26 @@ const _: fn() = || {
     __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
     __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
     __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
-    __requires_wipe_owner::<AbsentPartyReference>();
 };
-impl ::buffa::sensitive::Zeroize for PartyReference {
+impl ::buffa::sensitive::Zeroize for IssuerIdentifier {
     fn zeroize(&mut self) {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
     }
 }
-impl ::buffa::sensitive::ZeroizeOnDrop for PartyReference {}
-impl ::core::ops::Drop for PartyReference {
+impl ::buffa::sensitive::ZeroizeOnDrop for IssuerIdentifier {}
+impl ::core::ops::Drop for IssuerIdentifier {
     fn drop(&mut self) {
         ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
-::buffa::impl_default_instance!(PartyReference);
-impl ::buffa::MessageName for PartyReference {
+::buffa::impl_default_instance!(IssuerIdentifier);
+impl ::buffa::MessageName for IssuerIdentifier {
     const PACKAGE: &'static str = "identity.credential.v1";
-    const NAME: &'static str = "PartyReference";
-    const FULL_NAME: &'static str = "identity.credential.v1.PartyReference";
-    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.PartyReference";
+    const NAME: &'static str = "IssuerIdentifier";
+    const FULL_NAME: &'static str = "identity.credential.v1.IssuerIdentifier";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.IssuerIdentifier";
 }
-impl ::buffa::Message for PartyReference {
+impl ::buffa::Message for IssuerIdentifier {
     /// Returns the total encoded size in bytes.
     ///
     /// Accumulates in `u64` (which cannot overflow for in-memory
@@ -3320,10 +3319,10 @@ impl ::buffa::Message for PartyReference {
         let mut size = 0u64;
         if let ::core::option::Option::Some(ref v) = self.kind {
             match v {
-                __buffa::oneof::party_reference::Kind::Did(x) => {
+                __buffa::oneof::issuer_identifier::Kind::Did(x) => {
                     size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
                 }
-                __buffa::oneof::party_reference::Kind::X509Subject(x) => {
+                __buffa::oneof::issuer_identifier::Kind::X509Subject(x) => {
                     let __slot = __cache.reserve();
                     let inner = x.compute_size(__cache);
                     __cache.set(__slot, inner);
@@ -3331,7 +3330,7 @@ impl ::buffa::Message for PartyReference {
                         += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
                             + inner as u64;
                 }
-                __buffa::oneof::party_reference::Kind::PublicKey(x) => {
+                __buffa::oneof::issuer_identifier::Kind::PublicKey(x) => {
                     let __slot = __cache.reserve();
                     let inner = x.compute_size(__cache);
                     __cache.set(__slot, inner);
@@ -3339,16 +3338,529 @@ impl ::buffa::Message for PartyReference {
                         += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
                             + inner as u64;
                 }
-                __buffa::oneof::party_reference::Kind::FederationEntityId(x) => {
+                __buffa::oneof::issuer_identifier::Kind::FederationEntityId(x) => {
                     size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
                 }
-                __buffa::oneof::party_reference::Kind::OpaqueIdentifier(x) => {
+                __buffa::oneof::issuer_identifier::Kind::OpaqueIdentifier(x) => {
                     size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
                 }
-                __buffa::oneof::party_reference::Kind::Uri(x) => {
+                __buffa::oneof::issuer_identifier::Kind::Uri(x) => {
                     size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
                 }
-                __buffa::oneof::party_reference::Kind::Absent(x) => {
+            }
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(ref v) = self.kind {
+            match v {
+                __buffa::oneof::issuer_identifier::Kind::Did(x) => {
+                    ::buffa::types::put_string_field(1u32, x, buf);
+                }
+                __buffa::oneof::issuer_identifier::Kind::X509Subject(x) => {
+                    ::buffa::types::put_len_delimited_header(
+                        2u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                __buffa::oneof::issuer_identifier::Kind::PublicKey(x) => {
+                    ::buffa::types::put_len_delimited_header(
+                        3u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                __buffa::oneof::issuer_identifier::Kind::FederationEntityId(x) => {
+                    ::buffa::types::put_string_field(4u32, x, buf);
+                }
+                __buffa::oneof::issuer_identifier::Kind::OpaqueIdentifier(x) => {
+                    ::buffa::types::put_string_field(5u32, x, buf);
+                }
+                __buffa::oneof::issuer_identifier::Kind::Uri(x) => {
+                    ::buffa::types::put_string_field(6u32, x, buf);
+                }
+            }
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.kind = ::core::option::Option::Some(
+                    __buffa::oneof::issuer_identifier::Kind::Did(
+                        ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                    ),
+                );
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                if let ::core::option::Option::Some(
+                    __buffa::oneof::issuer_identifier::Kind::X509Subject(
+                        ref mut existing,
+                    ),
+                ) = self.kind
+                {
+                    ::buffa::Message::merge_length_delimited(&mut **existing, buf, ctx)?;
+                } else {
+                    let mut val = ::core::default::Default::default();
+                    ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
+                    self.kind = ::core::option::Option::Some(
+                        __buffa::oneof::issuer_identifier::Kind::X509Subject(
+                            ::buffa::alloc::boxed::Box::new(val),
+                        ),
+                    );
+                }
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                if let ::core::option::Option::Some(
+                    __buffa::oneof::issuer_identifier::Kind::PublicKey(ref mut existing),
+                ) = self.kind
+                {
+                    ::buffa::Message::merge_length_delimited(&mut **existing, buf, ctx)?;
+                } else {
+                    let mut val = ::core::default::Default::default();
+                    ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
+                    self.kind = ::core::option::Option::Some(
+                        __buffa::oneof::issuer_identifier::Kind::PublicKey(
+                            ::buffa::alloc::boxed::Box::new(val),
+                        ),
+                    );
+                }
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.kind = ::core::option::Option::Some(
+                    __buffa::oneof::issuer_identifier::Kind::FederationEntityId(
+                        ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                    ),
+                );
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.kind = ::core::option::Option::Some(
+                    __buffa::oneof::issuer_identifier::Kind::OpaqueIdentifier(
+                        ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                    ),
+                );
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.kind = ::core::option::Option::Some(
+                    __buffa::oneof::issuer_identifier::Kind::Uri(
+                        ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                    ),
+                );
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.kind = ::core::option::Option::None;
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for IssuerIdentifier {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = IssuerIdentifier;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct IssuerIdentifier")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<IssuerIdentifier, __E> {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<
+                        _,
+                        __E,
+                    >::new(
+                        ::core::iter::empty::<
+                            (::core::primitive::u8, ::core::primitive::u8),
+                        >(),
+                    ),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<IssuerIdentifier, __A::Error> {
+                #[allow(unused_mut)]
+                let mut __r = <IssuerIdentifier as ::core::default::Default>::default();
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) = map
+                    .next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "did" => {
+                            let v: ::core::option::Option<
+                                ::buffa_types::sensitive::SecretString,
+                            > = map
+                                .next_value_seed(
+                                    ::buffa::json_helpers::NullableDeserializeSeed(
+                                        ::buffa::json_helpers::StringPolicySeed::<
+                                            ::buffa_types::sensitive::SecretString,
+                                        >::new(),
+                                    ),
+                                )?;
+                            if let Some(v) = v {
+                                let __variant = __buffa::oneof::issuer_identifier::Kind::Did(
+                                    v,
+                                );
+                                if __r.kind.is_some() {
+                                    return Err(
+                                        ::serde::de::Error::custom(
+                                            "multiple oneof fields set for 'kind'",
+                                        ),
+                                    );
+                                }
+                                __r.kind = Some(__variant);
+                            }
+                        }
+                        "x509Subject" | "x509_subject" => {
+                            let v: ::core::option::Option<X509SubjectReference> = map
+                                .next_value_seed(
+                                    ::buffa::json_helpers::NullableDeserializeSeed(
+                                        ::buffa::json_helpers::DefaultDeserializeSeed::<
+                                            X509SubjectReference,
+                                        >::new(),
+                                    ),
+                                )?;
+                            if let Some(v) = v {
+                                let __variant = __buffa::oneof::issuer_identifier::Kind::X509Subject(
+                                    ::buffa::alloc::boxed::Box::new(v),
+                                );
+                                if __r.kind.is_some() {
+                                    return Err(
+                                        ::serde::de::Error::custom(
+                                            "multiple oneof fields set for 'kind'",
+                                        ),
+                                    );
+                                }
+                                __r.kind = Some(__variant);
+                            }
+                        }
+                        "publicKey" | "public_key" => {
+                            let v: ::core::option::Option<PublicKeyMaterial> = map
+                                .next_value_seed(
+                                    ::buffa::json_helpers::NullableDeserializeSeed(
+                                        ::buffa::json_helpers::DefaultDeserializeSeed::<
+                                            PublicKeyMaterial,
+                                        >::new(),
+                                    ),
+                                )?;
+                            if let Some(v) = v {
+                                let __variant = __buffa::oneof::issuer_identifier::Kind::PublicKey(
+                                    ::buffa::alloc::boxed::Box::new(v),
+                                );
+                                if __r.kind.is_some() {
+                                    return Err(
+                                        ::serde::de::Error::custom(
+                                            "multiple oneof fields set for 'kind'",
+                                        ),
+                                    );
+                                }
+                                __r.kind = Some(__variant);
+                            }
+                        }
+                        "federationEntityId" | "federation_entity_id" => {
+                            let v: ::core::option::Option<
+                                ::buffa_types::sensitive::SecretString,
+                            > = map
+                                .next_value_seed(
+                                    ::buffa::json_helpers::NullableDeserializeSeed(
+                                        ::buffa::json_helpers::StringPolicySeed::<
+                                            ::buffa_types::sensitive::SecretString,
+                                        >::new(),
+                                    ),
+                                )?;
+                            if let Some(v) = v {
+                                let __variant = __buffa::oneof::issuer_identifier::Kind::FederationEntityId(
+                                    v,
+                                );
+                                if __r.kind.is_some() {
+                                    return Err(
+                                        ::serde::de::Error::custom(
+                                            "multiple oneof fields set for 'kind'",
+                                        ),
+                                    );
+                                }
+                                __r.kind = Some(__variant);
+                            }
+                        }
+                        "opaqueIdentifier" | "opaque_identifier" => {
+                            let v: ::core::option::Option<
+                                ::buffa_types::sensitive::SecretString,
+                            > = map
+                                .next_value_seed(
+                                    ::buffa::json_helpers::NullableDeserializeSeed(
+                                        ::buffa::json_helpers::StringPolicySeed::<
+                                            ::buffa_types::sensitive::SecretString,
+                                        >::new(),
+                                    ),
+                                )?;
+                            if let Some(v) = v {
+                                let __variant = __buffa::oneof::issuer_identifier::Kind::OpaqueIdentifier(
+                                    v,
+                                );
+                                if __r.kind.is_some() {
+                                    return Err(
+                                        ::serde::de::Error::custom(
+                                            "multiple oneof fields set for 'kind'",
+                                        ),
+                                    );
+                                }
+                                __r.kind = Some(__variant);
+                            }
+                        }
+                        "uri" => {
+                            let v: ::core::option::Option<
+                                ::buffa_types::sensitive::SecretString,
+                            > = map
+                                .next_value_seed(
+                                    ::buffa::json_helpers::NullableDeserializeSeed(
+                                        ::buffa::json_helpers::StringPolicySeed::<
+                                            ::buffa_types::sensitive::SecretString,
+                                        >::new(),
+                                    ),
+                                )?;
+                            if let Some(v) = v {
+                                let __variant = __buffa::oneof::issuer_identifier::Kind::Uri(
+                                    v,
+                                );
+                                if __r.kind.is_some() {
+                                    return Err(
+                                        ::serde::de::Error::custom(
+                                            "multiple oneof fields set for 'kind'",
+                                        ),
+                                    );
+                                }
+                                __r.kind = Some(__variant);
+                            }
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for IssuerIdentifier {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __ISSUER_IDENTIFIER_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/identity.credential.v1.IssuerIdentifier",
+    to_json: ::buffa::type_registry::any_to_json::<IssuerIdentifier>,
+    from_json: ::buffa::type_registry::any_from_json::<IssuerIdentifier>,
+    is_wkt: false,
+};
+pub mod issuer_identifier {
+    #[allow(unused_imports)]
+    use super::*;
+    #[doc(inline)]
+    pub use super::__buffa::oneof::issuer_identifier::Kind;
+    #[doc(inline)]
+    pub use super::__buffa::view::oneof::issuer_identifier::Kind as KindView;
+}
+/// The identifier of a credential subject when the credential profile provides one.
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize)]
+pub struct CredentialSubjectIdentifier {
+    #[serde(flatten)]
+    pub kind: ::core::option::Option<
+        __buffa::oneof::credential_subject_identifier::Kind,
+    >,
+}
+impl ::core::fmt::Debug for CredentialSubjectIdentifier {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CredentialSubjectIdentifier")
+            .field("kind", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl CredentialSubjectIdentifier {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.CredentialSubjectIdentifier";
+}
+impl CredentialSubjectIdentifier {
+    /// Sets this oneof, wiping an earlier value before replacement.
+    #[must_use]
+    pub fn with_kind(
+        mut self,
+        value: __buffa::oneof::credential_subject_identifier::Kind,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+        self.kind = ::core::option::Option::Some(value);
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<X509SubjectReference>();
+    __requires_wipe_owner::<PublicKeyMaterial>();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<CredentialSubjectIdentifierOmission>();
+};
+impl ::buffa::sensitive::Zeroize for CredentialSubjectIdentifier {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for CredentialSubjectIdentifier {}
+impl ::core::ops::Drop for CredentialSubjectIdentifier {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(CredentialSubjectIdentifier);
+impl ::buffa::MessageName for CredentialSubjectIdentifier {
+    const PACKAGE: &'static str = "identity.credential.v1";
+    const NAME: &'static str = "CredentialSubjectIdentifier";
+    const FULL_NAME: &'static str = "identity.credential.v1.CredentialSubjectIdentifier";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.CredentialSubjectIdentifier";
+}
+impl ::buffa::Message for CredentialSubjectIdentifier {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(ref v) = self.kind {
+            match v {
+                __buffa::oneof::credential_subject_identifier::Kind::Did(x) => {
+                    size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
+                }
+                __buffa::oneof::credential_subject_identifier::Kind::X509Subject(x) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                __buffa::oneof::credential_subject_identifier::Kind::PublicKey(x) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                __buffa::oneof::credential_subject_identifier::Kind::FederationEntityId(
+                    x,
+                ) => {
+                    size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
+                }
+                __buffa::oneof::credential_subject_identifier::Kind::OpaqueIdentifier(
+                    x,
+                ) => {
+                    size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
+                }
+                __buffa::oneof::credential_subject_identifier::Kind::Uri(x) => {
+                    size += 1u64 + ::buffa::types::string_encoded_len(x) as u64;
+                }
+                __buffa::oneof::credential_subject_identifier::Kind::OmittedIdentifier(
+                    x,
+                ) => {
                     let __slot = __cache.reserve();
                     let inner = x.compute_size(__cache);
                     __cache.set(__slot, inner);
@@ -3369,10 +3881,10 @@ impl ::buffa::Message for PartyReference {
         use ::buffa::Enumeration as _;
         if let ::core::option::Option::Some(ref v) = self.kind {
             match v {
-                __buffa::oneof::party_reference::Kind::Did(x) => {
+                __buffa::oneof::credential_subject_identifier::Kind::Did(x) => {
                     ::buffa::types::put_string_field(1u32, x, buf);
                 }
-                __buffa::oneof::party_reference::Kind::X509Subject(x) => {
+                __buffa::oneof::credential_subject_identifier::Kind::X509Subject(x) => {
                     ::buffa::types::put_len_delimited_header(
                         2u32,
                         u64::from(__cache.consume_next()),
@@ -3380,7 +3892,7 @@ impl ::buffa::Message for PartyReference {
                     );
                     x.write_to(__cache, buf);
                 }
-                __buffa::oneof::party_reference::Kind::PublicKey(x) => {
+                __buffa::oneof::credential_subject_identifier::Kind::PublicKey(x) => {
                     ::buffa::types::put_len_delimited_header(
                         3u32,
                         u64::from(__cache.consume_next()),
@@ -3388,16 +3900,22 @@ impl ::buffa::Message for PartyReference {
                     );
                     x.write_to(__cache, buf);
                 }
-                __buffa::oneof::party_reference::Kind::FederationEntityId(x) => {
+                __buffa::oneof::credential_subject_identifier::Kind::FederationEntityId(
+                    x,
+                ) => {
                     ::buffa::types::put_string_field(4u32, x, buf);
                 }
-                __buffa::oneof::party_reference::Kind::OpaqueIdentifier(x) => {
+                __buffa::oneof::credential_subject_identifier::Kind::OpaqueIdentifier(
+                    x,
+                ) => {
                     ::buffa::types::put_string_field(5u32, x, buf);
                 }
-                __buffa::oneof::party_reference::Kind::Uri(x) => {
+                __buffa::oneof::credential_subject_identifier::Kind::Uri(x) => {
                     ::buffa::types::put_string_field(6u32, x, buf);
                 }
-                __buffa::oneof::party_reference::Kind::Absent(x) => {
+                __buffa::oneof::credential_subject_identifier::Kind::OmittedIdentifier(
+                    x,
+                ) => {
                     ::buffa::types::put_len_delimited_header(
                         7u32,
                         u64::from(__cache.consume_next()),
@@ -3425,7 +3943,7 @@ impl ::buffa::Message for PartyReference {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 self.kind = ::core::option::Option::Some(
-                    __buffa::oneof::party_reference::Kind::Did(
+                    __buffa::oneof::credential_subject_identifier::Kind::Did(
                         ::buffa::types::decode_string_to_ctx(buf, ctx)?,
                     ),
                 );
@@ -3436,7 +3954,9 @@ impl ::buffa::Message for PartyReference {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 if let ::core::option::Option::Some(
-                    __buffa::oneof::party_reference::Kind::X509Subject(ref mut existing),
+                    __buffa::oneof::credential_subject_identifier::Kind::X509Subject(
+                        ref mut existing,
+                    ),
                 ) = self.kind
                 {
                     ::buffa::Message::merge_length_delimited(&mut **existing, buf, ctx)?;
@@ -3444,7 +3964,7 @@ impl ::buffa::Message for PartyReference {
                     let mut val = ::core::default::Default::default();
                     ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
                     self.kind = ::core::option::Option::Some(
-                        __buffa::oneof::party_reference::Kind::X509Subject(
+                        __buffa::oneof::credential_subject_identifier::Kind::X509Subject(
                             ::buffa::alloc::boxed::Box::new(val),
                         ),
                     );
@@ -3456,7 +3976,9 @@ impl ::buffa::Message for PartyReference {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 if let ::core::option::Option::Some(
-                    __buffa::oneof::party_reference::Kind::PublicKey(ref mut existing),
+                    __buffa::oneof::credential_subject_identifier::Kind::PublicKey(
+                        ref mut existing,
+                    ),
                 ) = self.kind
                 {
                     ::buffa::Message::merge_length_delimited(&mut **existing, buf, ctx)?;
@@ -3464,7 +3986,7 @@ impl ::buffa::Message for PartyReference {
                     let mut val = ::core::default::Default::default();
                     ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
                     self.kind = ::core::option::Option::Some(
-                        __buffa::oneof::party_reference::Kind::PublicKey(
+                        __buffa::oneof::credential_subject_identifier::Kind::PublicKey(
                             ::buffa::alloc::boxed::Box::new(val),
                         ),
                     );
@@ -3476,7 +3998,7 @@ impl ::buffa::Message for PartyReference {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 self.kind = ::core::option::Option::Some(
-                    __buffa::oneof::party_reference::Kind::FederationEntityId(
+                    __buffa::oneof::credential_subject_identifier::Kind::FederationEntityId(
                         ::buffa::types::decode_string_to_ctx(buf, ctx)?,
                     ),
                 );
@@ -3487,7 +4009,7 @@ impl ::buffa::Message for PartyReference {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 self.kind = ::core::option::Option::Some(
-                    __buffa::oneof::party_reference::Kind::OpaqueIdentifier(
+                    __buffa::oneof::credential_subject_identifier::Kind::OpaqueIdentifier(
                         ::buffa::types::decode_string_to_ctx(buf, ctx)?,
                     ),
                 );
@@ -3498,7 +4020,7 @@ impl ::buffa::Message for PartyReference {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 self.kind = ::core::option::Option::Some(
-                    __buffa::oneof::party_reference::Kind::Uri(
+                    __buffa::oneof::credential_subject_identifier::Kind::Uri(
                         ::buffa::types::decode_string_to_ctx(buf, ctx)?,
                     ),
                 );
@@ -3509,7 +4031,9 @@ impl ::buffa::Message for PartyReference {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 if let ::core::option::Option::Some(
-                    __buffa::oneof::party_reference::Kind::Absent(ref mut existing),
+                    __buffa::oneof::credential_subject_identifier::Kind::OmittedIdentifier(
+                        ref mut existing,
+                    ),
                 ) = self.kind
                 {
                     ::buffa::Message::merge_length_delimited(&mut **existing, buf, ctx)?;
@@ -3517,7 +4041,7 @@ impl ::buffa::Message for PartyReference {
                     let mut val = ::core::default::Default::default();
                     ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
                     self.kind = ::core::option::Option::Some(
-                        __buffa::oneof::party_reference::Kind::Absent(
+                        __buffa::oneof::credential_subject_identifier::Kind::OmittedIdentifier(
                             ::buffa::alloc::boxed::Box::new(val),
                         ),
                     );
@@ -3534,22 +4058,22 @@ impl ::buffa::Message for PartyReference {
         self.kind = ::core::option::Option::None;
     }
 }
-impl<'de> ::serde::Deserialize<'de> for PartyReference {
+impl<'de> ::serde::Deserialize<'de> for CredentialSubjectIdentifier {
     fn deserialize<__D: ::serde::Deserializer<'de>>(
         d: __D,
     ) -> ::core::result::Result<Self, __D::Error> {
         struct _V;
         impl<'de> ::serde::de::Visitor<'de> for _V {
-            type Value = PartyReference;
+            type Value = CredentialSubjectIdentifier;
             fn expecting(
                 &self,
                 f: &mut ::core::fmt::Formatter<'_>,
             ) -> ::core::fmt::Result {
-                f.write_str("struct PartyReference")
+                f.write_str("struct CredentialSubjectIdentifier")
             }
             fn visit_none<__E: ::serde::de::Error>(
                 self,
-            ) -> ::core::result::Result<PartyReference, __E> {
+            ) -> ::core::result::Result<CredentialSubjectIdentifier, __E> {
                 ::serde::de::Visitor::visit_map(
                     self,
                     ::serde::de::value::MapDeserializer::<
@@ -3572,9 +4096,9 @@ impl<'de> ::serde::Deserialize<'de> for PartyReference {
             fn visit_map<__A: ::serde::de::MapAccess<'de>>(
                 self,
                 mut map: __A,
-            ) -> ::core::result::Result<PartyReference, __A::Error> {
+            ) -> ::core::result::Result<CredentialSubjectIdentifier, __A::Error> {
                 #[allow(unused_mut)]
-                let mut __r = <PartyReference as ::core::default::Default>::default();
+                let mut __r = <CredentialSubjectIdentifier as ::core::default::Default>::default();
                 #[allow(clippy::never_loop)]
                 while let ::core::option::Option::Some(key) = map
                     .next_key::<::buffa::alloc::string::String>()?
@@ -3601,7 +4125,7 @@ impl<'de> ::serde::Deserialize<'de> for PartyReference {
                                     ),
                                 )?;
                             if let Some(v) = v {
-                                let __variant = __buffa::oneof::party_reference::Kind::Did(
+                                let __variant = __buffa::oneof::credential_subject_identifier::Kind::Did(
                                     v,
                                 );
                                 if __r.kind.is_some() {
@@ -3624,7 +4148,7 @@ impl<'de> ::serde::Deserialize<'de> for PartyReference {
                                     ),
                                 )?;
                             if let Some(v) = v {
-                                let __variant = __buffa::oneof::party_reference::Kind::X509Subject(
+                                let __variant = __buffa::oneof::credential_subject_identifier::Kind::X509Subject(
                                     ::buffa::alloc::boxed::Box::new(v),
                                 );
                                 if __r.kind.is_some() {
@@ -3647,7 +4171,7 @@ impl<'de> ::serde::Deserialize<'de> for PartyReference {
                                     ),
                                 )?;
                             if let Some(v) = v {
-                                let __variant = __buffa::oneof::party_reference::Kind::PublicKey(
+                                let __variant = __buffa::oneof::credential_subject_identifier::Kind::PublicKey(
                                     ::buffa::alloc::boxed::Box::new(v),
                                 );
                                 if __r.kind.is_some() {
@@ -3672,7 +4196,7 @@ impl<'de> ::serde::Deserialize<'de> for PartyReference {
                                     ),
                                 )?;
                             if let Some(v) = v {
-                                let __variant = __buffa::oneof::party_reference::Kind::FederationEntityId(
+                                let __variant = __buffa::oneof::credential_subject_identifier::Kind::FederationEntityId(
                                     v,
                                 );
                                 if __r.kind.is_some() {
@@ -3697,7 +4221,7 @@ impl<'de> ::serde::Deserialize<'de> for PartyReference {
                                     ),
                                 )?;
                             if let Some(v) = v {
-                                let __variant = __buffa::oneof::party_reference::Kind::OpaqueIdentifier(
+                                let __variant = __buffa::oneof::credential_subject_identifier::Kind::OpaqueIdentifier(
                                     v,
                                 );
                                 if __r.kind.is_some() {
@@ -3722,7 +4246,7 @@ impl<'de> ::serde::Deserialize<'de> for PartyReference {
                                     ),
                                 )?;
                             if let Some(v) = v {
-                                let __variant = __buffa::oneof::party_reference::Kind::Uri(
+                                let __variant = __buffa::oneof::credential_subject_identifier::Kind::Uri(
                                     v,
                                 );
                                 if __r.kind.is_some() {
@@ -3735,17 +4259,19 @@ impl<'de> ::serde::Deserialize<'de> for PartyReference {
                                 __r.kind = Some(__variant);
                             }
                         }
-                        "absent" => {
-                            let v: ::core::option::Option<AbsentPartyReference> = map
+                        "omittedIdentifier" | "omitted_identifier" => {
+                            let v: ::core::option::Option<
+                                CredentialSubjectIdentifierOmission,
+                            > = map
                                 .next_value_seed(
                                     ::buffa::json_helpers::NullableDeserializeSeed(
                                         ::buffa::json_helpers::DefaultDeserializeSeed::<
-                                            AbsentPartyReference,
+                                            CredentialSubjectIdentifierOmission,
                                         >::new(),
                                     ),
                                 )?;
                             if let Some(v) = v {
-                                let __variant = __buffa::oneof::party_reference::Kind::Absent(
+                                let __variant = __buffa::oneof::credential_subject_identifier::Kind::OmittedIdentifier(
                                     ::buffa::alloc::boxed::Box::new(v),
                                 );
                                 if __r.kind.is_some() {
@@ -3758,8 +4284,12 @@ impl<'de> ::serde::Deserialize<'de> for PartyReference {
                                 __r.kind = Some(__variant);
                             }
                         }
-                        _ => {
-                            map.next_value::<::serde::de::IgnoredAny>()?;
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
                         }
                     }
                 }
@@ -3772,7 +4302,7 @@ impl<'de> ::serde::Deserialize<'de> for PartyReference {
         if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
     }
 }
-impl ::buffa::json_helpers::ProtoElemJson for PartyReference {
+impl ::buffa::json_helpers::ProtoElemJson for CredentialSubjectIdentifier {
     fn serialize_proto_json<__S: ::serde::Serializer>(
         v: &Self,
         s: __S,
@@ -3786,52 +4316,52 @@ impl ::buffa::json_helpers::ProtoElemJson for PartyReference {
     }
 }
 #[doc(hidden)]
-pub const __PARTY_REFERENCE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
-    type_url: "type.googleapis.com/identity.credential.v1.PartyReference",
-    to_json: ::buffa::type_registry::any_to_json::<PartyReference>,
-    from_json: ::buffa::type_registry::any_from_json::<PartyReference>,
+pub const __CREDENTIAL_SUBJECT_IDENTIFIER_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/identity.credential.v1.CredentialSubjectIdentifier",
+    to_json: ::buffa::type_registry::any_to_json::<CredentialSubjectIdentifier>,
+    from_json: ::buffa::type_registry::any_from_json::<CredentialSubjectIdentifier>,
     is_wkt: false,
 };
-pub mod party_reference {
+pub mod credential_subject_identifier {
     #[allow(unused_imports)]
     use super::*;
     #[doc(inline)]
-    pub use super::__buffa::oneof::party_reference::Kind;
+    pub use super::__buffa::oneof::credential_subject_identifier::Kind;
     #[doc(inline)]
-    pub use super::__buffa::view::oneof::party_reference::Kind as KindView;
+    pub use super::__buffa::view::oneof::credential_subject_identifier::Kind as KindView;
 }
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
-pub struct AbsentPartyReference {}
-impl ::core::fmt::Debug for AbsentPartyReference {
+pub struct CredentialSubjectIdentifierOmission {}
+impl ::core::fmt::Debug for CredentialSubjectIdentifierOmission {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-        f.debug_struct("AbsentPartyReference").finish()
+        f.debug_struct("CredentialSubjectIdentifierOmission").finish()
     }
 }
-impl AbsentPartyReference {
+impl CredentialSubjectIdentifierOmission {
     /// Protobuf type URL for this message, for use with `Any::pack` and
     /// `Any::unpack_if`.
     ///
     /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
-    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.AbsentPartyReference";
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.CredentialSubjectIdentifierOmission";
 }
-impl ::buffa::sensitive::Zeroize for AbsentPartyReference {
+impl ::buffa::sensitive::Zeroize for CredentialSubjectIdentifierOmission {
     fn zeroize(&mut self) {}
 }
-impl ::buffa::sensitive::ZeroizeOnDrop for AbsentPartyReference {}
-impl ::core::ops::Drop for AbsentPartyReference {
+impl ::buffa::sensitive::ZeroizeOnDrop for CredentialSubjectIdentifierOmission {}
+impl ::core::ops::Drop for CredentialSubjectIdentifierOmission {
     fn drop(&mut self) {
         ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
-::buffa::impl_default_instance!(AbsentPartyReference);
-impl ::buffa::MessageName for AbsentPartyReference {
+::buffa::impl_default_instance!(CredentialSubjectIdentifierOmission);
+impl ::buffa::MessageName for CredentialSubjectIdentifierOmission {
     const PACKAGE: &'static str = "identity.credential.v1";
-    const NAME: &'static str = "AbsentPartyReference";
-    const FULL_NAME: &'static str = "identity.credential.v1.AbsentPartyReference";
-    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.AbsentPartyReference";
+    const NAME: &'static str = "CredentialSubjectIdentifierOmission";
+    const FULL_NAME: &'static str = "identity.credential.v1.CredentialSubjectIdentifierOmission";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.v1.CredentialSubjectIdentifierOmission";
 }
-impl ::buffa::Message for AbsentPartyReference {
+impl ::buffa::Message for CredentialSubjectIdentifierOmission {
     /// Returns the total encoded size in bytes.
     ///
     /// Accumulates in `u64` (which cannot overflow for in-memory
@@ -3875,22 +4405,22 @@ impl ::buffa::Message for AbsentPartyReference {
         ::buffa::sensitive::Zeroize::zeroize(self);
     }
 }
-impl<'de> ::serde::Deserialize<'de> for AbsentPartyReference {
+impl<'de> ::serde::Deserialize<'de> for CredentialSubjectIdentifierOmission {
     fn deserialize<__D: ::serde::Deserializer<'de>>(
         d: __D,
     ) -> ::core::result::Result<Self, __D::Error> {
         struct _V;
         impl<'de> ::serde::de::Visitor<'de> for _V {
-            type Value = AbsentPartyReference;
+            type Value = CredentialSubjectIdentifierOmission;
             fn expecting(
                 &self,
                 f: &mut ::core::fmt::Formatter<'_>,
             ) -> ::core::fmt::Result {
-                f.write_str("struct AbsentPartyReference")
+                f.write_str("struct CredentialSubjectIdentifierOmission")
             }
             fn visit_none<__E: ::serde::de::Error>(
                 self,
-            ) -> ::core::result::Result<AbsentPartyReference, __E> {
+            ) -> ::core::result::Result<CredentialSubjectIdentifierOmission, __E> {
                 ::serde::de::Visitor::visit_map(
                     self,
                     ::serde::de::value::MapDeserializer::<
@@ -3913,9 +4443,12 @@ impl<'de> ::serde::Deserialize<'de> for AbsentPartyReference {
             fn visit_map<__A: ::serde::de::MapAccess<'de>>(
                 self,
                 mut map: __A,
-            ) -> ::core::result::Result<AbsentPartyReference, __A::Error> {
+            ) -> ::core::result::Result<
+                CredentialSubjectIdentifierOmission,
+                __A::Error,
+            > {
                 #[allow(unused_mut)]
-                let __r = <AbsentPartyReference as ::core::default::Default>::default();
+                let __r = <CredentialSubjectIdentifierOmission as ::core::default::Default>::default();
                 while let ::core::option::Option::Some(key) = map
                     .next_key::<::buffa::alloc::string::String>()?
                 {
@@ -3940,7 +4473,7 @@ impl<'de> ::serde::Deserialize<'de> for AbsentPartyReference {
         if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
     }
 }
-impl ::buffa::json_helpers::ProtoElemJson for AbsentPartyReference {
+impl ::buffa::json_helpers::ProtoElemJson for CredentialSubjectIdentifierOmission {
     fn serialize_proto_json<__S: ::serde::Serializer>(
         v: &Self,
         s: __S,
@@ -3954,10 +4487,12 @@ impl ::buffa::json_helpers::ProtoElemJson for AbsentPartyReference {
     }
 }
 #[doc(hidden)]
-pub const __ABSENT_PARTY_REFERENCE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
-    type_url: "type.googleapis.com/identity.credential.v1.AbsentPartyReference",
-    to_json: ::buffa::type_registry::any_to_json::<AbsentPartyReference>,
-    from_json: ::buffa::type_registry::any_from_json::<AbsentPartyReference>,
+pub const __CREDENTIAL_SUBJECT_IDENTIFIER_OMISSION_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/identity.credential.v1.CredentialSubjectIdentifierOmission",
+    to_json: ::buffa::type_registry::any_to_json::<CredentialSubjectIdentifierOmission>,
+    from_json: ::buffa::type_registry::any_from_json::<
+        CredentialSubjectIdentifierOmission,
+    >,
     is_wkt: false,
 };
 #[derive(Clone, PartialEq, Default)]
@@ -5788,16 +6323,16 @@ pub struct CredentialEnvelope {
     )]
     #[serde(default)]
     pub assurance: ::buffa::EnumValue<AssuranceLevel>,
-    /// Field 4: `issuer_reference`
+    /// Field 4: `issuer_identifier`
     #[serde(
-        rename = "issuerReference",
-        alias = "issuer_reference",
+        rename = "issuerIdentifier",
+        alias = "issuer_identifier",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
     )]
     #[serde(default)]
-    pub issuer_reference: ::buffa::MessageField<
-        PartyReference,
-        ::buffa::Inline<PartyReference>,
+    pub issuer_identifier: ::buffa::MessageField<
+        IssuerIdentifier,
+        ::buffa::Inline<IssuerIdentifier>,
     >,
     /// Field 5: `issuer_country`
     #[serde(
@@ -5840,13 +6375,14 @@ pub struct CredentialEnvelope {
         CredentialStatus,
         ::buffa::Inline<CredentialStatus>,
     >,
-    /// Field 9: `subject`
+    /// Field 9: `credential_subject`
     #[serde(
-        rename = "subject",
+        rename = "credentialSubject",
+        alias = "credential_subject",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
     )]
     #[serde(default)]
-    pub subject: ::buffa::MessageField<
+    pub credential_subject: ::buffa::MessageField<
         CredentialSubject,
         ::buffa::Inline<CredentialSubject>,
     >,
@@ -5889,12 +6425,12 @@ impl ::core::fmt::Debug for CredentialEnvelope {
             .field("kind", &::core::format_args!("[REDACTED]"))
             .field("profile_id", &::core::format_args!("[REDACTED]"))
             .field("assurance", &::core::format_args!("[REDACTED]"))
-            .field("issuer_reference", &::core::format_args!("[REDACTED]"))
+            .field("issuer_identifier", &::core::format_args!("[REDACTED]"))
             .field("issuer_country", &::core::format_args!("[REDACTED]"))
             .field("valid_from", &::core::format_args!("[REDACTED]"))
             .field("valid_until", &::core::format_args!("[REDACTED]"))
             .field("status", &::core::format_args!("[REDACTED]"))
-            .field("subject", &::core::format_args!("[REDACTED]"))
+            .field("credential_subject", &::core::format_args!("[REDACTED]"))
             .field("claims_commitment", &::core::format_args!("[REDACTED]"))
             .field("qeaa_compliance", &::core::format_args!("[REDACTED]"))
             .field("issuer_signature", &::core::format_args!("[REDACTED]"))
@@ -5944,15 +6480,15 @@ impl CredentialEnvelope {
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
-    ///Sets [`Self::issuer_reference`] to `value`, consuming and returning `self`.
-    pub fn with_issuer_reference(
+    ///Sets [`Self::issuer_identifier`] to `value`, consuming and returning `self`.
+    pub fn with_issuer_identifier(
         mut self,
         value: impl ::core::convert::Into<
-            ::buffa::MessageField<PartyReference, ::buffa::Inline<PartyReference>>,
+            ::buffa::MessageField<IssuerIdentifier, ::buffa::Inline<IssuerIdentifier>>,
         >,
     ) -> Self {
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuer_reference);
-        self.issuer_reference = value.into();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuer_identifier);
+        self.issuer_identifier = value.into();
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -6013,15 +6549,15 @@ impl CredentialEnvelope {
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
-    ///Sets [`Self::subject`] to `value`, consuming and returning `self`.
-    pub fn with_subject(
+    ///Sets [`Self::credential_subject`] to `value`, consuming and returning `self`.
+    pub fn with_credential_subject(
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<CredentialSubject, ::buffa::Inline<CredentialSubject>>,
         >,
     ) -> Self {
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.subject);
-        self.subject = value.into();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.credential_subject);
+        self.credential_subject = value.into();
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -6072,7 +6608,7 @@ const _: fn() = || {
         T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
     >() {}
     __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
-    __requires_wipe_owner::<PartyReference>();
+    __requires_wipe_owner::<IssuerIdentifier>();
     __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
     __requires_wipe_owner::<::buffa_types::sensitive::Timestamp>();
     __requires_wipe_owner::<::buffa_types::sensitive::Timestamp>();
@@ -6087,12 +6623,12 @@ impl ::buffa::sensitive::Zeroize for CredentialEnvelope {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.kind);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.profile_id);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.assurance);
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuer_reference);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuer_identifier);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.issuer_country);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.valid_from);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.valid_until);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.subject);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.credential_subject);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.claims_commitment);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.qeaa_compliance);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.issuer_signature);
@@ -6139,7 +6675,7 @@ impl ::buffa::Message for CredentialEnvelope {
                 size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
             }
         }
-        if let ::core::option::Option::Some(__v) = self.issuer_reference.as_option() {
+        if let ::core::option::Option::Some(__v) = self.issuer_identifier.as_option() {
             let __slot = __cache.reserve();
             let inner_size = __v.compute_size(__cache);
             __cache.set(__slot, inner_size);
@@ -6176,7 +6712,7 @@ impl ::buffa::Message for CredentialEnvelope {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        if let ::core::option::Option::Some(__v) = self.subject.as_option() {
+        if let ::core::option::Option::Some(__v) = self.credential_subject.as_option() {
             let __slot = __cache.reserve();
             let inner_size = __v.compute_size(__cache);
             __cache.set(__slot, inner_size);
@@ -6232,7 +6768,7 @@ impl ::buffa::Message for CredentialEnvelope {
                 ::buffa::types::put_int32_field(3u32, val, buf);
             }
         }
-        if let ::core::option::Option::Some(__v) = self.issuer_reference.as_option() {
+        if let ::core::option::Option::Some(__v) = self.issuer_identifier.as_option() {
             ::buffa::types::put_len_delimited_header(
                 4u32,
                 u64::from(__cache.consume_next()),
@@ -6267,7 +6803,7 @@ impl ::buffa::Message for CredentialEnvelope {
             );
             __v.write_to(__cache, buf);
         }
-        if let ::core::option::Option::Some(__v) = self.subject.as_option() {
+        if let ::core::option::Option::Some(__v) = self.credential_subject.as_option() {
             ::buffa::types::put_len_delimited_header(
                 9u32,
                 u64::from(__cache.consume_next()),
@@ -6340,7 +6876,7 @@ impl ::buffa::Message for CredentialEnvelope {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.issuer_reference.get_or_insert_default(),
+                    self.issuer_identifier.get_or_insert_default(),
                     buf,
                     ctx,
                 )?;
@@ -6391,7 +6927,7 @@ impl ::buffa::Message for CredentialEnvelope {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.subject.get_or_insert_default(),
+                    self.credential_subject.get_or_insert_default(),
                     buf,
                     ctx,
                 )?;
@@ -6440,12 +6976,12 @@ impl ::buffa::Message for CredentialEnvelope {
         self.kind = ::buffa::EnumValue::from(0);
         self.profile_id = ::core::default::Default::default();
         self.assurance = ::buffa::EnumValue::from(0);
-        self.issuer_reference = ::buffa::MessageField::none();
+        self.issuer_identifier = ::buffa::MessageField::none();
         self.issuer_country = ::core::default::Default::default();
         self.valid_from = ::buffa::MessageField::none();
         self.valid_until = ::buffa::MessageField::none();
         self.status = ::buffa::MessageField::none();
-        self.subject = ::buffa::MessageField::none();
+        self.credential_subject = ::buffa::MessageField::none();
         self.claims_commitment = ::buffa::MessageField::none();
         self.qeaa_compliance = ::buffa::MessageField::none();
         self.issuer_signature = ::buffa::MessageField::none();
@@ -6495,12 +7031,12 @@ impl<'de> ::serde::Deserialize<'de> for CredentialEnvelope {
                 let mut __f_kind = false;
                 let mut __f_profile_id = false;
                 let mut __f_assurance = false;
-                let mut __f_issuer_reference = false;
+                let mut __f_issuer_identifier = false;
                 let mut __f_issuer_country = false;
                 let mut __f_valid_from = false;
                 let mut __f_valid_until = false;
                 let mut __f_status = false;
-                let mut __f_subject = false;
+                let mut __f_credential_subject = false;
                 let mut __f_claims_commitment = false;
                 let mut __f_qeaa_compliance = false;
                 let mut __f_issuer_signature = false;
@@ -6600,26 +7136,26 @@ impl<'de> ::serde::Deserialize<'de> for CredentialEnvelope {
                             ::buffa::sensitive::Zeroize::zeroize(&mut __r.assurance);
                             __r.assurance = value;
                         }
-                        "issuerReference" | "issuer_reference" => {
-                            if __f_issuer_reference {
+                        "issuerIdentifier" | "issuer_identifier" => {
+                            if __f_issuer_identifier {
                                 return ::core::result::Result::Err(
                                     <__A::Error as ::serde::de::Error>::duplicate_field(
-                                        "issuer_reference",
+                                        "issuer_identifier",
                                     ),
                                 );
                             }
-                            __f_issuer_reference = true;
+                            __f_issuer_identifier = true;
                             let value = map
                                 .next_value::<
                                     ::buffa::MessageField<
-                                        PartyReference,
-                                        ::buffa::Inline<PartyReference>,
+                                        IssuerIdentifier,
+                                        ::buffa::Inline<IssuerIdentifier>,
                                     >,
                                 >()?;
                             ::buffa::sensitive::Zeroize::zeroize(
-                                &mut __r.issuer_reference,
+                                &mut __r.issuer_identifier,
                             );
-                            __r.issuer_reference = value;
+                            __r.issuer_identifier = value;
                         }
                         "issuerCountry" | "issuer_country" => {
                             if __f_issuer_country {
@@ -6708,15 +7244,15 @@ impl<'de> ::serde::Deserialize<'de> for CredentialEnvelope {
                             ::buffa::sensitive::Zeroize::zeroize(&mut __r.status);
                             __r.status = value;
                         }
-                        "subject" => {
-                            if __f_subject {
+                        "credentialSubject" | "credential_subject" => {
+                            if __f_credential_subject {
                                 return ::core::result::Result::Err(
                                     <__A::Error as ::serde::de::Error>::duplicate_field(
-                                        "subject",
+                                        "credential_subject",
                                     ),
                                 );
                             }
-                            __f_subject = true;
+                            __f_credential_subject = true;
                             let value = map
                                 .next_value::<
                                     ::buffa::MessageField<
@@ -6724,8 +7260,10 @@ impl<'de> ::serde::Deserialize<'de> for CredentialEnvelope {
                                         ::buffa::Inline<CredentialSubject>,
                                     >,
                                 >()?;
-                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.subject);
-                            __r.subject = value;
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.credential_subject,
+                            );
+                            __r.credential_subject = value;
                         }
                         "claimsCommitment" | "claims_commitment" => {
                             if __f_claims_commitment {
@@ -6787,8 +7325,12 @@ impl<'de> ::serde::Deserialize<'de> for CredentialEnvelope {
                             );
                             __r.issuer_signature = value;
                         }
-                        _ => {
-                            map.next_value::<::serde::de::IgnoredAny>()?;
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
                         }
                     }
                 }
@@ -6826,16 +7368,16 @@ pub const __CREDENTIAL_ENVELOPE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry =
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
 pub struct CredentialSubject {
-    /// Field 1: `subject_reference`
+    /// Field 1: `credential_subject_identifier`
     #[serde(
-        rename = "subjectReference",
-        alias = "subject_reference",
+        rename = "credentialSubjectIdentifier",
+        alias = "credential_subject_identifier",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
     )]
     #[serde(default)]
-    pub subject_reference: ::buffa::MessageField<
-        PartyReference,
-        ::buffa::Inline<PartyReference>,
+    pub credential_subject_identifier: ::buffa::MessageField<
+        CredentialSubjectIdentifier,
+        ::buffa::Inline<CredentialSubjectIdentifier>,
     >,
     /// Field 2: `holder_binding`
     #[serde(
@@ -6852,7 +7394,7 @@ pub struct CredentialSubject {
 impl ::core::fmt::Debug for CredentialSubject {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("CredentialSubject")
-            .field("subject_reference", &::core::format_args!("[REDACTED]"))
+            .field("credential_subject_identifier", &::core::format_args!("[REDACTED]"))
             .field("holder_binding", &::core::format_args!("[REDACTED]"))
             .finish()
     }
@@ -6867,15 +7409,18 @@ impl CredentialSubject {
 impl CredentialSubject {
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
-    ///Sets [`Self::subject_reference`] to `value`, consuming and returning `self`.
-    pub fn with_subject_reference(
+    ///Sets [`Self::credential_subject_identifier`] to `value`, consuming and returning `self`.
+    pub fn with_credential_subject_identifier(
         mut self,
         value: impl ::core::convert::Into<
-            ::buffa::MessageField<PartyReference, ::buffa::Inline<PartyReference>>,
+            ::buffa::MessageField<
+                CredentialSubjectIdentifier,
+                ::buffa::Inline<CredentialSubjectIdentifier>,
+            >,
         >,
     ) -> Self {
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.subject_reference);
-        self.subject_reference = value.into();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.credential_subject_identifier);
+        self.credential_subject_identifier = value.into();
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -6896,12 +7441,12 @@ const _: fn() = || {
     fn __requires_wipe_owner<
         T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
     >() {}
-    __requires_wipe_owner::<PartyReference>();
+    __requires_wipe_owner::<CredentialSubjectIdentifier>();
     __requires_wipe_owner::<HolderBinding>();
 };
 impl ::buffa::sensitive::Zeroize for CredentialSubject {
     fn zeroize(&mut self) {
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.subject_reference);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.credential_subject_identifier);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.holder_binding);
     }
 }
@@ -6931,7 +7476,10 @@ impl ::buffa::Message for CredentialSubject {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let ::core::option::Option::Some(__v) = self.subject_reference.as_option() {
+        if let ::core::option::Option::Some(__v) = self
+            .credential_subject_identifier
+            .as_option()
+        {
             let __slot = __cache.reserve();
             let inner_size = __v.compute_size(__cache);
             __cache.set(__slot, inner_size);
@@ -6956,7 +7504,10 @@ impl ::buffa::Message for CredentialSubject {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let ::core::option::Option::Some(__v) = self.subject_reference.as_option() {
+        if let ::core::option::Option::Some(__v) = self
+            .credential_subject_identifier
+            .as_option()
+        {
             ::buffa::types::put_len_delimited_header(
                 1u32,
                 u64::from(__cache.consume_next()),
@@ -6990,7 +7541,7 @@ impl ::buffa::Message for CredentialSubject {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 ::buffa::Message::merge_length_delimited(
-                    self.subject_reference.get_or_insert_default(),
+                    self.credential_subject_identifier.get_or_insert_default(),
                     buf,
                     ctx,
                 )?;
@@ -7014,7 +7565,7 @@ impl ::buffa::Message for CredentialSubject {
     }
     fn clear(&mut self) {
         ::buffa::sensitive::Zeroize::zeroize(self);
-        self.subject_reference = ::buffa::MessageField::none();
+        self.credential_subject_identifier = ::buffa::MessageField::none();
         self.holder_binding = ::buffa::MessageField::none();
     }
 }
@@ -7059,7 +7610,7 @@ impl<'de> ::serde::Deserialize<'de> for CredentialSubject {
             ) -> ::core::result::Result<CredentialSubject, __A::Error> {
                 #[allow(unused_mut)]
                 let mut __r = <CredentialSubject as ::core::default::Default>::default();
-                let mut __f_subject_reference = false;
+                let mut __f_credential_subject_identifier = false;
                 let mut __f_holder_binding = false;
                 #[allow(clippy::never_loop)]
                 while let ::core::option::Option::Some(key) = map
@@ -7075,26 +7626,27 @@ impl<'de> ::serde::Deserialize<'de> for CredentialSubject {
                         );
                     }
                     match key.as_str() {
-                        "subjectReference" | "subject_reference" => {
-                            if __f_subject_reference {
+                        "credentialSubjectIdentifier"
+                        | "credential_subject_identifier" => {
+                            if __f_credential_subject_identifier {
                                 return ::core::result::Result::Err(
                                     <__A::Error as ::serde::de::Error>::duplicate_field(
-                                        "subject_reference",
+                                        "credential_subject_identifier",
                                     ),
                                 );
                             }
-                            __f_subject_reference = true;
+                            __f_credential_subject_identifier = true;
                             let value = map
                                 .next_value::<
                                     ::buffa::MessageField<
-                                        PartyReference,
-                                        ::buffa::Inline<PartyReference>,
+                                        CredentialSubjectIdentifier,
+                                        ::buffa::Inline<CredentialSubjectIdentifier>,
                                     >,
                                 >()?;
                             ::buffa::sensitive::Zeroize::zeroize(
-                                &mut __r.subject_reference,
+                                &mut __r.credential_subject_identifier,
                             );
-                            __r.subject_reference = value;
+                            __r.credential_subject_identifier = value;
                         }
                         "holderBinding" | "holder_binding" => {
                             if __f_holder_binding {
@@ -7117,8 +7669,12 @@ impl<'de> ::serde::Deserialize<'de> for CredentialSubject {
                             );
                             __r.holder_binding = value;
                         }
-                        _ => {
-                            map.next_value::<::serde::de::IgnoredAny>()?;
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
                         }
                     }
                 }

@@ -2,14 +2,14 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::{
+    AssuranceLevel, CredentialEnvelope, CredentialError, CredentialInvalidReason, CredentialKind,
+    CredentialStatus, CredentialSubject, CredentialSubjectIdentifier, HolderBinding,
+    IssuerIdentifier, UnixSeconds, X509SubjectReference, validate_credential_unsigned_envelope,
+};
 #[cfg(feature = "proto")]
 use crate::{
-    validate_credential_envelope, CredentialProtoField, CredentialProtoReason, PublicKeyIdentity,
-};
-use crate::{
-    validate_credential_unsigned_envelope, AssuranceLevel, CredentialEnvelope, CredentialError,
-    CredentialKind, CredentialStatus, CredentialSubject, HolderBinding, PartyReference,
-    UnixSeconds, X509SubjectReference,
+    CredentialProtoField, CredentialProtoReason, PublicKeyIdentity, validate_credential_envelope,
 };
 #[cfg(feature = "proto")]
 use buffa::Enumeration;
@@ -26,8 +26,8 @@ use reallyme_credential_audit::{
 };
 #[cfg(feature = "proto")]
 use reallyme_credential_claims::{
-    claims_commitment_from_proto, public_key_material_from_proto, public_key_ref_from_proto,
-    Signature,
+    Signature, claims_commitment_from_proto, public_key_material_from_proto,
+    public_key_ref_from_proto,
 };
 use reallyme_credential_claims::{
     claims_commitment_to_proto, public_key_material_to_proto, public_key_ref_to_proto,
@@ -64,12 +64,14 @@ fn project_unsigned_envelope(
         kind: EnumValue::from(credential_kind_to_proto(envelope.kind)),
         profile_id: envelope.profile_id.clone().into(),
         assurance: EnumValue::from(assurance_level_to_proto(envelope.assurance)),
-        issuer_reference: MessageField::some(party_reference_to_proto(&envelope.issuer_reference)),
+        issuer_identifier: MessageField::some(issuer_identifier_to_proto(
+            &envelope.issuer_identifier,
+        )),
         issuer_country: envelope.issuer_country.clone().into(),
         valid_from: MessageField::some(timestamp_to_proto(envelope.valid_from)),
         valid_until: MessageField::some(timestamp_to_proto(envelope.valid_until)),
         status: MessageField::some(credential_status_to_proto(&envelope.status)),
-        subject: MessageField::some(credential_subject_to_proto(&envelope.subject)),
+        credential_subject: MessageField::some(credential_subject_to_proto(&envelope.subject)),
         claims_commitment: MessageField::some(claims_commitment),
         qeaa_compliance,
         issuer_signature: MessageField::none(),
@@ -84,9 +86,12 @@ pub fn credential_envelope_from_proto(
     let status = envelope.status.as_option().ok_or(CredentialError::Proto(
         CredentialProtoReason::MissingField(CredentialProtoField::Status),
     ))?;
-    let subject = envelope.subject.as_option().ok_or(CredentialError::Proto(
-        CredentialProtoReason::MissingField(CredentialProtoField::Subject),
-    ))?;
+    let subject = envelope
+        .credential_subject
+        .as_option()
+        .ok_or(CredentialError::Proto(CredentialProtoReason::MissingField(
+            CredentialProtoField::Subject,
+        )))?;
     let commitment = envelope
         .claims_commitment
         .as_option()
@@ -115,13 +120,13 @@ pub fn credential_envelope_from_proto(
     let out = CredentialEnvelope {
         kind: credential_kind_from_proto(envelope.kind.to_i32())?,
         assurance: assurance_level_from_proto(envelope.assurance.to_i32())?,
-        issuer_reference: party_reference_from_proto(
+        issuer_identifier: issuer_identifier_from_proto(
             envelope
-                .issuer_reference
+                .issuer_identifier
                 .as_option()
-                .ok_or(CredentialError::Proto(CredentialProtoReason::MissingField(
-                    CredentialProtoField::IssuerSignature,
-                )))?,
+                .ok_or(CredentialError::InvalidInput(
+                    CredentialInvalidReason::InvalidIssuerId,
+                ))?,
         )?,
         valid_from: timestamp_from_proto(valid_from, CredentialProtoField::ValidFrom)?,
         valid_until: timestamp_from_proto(valid_until, CredentialProtoField::ValidUntil)?,
@@ -143,7 +148,12 @@ pub fn credential_envelope_from_proto(
 
 fn credential_subject_to_proto(subject: &CredentialSubject) -> credential_pb::CredentialSubject {
     credential_pb::CredentialSubject {
-        subject_reference: MessageField::some(party_reference_to_proto(&subject.subject_reference)),
+        credential_subject_identifier: subject
+            .credential_subject_identifier
+            .as_ref()
+            .map_or_else(MessageField::none, |identifier| {
+                MessageField::some(subject_identifier_to_proto(identifier))
+            }),
         holder_binding: MessageField::some(holder_binding_to_proto(&subject.holder_binding)),
     }
 }
@@ -152,12 +162,6 @@ fn credential_subject_to_proto(subject: &CredentialSubject) -> credential_pb::Cr
 fn credential_subject_from_proto(
     subject: &credential_pb::CredentialSubject,
 ) -> Result<CredentialSubject, CredentialError> {
-    let subject_reference = subject
-        .subject_reference
-        .as_option()
-        .ok_or(CredentialError::Proto(CredentialProtoReason::MissingField(
-            CredentialProtoField::SubjectKey,
-        )))?;
     let holder_binding = subject
         .holder_binding
         .as_option()
@@ -165,7 +169,12 @@ fn credential_subject_from_proto(
             CredentialProtoField::SubjectKey,
         )))?;
     Ok(CredentialSubject {
-        subject_reference: party_reference_from_proto(subject_reference)?,
+        credential_subject_identifier: subject
+            .credential_subject_identifier
+            .as_option()
+            .map(subject_identifier_from_proto)
+            .transpose()?
+            .flatten(),
         holder_binding: holder_binding_from_proto(holder_binding)?,
     })
 }
@@ -222,57 +231,119 @@ fn signature_from_proto(
     })
 }
 
-/// Convert a semantic party reference into protobuf.
-pub fn party_reference_to_proto(reference: &PartyReference) -> credential_pb::PartyReference {
-    use credential_pb::__buffa::oneof::party_reference::Kind;
+/// Convert a credential issuer identifier into protobuf.
+pub fn issuer_identifier_to_proto(reference: &IssuerIdentifier) -> credential_pb::IssuerIdentifier {
+    use credential_pb::__buffa::oneof::issuer_identifier::Kind;
 
     let kind = match reference {
-        PartyReference::Did(value) => Kind::Did(value.clone().into()),
-        PartyReference::X509Subject(value) => {
+        IssuerIdentifier::Did(value) => Kind::Did(value.clone().into()),
+        IssuerIdentifier::X509Subject(value) => {
             Kind::X509Subject(Box::new(x509_subject_reference_to_proto(value)))
         }
-        PartyReference::PublicKey(value) => Kind::PublicKey(Box::new(
+        IssuerIdentifier::PublicKey(value) => Kind::PublicKey(Box::new(
             public_key_material_to_proto(value.alg, &value.public_key),
         )),
-        PartyReference::FederationEntityId(value) => Kind::FederationEntityId(value.clone().into()),
-        PartyReference::OpaqueIdentifier(value) => Kind::OpaqueIdentifier(value.clone().into()),
-        PartyReference::Uri(value) => Kind::Uri(value.clone().into()),
-        PartyReference::Absent => Kind::Absent(Box::default()),
+        IssuerIdentifier::FederationEntityId(value) => {
+            Kind::FederationEntityId(value.clone().into())
+        }
+        IssuerIdentifier::OpaqueIdentifier(value) => Kind::OpaqueIdentifier(value.clone().into()),
+        IssuerIdentifier::Uri(value) => Kind::Uri(value.clone().into()),
     };
-    credential_pb::PartyReference { kind: Some(kind) }
+    credential_pb::IssuerIdentifier { kind: Some(kind) }
 }
 
-/// Convert a protobuf party reference into the semantic model.
+/// Convert a protobuf credential issuer identifier into the semantic model.
 #[cfg(feature = "proto")]
-pub fn party_reference_from_proto(
-    reference: &credential_pb::PartyReference,
-) -> Result<PartyReference, CredentialError> {
-    use credential_pb::__buffa::oneof::party_reference::Kind;
+pub fn issuer_identifier_from_proto(
+    reference: &credential_pb::IssuerIdentifier,
+) -> Result<IssuerIdentifier, CredentialError> {
+    use credential_pb::__buffa::oneof::issuer_identifier::Kind;
 
-    match reference.kind.as_ref().ok_or(CredentialError::Proto(
-        CredentialProtoReason::MissingField(CredentialProtoField::Subject),
-    ))? {
-        Kind::Did(value) => Ok(PartyReference::Did(value.as_ref().to_owned())),
-        Kind::X509Subject(value) => Ok(PartyReference::X509Subject(
+    match reference
+        .kind
+        .as_ref()
+        .ok_or(CredentialError::InvalidInput(
+            CredentialInvalidReason::InvalidIssuerId,
+        ))? {
+        Kind::Did(value) => Ok(IssuerIdentifier::Did(value.as_ref().to_owned())),
+        Kind::X509Subject(value) => Ok(IssuerIdentifier::X509Subject(
             x509_subject_reference_from_proto(value)?,
         )),
         Kind::PublicKey(value) => {
             let (alg, public_key) =
                 public_key_material_from_proto(value).map_err(CredentialError::Claims)?;
-            Ok(PartyReference::PublicKey(PublicKeyIdentity {
+            Ok(IssuerIdentifier::PublicKey(PublicKeyIdentity {
                 alg,
                 public_key,
             }))
         }
-        Kind::FederationEntityId(value) => Ok(PartyReference::FederationEntityId(
+        Kind::FederationEntityId(value) => Ok(IssuerIdentifier::FederationEntityId(
             value.as_ref().to_owned(),
         )),
-        Kind::OpaqueIdentifier(value) => {
-            Ok(PartyReference::OpaqueIdentifier(value.as_ref().to_owned()))
-        }
-        Kind::Uri(value) => Ok(PartyReference::Uri(value.as_ref().to_owned())),
-        Kind::Absent(_) => Ok(PartyReference::Absent),
+        Kind::OpaqueIdentifier(value) => Ok(IssuerIdentifier::OpaqueIdentifier(
+            value.as_ref().to_owned(),
+        )),
+        Kind::Uri(value) => Ok(IssuerIdentifier::Uri(value.as_ref().to_owned())),
     }
+}
+
+/// Convert an optional credential subject identifier into protobuf.
+pub fn subject_identifier_to_proto(
+    reference: &CredentialSubjectIdentifier,
+) -> credential_pb::CredentialSubjectIdentifier {
+    use credential_pb::__buffa::oneof::credential_subject_identifier::Kind;
+
+    let kind = match reference {
+        CredentialSubjectIdentifier::Did(value) => Kind::Did(value.clone().into()),
+        CredentialSubjectIdentifier::X509Subject(value) => {
+            Kind::X509Subject(Box::new(x509_subject_reference_to_proto(value)))
+        }
+        CredentialSubjectIdentifier::PublicKey(value) => Kind::PublicKey(Box::new(
+            public_key_material_to_proto(value.alg, &value.public_key),
+        )),
+        CredentialSubjectIdentifier::FederationEntityId(value) => {
+            Kind::FederationEntityId(value.clone().into())
+        }
+        CredentialSubjectIdentifier::OpaqueIdentifier(value) => {
+            Kind::OpaqueIdentifier(value.clone().into())
+        }
+        CredentialSubjectIdentifier::Uri(value) => Kind::Uri(value.clone().into()),
+    };
+    credential_pb::CredentialSubjectIdentifier { kind: Some(kind) }
+}
+
+/// Convert a protobuf credential subject identifier into the semantic model.
+#[cfg(feature = "proto")]
+pub fn subject_identifier_from_proto(
+    reference: &credential_pb::CredentialSubjectIdentifier,
+) -> Result<Option<CredentialSubjectIdentifier>, CredentialError> {
+    use credential_pb::__buffa::oneof::credential_subject_identifier::Kind;
+
+    let identifier = match reference
+        .kind
+        .as_ref()
+        .ok_or(CredentialError::InvalidInput(
+            CredentialInvalidReason::InvalidSubjectId,
+        ))? {
+        Kind::Did(value) => CredentialSubjectIdentifier::Did(value.as_ref().to_owned()),
+        Kind::X509Subject(value) => {
+            CredentialSubjectIdentifier::X509Subject(x509_subject_reference_from_proto(value)?)
+        }
+        Kind::PublicKey(value) => {
+            let (alg, public_key) =
+                public_key_material_from_proto(value).map_err(CredentialError::Claims)?;
+            CredentialSubjectIdentifier::PublicKey(PublicKeyIdentity { alg, public_key })
+        }
+        Kind::FederationEntityId(value) => {
+            CredentialSubjectIdentifier::FederationEntityId(value.as_ref().to_owned())
+        }
+        Kind::OpaqueIdentifier(value) => {
+            CredentialSubjectIdentifier::OpaqueIdentifier(value.as_ref().to_owned())
+        }
+        Kind::Uri(value) => CredentialSubjectIdentifier::Uri(value.as_ref().to_owned()),
+        Kind::OmittedIdentifier(_) => return Ok(None),
+    };
+    Ok(Some(identifier))
 }
 
 /// Convert an explicit holder binding into protobuf.

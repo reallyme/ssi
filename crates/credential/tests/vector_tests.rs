@@ -15,7 +15,7 @@ use reallyme_credential::{
     verify_credential, verify_credential_status, AssuranceLevel, CredentialEnvelope,
     CredentialError, CredentialIssuerSigner, CredentialIssuerVerifier, CredentialKind,
     CredentialSignatureReason, CredentialStatus, CredentialStatusReason, CredentialSubject,
-    CredentialVerificationInput, HolderBinding, PartyReference,
+    CredentialSubjectIdentifier, CredentialVerificationInput, HolderBinding, IssuerIdentifier,
 };
 use reallyme_credential_claims::{
     ClaimsCommitment, CommitmentLimits, CredentialAlgorithm, DomainTags, KeyAssurance,
@@ -59,7 +59,7 @@ struct VectorCredentialVerifier {
 impl CredentialIssuerVerifier for VectorCredentialVerifier {
     fn verify_credential_payload(
         &self,
-        _issuer_reference: &PartyReference,
+        _issuer_reference: &IssuerIdentifier,
         verification_key: &PublicKeyRef,
         payload: &[u8],
         signature: &[u8],
@@ -108,8 +108,8 @@ impl StatusListVerifier for VectorStatusVerifier {
 }
 
 impl reallyme_credential::CredentialStatusListVerifier for VectorStatusVerifier {
-    fn verified_signer(&self) -> reallyme_credential::PartyReference {
-        reallyme_credential::PartyReference::Did("did:web:issuer.example".to_owned())
+    fn verified_signer(&self) -> reallyme_credential::IssuerIdentifier {
+        reallyme_credential::IssuerIdentifier::Did("did:web:issuer.example".to_owned())
     }
 }
 
@@ -383,7 +383,7 @@ fn envelope_from_vector(value: &Value) -> CredentialEnvelope {
         kind: credential_kind(value["kind"].as_str().unwrap()),
         profile_id: value["profile_id"].as_str().unwrap().to_owned(),
         assurance: assurance(value["assurance"].as_str().unwrap()),
-        issuer_reference: PartyReference::Did(value["issuer_id"].as_str().unwrap().to_owned()),
+        issuer_identifier: IssuerIdentifier::Did(value["issuer_id"].as_str().unwrap().to_owned()),
         issuer_country: value["issuer_country"].as_str().unwrap().to_owned(),
         valid_from: value["valid_from"].as_i64().unwrap(),
         valid_until: value["valid_until"].as_i64().unwrap(),
@@ -407,11 +407,11 @@ fn credential_status_from_vector(value: &Value) -> CredentialStatus {
 fn credential_subject_from_vector(value: &Value) -> CredentialSubject {
     let subject_id = value["subject_id"].as_str().unwrap().to_owned();
     CredentialSubject {
-        subject_reference: if subject_id.starts_with("did:") {
-            PartyReference::Did(subject_id)
+        credential_subject_identifier: Some(if subject_id.starts_with("did:") {
+            CredentialSubjectIdentifier::Did(subject_id)
         } else {
-            PartyReference::OpaqueIdentifier(subject_id)
-        },
+            CredentialSubjectIdentifier::OpaqueIdentifier(subject_id)
+        }),
         holder_binding: HolderBinding::CryptographicKey(public_key_ref_from_vector(
             &value["subject_key"],
         )),

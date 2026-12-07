@@ -5,7 +5,7 @@
 use identity_credential_claims_core::{ClaimType, ClaimsRegistry};
 use reallyme_credential::committed::issue::IssueInput as CoreIssueInput;
 use reallyme_credential::committed::issue::{
-    issue_credential, issue_credential_with_signer, OsSaltRng, SaltRng,
+    OsSaltRng, SaltRng, issue_credential, issue_credential_with_signer,
 };
 use reallyme_credential_audit::screen_qeaa_metadata;
 use std::collections::BTreeMap;
@@ -206,9 +206,13 @@ pub fn issue_and_encode_with_rng<R: SaltRng>(
             #[cfg(feature = "jwt")]
             {
                 let cfg = encoder_cfgs.jwt.ok_or(VcApiError::EncoderNotAvailable)?;
-                let subject_id =
-                    encoded_party_reference(&issued.envelope.subject.subject_reference)
-                        .ok_or(VcApiError::EncodingFailed)?;
+                let subject_id = issued
+                    .envelope
+                    .subject
+                    .credential_subject_identifier
+                    .as_ref()
+                    .and_then(encoded_subject_identifier)
+                    .ok_or(VcApiError::EncodingFailed)?;
                 let jwt = identity_vc_jwt::encode_vc_jwt(
                     &issued.envelope,
                     &cfg.issuer_did,
@@ -285,9 +289,13 @@ pub fn issue_and_encode_with_signer_with_rng<R: SaltRng>(
             #[cfg(feature = "jwt")]
             {
                 let cfg = encoder_cfgs.jwt.ok_or(VcApiError::EncoderNotAvailable)?;
-                let subject_id =
-                    encoded_party_reference(&issued.envelope.subject.subject_reference)
-                        .ok_or(VcApiError::EncodingFailed)?;
+                let subject_id = issued
+                    .envelope
+                    .subject
+                    .credential_subject_identifier
+                    .as_ref()
+                    .and_then(encoded_subject_identifier)
+                    .ok_or(VcApiError::EncodingFailed)?;
                 let jwt = identity_vc_jwt::encode_vc_jwt_with_signer(
                     &issued.envelope,
                     &cfg.issuer_did,

@@ -26,9 +26,9 @@ fn prepare_issue_request(
     // explicitly invalid empty sentinel so every success and failure path retains
     // a live owner that can wipe anything not transferred to the core operation.
     let profile = core::mem::replace(&mut req.profile, empty_profile());
-    let issuer_reference = core::mem::replace(
-        &mut req.issuer_reference,
-        reallyme_credential::committed::model::PartyReference::Absent,
+    let issuer_identifier = core::mem::replace(
+        &mut req.issuer_identifier,
+        reallyme_credential::committed::model::IssuerIdentifier::Did(String::new()),
     );
     let issuer_verification_key =
         core::mem::replace(&mut req.issuer_verification_key, empty_public_key_ref());
@@ -36,8 +36,9 @@ fn prepare_issue_request(
     let subject = core::mem::replace(
         &mut req.subject,
         reallyme_credential::committed::model::CredentialSubject {
-            subject_reference: reallyme_credential::committed::model::PartyReference::Absent,
-            holder_binding: reallyme_credential::committed::model::HolderBinding::BearerWithoutBinding,
+            credential_subject_identifier: None,
+            holder_binding:
+                reallyme_credential::committed::model::HolderBinding::BearerWithoutBinding,
         },
     );
     let valid_from = req.valid_from;
@@ -61,7 +62,7 @@ fn prepare_issue_request(
         kind,
         profile_id: claimset_id.clone(),
         assurance,
-        issuer_reference,
+        issuer_identifier,
         issuer_verification_key,
         issuer_country,
         valid_from,
@@ -130,9 +131,14 @@ fn ietf_sd_jwt_input_from_envelope(
     now_unix: u64,
 ) -> Result<identity_vc_ietf_sd_jwt::IetfSdJwtIssueInput, VcApiError> {
     let issuer =
-        encoded_party_reference(&envelope.issuer_reference).ok_or(VcApiError::EncodingFailed)?;
+        encoded_issuer_identifier(&envelope.issuer_identifier).ok_or(VcApiError::EncodingFailed)?;
     let mut input = identity_vc_ietf_sd_jwt::IetfSdJwtIssueInput::new(issuer.to_owned());
-    input.subject = encoded_party_reference(&envelope.subject.subject_reference).map(str::to_owned);
+    input.subject = envelope
+        .subject
+        .credential_subject_identifier
+        .as_ref()
+        .and_then(encoded_subject_identifier)
+        .map(str::to_owned);
     input.issued_at_unix = Some(now_unix);
     input.not_before_unix = Some(unix_seconds_to_u64(envelope.valid_from)?);
     input.expires_at_unix = Some(unix_seconds_to_u64(envelope.valid_until)?);
@@ -228,12 +234,28 @@ fn ietf_sd_jwt_confirmation_jwk(
                     use_enc: false,
                     kid: None,
                 },
-            ).map_err(|error| { VcApiError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(error.reason(), (VcApiError::InvalidSubject).into())) })?,
+            )
+            .map_err(|error| {
+                VcApiError::Upstream(
+                    reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                        error.reason(),
+                        (VcApiError::InvalidSubject).into(),
+                    ),
+                )
+            })?,
         ),
         _ => return Err(VcApiError::InvalidSubject),
     };
     envelopes_jwk::proto_options::ProtectedJwk::try_from(jwk)
-        .map(Some).map_err(|error| { VcApiError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(error.reason(), (VcApiError::InvalidSubject).into())) })
+        .map(Some)
+        .map_err(|error| {
+            VcApiError::Upstream(
+                reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    (VcApiError::InvalidSubject).into(),
+                ),
+            )
+        })
 }
 
 /// Rebuild a caller JWK as a minimal public key matching the declared algorithm.
@@ -260,28 +282,63 @@ fn canonical_public_jwk(
         }
         envelopes_jwk::Jwk::Akp(_) => {}
     }
-    let owner = envelopes_jwk::proto_options::ProtectedJwk::try_from(jwk).map_err(|error| { VcApiError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(error.reason(), (VcApiError::InvalidSubject).into())) })?;
+    let owner = envelopes_jwk::proto_options::ProtectedJwk::try_from(jwk).map_err(|error| {
+        VcApiError::Upstream(
+            reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                error.reason(),
+                (VcApiError::InvalidSubject).into(),
+            ),
+        )
+    })?;
     match (owner.as_jwk(), alg) {
         (envelopes_jwk::Jwk::Okp(value), CredentialAlgorithm::Ed25519)
-            if value.kty == "OKP" && value.crv == "Ed25519" => Ok(owner),
+            if value.kty == "OKP" && value.crv == "Ed25519" =>
+        {
+            Ok(owner)
+        }
         (envelopes_jwk::Jwk::Ec(value), CredentialAlgorithm::P256)
-            if value.kty == "EC" && value.crv == "P-256" => Ok(owner),
+            if value.kty == "EC" && value.crv == "P-256" =>
+        {
+            Ok(owner)
+        }
         _ => Err(VcApiError::InvalidSubject),
     }
 }
 
 #[cfg(any(feature = "jwt", feature = "ietf-sd-jwt"))]
-fn encoded_party_reference(
-    reference: &reallyme_credential::committed::model::PartyReference,
+fn encoded_issuer_identifier(
+    reference: &reallyme_credential::committed::model::IssuerIdentifier,
 ) -> Option<&str> {
     match reference {
-        reallyme_credential::committed::model::PartyReference::Did(value)
-        | reallyme_credential::committed::model::PartyReference::FederationEntityId(value)
-        | reallyme_credential::committed::model::PartyReference::OpaqueIdentifier(value)
-        | reallyme_credential::committed::model::PartyReference::Uri(value) => Some(value.as_str()),
-        reallyme_credential::committed::model::PartyReference::X509Subject(_)
-        | reallyme_credential::committed::model::PartyReference::PublicKey(_)
-        | reallyme_credential::committed::model::PartyReference::Absent => None,
+        reallyme_credential::committed::model::IssuerIdentifier::Did(value)
+        | reallyme_credential::committed::model::IssuerIdentifier::FederationEntityId(value)
+        | reallyme_credential::committed::model::IssuerIdentifier::OpaqueIdentifier(value)
+        | reallyme_credential::committed::model::IssuerIdentifier::Uri(value) => {
+            Some(value.as_str())
+        }
+        reallyme_credential::committed::model::IssuerIdentifier::X509Subject(_)
+        | reallyme_credential::committed::model::IssuerIdentifier::PublicKey(_) => None,
+        _ => None,
+    }
+}
+
+#[cfg(any(feature = "jwt", feature = "ietf-sd-jwt"))]
+fn encoded_subject_identifier(
+    reference: &reallyme_credential::committed::model::CredentialSubjectIdentifier,
+) -> Option<&str> {
+    match reference {
+        reallyme_credential::committed::model::CredentialSubjectIdentifier::Did(value)
+        | reallyme_credential::committed::model::CredentialSubjectIdentifier::FederationEntityId(
+            value,
+        )
+        | reallyme_credential::committed::model::CredentialSubjectIdentifier::OpaqueIdentifier(
+            value,
+        )
+        | reallyme_credential::committed::model::CredentialSubjectIdentifier::Uri(value) => {
+            Some(value.as_str())
+        }
+        reallyme_credential::committed::model::CredentialSubjectIdentifier::X509Subject(_)
+        | reallyme_credential::committed::model::CredentialSubjectIdentifier::PublicKey(_) => None,
         _ => None,
     }
 }

@@ -273,7 +273,7 @@ pub mod key_assurance {
         }
     }
 }
-pub mod party_reference {
+pub mod issuer_identifier {
     #[allow(unused_imports)]
     use super::*;
     #[derive(Clone, PartialEq)]
@@ -286,7 +286,6 @@ pub mod party_reference {
         FederationEntityId(::buffa_types::sensitive::SecretString),
         OpaqueIdentifier(::buffa_types::sensitive::SecretString),
         Uri(::buffa_types::sensitive::SecretString),
-        Absent(::buffa::alloc::boxed::Box<super::super::super::AbsentPartyReference>),
     }
     impl ::core::fmt::Debug for Kind {
         fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -310,7 +309,6 @@ pub mod party_reference {
                     ::buffa::sensitive::Zeroize::zeroize(value)
                 }
                 Self::Uri(value) => ::buffa::sensitive::Zeroize::zeroize(value),
-                Self::Absent(value) => ::buffa::sensitive::Zeroize::zeroize(&mut **value),
             }
         }
     }
@@ -340,17 +338,6 @@ pub mod party_reference {
     impl ::core::convert::From<super::super::super::PublicKeyMaterial>
     for ::core::option::Option<Kind> {
         fn from(v: super::super::super::PublicKeyMaterial) -> Self {
-            Self::Some(Kind::from(v))
-        }
-    }
-    impl ::core::convert::From<super::super::super::AbsentPartyReference> for Kind {
-        fn from(v: super::super::super::AbsentPartyReference) -> Self {
-            Self::Absent(::buffa::alloc::boxed::Box::new(v))
-        }
-    }
-    impl ::core::convert::From<super::super::super::AbsentPartyReference>
-    for ::core::option::Option<Kind> {
-        fn from(v: super::super::super::AbsentPartyReference) -> Self {
             Self::Some(Kind::from(v))
         }
     }
@@ -400,8 +387,147 @@ pub mod party_reference {
                         >::new(::core::convert::AsRef::<str>::as_ref(v)),
                     )?;
                 }
-                Self::Absent(v) => {
-                    map.serialize_entry("absent", &**v)?;
+            }
+            map.end()
+        }
+    }
+}
+pub mod credential_subject_identifier {
+    #[allow(unused_imports)]
+    use super::*;
+    #[derive(Clone, PartialEq)]
+    pub enum Kind {
+        Did(::buffa_types::sensitive::SecretString),
+        X509Subject(
+            ::buffa::alloc::boxed::Box<super::super::super::X509SubjectReference>,
+        ),
+        PublicKey(::buffa::alloc::boxed::Box<super::super::super::PublicKeyMaterial>),
+        FederationEntityId(::buffa_types::sensitive::SecretString),
+        OpaqueIdentifier(::buffa_types::sensitive::SecretString),
+        Uri(::buffa_types::sensitive::SecretString),
+        OmittedIdentifier(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::CredentialSubjectIdentifierOmission,
+            >,
+        ),
+    }
+    impl ::core::fmt::Debug for Kind {
+        fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+            f.write_str("Kind([REDACTED])")
+        }
+    }
+    impl ::buffa::sensitive::Zeroize for Kind {
+        fn zeroize(&mut self) {
+            match self {
+                Self::Did(value) => ::buffa::sensitive::Zeroize::zeroize(value),
+                Self::X509Subject(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::PublicKey(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::FederationEntityId(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
+                }
+                Self::OpaqueIdentifier(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(value)
+                }
+                Self::Uri(value) => ::buffa::sensitive::Zeroize::zeroize(value),
+                Self::OmittedIdentifier(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+            }
+        }
+    }
+    impl ::buffa::sensitive::ZeroizeOnDrop for Kind {}
+    impl ::core::ops::Drop for Kind {
+        fn drop(&mut self) {
+            ::buffa::sensitive::Zeroize::zeroize(self);
+        }
+    }
+    impl ::buffa::Oneof for Kind {}
+    impl ::core::convert::From<super::super::super::X509SubjectReference> for Kind {
+        fn from(v: super::super::super::X509SubjectReference) -> Self {
+            Self::X509Subject(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::X509SubjectReference>
+    for ::core::option::Option<Kind> {
+        fn from(v: super::super::super::X509SubjectReference) -> Self {
+            Self::Some(Kind::from(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::PublicKeyMaterial> for Kind {
+        fn from(v: super::super::super::PublicKeyMaterial) -> Self {
+            Self::PublicKey(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::PublicKeyMaterial>
+    for ::core::option::Option<Kind> {
+        fn from(v: super::super::super::PublicKeyMaterial) -> Self {
+            Self::Some(Kind::from(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::CredentialSubjectIdentifierOmission>
+    for Kind {
+        fn from(v: super::super::super::CredentialSubjectIdentifierOmission) -> Self {
+            Self::OmittedIdentifier(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::CredentialSubjectIdentifierOmission>
+    for ::core::option::Option<Kind> {
+        fn from(v: super::super::super::CredentialSubjectIdentifierOmission) -> Self {
+            Self::Some(Kind::from(v))
+        }
+    }
+    impl ::serde::Serialize for Kind {
+        fn serialize<__S: ::serde::Serializer>(
+            &self,
+            s: __S,
+        ) -> ::core::result::Result<__S::Ok, __S::Error> {
+            use ::serde::ser::SerializeMap;
+            let mut map = s.serialize_map(Some(1))?;
+            match self {
+                Self::Did(v) => {
+                    map.serialize_entry(
+                        "did",
+                        &::buffa::json_helpers::StringPolicyJson::<
+                            ::buffa_types::sensitive::SecretString,
+                        >::new(::core::convert::AsRef::<str>::as_ref(v)),
+                    )?;
+                }
+                Self::X509Subject(v) => {
+                    map.serialize_entry("x509Subject", &**v)?;
+                }
+                Self::PublicKey(v) => {
+                    map.serialize_entry("publicKey", &**v)?;
+                }
+                Self::FederationEntityId(v) => {
+                    map.serialize_entry(
+                        "federationEntityId",
+                        &::buffa::json_helpers::StringPolicyJson::<
+                            ::buffa_types::sensitive::SecretString,
+                        >::new(::core::convert::AsRef::<str>::as_ref(v)),
+                    )?;
+                }
+                Self::OpaqueIdentifier(v) => {
+                    map.serialize_entry(
+                        "opaqueIdentifier",
+                        &::buffa::json_helpers::StringPolicyJson::<
+                            ::buffa_types::sensitive::SecretString,
+                        >::new(::core::convert::AsRef::<str>::as_ref(v)),
+                    )?;
+                }
+                Self::Uri(v) => {
+                    map.serialize_entry(
+                        "uri",
+                        &::buffa::json_helpers::StringPolicyJson::<
+                            ::buffa_types::sensitive::SecretString,
+                        >::new(::core::convert::AsRef::<str>::as_ref(v)),
+                    )?;
+                }
+                Self::OmittedIdentifier(v) => {
+                    map.serialize_entry("omittedIdentifier", &**v)?;
                 }
             }
             map.end()

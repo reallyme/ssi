@@ -82,9 +82,9 @@ pub mod stack_error;
 
 #[cfg(feature = "generated")]
 pub use zeroize_credential::{
-    zeroize_credential_envelope, zeroize_credential_status, zeroize_holder_binding,
-    zeroize_party_reference, zeroize_public_key_ref, zeroize_qeaa_compliance,
-    zeroize_subject_private_bundle,
+    zeroize_credential_envelope, zeroize_credential_status, zeroize_credential_subject_identifier,
+    zeroize_holder_binding, zeroize_issuer_identifier, zeroize_public_key_ref,
+    zeroize_qeaa_compliance, zeroize_subject_private_bundle,
 };
 #[cfg(feature = "generated")]
 pub use zeroize_eudi_pid::{

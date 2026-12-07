@@ -21,8 +21,9 @@ use reallyme_credential::committed::issue::{
 };
 use reallyme_credential::committed::model::{
     AssuranceLevel, CommitmentLimits, CredentialAlgorithm, CredentialKind, CredentialStatus,
-    CredentialSubject, DomainTags, HolderBinding, KeyAssurance, KeyReference, PartyReference,
-    PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization, StatusPurpose,
+    CredentialSubject, CredentialSubjectIdentifier, DomainTags, HolderBinding, IssuerIdentifier,
+    KeyAssurance, KeyReference, PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization,
+    StatusPurpose,
 };
 use reallyme_credential::committed::proof_binding::{
     issue_credential_proof_binding, validate_credential_proof_binding,
@@ -49,7 +50,7 @@ fn base_input() -> IssueInput {
         profile_id: "claims-v1".into(),
         assurance: AssuranceLevel::Substantial,
 
-        issuer_reference: PartyReference::Did("did:test:issuer".into()),
+        issuer_identifier: IssuerIdentifier::Did("did:test:issuer".into()),
         issuer_verification_key: ed25519_key("did:test:issuer#key-1", 2),
         issuer_country: "EU".into(),
 
@@ -64,7 +65,9 @@ fn base_input() -> IssueInput {
         },
 
         subject: CredentialSubject {
-            subject_reference: PartyReference::Did("did:test:subject".into()),
+            credential_subject_identifier: Some(CredentialSubjectIdentifier::Did(
+                "did:test:subject".into(),
+            )),
             holder_binding: HolderBinding::CryptographicKey(ed25519_key(
                 "did:test:subject#key-1",
                 1,
@@ -725,12 +728,12 @@ fn issued_credential_debug_is_privacy_safe_and_owned_material_can_be_zeroized() 
     res.subject_bundle.zeroize();
 
     assert!(matches!(
-        &res.envelope.issuer_reference,
-        PartyReference::Did(value) if value.is_empty()
+        &res.envelope.issuer_identifier,
+        IssuerIdentifier::Did(value) if value.is_empty()
     ));
     assert!(matches!(
-        &res.envelope.subject.subject_reference,
-        PartyReference::Did(value) if value.is_empty()
+        &res.envelope.subject.credential_subject_identifier,
+        Some(CredentialSubjectIdentifier::Did(value)) if value.is_empty()
     ));
     assert!(res.envelope.status.status_list_url.is_empty());
     assert!(res.envelope.issuer_signature.raw_rs.is_empty());

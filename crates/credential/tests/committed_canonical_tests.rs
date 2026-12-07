@@ -15,9 +15,10 @@ use reallyme_credential::committed::{
     canonical::canonical_credential_bytes,
     model::{
         AssuranceLevel, ClaimsCommitment, CommitmentLimits, CredentialAlgorithm,
-        CredentialEnvelope, CredentialKind, CredentialStatus, CredentialSubject, DomainTags,
-        HolderBinding, KeyAssurance, KeyReference, PartyReference, PublicKeyRef,
-        PublicKeyRepresentation, RawPublicKeySerialization, Signature, StatusPurpose,
+        CredentialEnvelope, CredentialKind, CredentialStatus, CredentialSubject,
+        CredentialSubjectIdentifier, DomainTags, HolderBinding, IssuerIdentifier, KeyAssurance,
+        KeyReference, PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization, Signature,
+        StatusPurpose,
     },
 };
 
@@ -27,7 +28,7 @@ fn sample_envelope() -> CredentialEnvelope {
         profile_id: "pid-basic".into(),
         assurance: AssuranceLevel::Substantial,
 
-        issuer_reference: PartyReference::Did("did:test:issuer".into()),
+        issuer_identifier: IssuerIdentifier::Did("did:test:issuer".into()),
         issuer_country: "EU".into(),
 
         valid_from: 1_700_000_000,
@@ -41,7 +42,9 @@ fn sample_envelope() -> CredentialEnvelope {
         },
 
         subject: CredentialSubject {
-            subject_reference: PartyReference::Did("did:test:subject".into()),
+            credential_subject_identifier: Some(CredentialSubjectIdentifier::Did(
+                "did:test:subject".into(),
+            )),
             holder_binding: HolderBinding::CryptographicKey(p256_key("did:test:subject#key-1", 1)),
         },
 
@@ -189,4 +192,54 @@ fn canonical_bytes_with_qeaa_are_stable_and_non_empty() {
 
     assert!(!a.is_empty());
     assert_eq!(a, b);
+}
+
+#[test]
+#[cfg(feature = "proto")]
+fn subject_omission_is_optional_and_the_issuer_identifier_is_required() {
+    use buffa::MessageField;
+    use reallyme_credential::{credential_envelope_from_proto, credential_envelope_to_proto};
+    use reallyme_ssi_proto::generated::proto::identity::credential::v1::{
+        credential_subject_identifier::Kind, CredentialSubjectIdentifier as SubjectIdentifier,
+    };
+
+    let mut envelope = sample_envelope();
+    envelope.subject.credential_subject_identifier = None;
+    let proto = credential_envelope_to_proto(&envelope).expect("encode absent subject identifier");
+    assert!(proto
+        .credential_subject
+        .as_option()
+        .unwrap()
+        .credential_subject_identifier
+        .as_option()
+        .is_none());
+    let restored = credential_envelope_from_proto(&proto).expect("read absent identifier");
+    assert_eq!(restored, envelope);
+
+    let mut legacy = proto.clone();
+    legacy
+        .credential_subject
+        .as_option_mut()
+        .unwrap()
+        .credential_subject_identifier = MessageField::some(SubjectIdentifier {
+        kind: Some(Kind::OmittedIdentifier(Box::default())),
+    });
+    let restored_legacy =
+        credential_envelope_from_proto(&legacy).expect("read historical omission");
+    assert_eq!(restored_legacy, envelope);
+    assert_eq!(
+        canonical_credential_bytes(&restored_legacy).unwrap(),
+        canonical_credential_bytes(&restored).unwrap()
+    );
+
+    legacy
+        .credential_subject
+        .as_option_mut()
+        .unwrap()
+        .credential_subject_identifier = MessageField::some(SubjectIdentifier::default());
+    assert!(credential_envelope_from_proto(&legacy).is_err());
+
+    let mut missing_issuer = proto;
+    missing_issuer.issuer_identifier = MessageField::none();
+    assert!(credential_envelope_from_proto(&missing_issuer).is_err());
 }

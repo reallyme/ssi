@@ -12,9 +12,9 @@ use reallyme_credential::committed::{
     issue::IssueInput,
     model::{
         AssuranceLevel, ClaimsCommitment, CommitmentLimits, CredentialAlgorithm, CredentialKind,
-        CredentialStatus, CredentialSubject, DomainTags, HolderBinding, KeyAssurance, KeyReference,
-        PartyReference, PublicKeyRef, PublicKeyRepresentation, RawPublicKeySerialization,
-        StatusPurpose,
+        CredentialStatus, CredentialSubject, CredentialSubjectIdentifier, DomainTags,
+        HolderBinding, IssuerIdentifier, KeyAssurance, KeyReference, PublicKeyRef,
+        PublicKeyRepresentation, RawPublicKeySerialization, StatusPurpose,
     },
     precomputed_commitment::issue_credential_with_precomputed_commitment,
     proof_binding::{issue_credential_proof_binding, validate_credential_proof_binding_public},
@@ -46,7 +46,7 @@ fn input(issuer_key: PublicKeyRef, holder_key: PublicKeyRef) -> IssueInput {
         kind: CredentialKind::Pid,
         profile_id: "reallyme.zk.common-root.v1".to_owned(),
         assurance: AssuranceLevel::Substantial,
-        issuer_reference: PartyReference::Did("did:test:issuer".to_owned()),
+        issuer_identifier: IssuerIdentifier::Did("did:test:issuer".to_owned()),
         issuer_verification_key: issuer_key,
         issuer_country: "US".to_owned(),
         valid_from: 1_700_000_000,
@@ -58,7 +58,9 @@ fn input(issuer_key: PublicKeyRef, holder_key: PublicKeyRef) -> IssueInput {
             purpose: StatusPurpose::Revocation,
         },
         subject: CredentialSubject {
-            subject_reference: PartyReference::Did("did:test:holder".to_owned()),
+            credential_subject_identifier: Some(CredentialSubjectIdentifier::Did(
+                "did:test:holder".to_owned(),
+            )),
             holder_binding: HolderBinding::CryptographicKey(holder_key),
         },
         claimset_id: "reallyme.zk.common-root.v1".to_owned(),

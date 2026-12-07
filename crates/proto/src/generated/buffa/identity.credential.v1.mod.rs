@@ -62,8 +62,9 @@ pub mod __buffa {
         reg.register_json_any(super::__NO_KEY_ASSURANCE_JSON_ANY);
         reg.register_json_any(super::__X509CERTIFICATE_CHAIN_JSON_ANY);
         reg.register_json_any(super::__PUBLIC_KEY_REF_JSON_ANY);
-        reg.register_json_any(super::__PARTY_REFERENCE_JSON_ANY);
-        reg.register_json_any(super::__ABSENT_PARTY_REFERENCE_JSON_ANY);
+        reg.register_json_any(super::__ISSUER_IDENTIFIER_JSON_ANY);
+        reg.register_json_any(super::__CREDENTIAL_SUBJECT_IDENTIFIER_JSON_ANY);
+        reg.register_json_any(super::__CREDENTIAL_SUBJECT_IDENTIFIER_OMISSION_JSON_ANY);
         reg.register_json_any(super::__X509SUBJECT_REFERENCE_JSON_ANY);
         reg.register_json_any(super::__X509ISSUER_AND_SERIAL_JSON_ANY);
         reg.register_json_any(super::__HOLDER_BINDING_JSON_ANY);
@@ -123,9 +124,11 @@ pub use self::__buffa::view::X509CertificateChainView;
 #[doc(inline)]
 pub use self::__buffa::view::PublicKeyRefView;
 #[doc(inline)]
-pub use self::__buffa::view::PartyReferenceView;
+pub use self::__buffa::view::IssuerIdentifierView;
 #[doc(inline)]
-pub use self::__buffa::view::AbsentPartyReferenceView;
+pub use self::__buffa::view::CredentialSubjectIdentifierView;
+#[doc(inline)]
+pub use self::__buffa::view::CredentialSubjectIdentifierOmissionView;
 #[doc(inline)]
 pub use self::__buffa::view::X509SubjectReferenceView;
 #[doc(inline)]

@@ -13,6 +13,10 @@ plugins:
       - json=true
       - deny_unknown_json_fields_in=.identity.presentation.v1
       - deny_unknown_json_fields_in=.identity.credential.v1.SignedCredentialTransport
+      - deny_unknown_json_fields_in=.identity.credential.v1.IssuerIdentifier
+      - deny_unknown_json_fields_in=.identity.credential.v1.CredentialSubjectIdentifier
+      - deny_unknown_json_fields_in=.identity.credential.v1.CredentialSubject
+      - deny_unknown_json_fields_in=.identity.credential.v1.CredentialEnvelope
       # Preserve unknown-field round trips on messages outside the guarded graph.
       - unknown_fields=false
       - unknown_fields_in=.identity.eudi.v1.EudiCatalogueValidation
@@ -96,8 +100,6 @@ plugins:
       - borrowed_views_only_in=.identity.eudi.v1.EudiPidAllocationFacts
       - borrowed_views_only_in=.identity.eudi.v1.EudiPidRevocationFacts
       - extern_path=.google.protobuf.Timestamp=::buffa_types::sensitive::Timestamp
-      - zeroize_in=.identity.credential.v1.AbsentPartyReference
-      - borrowed_views_only_in=.identity.credential.v1.AbsentPartyReference
       - zeroize_in=.identity.credential.v1.BearerWithoutBinding
       - borrowed_views_only_in=.identity.credential.v1.BearerWithoutBinding
       - zeroize_in=.identity.credential.v1.ClaimsBasedHolderBinding
@@ -116,8 +118,12 @@ plugins:
       - borrowed_views_only_in=.identity.credential.v1.DomainTags
       - zeroize_in=.identity.credential.v1.HolderBinding
       - borrowed_views_only_in=.identity.credential.v1.HolderBinding
-      - zeroize_in=.identity.credential.v1.PartyReference
-      - borrowed_views_only_in=.identity.credential.v1.PartyReference
+      - zeroize_in=.identity.credential.v1.IssuerIdentifier
+      - zeroize_in=.identity.credential.v1.CredentialSubjectIdentifier
+      - borrowed_views_only_in=.identity.credential.v1.IssuerIdentifier
+      - borrowed_views_only_in=.identity.credential.v1.CredentialSubjectIdentifier
+      - zeroize_in=.identity.credential.v1.CredentialSubjectIdentifierOmission
+      - borrowed_views_only_in=.identity.credential.v1.CredentialSubjectIdentifierOmission
       - zeroize_in=.identity.credential.v1.X509IssuerAndSerial
       - borrowed_views_only_in=.identity.credential.v1.X509IssuerAndSerial
       - zeroize_in=.identity.credential.v1.X509SubjectReference
@@ -131,7 +137,8 @@ plugins:
       - string_type_custom_in=.identity.credential.v1.CredentialEnvelope=::buffa_types::sensitive::SecretString
       - string_type_custom_in=.identity.credential.v1.CredentialStatus=::buffa_types::sensitive::SecretString
       - string_type_custom_in=.identity.credential.v1.DomainTags=::buffa_types::sensitive::SecretString
-      - string_type_custom_in=.identity.credential.v1.PartyReference=::buffa_types::sensitive::SecretString
+      - string_type_custom_in=.identity.credential.v1.IssuerIdentifier=::buffa_types::sensitive::SecretString
+      - string_type_custom_in=.identity.credential.v1.CredentialSubjectIdentifier=::buffa_types::sensitive::SecretString
       - zeroize_in=.identity.contact.v1
       - bytes_type_custom_in=.identity.contact.v1=crate::GuardedBytes
       - string_type_custom_in=.identity.contact.v1=::buffa_types::sensitive::SecretString
