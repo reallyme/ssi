@@ -311,10 +311,10 @@ fn signed_envelope_decoder_keeps_fragmented_byte_strings() {
 #[test]
 fn previously_signed_v1_canonical_vector_still_verifies() {
     fn fixture_hex(value: &str) -> Vec<u8> {
-        assert_eq!(value.len() % 2, 0);
-        value
-            .as_bytes()
-            .chunks_exact(2)
+        let (pairs, remainder) = value.as_bytes().as_chunks::<2>();
+        assert!(remainder.is_empty());
+        pairs
+            .iter()
             .map(|pair| {
                 let digits = std::str::from_utf8(pair).expect("hex fixture text");
                 u8::from_str_radix(digits, 16).expect("hex fixture bytes")
