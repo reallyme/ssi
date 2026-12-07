@@ -6,13 +6,14 @@ The approved release set contains 35 component packages, all using the
 source-only. The workspace defaults to `publish = false`; public components
 opt in explicitly and are checked against the approved package set.
 
-## Current release candidate: 0.8.5
+## Current release candidate: 0.9.0
 
 All 65 workspace packages, the standalone fuzz package, and the private
-architecture inspector use version 0.8.5.
-This release fixes P-256 verification for committed credentials. Run CI,
+architecture inspector use version 0.9.0.
+This release fixes P-256 verification and adds ML-DSA and SLH-DSA-SHA2
+signers for committed credentials. Run CI,
 fuzz, secret-scanning, and repository-security workflows for the release
-commit. Then run **Crates Package Preflight** with version `0.8.5` and the
+commit. Then run **Crates Package Preflight** with version `0.9.0` and the
 full commit SHA. Publish after those gates pass.
 
 SSI requires ReallyMe Crypto 0.5.3, Codec 0.4.7, Buffa 0.1.3, JOSE 0.8.3, and
@@ -25,7 +26,7 @@ Normalization changes authenticated content. The registry checksums and source
 commits recorded in the lockfiles and conformance inventory identify the
 component implementations used for verification.
 
-All 35 packages use normal fresh-version packaging for 0.8.5. The historical
+All 35 packages use normal fresh-version packaging for 0.9.0. The historical
 0.7.0 reuse policy does not apply to this version.
 
 ## Compatible dependency updates
@@ -91,5 +92,5 @@ Inspect the complete current order locally with:
 
 ```sh
 node scripts/inspect_publishable_crates.mjs
-RELEASE_VERSION=0.8.5 node scripts/publish_crates_in_order.mjs order
+RELEASE_VERSION=0.9.0 node scripts/publish_crates_in_order.mjs order
 ```

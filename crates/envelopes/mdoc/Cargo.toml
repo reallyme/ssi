@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-mdoc"
-version = "0.8.5"
+version = "0.9.0"
 description = "ISO/IEC 18013-5 mdoc issuance, presentation, and verification primitives."
 edition.workspace = true
 rust-version.workspace = true
@@ -67,7 +67,7 @@ envelopes-x509 = { workspace = true, features = ["native"] }
 
 [dev-dependencies]
 buffa = { workspace = true }
-reallyme-credential-claims = { path = "../../claims", version = "^0.8.5", default-features = false }
+reallyme-credential-claims = { path = "../../claims", version = "^0.9.0", default-features = false }
 reallyme-ssi-proto = { workspace = true }
 reallyme-ssi-proto-codec = { workspace = true }
 

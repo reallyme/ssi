@@ -350,6 +350,12 @@ pub enum Algorithm {
     ALGORITHM_ML_KEM_768 = 8i32,
     ALGORITHM_ML_KEM_1024 = 9i32,
     ALGORITHM_ML_DSA_44 = 10i32,
+    ALGORITHM_SLH_DSA_SHA2_128S = 11i32,
+    ALGORITHM_SLH_DSA_SHA2_128F = 12i32,
+    ALGORITHM_SLH_DSA_SHA2_192S = 13i32,
+    ALGORITHM_SLH_DSA_SHA2_192F = 14i32,
+    ALGORITHM_SLH_DSA_SHA2_256S = 15i32,
+    ALGORITHM_SLH_DSA_SHA2_256F = 16i32,
 }
 impl Algorithm {
     ///Idiomatic alias for [`Self::ALGORITHM_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -385,6 +391,24 @@ impl Algorithm {
     ///Idiomatic alias for [`Self::ALGORITHM_ML_DSA_44`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const MlDsa44: Self = Self::ALGORITHM_ML_DSA_44;
+    ///Idiomatic alias for [`Self::ALGORITHM_SLH_DSA_SHA2_128S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2128s: Self = Self::ALGORITHM_SLH_DSA_SHA2_128S;
+    ///Idiomatic alias for [`Self::ALGORITHM_SLH_DSA_SHA2_128F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2128f: Self = Self::ALGORITHM_SLH_DSA_SHA2_128F;
+    ///Idiomatic alias for [`Self::ALGORITHM_SLH_DSA_SHA2_192S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2192s: Self = Self::ALGORITHM_SLH_DSA_SHA2_192S;
+    ///Idiomatic alias for [`Self::ALGORITHM_SLH_DSA_SHA2_192F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2192f: Self = Self::ALGORITHM_SLH_DSA_SHA2_192F;
+    ///Idiomatic alias for [`Self::ALGORITHM_SLH_DSA_SHA2_256S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2256s: Self = Self::ALGORITHM_SLH_DSA_SHA2_256S;
+    ///Idiomatic alias for [`Self::ALGORITHM_SLH_DSA_SHA2_256F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2256f: Self = Self::ALGORITHM_SLH_DSA_SHA2_256F;
 }
 impl ::core::default::Default for Algorithm {
     fn default() -> Self {
@@ -438,6 +462,12 @@ impl ::buffa::Enumeration for Algorithm {
             8i32 => ::core::option::Option::Some(Self::ALGORITHM_ML_KEM_768),
             9i32 => ::core::option::Option::Some(Self::ALGORITHM_ML_KEM_1024),
             10i32 => ::core::option::Option::Some(Self::ALGORITHM_ML_DSA_44),
+            11i32 => ::core::option::Option::Some(Self::ALGORITHM_SLH_DSA_SHA2_128S),
+            12i32 => ::core::option::Option::Some(Self::ALGORITHM_SLH_DSA_SHA2_128F),
+            13i32 => ::core::option::Option::Some(Self::ALGORITHM_SLH_DSA_SHA2_192S),
+            14i32 => ::core::option::Option::Some(Self::ALGORITHM_SLH_DSA_SHA2_192F),
+            15i32 => ::core::option::Option::Some(Self::ALGORITHM_SLH_DSA_SHA2_256S),
+            16i32 => ::core::option::Option::Some(Self::ALGORITHM_SLH_DSA_SHA2_256F),
             _ => ::core::option::Option::None,
         }
     }
@@ -457,6 +487,12 @@ impl ::buffa::Enumeration for Algorithm {
             Self::ALGORITHM_ML_KEM_768 => "ALGORITHM_ML_KEM_768",
             Self::ALGORITHM_ML_KEM_1024 => "ALGORITHM_ML_KEM_1024",
             Self::ALGORITHM_ML_DSA_44 => "ALGORITHM_ML_DSA_44",
+            Self::ALGORITHM_SLH_DSA_SHA2_128S => "ALGORITHM_SLH_DSA_SHA2_128S",
+            Self::ALGORITHM_SLH_DSA_SHA2_128F => "ALGORITHM_SLH_DSA_SHA2_128F",
+            Self::ALGORITHM_SLH_DSA_SHA2_192S => "ALGORITHM_SLH_DSA_SHA2_192S",
+            Self::ALGORITHM_SLH_DSA_SHA2_192F => "ALGORITHM_SLH_DSA_SHA2_192F",
+            Self::ALGORITHM_SLH_DSA_SHA2_256S => "ALGORITHM_SLH_DSA_SHA2_256S",
+            Self::ALGORITHM_SLH_DSA_SHA2_256F => "ALGORITHM_SLH_DSA_SHA2_256F",
         }
     }
     fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -488,6 +524,24 @@ impl ::buffa::Enumeration for Algorithm {
             "ALGORITHM_ML_DSA_44" => {
                 ::core::option::Option::Some(Self::ALGORITHM_ML_DSA_44)
             }
+            "ALGORITHM_SLH_DSA_SHA2_128S" => {
+                ::core::option::Option::Some(Self::ALGORITHM_SLH_DSA_SHA2_128S)
+            }
+            "ALGORITHM_SLH_DSA_SHA2_128F" => {
+                ::core::option::Option::Some(Self::ALGORITHM_SLH_DSA_SHA2_128F)
+            }
+            "ALGORITHM_SLH_DSA_SHA2_192S" => {
+                ::core::option::Option::Some(Self::ALGORITHM_SLH_DSA_SHA2_192S)
+            }
+            "ALGORITHM_SLH_DSA_SHA2_192F" => {
+                ::core::option::Option::Some(Self::ALGORITHM_SLH_DSA_SHA2_192F)
+            }
+            "ALGORITHM_SLH_DSA_SHA2_256S" => {
+                ::core::option::Option::Some(Self::ALGORITHM_SLH_DSA_SHA2_256S)
+            }
+            "ALGORITHM_SLH_DSA_SHA2_256F" => {
+                ::core::option::Option::Some(Self::ALGORITHM_SLH_DSA_SHA2_256F)
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -504,6 +558,12 @@ impl ::buffa::Enumeration for Algorithm {
             Self::ALGORITHM_ML_KEM_768,
             Self::ALGORITHM_ML_KEM_1024,
             Self::ALGORITHM_ML_DSA_44,
+            Self::ALGORITHM_SLH_DSA_SHA2_128S,
+            Self::ALGORITHM_SLH_DSA_SHA2_128F,
+            Self::ALGORITHM_SLH_DSA_SHA2_192S,
+            Self::ALGORITHM_SLH_DSA_SHA2_192F,
+            Self::ALGORITHM_SLH_DSA_SHA2_256S,
+            Self::ALGORITHM_SLH_DSA_SHA2_256F,
         ]
     }
 }

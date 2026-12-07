@@ -1,10 +1,14 @@
 # Changelog
 
-## 0.8.5
+## 0.9.0
 
 - Verify committed P-256 credentials issued through system and external
   signing providers while preserving their fixed-width signatures and proof
   bindings.
+- Issue and verify committed credentials with ML-DSA-44, ML-DSA-65,
+  ML-DSA-87, and all six SLH-DSA-SHA2 parameter sets. The credential envelope
+  carries the exact algorithm tag and fixed-width signature. Exhaustive
+  Rust matches on the credential protobuf algorithm require the new variants.
 
 ## 0.8.4
 

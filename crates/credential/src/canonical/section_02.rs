@@ -179,6 +179,12 @@ fn credential_algorithm_label(algorithm: pb::Algorithm) -> &'static str {
         pb::Algorithm::MlKem768 => "ml-kem-768",
         pb::Algorithm::MlKem1024 => "ml-kem-1024",
         pb::Algorithm::MlDsa44 => "ml-dsa-44",
+        pb::Algorithm::SlhDsaSha2128s => "slh-dsa-sha2-128s",
+        pb::Algorithm::SlhDsaSha2128f => "slh-dsa-sha2-128f",
+        pb::Algorithm::SlhDsaSha2192s => "slh-dsa-sha2-192s",
+        pb::Algorithm::SlhDsaSha2192f => "slh-dsa-sha2-192f",
+        pb::Algorithm::SlhDsaSha2256s => "slh-dsa-sha2-256s",
+        pb::Algorithm::SlhDsaSha2256f => "slh-dsa-sha2-256f",
     }
 }
 

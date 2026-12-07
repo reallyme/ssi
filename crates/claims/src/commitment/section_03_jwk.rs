@@ -89,7 +89,13 @@ fn valid_jwk_key_operations(algorithm: CredentialAlgorithm, operations: Option<&
             CredentialAlgorithm::Ed25519 | CredentialAlgorithm::P256
             | CredentialAlgorithm::Secp256k1 | CredentialAlgorithm::Es256kRecovery
             | CredentialAlgorithm::MlDsa44 | CredentialAlgorithm::MlDsa65
-            | CredentialAlgorithm::MlDsa87 => operation == "verify",
+            | CredentialAlgorithm::MlDsa87
+            | CredentialAlgorithm::SlhDsaSha2128s
+            | CredentialAlgorithm::SlhDsaSha2128f
+            | CredentialAlgorithm::SlhDsaSha2192s
+            | CredentialAlgorithm::SlhDsaSha2192f
+            | CredentialAlgorithm::SlhDsaSha2256s
+            | CredentialAlgorithm::SlhDsaSha2256f => operation == "verify",
             CredentialAlgorithm::X25519 => operation == "deriveKey" || operation == "deriveBits",
             CredentialAlgorithm::MlKem768 | CredentialAlgorithm::MlKem1024 => operation == "encapsulateKey",
             CredentialAlgorithm::Unspecified => false,

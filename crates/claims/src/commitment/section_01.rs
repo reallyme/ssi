@@ -183,6 +183,18 @@ pub enum CredentialAlgorithm {
     MlKem1024,
     /// ML-DSA-44 signature key.
     MlDsa44,
+    /// SLH-DSA-SHA2-128s signature key.
+    SlhDsaSha2128s,
+    /// SLH-DSA-SHA2-128f signature key.
+    SlhDsaSha2128f,
+    /// SLH-DSA-SHA2-192s signature key.
+    SlhDsaSha2192s,
+    /// SLH-DSA-SHA2-192f signature key.
+    SlhDsaSha2192f,
+    /// SLH-DSA-SHA2-256s signature key.
+    SlhDsaSha2256s,
+    /// SLH-DSA-SHA2-256f signature key.
+    SlhDsaSha2256f,
 }
 
 /// Serialization applied to algorithm-specific raw public-key octets.

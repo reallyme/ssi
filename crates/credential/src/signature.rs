@@ -9,7 +9,10 @@ use crate::{
 };
 use reallyme_credential_claims::{CredentialAlgorithm, PublicKeyRef, Signature};
 use reallyme_crypto::{
-    core::{Algorithm, CryptoError},
+    core::{
+        contract_constants::{ml_dsa_44, ml_dsa_65, ml_dsa_87, slh_dsa},
+        Algorithm, CryptoError,
+    },
     dispatch,
     p256::{
         p256_ecdsa_der_to_jose_signature, p256_ecdsa_jose_signature_to_der,
@@ -18,6 +21,30 @@ use reallyme_crypto::{
 };
 use reallyme_ssi_proto::upstream_failure::UpstreamFailure;
 use zeroize::Zeroizing;
+
+const MAX_LEGACY_SIGNATURE_BYTES: usize = 8192;
+// CBOR fields may arrive before the key tag. Bound allocation here, then
+// enforce the tag-specific length once the key has been decoded.
+pub(crate) const MAX_WIRE_SIGNATURE_BYTES: usize = slh_dsa::SLH_DSA_256F_SIGNATURE_LEN;
+
+pub(crate) fn fixed_signature_size(algorithm: Algorithm) -> Option<usize> {
+    match algorithm {
+        Algorithm::MlDsa44 => Some(ml_dsa_44::ML_DSA_44_SIGNATURE_LEN),
+        Algorithm::MlDsa65 => Some(ml_dsa_65::ML_DSA_65_SIGNATURE_LEN),
+        Algorithm::MlDsa87 => Some(ml_dsa_87::ML_DSA_87_SIGNATURE_LEN),
+        _ => algorithm.slh_dsa_sizes().map(|sizes| sizes.signature),
+    }
+}
+
+pub(crate) fn signature_length_matches(algorithm: CredentialAlgorithm, length: usize) -> bool {
+    match algorithm
+        .crypto_signature_algorithm()
+        .and_then(fixed_signature_size)
+    {
+        Some(expected) => length == expected,
+        None => (1..=MAX_LEGACY_SIGNATURE_BYTES).contains(&length),
+    }
+}
 
 /// Issuer signer for a credential's canonical signing payload.
 pub trait CredentialIssuerSigner {
@@ -85,7 +112,13 @@ impl CredentialIssuerSigner for DispatchCredentialIssuerSigner<'_> {
     }
 
     fn sign_credential_payload(&self, payload: &[u8]) -> Result<Vec<u8>, CredentialError> {
-        let algorithm = credential_algorithm_to_crypto_algorithm(self.verification_key.alg)?;
+        let algorithm = self
+            .verification_key
+            .alg
+            .crypto_signature_algorithm()
+            .ok_or(CredentialError::Signature(
+                CredentialSignatureReason::UnsupportedAlgorithm,
+            ))?;
         dispatch::sign(algorithm, self.private_key, payload).map_err(|error| {
             CredentialError::Upstream(
                 reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
@@ -122,7 +155,13 @@ impl CredentialIssuerVerifier for DispatchCredentialIssuerVerifier<'_> {
                 CredentialSignatureReason::VerificationMethodMismatch,
             ));
         }
-        let algorithm = credential_algorithm_to_crypto_algorithm(verification_key.alg)?;
+        let algorithm =
+            verification_key
+                .alg
+                .crypto_signature_algorithm()
+                .ok_or(CredentialError::Signature(
+                    CredentialSignatureReason::UnsupportedAlgorithm,
+                ))?;
         let result = match algorithm {
             Algorithm::P256 => {
                 verify_p256_credential_signature(self.public_key, payload, signature)
@@ -158,27 +197,4 @@ fn verify_p256_credential_signature(
         return dispatch::verify(Algorithm::P256, public_key, payload, signature);
     }
     raw_result
-}
-
-fn credential_algorithm_to_crypto_algorithm(
-    algorithm: CredentialAlgorithm,
-) -> Result<Algorithm, CredentialError> {
-    match algorithm {
-        CredentialAlgorithm::Ed25519 => Ok(Algorithm::Ed25519),
-        CredentialAlgorithm::P256 => Ok(Algorithm::P256),
-        CredentialAlgorithm::Secp256k1 => Ok(Algorithm::Secp256k1),
-        CredentialAlgorithm::MlDsa44 => Ok(Algorithm::MlDsa44),
-        CredentialAlgorithm::MlDsa65 => Ok(Algorithm::MlDsa65),
-        CredentialAlgorithm::MlDsa87 => Ok(Algorithm::MlDsa87),
-        CredentialAlgorithm::Unspecified
-        | CredentialAlgorithm::X25519
-        | CredentialAlgorithm::Es256kRecovery
-        | CredentialAlgorithm::MlKem768
-        | CredentialAlgorithm::MlKem1024 => Err(CredentialError::Signature(
-            CredentialSignatureReason::UnsupportedAlgorithm,
-        )),
-        _ => Err(CredentialError::Signature(
-            CredentialSignatureReason::UnsupportedAlgorithm,
-        )),
-    }
 }

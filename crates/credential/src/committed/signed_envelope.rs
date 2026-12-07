@@ -15,9 +15,9 @@ use crate::committed::{
     error::VcError,
     model::{CredentialEnvelope, Signature},
 };
+use crate::signature::{signature_length_matches, MAX_WIRE_SIGNATURE_BYTES};
 use reallyme_credential_claims::{
     public_key_ref_from_proto, public_key_ref_to_proto, validate_public_key_ref,
-    CredentialAlgorithm,
 };
 use reallyme_ssi_proto::generated::proto::identity::credential::v1 as credential_pb;
 use reallyme_ssi_proto::generated::proto::identity::credential::v1::SignedCredentialTransport;
@@ -25,7 +25,6 @@ use reallyme_ssi_proto::generated::proto::identity::credential::v1::SignedCreden
 const MAX_SIGNED_ENVELOPE_BYTES: usize = 1024 * 1024;
 const MAX_CANONICAL_CREDENTIAL_BYTES: usize = 960 * 1024;
 const MAX_VERIFICATION_KEY_BYTES: usize = 64 * 1024;
-const MAX_SIGNATURE_BYTES: usize = 8192;
 
 fn validate_nonempty_bounded_length(value: &[u8], maximum: usize) -> Result<(), VcError> {
     if value.is_empty() || value.len() > maximum {
@@ -54,18 +53,13 @@ pub fn encode_signed_envelope_cbor(envelope: &CredentialEnvelope) -> Result<Vec<
     validate_nonempty_bounded_length(vc_canon.as_slice(), MAX_CANONICAL_CREDENTIAL_BYTES)?;
 
     let sig = &envelope.issuer_signature;
-    if sig.raw_rs.is_empty()
-        || sig.raw_rs.len() > MAX_SIGNATURE_BYTES
+    if !signature_length_matches(sig.verification_key.alg, sig.raw_rs.len())
         || validate_public_key_ref(&sig.verification_key).is_err()
-        || !matches!(
-            sig.verification_key.alg,
-            CredentialAlgorithm::Ed25519
-                | CredentialAlgorithm::P256
-                | CredentialAlgorithm::Secp256k1
-                | CredentialAlgorithm::MlDsa44
-                | CredentialAlgorithm::MlDsa65
-                | CredentialAlgorithm::MlDsa87
-        )
+        || sig
+            .verification_key
+            .alg
+            .crypto_signature_algorithm()
+            .is_none()
     {
         return Err(VcError::InvalidCredential);
     }
@@ -122,6 +116,9 @@ pub fn decode_signed_envelope_cbor(bytes: &[u8]) -> Result<(Vec<u8>, Signature),
 
     let payload = required_bytes(transport.vc_canon.take())?;
     let signature = required_bytes(transport.sig.take())?;
+    if !signature_length_matches(verification_key.alg, signature.as_slice().len()) {
+        return Err(VcError::InvalidCredential);
+    }
     Ok((
         take_bytes(payload),
         Signature {
@@ -156,18 +153,19 @@ fn decode_legacy_transport(bytes: &[u8]) -> Result<SignedCredentialTransport, Vc
         if value.frame().header().major_type() != MajorType::Bytes {
             return Err(VcError::InvalidCredential);
         }
-        let (slot, maximum) = match core::str::from_utf8(&name)
-            .map_err(|_| VcError::InvalidCredential)?
-        {
-            SignedCredentialTransport::CBOR_KEY_VC_CANON => {
-                (&mut transport.vc_canon, MAX_CANONICAL_CREDENTIAL_BYTES)
-            }
-            SignedCredentialTransport::CBOR_KEY_VERIFICATION_KEY => {
-                (&mut transport.verification_key, MAX_VERIFICATION_KEY_BYTES)
-            }
-            SignedCredentialTransport::CBOR_KEY_SIG => (&mut transport.sig, MAX_SIGNATURE_BYTES),
-            _ => return Err(VcError::InvalidCredential),
-        };
+        let (slot, maximum) =
+            match core::str::from_utf8(&name).map_err(|_| VcError::InvalidCredential)? {
+                SignedCredentialTransport::CBOR_KEY_VC_CANON => {
+                    (&mut transport.vc_canon, MAX_CANONICAL_CREDENTIAL_BYTES)
+                }
+                SignedCredentialTransport::CBOR_KEY_VERIFICATION_KEY => {
+                    (&mut transport.verification_key, MAX_VERIFICATION_KEY_BYTES)
+                }
+                SignedCredentialTransport::CBOR_KEY_SIG => {
+                    (&mut transport.sig, MAX_WIRE_SIGNATURE_BYTES)
+                }
+                _ => return Err(VcError::InvalidCredential),
+            };
         if slot.is_some() {
             return Err(VcError::InvalidCredential);
         }

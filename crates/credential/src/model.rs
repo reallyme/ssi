@@ -21,9 +21,6 @@ pub const MAX_CREDENTIAL_COUNTRY_BYTES: usize = 3;
 /// Maximum accepted cached public key bytes in one credential key reference.
 pub const MAX_PUBLIC_KEY_BYTES: usize = 4096;
 
-/// Maximum accepted raw signature bytes.
-pub(crate) const MAX_SIGNATURE_BYTES: usize = 8192;
-
 /// Unix timestamp seconds used by the semantic credential model.
 pub type UnixSeconds = i64;
 

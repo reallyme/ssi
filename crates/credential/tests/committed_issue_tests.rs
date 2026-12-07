@@ -36,6 +36,9 @@ use crypto_core::Algorithm as CryptoAlgorithm;
 use crypto_dispatch::{generate_keypair, verify};
 use zeroize::Zeroize;
 
+#[path = "committed_issue_tests/pq_signatures.rs"]
+mod pq_signatures;
+
 #[path = "committed_issue_tests/p256_high_s.rs"]
 mod p256_high_s;
 use p256_high_s::{assert_low_s, high_s_twin, HighSP256IssuerSigner};

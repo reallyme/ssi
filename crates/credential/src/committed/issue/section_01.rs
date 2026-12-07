@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use crypto_core::Algorithm as CryptoAlg;
 use crypto_signer::{DispatchSigner, Signer};
 use reallyme_credential_audit::QeaaCompliance;
-use reallyme_credential_claims::CLAIM_COMMITMENT_VALUE_ENCODING;
+use reallyme_credential_claims::{public_key_bytes, CLAIM_COMMITMENT_VALUE_ENCODING};
 use reallyme_crypto::{
     core::RngOutputKind, operations::random::fill_bytes as fill_secure_random,
     p256::p256_ecdsa_der_to_jose_signature, secp256k1::secp256k1_ecdsa_der_to_jose_signature,
@@ -24,6 +24,7 @@ pub const MAX_COMMITMENT_VALUE_BYTES: u32 = 1_048_576;
 /// Absolute maximum number of claims accepted by a commitment tree.
 pub const MAX_COMMITMENT_CLAIMS: usize = 4_096;
 
+use crate::signature::fixed_signature_size;
 use crate::committed::{
     canonical::canonical_credential_bytes,
     error::VcError,
@@ -266,7 +267,8 @@ pub fn issue_credential_with_payload_signer<R: SaltRng + ?Sized>(
     };
 
     let issuer_crypto_alg = signer.algorithm();
-    let issuer_credential_alg = issuer_credential_algorithm(issuer_crypto_alg)?;
+    let issuer_credential_alg = CredentialAlgorithm::from_crypto_signature_algorithm(issuer_crypto_alg)
+        .ok_or(VcError::UnsupportedProfile)?;
     if issuer_verification_key.alg != issuer_credential_alg {
         return Err(VcError::InvalidCredential);
     }
@@ -304,6 +306,20 @@ pub fn issue_credential_with_payload_signer<R: SaltRng + ?Sized>(
 
     let sig_raw = normalize_signature_to_raw(issuer_crypto_alg, &sig_wire)?;
 
+    if fixed_signature_size(issuer_crypto_alg).is_some() {
+        // A provider can return the correct number of bytes for the wrong key.
+        // Authenticate the new fixed-width suites before returning a credential.
+        let issuer_public = public_key_bytes(&issuer_verification_key)
+            .map_err(|source| VcError::from_component(source, VcError::InvalidCredential))?;
+        crypto_dispatch::verify(issuer_crypto_alg, &issuer_public, &signing_bytes, &sig_raw)
+            .map_err(|error| {
+                VcError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(
+                    error.reason(),
+                    VcError::InvalidCredential.into(),
+                ))
+            })?;
+    }
+
     envelope.issuer_signature.raw_rs = sig_raw.clone();
 
     // 6) Build subject-private bundle
@@ -338,21 +354,13 @@ pub fn issue_credential_with_payload_signer<R: SaltRng + ?Sized>(
 // Helpers: signature format normalization
 // -----------------------------------------------------------------------------
 
-fn issuer_credential_algorithm(a: CryptoAlg) -> Result<CredentialAlgorithm, VcError> {
-    match a {
-        CryptoAlg::P256 => Ok(CredentialAlgorithm::P256),
-        CryptoAlg::Secp256k1 => Ok(CredentialAlgorithm::Secp256k1),
-        CryptoAlg::Ed25519 => Ok(CredentialAlgorithm::Ed25519),
-        _ => Err(VcError::UnsupportedProfile),
-    }
-}
-
 /// Normalize signature bytes to raw format for storage.
 ///
 /// Rules:
 /// - Ed25519: already raw
 /// - P-256 ECDSA: accept DER or raw 64; store raw 64
 /// - secp256k1 ECDSA: accept raw 64 or DER; store raw 64
+/// - ML-DSA and SLH-DSA: preserve the parameter set's fixed-width signature
 fn normalize_signature_to_raw(alg: CryptoAlg, sig: &[u8]) -> Result<Vec<u8>, VcError> {
     match alg {
         CryptoAlg::Ed25519 => Ok(sig.to_vec()),
@@ -374,7 +382,11 @@ fn normalize_signature_to_raw(alg: CryptoAlg, sig: &[u8]) -> Result<Vec<u8>, VcE
                 .map(|signature| signature.to_vec()).map_err(|error| { VcError::Upstream(reallyme_ssi_proto::upstream_failure::UpstreamFailure::crypto(error.reason(), (VcError::InvalidCredential).into())) })
         }
 
-        _ => Err(VcError::UnsupportedProfile),
+        _ => match fixed_signature_size(alg) {
+            Some(expected) if sig.len() == expected => Ok(sig.to_vec()),
+            Some(_) => Err(VcError::InvalidCredential),
+            None => Err(VcError::UnsupportedProfile),
+        },
     }
 }
 

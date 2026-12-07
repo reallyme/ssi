@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::model::MAX_SIGNATURE_BYTES;
+use crate::signature::signature_length_matches;
 use crate::{
     credential_envelope_hash, CredentialEnvelope, CredentialError, CredentialInvalidReason,
     CredentialKind, HolderBinding, PartyReference, X509SubjectReference,
@@ -119,8 +119,7 @@ pub(crate) fn validate_public_key_ref(key: &PublicKeyRef) -> Result<(), Credenti
 }
 
 pub(crate) fn validate_signature(signature: &Signature) -> Result<(), CredentialError> {
-    if signature.raw_rs.is_empty()
-        || signature.raw_rs.len() > MAX_SIGNATURE_BYTES
+    if !signature_length_matches(signature.verification_key.alg, signature.raw_rs.len())
         || validate_public_key_ref(&signature.verification_key).is_err()
     {
         return Err(CredentialError::InvalidInput(
