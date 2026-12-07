@@ -261,6 +261,10 @@ fn configure_status_json(mut config: buffa_build::Config) -> buffa_build::Config
         ("LegacyTokenStatusListClaims", "TokenStatusListClaims"),
         ("LegacyTokenStatusListPayload", "TokenStatusListPayload"),
         ("TokenStatusX5cProtectedHeader", "X5cProtectedHeader"),
+        (
+            "TokenStatusListAggregationDocument",
+            "TokenStatusListAggregationDocument",
+        ),
     ] {
         config = config.message_attribute(
             format!("{STATUS_PACKAGE}.{message}"),

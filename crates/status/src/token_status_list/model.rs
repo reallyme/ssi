@@ -332,3 +332,9 @@ impl<'de> serde::Deserialize<'de> for TokenStatusBits {
         }
     }
 }
+
+// Serde structs accept positional arrays. These protocol boundaries require
+// an object and leave complete syntax validation to the JSON decoder.
+pub(super) fn starts_with_json_object(input: &[u8]) -> bool {
+    input.iter().find(|byte| !byte.is_ascii_whitespace()) == Some(&b'{')
+}

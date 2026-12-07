@@ -95,7 +95,7 @@ pub mod legacy_wallet_delivery;
 #[path = "generated/buffa/identity.delivery.siop.legacy.v1.mod.rs"]
 pub mod legacy_siop;
 
-/// Generated encoding projections for OAuth Token Status List JWTs.
+/// Generated encoding projections for OAuth Token Status List documents.
 #[doc(hidden)]
 #[allow(
     missing_docs,

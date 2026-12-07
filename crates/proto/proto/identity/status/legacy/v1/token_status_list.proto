@@ -28,6 +28,12 @@ message LegacyTokenStatusListPayload {
   optional string aggregation_uri = 3 [debug_redact = true];
 }
 
+// IETF Token Status List aggregation JSON requires an array named status_lists.
+// The status parser validates each URI and preserves the supplied spelling.
+message TokenStatusListAggregationDocument {
+  repeated string status_lists = 1 [debug_redact = true];
+}
+
 // The certificate trust profile permits only these protected members.
 // The adapter requires a JSON object and validates algorithm, type and bounds.
 message TokenStatusX5cProtectedHeader {

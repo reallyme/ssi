@@ -130,13 +130,13 @@
       "rule": "json-builder",
       "path": "crates/credential/vc/ietf-sd-jwt/src/issue/section_01.rs",
       "symbol": "IetfSdJwtIssueInput::new",
-      "fingerprint": "dbe58b5bc466d6af27a90b248ad10ec3e8acdc7ffe6b98f6b803b690c6b4f56f",
+      "fingerprint": "a2c7457eb0439a7671fc359b63eaaadb37d6b2532388968100136ffd63701b70",
       "id": "json-builder-2b987820957d",
       "status": "policy-binding",
       "basis": "open-json",
       "owner": "SSI schema and protocol maintainers",
       "evidence": "docs/ARCHITECTURE.md#protobuf-ownership",
-      "rationale": "Encodes a generated schema projection or bounded open JSON value; protocol and caller-owned member names retain their external semantics.",
+      "rationale": "Initializes the open public-claim and selective-claim extension maps.",
       "reviewBy": "2027-02-17"
     },
     {
@@ -182,13 +182,13 @@
       "rule": "json-serializer",
       "path": "crates/credential/vc/ietf-sd-jwt/src/project_claims.rs",
       "symbol": "confirmation_claim",
-      "fingerprint": "b8648d8626817bb6b0be738f36202045bdc88c6eb409293326397f773af02f3a",
+      "fingerprint": "bfcaae2aec2ffdcffa026b0229b165315f517813ff58e210d6c0010051a388df",
       "id": "json-serializer-9f94afdebfb4",
       "status": "policy-binding",
-      "basis": "open-json",
+      "basis": "generated-adapter",
       "owner": "SSI schema and protocol maintainers",
-      "evidence": "docs/ARCHITECTURE.md#protobuf-ownership",
-      "rationale": "Encodes a generated schema projection or bounded open JSON value; protocol and caller-owned member names retain their external semantics.",
+      "evidence": "crates/proto/proto/identity/credential/legacy/v1/sd_jwt.proto",
+      "rationale": "Serializes the generated RFC 7800 confirmation projection for RFC 9901 inputs.",
       "reviewBy": "2027-02-17"
     },
     {
@@ -2258,19 +2258,6 @@
       "reviewBy": "2027-02-17"
     },
     {
-      "rule": "serde-adapter",
-      "path": "crates/status/src/token_status_list/verify_jwt.rs",
-      "symbol": "X5cProtectedHeader",
-      "fingerprint": "8da2eccdce8d0ec368c58684bd3c203841955b1fa94b5b956443c6a078eb3ba1",
-      "id": "serde-adapter-df60bce2654e",
-      "status": "policy-binding",
-      "basis": "generated-adapter",
-      "owner": "SSI schema and protocol maintainers",
-      "evidence": "docs/ARCHITECTURE.md#protobuf-ownership",
-      "rationale": "Compatibility serialization delegates record ownership to generated protobuf projections, including bounded syntax and legacy-label adapters.",
-      "reviewBy": "2027-02-17"
-    },
-    {
       "rule": "dependency-owner",
       "path": "crates/trust/api/Cargo.toml",
       "symbol": "openssl",
@@ -3440,19 +3427,6 @@
       "reviewBy": "2027-02-17"
     },
     {
-      "rule": "serde-adapter",
-      "path": "crates/status/src/token_status_list/aggregation.rs",
-      "symbol": "AggregationDocument",
-      "fingerprint": "603fa234b8c48dbbab32d53b197a760da402458abeffb5d6d63ac2dc17b9c177",
-      "id": "serde-adapter-603fa234b8c4",
-      "status": "policy-binding",
-      "basis": "external-wire",
-      "owner": "SSI schema and protocol maintainers",
-      "evidence": "crates/status/tests/token_status_list_aggregation_tests.rs",
-      "rationale": "Read-only adapter for the IETF Token Status List aggregation JSON object. Codec bounds and validates the entire document. The adapter requires the status_lists array and discards extension members.",
-      "reviewBy": "2027-02-17"
-    },
-    {
       "rule": "dependency-owner",
       "path": "crates/status/Cargo.toml",
       "symbol": "iri-string",
@@ -3467,6 +3441,49 @@
       "owner": "SSI parser and backend maintainers",
       "evidence": "crates/status/tests/token_status_list_aggregation_tests.rs",
       "rationale": "The status-list parser uses UriStr for RFC 3986 syntax validation of aggregation references. The parser preserves the supplied spelling and leaves retrieval authorization to the caller.",
+      "reviewBy": "2027-02-17"
+    },
+    {
+      "rule": "dependency-owner",
+      "path": "crates/credential/vc/ietf-sd-jwt/Cargo.toml",
+      "symbol": "iri-string",
+      "package": "iri-string",
+      "kind": "dependencies",
+      "target": null,
+      "fingerprint": "b0afb3ecf971c93c2f11d0dff8daba71bc798dc4cf34ff7b315bd029de0a9d3f",
+      "reason": "owner-policy-required",
+      "id": "dependency-owner-sd-jwt-status-uri",
+      "status": "policy-binding",
+      "basis": "parser-owner",
+      "owner": "SSI parser and backend maintainers",
+      "evidence": "crates/credential/vc/ietf-sd-jwt/tests/ietf_sd_jwt_vc_tests.rs",
+      "rationale": "The SD-JWT VC issuer uses UriStr to check the generated Token Status List reference before signing and preserves the original URI spelling.",
+      "reviewBy": "2027-02-17"
+    },
+    {
+      "rule": "json-serializer",
+      "path": "crates/credential/vc/ietf-sd-jwt/src/issue/section_02.rs",
+      "symbol": "build_common_payload",
+      "fingerprint": "5e6bc8b4b50cfb482afeccea74d4b89c600d7b3fe9134bb15cd63d0ab59ebb91",
+      "id": "json-serializer-4835673a4d29",
+      "status": "policy-binding",
+      "basis": "generated-adapter",
+      "owner": "SSI schema and protocol maintainers",
+      "evidence": "crates/proto/proto/identity/credential/legacy/v1/sd_jwt.proto",
+      "rationale": "The generated SD-JWT VC projection owns the issuer-registered fields. Open extension claims are composed after their admission checks.",
+      "reviewBy": "2027-02-17"
+    },
+    {
+      "rule": "json-serializer",
+      "path": "crates/credential/vc/ietf-sd-jwt/src/project_claims.rs",
+      "symbol": "confirmation_projection",
+      "fingerprint": "5f0e5b1878b51a01417546ead751d18b118410f40943a0ff63333c91ada67d77",
+      "id": "json-serializer-5f0e5b1878b5",
+      "status": "policy-binding",
+      "basis": "external-wire",
+      "owner": "SSI schema and protocol maintainers",
+      "evidence": "crates/proto/proto/identity/credential/legacy/v1/sd_jwt.proto",
+      "rationale": "Serializes a JOSE-owned JWK into the generated RFC 7800 confirmation projection without redefining JWK member names.",
       "reviewBy": "2027-02-17"
     }
   ]

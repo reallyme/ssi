@@ -56,3 +56,9 @@ pub use self::__buffa::view::SdJwtArrayDigestView;
 pub use self::__buffa::view::SdJwtConfirmationView;
 #[doc(inline)]
 pub use self::__buffa::view::SdJwtKeyBindingClaimsView;
+#[doc(inline)]
+pub use self::__buffa::view::SdJwtVcRegisteredClaimsView;
+#[doc(inline)]
+pub use self::__buffa::view::SdJwtVcStatusClaimView;
+#[doc(inline)]
+pub use self::__buffa::view::SdJwtVcTokenStatusListReferenceView;

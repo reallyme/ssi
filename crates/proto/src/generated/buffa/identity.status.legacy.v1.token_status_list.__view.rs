@@ -411,6 +411,144 @@ impl<'a> ::buffa::MessageName for LegacyTokenStatusListPayloadView<'a> {
 ::buffa::impl_default_view_instance!(LegacyTokenStatusListPayloadView);
 ::buffa::impl_view_reborrow!(LegacyTokenStatusListPayloadView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(LegacyTokenStatusListPayloadView);
+/// IETF Token Status List aggregation JSON requires an array named status_lists.
+/// The status parser validates each URI and preserves the supplied spelling.
+#[derive(Clone, Default)]
+pub struct TokenStatusListAggregationDocumentView<'a> {
+    /// Field 1: `status_lists`
+    pub status_lists: ::buffa::sensitive::RepeatedView<'a, &'a str>,
+}
+impl<'a> ::core::fmt::Debug for TokenStatusListAggregationDocumentView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("TokenStatusListAggregationDocumentView")
+            .field("status_lists", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for TokenStatusListAggregationDocumentView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_lists);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop
+for TokenStatusListAggregationDocumentView<'a> {}
+impl<'a> ::core::ops::Drop for TokenStatusListAggregationDocumentView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for TokenStatusListAggregationDocumentView<'a> {
+    type Owned = super::super::TokenStatusListAggregationDocument;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.status_lists.push(__elem);
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::TokenStatusListAggregationDocument,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::TokenStatusListAggregationDocument,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::TokenStatusListAggregationDocument as ::core::default::Default>::default();
+        __owned.status_lists = self
+            .status_lists
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for TokenStatusListAggregationDocumentView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        for v in &self.status_lists {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        for v in &self.status_lists {
+            ::buffa::types::put_string_field(1u32, v, buf);
+        }
+    }
+}
+impl<'a> ::buffa::MessageName for TokenStatusListAggregationDocumentView<'a> {
+    const PACKAGE: &'static str = "identity.status.legacy.v1";
+    const NAME: &'static str = "TokenStatusListAggregationDocument";
+    const FULL_NAME: &'static str = "identity.status.legacy.v1.TokenStatusListAggregationDocument";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.status.legacy.v1.TokenStatusListAggregationDocument";
+}
+::buffa::impl_default_view_instance!(TokenStatusListAggregationDocumentView);
+::buffa::impl_view_reborrow!(TokenStatusListAggregationDocumentView);
+::buffa::unsafe_impl_view_lifetime_parametric!(TokenStatusListAggregationDocumentView);
 /// The certificate trust profile permits only these protected members.
 /// The adapter requires a JSON object and validates algorithm, type and bounds.
 #[derive(Clone, Default)]

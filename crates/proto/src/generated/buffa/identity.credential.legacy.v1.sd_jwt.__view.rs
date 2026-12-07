@@ -668,6 +668,653 @@ impl<'a> ::buffa::MessageName for SdJwtConfirmationView<'a> {
 ::buffa::impl_default_view_instance!(SdJwtConfirmationView);
 ::buffa::impl_view_reborrow!(SdJwtConfirmationView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(SdJwtConfirmationView);
+/// Issuer-owned SD-JWT VC members. The signing projection writes NumericDate
+/// and status-list indices as JSON numbers and omits optional claims when unset.
+#[derive(Clone, Default)]
+pub struct SdJwtVcRegisteredClaimsView<'a> {
+    /// Field 1: `iss`
+    pub iss: &'a str,
+    /// Field 2: `sub`
+    pub sub: ::core::option::Option<&'a str>,
+    /// Field 3: `iat`
+    pub iat: ::core::option::Option<u64>,
+    /// Field 4: `nbf`
+    pub nbf: ::core::option::Option<u64>,
+    /// Field 5: `exp`
+    pub exp: ::core::option::Option<u64>,
+    /// Field 6: `vct`
+    pub vct: ::core::option::Option<&'a str>,
+    /// Field 7: `cnf`
+    pub cnf: ::buffa::MessageFieldView<
+        super::super::__buffa::view::SdJwtConfirmationView<'a>,
+    >,
+    /// Field 8: `status`
+    pub status: ::buffa::MessageFieldView<
+        super::super::__buffa::view::SdJwtVcStatusClaimView<'a>,
+    >,
+}
+impl<'a> ::core::fmt::Debug for SdJwtVcRegisteredClaimsView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("SdJwtVcRegisteredClaimsView")
+            .field("iss", &::core::format_args!("[REDACTED]"))
+            .field("sub", &::core::format_args!("[REDACTED]"))
+            .field("iat", &::core::format_args!("[REDACTED]"))
+            .field("nbf", &::core::format_args!("[REDACTED]"))
+            .field("exp", &::core::format_args!("[REDACTED]"))
+            .field("vct", &::core::format_args!("[REDACTED]"))
+            .field("cnf", &::core::format_args!("[REDACTED]"))
+            .field("status", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for SdJwtVcRegisteredClaimsView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::SdJwtConfirmationView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::SdJwtVcStatusClaimView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.iat);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.nbf);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.exp);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.cnf);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for SdJwtVcRegisteredClaimsView<'a> {}
+impl<'a> ::core::ops::Drop for SdJwtVcRegisteredClaimsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for SdJwtVcRegisteredClaimsView<'a> {
+    type Owned = super::super::SdJwtVcRegisteredClaims;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.iss = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.sub = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.iat = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint64(&mut cur)?,
+                );
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.nbf = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint64(&mut cur)?,
+                );
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.exp = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint64(&mut cur)?,
+                );
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.vct = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
+            }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.cnf.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.cnf = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::SdJwtConfirmationView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            8u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.status.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.status = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::SdJwtVcStatusClaimView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::SdJwtVcRegisteredClaims,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::SdJwtVcRegisteredClaims,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::SdJwtVcRegisteredClaims as ::core::default::Default>::default();
+        __owned.iss = ::buffa::ProtoString::copy_from_str(self.iss);
+        __owned.sub = self.sub.map(::buffa::ProtoString::copy_from_str);
+        __owned.iat = self.iat;
+        __owned.nbf = self.nbf;
+        __owned.exp = self.exp;
+        __owned.vct = self.vct.map(::buffa::ProtoString::copy_from_str);
+        __owned.cnf = match self.cnf.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::SdJwtConfirmation,
+                    ::buffa::Inline<super::super::SdJwtConfirmation>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.status = match self.status.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::SdJwtVcStatusClaim,
+                    ::buffa::Inline<super::super::SdJwtVcStatusClaim>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for SdJwtVcRegisteredClaimsView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.iss.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.iss) as u64;
+        }
+        if let ::core::option::Option::Some(ref v) = self.sub {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(v) = self.iat {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(v) = self.nbf {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(v) = self.exp {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(ref v) = self.vct {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self.cnf.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self.status.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.iss.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.iss, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.sub {
+            ::buffa::types::put_string_field(2u32, v, buf);
+        }
+        if let ::core::option::Option::Some(v) = self.iat {
+            ::buffa::types::put_uint64_field(3u32, v, buf);
+        }
+        if let ::core::option::Option::Some(v) = self.nbf {
+            ::buffa::types::put_uint64_field(4u32, v, buf);
+        }
+        if let ::core::option::Option::Some(v) = self.exp {
+            ::buffa::types::put_uint64_field(5u32, v, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.vct {
+            ::buffa::types::put_string_field(6u32, v, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.cnf.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                7u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.status.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                8u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+}
+impl<'a> ::buffa::MessageName for SdJwtVcRegisteredClaimsView<'a> {
+    const PACKAGE: &'static str = "identity.credential.legacy.v1";
+    const NAME: &'static str = "SdJwtVcRegisteredClaims";
+    const FULL_NAME: &'static str = "identity.credential.legacy.v1.SdJwtVcRegisteredClaims";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.legacy.v1.SdJwtVcRegisteredClaims";
+}
+::buffa::impl_default_view_instance!(SdJwtVcRegisteredClaimsView);
+::buffa::impl_view_reborrow!(SdJwtVcRegisteredClaimsView);
+::buffa::unsafe_impl_view_lifetime_parametric!(SdJwtVcRegisteredClaimsView);
+/// IETF Token Status List mechanism carried by the SD-JWT VC status claim.
+#[derive(Clone, Default)]
+pub struct SdJwtVcStatusClaimView<'a> {
+    /// Field 1: `status_list`
+    pub status_list: ::buffa::MessageFieldView<
+        super::super::__buffa::view::SdJwtVcTokenStatusListReferenceView<'a>,
+    >,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for SdJwtVcStatusClaimView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("SdJwtVcStatusClaimView")
+            .field("status_list", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for SdJwtVcStatusClaimView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::SdJwtVcTokenStatusListReferenceView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_list);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for SdJwtVcStatusClaimView<'a> {}
+impl<'a> ::core::ops::Drop for SdJwtVcStatusClaimView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for SdJwtVcStatusClaimView<'a> {
+    type Owned = super::super::SdJwtVcStatusClaim;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.status_list.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.status_list = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::SdJwtVcTokenStatusListReferenceView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<super::super::SdJwtVcStatusClaim, ::buffa::DecodeError> {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<super::super::SdJwtVcStatusClaim, ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::SdJwtVcStatusClaim as ::core::default::Default>::default();
+        __owned.status_list = match self.status_list.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::SdJwtVcTokenStatusListReference,
+                    ::buffa::Inline<super::super::SdJwtVcTokenStatusListReference>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for SdJwtVcStatusClaimView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.status_list.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.status_list.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+}
+impl<'a> ::buffa::MessageName for SdJwtVcStatusClaimView<'a> {
+    const PACKAGE: &'static str = "identity.credential.legacy.v1";
+    const NAME: &'static str = "SdJwtVcStatusClaim";
+    const FULL_NAME: &'static str = "identity.credential.legacy.v1.SdJwtVcStatusClaim";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.legacy.v1.SdJwtVcStatusClaim";
+}
+::buffa::impl_default_view_instance!(SdJwtVcStatusClaimView);
+::buffa::impl_view_reborrow!(SdJwtVcStatusClaimView);
+::buffa::unsafe_impl_view_lifetime_parametric!(SdJwtVcStatusClaimView);
+#[derive(Clone, Default)]
+pub struct SdJwtVcTokenStatusListReferenceView<'a> {
+    /// Field 1: `uri`
+    pub uri: &'a str,
+    /// Field 2: `idx`
+    pub idx: u64,
+}
+impl<'a> ::core::fmt::Debug for SdJwtVcTokenStatusListReferenceView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("SdJwtVcTokenStatusListReferenceView")
+            .field("uri", &::core::format_args!("[REDACTED]"))
+            .field("idx", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for SdJwtVcTokenStatusListReferenceView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.idx);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for SdJwtVcTokenStatusListReferenceView<'a> {}
+impl<'a> ::core::ops::Drop for SdJwtVcTokenStatusListReferenceView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for SdJwtVcTokenStatusListReferenceView<'a> {
+    type Owned = super::super::SdJwtVcTokenStatusListReference;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.uri = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.idx = ::buffa::types::decode_uint64(&mut cur)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::SdJwtVcTokenStatusListReference,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::SdJwtVcTokenStatusListReference,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::SdJwtVcTokenStatusListReference as ::core::default::Default>::default();
+        __owned.uri = ::buffa::ProtoString::copy_from_str(self.uri);
+        __owned.idx = self.idx;
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for SdJwtVcTokenStatusListReferenceView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.uri.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.uri) as u64;
+        }
+        if self.idx != 0u64 {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(self.idx) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.uri.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.uri, buf);
+        }
+        if self.idx != 0u64 {
+            ::buffa::types::put_uint64_field(2u32, self.idx, buf);
+        }
+    }
+}
+impl<'a> ::buffa::MessageName for SdJwtVcTokenStatusListReferenceView<'a> {
+    const PACKAGE: &'static str = "identity.credential.legacy.v1";
+    const NAME: &'static str = "SdJwtVcTokenStatusListReference";
+    const FULL_NAME: &'static str = "identity.credential.legacy.v1.SdJwtVcTokenStatusListReference";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.legacy.v1.SdJwtVcTokenStatusListReference";
+}
+::buffa::impl_default_view_instance!(SdJwtVcTokenStatusListReferenceView);
+::buffa::impl_view_reborrow!(SdJwtVcTokenStatusListReferenceView);
+::buffa::unsafe_impl_view_lifetime_parametric!(SdJwtVcTokenStatusListReferenceView);
 /// SSI's public artifact metadata is separate from the RFC 9901 compact value.
 /// Keep its established JSON member order and explicit optional null.
 #[derive(Clone, Default)]

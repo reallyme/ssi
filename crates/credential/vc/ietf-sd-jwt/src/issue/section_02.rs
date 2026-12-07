@@ -2,36 +2,50 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_ssi_proto::generated::legacy_credential::{
+    SdJwtVcRegisteredClaims, SdJwtVcStatusClaim,
+};
+
+const MAX_STATUS_LIST_URI_BYTES: usize = 2_048;
+
+impl IetfSdJwtIssueInput {
+    /// Validate the issuance input and project the issuer-owned claims into the
+    /// generated SD-JWT VC signing format. This projection is unsigned.
+    pub fn registered_claims(&self) -> Result<SdJwtVcRegisteredClaims, IetfSdJwtVcError> {
+        validate_issue_input(self)?;
+        let confirmation = self
+            .confirmation_jwk
+            .as_ref()
+            .map(|jwk| crate::project_claims::confirmation_projection(jwk.as_jwk()))
+            .transpose()?;
+        let status = self.status_list.as_ref().map(|reference| SdJwtVcStatusClaim {
+            status_list: reference.clone().into(),
+        });
+        Ok(SdJwtVcRegisteredClaims {
+            iss: self.issuer.clone().into(),
+            sub: self.subject.clone().map(Into::into),
+            iat: self.issued_at_unix,
+            nbf: self.not_before_unix,
+            exp: self.expires_at_unix,
+            vct: self.vct.clone().map(Into::into),
+            cnf: confirmation.into(),
+            status: status.into(),
+        })
+    }
+}
+
 fn build_common_payload(
     input: &IetfSdJwtIssueInput,
 ) -> Result<crate::guard_json::JsonObjectOwner, IetfSdJwtVcError> {
+    let registered = input.registered_claims()?;
+    let mut registered_json = crate::guard_json::JsonValueOwner::new(
+        serde_json::to_value(&registered).map_err(|_| IetfSdJwtVcError::InvalidInput)?,
+    );
+    let registered_fields = registered_json
+        .as_object_mut()
+        .ok_or(IetfSdJwtVcError::InvalidInput)?;
     let mut payload = crate::guard_json::JsonObjectOwner::new();
-
-    payload.insert("iss".to_string(), Value::String(input.issuer.clone()));
-
-    if let Some(sub) = &input.subject {
-        payload.insert("sub".to_string(), Value::String(sub.clone()));
-    }
-
-    if let Some(iat) = input.issued_at_unix {
-        payload.insert("iat".to_string(), Value::Number(iat.into()));
-    }
-
-    if let Some(nbf) = input.not_before_unix {
-        payload.insert("nbf".to_string(), Value::Number(nbf.into()));
-    }
-
-    if let Some(exp) = input.expires_at_unix {
-        payload.insert("exp".to_string(), Value::Number(exp.into()));
-    }
-
-    if let Some(vct) = &input.vct {
-        payload.insert("vct".to_string(), Value::String(vct.clone()));
-    }
-
-    if let Some(jwk) = &input.confirmation_jwk {
-        payload.insert("cnf".to_string(), crate::project_claims::confirmation_claim(jwk.as_jwk())?);
-    }
+    payload.extend(core::mem::take(registered_fields));
 
     if let Some(binding) = &input.me_profile_merkle_binding {
         // This extension is namespaced and additive; it does not alter SD-JWT core semantics.
@@ -67,6 +81,24 @@ fn validate_issue_input(input: &IetfSdJwtIssueInput) -> Result<(), IetfSdJwtVcEr
             .any(|value| !json_value_within_limits(value))
     {
         return Err(IetfSdJwtVcError::InvalidInput);
+    }
+
+    if let Some(reference) = &input.status_list {
+        let uri: &str = reference.uri.as_ref();
+        if uri.len() > MAX_STATUS_LIST_URI_BYTES || iri_string::types::UriStr::new(uri).is_err() {
+            return Err(IetfSdJwtVcError::InvalidInput);
+        }
+    }
+    // Other status mechanisms can use the open public claim map. The Token
+    // Status List mechanism uses the generated status-list reference above.
+    if let Some(status) = input.public_claims.get("status") {
+        if input.status_list.is_some()
+            || status
+                .as_object()
+                .is_some_and(|object| object.contains_key("status_list"))
+        {
+            return Err(IetfSdJwtVcError::ReservedClaimKey);
+        }
     }
 
     for key in SD_JWT_STRUCTURAL_CLAIMS {

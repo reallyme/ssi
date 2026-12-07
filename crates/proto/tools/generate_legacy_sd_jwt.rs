@@ -28,6 +28,26 @@ pub(super) fn configure(
         })
         .and_then(|field| field.json_name.as_deref())
         .ok_or(GenerationError::UnsupportedSdJwtSchema)?;
+    let mut config = config;
+    for message in [
+        "SdJwtVcRegisteredClaims",
+        "SdJwtVcStatusClaim",
+        "SdJwtVcTokenStatusListReference",
+    ] {
+        config = config.message_attribute(format!("{CREDENTIAL_PACKAGE}.{message}"), SERIALIZE);
+    }
+    for member in ["sub", "iat", "nbf", "exp", "vct"] {
+        config = config.field_attribute(
+            format!("{CREDENTIAL_PACKAGE}.SdJwtVcRegisteredClaims.{member}"),
+            "#[serde(skip_serializing_if = \"Option::is_none\")]",
+        );
+    }
+    for member in ["cnf", "status"] {
+        config = config.field_attribute(
+            format!("{CREDENTIAL_PACKAGE}.SdJwtVcRegisteredClaims.{member}"),
+            "#[serde(skip_serializing_if = \"::buffa::json_helpers::skip_if::is_unset_message_field\")]",
+        );
+    }
     Ok(config
         .message_attribute(
             format!("{CREDENTIAL_PACKAGE}.LegacySdJwtDisclosure"),

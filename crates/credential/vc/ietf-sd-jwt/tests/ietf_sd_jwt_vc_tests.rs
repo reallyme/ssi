@@ -22,7 +22,8 @@ use identity_vc_ietf_sd_jwt::issue_ietf_sd_jwt_vc_deterministic;
 use identity_vc_ietf_sd_jwt::{
     extract_me_profile_merkle_binding, issue_ietf_sd_jwt_vc, verify_ietf_sd_jwt_vc,
     verify_me_profile_merkle_binding, IetfSdJwtIssueInput, IetfSdJwtJwtType,
-    IetfSdJwtTemporalPolicy, IetfSdJwtVcError, MeProfileMerkleBinding, ME_PROFILE_EXTENSION_CLAIM,
+    IetfSdJwtTemporalPolicy, IetfSdJwtTokenStatusListReference, IetfSdJwtVcError,
+    MeProfileMerkleBinding, ME_PROFILE_EXTENSION_CLAIM,
 };
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde_json::{json, Map, Value};
@@ -114,6 +115,66 @@ fn issue_output_is_valid_ietf_compact_with_trailing_tilde() {
     assert!(payload.get("given_name").is_none());
     assert!(payload.get("family_name").is_none());
     assert!(payload.get("age_over_18").is_none());
+}
+
+#[test]
+fn signs_generated_status_list_reference_and_rejects_an_open_claim_override() {
+    let (issuer_pub, issuer_priv) = generate_keypair(Algorithm::Ed25519).expect("keygen");
+    let issuer_jwk = issuer_jwk_from_public_key(&issuer_pub);
+    let uri = "https://EXAMPLE.test/status/%2f";
+    let reference = IetfSdJwtTokenStatusListReference::default()
+        .with_uri(uri)
+        .with_idx(0);
+    let mut input = IetfSdJwtIssueInput::new("did:example:issuer");
+    input.status_list = Some(reference.clone());
+
+    let issued = issue_ietf_sd_jwt_vc(&input, &issuer_jwk, &issuer_priv).expect("issue");
+    let (_, signed_payload) = decode_jwt_header_payload(&issued.issuer_signed_jwt);
+    let registered_json = serde_json::to_value(
+        input
+            .registered_claims()
+            .expect("generated registered claims"),
+    )
+    .expect("registered claims JSON");
+    assert_eq!(registered_json.get("status"), signed_payload.get("status"));
+    assert_eq!(
+        signed_payload
+            .pointer("/status/status_list/uri")
+            .and_then(Value::as_str),
+        Some(uri),
+    );
+    assert_eq!(
+        signed_payload
+            .pointer("/status/status_list/idx")
+            .and_then(Value::as_u64),
+        Some(0),
+    );
+    assert!(issued.disclosures.is_empty());
+    verify_ietf_sd_jwt_vc(
+        &issued.to_compact().expect("compact"),
+        &issuer_jwk,
+        &issuer_pub,
+        &VERIFY_TEMPORAL_POLICY,
+    )
+    .expect("verify generated status reference");
+
+    let mut public_override = IetfSdJwtIssueInput::new("did:example:issuer");
+    public_override.public_claims.insert(
+        "status".into(),
+        signed_payload
+            .get("status")
+            .expect("signed status claim")
+            .clone(),
+    );
+    assert!(matches!(
+        issue_ietf_sd_jwt_vc(&public_override, &issuer_jwk, &issuer_priv),
+        Err(IetfSdJwtVcError::ReservedClaimKey)
+    ));
+    input.status_list = Some(reference.with_uri("/relative-status-list"));
+    assert!(matches!(
+        issue_ietf_sd_jwt_vc(&input, &issuer_jwk, &issuer_priv),
+        Err(IetfSdJwtVcError::InvalidInput)
+    ));
 }
 
 #[test]

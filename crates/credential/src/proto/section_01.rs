@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use crate::{
-    AssuranceLevel, CredentialEnvelope, CredentialError, CredentialInvalidReason, CredentialKind,
+    AssuranceLevel, CredentialEnvelope, CredentialError, CredentialKind,
     CredentialStatus, CredentialSubject, CredentialSubjectIdentifier, HolderBinding,
     IssuerIdentifier, UnixSeconds, X509SubjectReference, validate_credential_unsigned_envelope,
 };
 #[cfg(feature = "proto")]
 use crate::{
-    CredentialProtoField, CredentialProtoReason, PublicKeyIdentity, validate_credential_envelope,
+    CredentialInvalidReason, CredentialProtoField, CredentialProtoReason, PublicKeyIdentity,
+    validate_credential_envelope,
 };
 #[cfg(feature = "proto")]
 use buffa::Enumeration;

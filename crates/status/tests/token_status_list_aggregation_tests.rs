@@ -11,27 +11,44 @@ use reallyme_credential_status::{
     MAX_STATUS_AGGREGATION_BYTES, MAX_STATUS_AGGREGATION_URIS, MAX_STATUS_AGGREGATION_URI_BYTES,
 };
 
+use reallyme_ssi_proto::{
+    generated::legacy_token_status::TokenStatusListAggregationDocument, GuardedJsonString,
+};
+
+fn generated_document(references: &[&str]) -> TokenStatusListAggregationDocument {
+    TokenStatusListAggregationDocument {
+        status_lists: references
+            .iter()
+            .map(|reference| GuardedJsonString::from(*reference))
+            .collect::<Vec<_>>()
+            .into(),
+    }
+}
+
+fn aggregation_json(references: &[&str]) -> Vec<u8> {
+    serde_json::to_vec(&generated_document(references)).expect("generated aggregation JSON")
+}
+
 #[test]
 fn preserves_uri_spelling_and_order_and_accepts_extensions() {
-    let document = br#"{
-        "status_lists": [
-            "https://EXAMPLE.com/a%2fb",
-            "urn:example:status",
-            "https://EXAMPLE.com/a%2fb"
-        ],
-        "extension": {"count":3}
-    }"#;
-    let parsed = parse_token_status_list_aggregation(document).expect("valid aggregation");
-    assert_eq!(
-        parsed.status_lists().collect::<Vec<_>>(),
-        [
-            "https://EXAMPLE.com/a%2fb",
-            "urn:example:status",
-            "https://EXAMPLE.com/a%2fb"
-        ]
-    );
-    let empty =
-        parse_token_status_list_aggregation(br#"{"status_lists":[]}"#).expect("empty aggregation");
+    let references = [
+        "https://EXAMPLE.com/a%2fb",
+        "urn:example:status",
+        "https://EXAMPLE.com/a%2fb",
+    ];
+    let mut document = serde_json::to_value(generated_document(&references))
+        .expect("generated aggregation object");
+    document
+        .as_object_mut()
+        .expect("aggregation serializes as an object")
+        .insert("extension".into(), serde_json::json!({"count": 3}));
+    let document = serde_json::to_vec(&document).expect("aggregation with extension");
+    let parsed = parse_token_status_list_aggregation(&document).expect("valid aggregation");
+    assert_eq!(parsed.status_lists().collect::<Vec<_>>(), references);
+
+    let empty_json = aggregation_json(&[]);
+    assert_eq!(empty_json, br#"{"status_lists":[]}"#);
+    let empty = parse_token_status_list_aggregation(&empty_json).expect("empty aggregation");
     assert_eq!(empty.status_lists().len(), 0);
 }
 
@@ -81,9 +98,9 @@ fn rejects_relative_references_and_malformed_uri_syntax() {
         "https://example.com/\nlist",
         "https:\\example.com\\list",
     ] {
-        let document = serde_json::json!({"status_lists":[reference]}).to_string();
+        let document = aggregation_json(&[reference]);
         assert!(matches!(
-            parse_token_status_list_aggregation(document.as_bytes()),
+            parse_token_status_list_aggregation(&document),
             Err(Error::InvalidUri)
         ));
     }
@@ -95,7 +112,7 @@ fn accepts_exact_limits_and_rejects_oversized_input_arrays_and_strings() {
     let uri_limit = usize::try_from(MAX_STATUS_AGGREGATION_URI_BYTES).expect("URI limit fits");
     let uri_count = usize::try_from(MAX_STATUS_AGGREGATION_URIS).expect("entry limit fits");
 
-    let mut padded = br#"{"status_lists":[]}"#.to_vec();
+    let mut padded = aggregation_json(&[]);
     padded.resize(byte_limit, b' ');
     assert!(parse_token_status_list_aggregation(&padded).is_ok());
     padded.push(b' ');
@@ -105,26 +122,25 @@ fn accepts_exact_limits_and_rejects_oversized_input_arrays_and_strings() {
     ));
 
     let mut references = vec!["urn:example:status"; uri_count];
-    let document = serde_json::json!({"status_lists":references}).to_string();
-    let parsed =
-        parse_token_status_list_aggregation(document.as_bytes()).expect("array at entry limit");
+    let document = aggregation_json(&references);
+    let parsed = parse_token_status_list_aggregation(&document).expect("array at entry limit");
     assert_eq!(parsed.status_lists().len(), uri_count);
     references.push("urn:example:next");
-    let document = serde_json::json!({"status_lists":references}).to_string();
+    let document = aggregation_json(&references);
     assert!(matches!(
-        parse_token_status_list_aggregation(document.as_bytes()),
+        parse_token_status_list_aggregation(&document),
         Err(Error::ResourceLimit)
     ));
 
     let prefix = "urn:";
     let tail = uri_limit.checked_sub(prefix.len()).expect("prefix fits");
     let mut uri = format!("{prefix}{}", "x".repeat(tail));
-    let document = serde_json::json!({"status_lists":[uri]}).to_string();
-    assert!(parse_token_status_list_aggregation(document.as_bytes()).is_ok());
+    let document = aggregation_json(&[&uri]);
+    assert!(parse_token_status_list_aggregation(&document).is_ok());
     uri.push('x');
-    let document = serde_json::json!({"status_lists":[uri]}).to_string();
+    let document = aggregation_json(&[&uri]);
     assert!(matches!(
-        parse_token_status_list_aggregation(document.as_bytes()),
+        parse_token_status_list_aggregation(&document),
         Err(Error::ResourceLimit)
     ));
 }

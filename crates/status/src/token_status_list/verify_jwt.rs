@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::fmt::Formatter;
-
 use reallyme_codec::{
     base64::{base64_to_bytes, bytes_to_base64},
     base64url::base64url_to_bytes,
@@ -15,8 +13,6 @@ use reallyme_jose::jwt::{
     MAX_COMPACT_JWT_BYTES,
 };
 use reallyme_ssi_proto::generated::legacy_token_status::TokenStatusX5cProtectedHeader;
-use serde::de::{value::MapAccessDeserializer, MapAccess, Visitor};
-use serde::Deserialize;
 use zeroize::Zeroizing;
 
 use super::check_freshness::check_freshness;
@@ -28,36 +24,12 @@ use super::model::{
     STATUS_LIST_JWT_MEDIA_TYPE, STATUS_LIST_JWT_TYPE,
 };
 
+use super::model::starts_with_json_object;
+
 const ACCEPTED_TYPES: &[&str] = &[STATUS_LIST_JWT_TYPE];
 const MAX_X5C_PROTECTED_HEADER_BYTES: usize = 524_288;
 const MAX_X5C_PROTECTED_HEADER_ENCODED_BYTES: usize = 699_052;
 const MAX_X5C_CERTIFICATE_ENCODED_BYTES: usize = 87_384;
-
-// Enforce object admission before invoking the generated field decoder.
-// Serde structs also accept positional sequences, which this trust boundary
-// has always rejected.
-struct X5cProtectedHeader(TokenStatusX5cProtectedHeader);
-
-impl<'de> Deserialize<'de> for X5cProtectedHeader {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer.deserialize_map(X5cProtectedHeaderVisitor)
-    }
-}
-
-struct X5cProtectedHeaderVisitor;
-
-impl<'de> Visitor<'de> for X5cProtectedHeaderVisitor {
-    type Value = X5cProtectedHeader;
-
-    fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("a bounded Token Status List x5c protected header")
-    }
-
-    fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
-        TokenStatusX5cProtectedHeader::deserialize(MapAccessDeserializer::new(map))
-            .map(X5cProtectedHeader)
-    }
-}
 
 /// Verify, validate, and decompress a compact Token Status List JWT.
 ///
@@ -207,20 +179,20 @@ fn parse_x5c_protected_header(jwt: &str) -> Result<Zeroizing<Vec<Vec<u8>>>, Toke
             (TokenStatusListError::InvalidCertificateChain).into(),
         ))
     })?);
-    if protected.is_empty() || protected.len() > MAX_X5C_PROTECTED_HEADER_BYTES {
+    if protected.len() > MAX_X5C_PROTECTED_HEADER_BYTES || !starts_with_json_object(&protected) {
         return Err(TokenStatusListError::InvalidCertificateChain);
     }
-    let header: X5cProtectedHeader = serde_json::from_slice(&protected)
+    let header: TokenStatusX5cProtectedHeader = serde_json::from_slice(&protected)
         .map_err(|_| TokenStatusListError::InvalidCertificateChain)?;
     // JOSE permits the application/ shorthand and ASCII case-insensitive media
     // types. Apply that same admission rule before resolving a certificate path.
-    let media_type = header.0.typ.as_ref();
+    let media_type = header.typ.as_ref();
     let valid_type = STATUS_LIST_JWT_TYPE.eq_ignore_ascii_case(media_type)
         || STATUS_LIST_JWT_MEDIA_TYPE.eq_ignore_ascii_case(media_type);
-    if header.0.alg.as_ref() != "ES256" || !valid_type {
+    if header.alg.as_ref() != "ES256" || !valid_type {
         return Err(TokenStatusListError::InvalidCertificateChain);
     }
-    let encoded_chain = &header.0.x5c;
+    let encoded_chain = &header.x5c;
     if encoded_chain.is_empty() || encoded_chain.len() > MAX_TOKEN_STATUS_X5C_CERTIFICATES {
         return Err(TokenStatusListError::InvalidCertificateChain);
     }

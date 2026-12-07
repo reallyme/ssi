@@ -54,6 +54,8 @@ pub use me_profile::{
     verify_me_profile_merkle_binding, MeProfileMerkleBinding, ME_PROFILE_EXTENSION_CLAIM,
 };
 pub use payload::SdJwtDisclosure;
+/// Generated IETF Token Status List reference for SD-JWT VC issuance.
+pub use reallyme_ssi_proto::generated::legacy_credential::SdJwtVcTokenStatusListReference as IetfSdJwtTokenStatusListReference;
 #[cfg(feature = "conformance-vectors")]
 pub use rfc9901::issue_rfc9901_sd_jwt_deterministic;
 pub use rfc9901::{

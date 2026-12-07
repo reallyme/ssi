@@ -27,4 +27,6 @@ pub use self::__buffa::view::LegacyTokenStatusListClaimsView;
 #[doc(inline)]
 pub use self::__buffa::view::LegacyTokenStatusListPayloadView;
 #[doc(inline)]
+pub use self::__buffa::view::TokenStatusListAggregationDocumentView;
+#[doc(inline)]
 pub use self::__buffa::view::TokenStatusX5cProtectedHeaderView;

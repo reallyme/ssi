@@ -4,13 +4,13 @@
 
 use iri_string::types::UriStr;
 use reallyme_codec::json::{self, ErrorReason as JsonReason};
-use reallyme_ssi_proto::GuardedJsonString;
-use serde::{
-    de::{Error as _, IgnoredAny, MapAccess, Visitor},
-    Deserialize, Deserializer,
+use reallyme_ssi_proto::{
+    generated::legacy_token_status::TokenStatusListAggregationDocument, GuardedJsonString,
 };
 use thiserror::Error;
 use zeroize::ZeroizeOnDrop;
+
+use super::model::starts_with_json_object;
 
 /// Maximum JSON document size for an IETF status-list aggregation.
 pub const MAX_STATUS_AGGREGATION_BYTES: u64 = 256 * 1024;
@@ -26,7 +26,7 @@ const MAX_JSON_WORK_BYTES: u64 = 4 * 1024 * 1024;
 /// A bounded draft-21 aggregation with syntactically valid URI strings.
 #[derive(ZeroizeOnDrop)]
 pub struct TokenStatusListAggregation {
-    status_lists: Vec<GuardedJsonString>,
+    document: TokenStatusListAggregationDocument,
 }
 
 impl TokenStatusListAggregation {
@@ -35,7 +35,10 @@ impl TokenStatusListAggregation {
     /// Apply retrieval policy to each URI before fetching it. The parser
     /// preserves duplicates in the array, so callers may deduplicate requests.
     pub fn status_lists(&self) -> impl ExactSizeIterator<Item = &str> {
-        self.status_lists.iter().map(GuardedJsonString::as_str)
+        self.document
+            .status_lists
+            .iter()
+            .map(GuardedJsonString::as_str)
     }
 }
 
@@ -55,43 +58,6 @@ pub enum TokenStatusListAggregationError {
     /// A list reference is not an RFC 3986 URI.
     #[error("invalid status list aggregation URI")]
     InvalidUri,
-}
-
-struct AggregationDocument {
-    status_lists: Vec<GuardedJsonString>,
-}
-
-impl<'de> Deserialize<'de> for AggregationDocument {
-    fn deserialize<D: Deserializer<'de>>(input: D) -> Result<Self, D::Error> {
-        // An explicit map visitor prevents positional arrays from being
-        // accepted as Serde's alternate struct representation.
-        struct DocumentVisitor;
-        impl<'de> Visitor<'de> for DocumentVisitor {
-            type Value = AggregationDocument;
-
-            fn expecting(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-                formatter.write_str("a status list aggregation object")
-            }
-
-            fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
-                let mut status_lists = None;
-                while let Some(key) = map.next_key::<GuardedJsonString>()? {
-                    match key.as_str() {
-                        "status_lists" => status_lists = Some(map.next_value()?),
-                        _ => {
-                            map.next_value::<IgnoredAny>()?;
-                        }
-                    }
-                }
-                Ok(AggregationDocument {
-                    status_lists: status_lists
-                        .ok_or_else(|| A::Error::missing_field("status_lists"))?,
-                })
-            }
-        }
-
-        input.deserialize_map(DocumentVisitor)
-    }
 }
 
 /// Parse the JSON document defined by Token Status List draft 21, section 9.3.
@@ -114,8 +80,8 @@ pub fn parse_token_status_list_aggregation(
         total_string_bytes: Some(MAX_STATUS_AGGREGATION_BYTES),
         work_bytes: Some(MAX_JSON_WORK_BYTES),
     };
-    let document: AggregationDocument =
-        json::from_slice(body, Some(&limits)).map_err(|error| match error.reason() {
+    let document: TokenStatusListAggregationDocument = json::from_slice(body, Some(&limits))
+        .map_err(|error| match error.reason() {
             JsonReason::CODEC_ERROR_REASON_CANONICAL_JSON_DUPLICATE_PROPERTY => {
                 Error::DuplicateField
             }
@@ -128,10 +94,13 @@ pub fn parse_token_status_list_aggregation(
             | JsonReason::CODEC_ERROR_REASON_CANONICAL_JSON_WORK_LIMIT => Error::ResourceLimit,
             _ => Error::MalformedDocument,
         })?;
-    for reference in &document.status_lists {
+    // The generated Serde projection accepts positional input. Require the
+    // IETF object only after Codec has enforced all document limits.
+    if !starts_with_json_object(body) {
+        return Err(Error::MalformedDocument);
+    }
+    for reference in document.status_lists.iter() {
         UriStr::new(reference.as_str()).map_err(|_| Error::InvalidUri)?;
     }
-    Ok(TokenStatusListAggregation {
-        status_lists: document.status_lists,
-    })
+    Ok(TokenStatusListAggregation { document })
 }

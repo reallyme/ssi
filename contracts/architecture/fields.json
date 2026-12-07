@@ -422,6 +422,30 @@
       "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
     },
     {
+      "field": "identity.credential.legacy.v1.SdJwtVcRegisteredClaims.iss",
+      "fingerprint": "dc8ea8424456ab9bb1c20d15290adb9ec3e37eef884f853524818694586d8e03",
+      "semantics": "text",
+      "rationale": "SD-JWT VC issuer-owned string projected into the signed JWT without changing its spelling."
+    },
+    {
+      "field": "identity.credential.legacy.v1.SdJwtVcRegisteredClaims.sub",
+      "fingerprint": "cc8a099c9db2892020adb2971393d95d190f1f2b47c6f08c04143a5a93a86aad",
+      "semantics": "text",
+      "rationale": "SD-JWT VC issuer-owned string projected into the signed JWT without changing its spelling."
+    },
+    {
+      "field": "identity.credential.legacy.v1.SdJwtVcRegisteredClaims.vct",
+      "fingerprint": "37888007c878fd57184624d49b03d9fa21a83f8e44d7d50a6e70c46fabe4114d",
+      "semantics": "text",
+      "rationale": "SD-JWT VC issuer-owned string projected into the signed JWT without changing its spelling."
+    },
+    {
+      "field": "identity.credential.legacy.v1.SdJwtVcTokenStatusListReference.uri",
+      "fingerprint": "0b712bc7ea6816bd67b1a8956b8ef9376fa4ca8d4deaeded06523b7c6217cd41",
+      "semantics": "text",
+      "rationale": "SD-JWT VC issuer-owned string projected into the signed JWT without changing its spelling."
+    },
+    {
       "field": "identity.credential.mdoc.legacy.v1.DeviceKeyAuthorizations.name_spaces",
       "fingerprint": "9712c96e28c569333257001c59d5b56b027bfc5e870eeaa16dda6ec011e1a0f4",
       "semantics": "text",
@@ -2280,6 +2304,12 @@
       "fingerprint": "1b0024cd76a800ec134d4354bd1e8af75c08dbde219c410c84071388f064f9c5",
       "semantics": "text",
       "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.status.legacy.v1.TokenStatusListAggregationDocument.status_lists",
+      "fingerprint": "bce50dce809126878a1946b51ff5b5b05319d38b614b13b61f9acfac2a689bc3",
+      "semantics": "text",
+      "rationale": "IETF Token Status List aggregation URIs retain their original spelling. The status-list parser validates each reference before exposing it to callers."
     },
     {
       "field": "identity.status.legacy.v1.TokenStatusX5cProtectedHeader.alg",

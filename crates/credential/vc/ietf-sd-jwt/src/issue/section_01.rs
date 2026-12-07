@@ -25,7 +25,9 @@ use crate::sensitive::{
     compact_capacity, json_value_within_limits, zeroize_json_map, zeroize_strings,
     MAX_SD_JWT_DISCLOSURES, MAX_SD_JWT_ISSUER_BYTES, MAX_SD_JWT_SALT_BYTES,
 };
-use crate::{error::IetfSdJwtVcError, payload::SdJwtDisclosure};
+use crate::{
+    error::IetfSdJwtVcError, payload::SdJwtDisclosure, IetfSdJwtTokenStatusListReference,
+};
 
 
 /// Hash algorithms permitted for RFC 9901 disclosure digests.
@@ -82,6 +84,8 @@ pub struct IetfSdJwtIssueInput {
     pub vct: Option<String>,
     /// Optional holder key written to the issuer-signed `cnf` claim.
     pub confirmation_jwk: Option<ProtectedJwk>,
+    /// Optional IETF Status List reference written to the issuer-signed status claim.
+    pub status_list: Option<IetfSdJwtTokenStatusListReference>,
     /// Optional Me Profile commitment carried in the `me_zk` extension.
     pub me_profile_merkle_binding: Option<MeProfileMerkleBinding>,
     /// Claims kept visible in the issuer payload.
@@ -106,6 +110,7 @@ impl Zeroize for IetfSdJwtIssueInput {
     fn zeroize(&mut self) {
         self.issuer.zeroize();
         self.confirmation_jwk.zeroize();
+        self.status_list.zeroize();
         if let Some(value) = &mut self.subject {
             value.zeroize();
         }
@@ -142,6 +147,7 @@ impl IetfSdJwtIssueInput {
             expires_at_unix: None,
             vct: None,
             confirmation_jwk: None,
+            status_list: None,
             me_profile_merkle_binding: None,
             public_claims: Map::new(),
             selective_claims: Map::new(),
@@ -327,7 +333,6 @@ pub(crate) fn issue_ietf_sd_jwt_vc_with_rng<R: SaltRng>(
     issuer_private_key: &[u8],
     rng: &mut R,
 ) -> Result<IetfSdJwtIssueOutput, IetfSdJwtVcError> {
-    validate_issue_input(input)?;
 
     let mut payload = build_common_payload(input)?;
 
@@ -397,7 +402,6 @@ pub(crate) fn issue_ietf_sd_jwt_vc_with_signer_and_rng<R: SaltRng>(
     signer: &dyn Signer,
     rng: &mut R,
 ) -> Result<IetfSdJwtIssueOutput, IetfSdJwtVcError> {
-    validate_issue_input(input)?;
 
     let mut payload = build_common_payload(input)?;
 

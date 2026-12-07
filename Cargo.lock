@@ -1566,6 +1566,7 @@ dependencies = [
 name = "identity-vc-ietf-sd-jwt"
 version = "0.9.0"
 dependencies = [
+ "iri-string",
  "js-sys",
  "reallyme-codec-base64url",
  "reallyme-crypto",

@@ -703,6 +703,662 @@ impl ::buffa::Message for SdJwtConfirmation {
         self.jwk = ::core::default::Default::default();
     }
 }
+/// Issuer-owned SD-JWT VC members. The signing projection writes NumericDate
+/// and status-list indices as JSON numbers and omits optional claims when unset.
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize)]
+pub struct SdJwtVcRegisteredClaims {
+    /// Field 1: `iss`
+    pub iss: ::buffa_types::sensitive::SecretString,
+    /// Field 2: `sub`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sub: ::core::option::Option<::buffa_types::sensitive::SecretString>,
+    /// Field 3: `iat`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub iat: ::core::option::Option<u64>,
+    /// Field 4: `nbf`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nbf: ::core::option::Option<u64>,
+    /// Field 5: `exp`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exp: ::core::option::Option<u64>,
+    /// Field 6: `vct`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vct: ::core::option::Option<::buffa_types::sensitive::SecretString>,
+    /// Field 7: `cnf`
+    #[serde(
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub cnf: ::buffa::MessageField<
+        SdJwtConfirmation,
+        ::buffa::Inline<SdJwtConfirmation>,
+    >,
+    /// Field 8: `status`
+    #[serde(
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    pub status: ::buffa::MessageField<
+        SdJwtVcStatusClaim,
+        ::buffa::Inline<SdJwtVcStatusClaim>,
+    >,
+}
+impl ::core::fmt::Debug for SdJwtVcRegisteredClaims {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("SdJwtVcRegisteredClaims")
+            .field("iss", &::core::format_args!("[REDACTED]"))
+            .field("sub", &::core::format_args!("[REDACTED]"))
+            .field("iat", &::core::format_args!("[REDACTED]"))
+            .field("nbf", &::core::format_args!("[REDACTED]"))
+            .field("exp", &::core::format_args!("[REDACTED]"))
+            .field("vct", &::core::format_args!("[REDACTED]"))
+            .field("cnf", &::core::format_args!("[REDACTED]"))
+            .field("status", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl SdJwtVcRegisteredClaims {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.legacy.v1.SdJwtVcRegisteredClaims";
+}
+impl SdJwtVcRegisteredClaims {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::iss`] to `value`, consuming and returning `self`.
+    pub fn with_iss(
+        mut self,
+        value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.iss);
+        self.iss = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::sub`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_sub(
+        mut self,
+        value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.sub);
+        self.sub = ::core::option::Option::Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::iat`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_iat(mut self, value: u64) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.iat);
+        self.iat = ::core::option::Option::Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::nbf`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_nbf(mut self, value: u64) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.nbf);
+        self.nbf = ::core::option::Option::Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::exp`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_exp(mut self, value: u64) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.exp);
+        self.exp = ::core::option::Option::Some(value);
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::vct`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_vct(
+        mut self,
+        value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.vct);
+        self.vct = ::core::option::Option::Some(value.into());
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::cnf`] to `value`, consuming and returning `self`.
+    pub fn with_cnf(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<SdJwtConfirmation, ::buffa::Inline<SdJwtConfirmation>>,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.cnf);
+        self.cnf = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::status`] to `value`, consuming and returning `self`.
+    pub fn with_status(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                SdJwtVcStatusClaim,
+                ::buffa::Inline<SdJwtVcStatusClaim>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
+        self.status = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<SdJwtConfirmation>();
+    __requires_wipe_owner::<SdJwtVcStatusClaim>();
+};
+impl ::buffa::sensitive::Zeroize for SdJwtVcRegisteredClaims {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.iss);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.sub);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.iat);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.nbf);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.exp);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.vct);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.cnf);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for SdJwtVcRegisteredClaims {}
+impl ::core::ops::Drop for SdJwtVcRegisteredClaims {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(SdJwtVcRegisteredClaims);
+impl ::buffa::MessageName for SdJwtVcRegisteredClaims {
+    const PACKAGE: &'static str = "identity.credential.legacy.v1";
+    const NAME: &'static str = "SdJwtVcRegisteredClaims";
+    const FULL_NAME: &'static str = "identity.credential.legacy.v1.SdJwtVcRegisteredClaims";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.legacy.v1.SdJwtVcRegisteredClaims";
+}
+impl ::buffa::Message for SdJwtVcRegisteredClaims {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.iss.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.iss) as u64;
+        }
+        if let ::core::option::Option::Some(ref v) = self.sub {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(v) = self.iat {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(v) = self.nbf {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(v) = self.exp {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(ref v) = self.vct {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self.cnf.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self.status.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.iss.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.iss, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.sub {
+            ::buffa::types::put_string_field(2u32, v, buf);
+        }
+        if let ::core::option::Option::Some(v) = self.iat {
+            ::buffa::types::put_uint64_field(3u32, v, buf);
+        }
+        if let ::core::option::Option::Some(v) = self.nbf {
+            ::buffa::types::put_uint64_field(4u32, v, buf);
+        }
+        if let ::core::option::Option::Some(v) = self.exp {
+            ::buffa::types::put_uint64_field(5u32, v, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.vct {
+            ::buffa::types::put_string_field(6u32, v, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.cnf.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                7u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.status.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                8u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.iss = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.sub = ::core::option::Option::Some(
+                    ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                );
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.iat = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint64(buf)?,
+                );
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.nbf = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint64(buf)?,
+                );
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.exp = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint64(buf)?,
+                );
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.vct = ::core::option::Option::Some(
+                    ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                );
+            }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.cnf.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            8u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.status.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.iss = ::core::default::Default::default();
+        self.sub = ::core::option::Option::None;
+        self.iat = ::core::option::Option::None;
+        self.nbf = ::core::option::Option::None;
+        self.exp = ::core::option::Option::None;
+        self.vct = ::core::option::Option::None;
+        self.cnf = ::buffa::MessageField::none();
+        self.status = ::buffa::MessageField::none();
+    }
+}
+/// IETF Token Status List mechanism carried by the SD-JWT VC status claim.
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize)]
+pub struct SdJwtVcStatusClaim {
+    /// Field 1: `status_list`
+    pub status_list: ::buffa::MessageField<
+        SdJwtVcTokenStatusListReference,
+        ::buffa::Inline<SdJwtVcTokenStatusListReference>,
+    >,
+}
+impl ::core::fmt::Debug for SdJwtVcStatusClaim {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("SdJwtVcStatusClaim")
+            .field("status_list", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl SdJwtVcStatusClaim {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.legacy.v1.SdJwtVcStatusClaim";
+}
+impl SdJwtVcStatusClaim {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::status_list`] to `value`, consuming and returning `self`.
+    pub fn with_status_list(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                SdJwtVcTokenStatusListReference,
+                ::buffa::Inline<SdJwtVcTokenStatusListReference>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_list);
+        self.status_list = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<SdJwtVcTokenStatusListReference>();
+};
+impl ::buffa::sensitive::Zeroize for SdJwtVcStatusClaim {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_list);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for SdJwtVcStatusClaim {}
+impl ::core::ops::Drop for SdJwtVcStatusClaim {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(SdJwtVcStatusClaim);
+impl ::buffa::MessageName for SdJwtVcStatusClaim {
+    const PACKAGE: &'static str = "identity.credential.legacy.v1";
+    const NAME: &'static str = "SdJwtVcStatusClaim";
+    const FULL_NAME: &'static str = "identity.credential.legacy.v1.SdJwtVcStatusClaim";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.legacy.v1.SdJwtVcStatusClaim";
+}
+impl ::buffa::Message for SdJwtVcStatusClaim {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.status_list.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.status_list.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.status_list.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.status_list = ::buffa::MessageField::none();
+    }
+}
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize)]
+pub struct SdJwtVcTokenStatusListReference {
+    /// Field 1: `uri`
+    pub uri: ::buffa_types::sensitive::SecretString,
+    /// Field 2: `idx`
+    pub idx: u64,
+}
+impl ::core::fmt::Debug for SdJwtVcTokenStatusListReference {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("SdJwtVcTokenStatusListReference")
+            .field("uri", &::core::format_args!("[REDACTED]"))
+            .field("idx", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl SdJwtVcTokenStatusListReference {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.legacy.v1.SdJwtVcTokenStatusListReference";
+}
+impl SdJwtVcTokenStatusListReference {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::uri`] to `value`, consuming and returning `self`.
+    pub fn with_uri(
+        mut self,
+        value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.uri);
+        self.uri = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::idx`] to `value`, consuming and returning `self`.
+    pub fn with_idx(mut self, value: u64) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.idx);
+        self.idx = value;
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+};
+impl ::buffa::sensitive::Zeroize for SdJwtVcTokenStatusListReference {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.uri);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.idx);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for SdJwtVcTokenStatusListReference {}
+impl ::core::ops::Drop for SdJwtVcTokenStatusListReference {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(SdJwtVcTokenStatusListReference);
+impl ::buffa::MessageName for SdJwtVcTokenStatusListReference {
+    const PACKAGE: &'static str = "identity.credential.legacy.v1";
+    const NAME: &'static str = "SdJwtVcTokenStatusListReference";
+    const FULL_NAME: &'static str = "identity.credential.legacy.v1.SdJwtVcTokenStatusListReference";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.legacy.v1.SdJwtVcTokenStatusListReference";
+}
+impl ::buffa::Message for SdJwtVcTokenStatusListReference {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.uri.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.uri) as u64;
+        }
+        if self.idx != 0u64 {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(self.idx) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.uri.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.uri, buf);
+        }
+        if self.idx != 0u64 {
+            ::buffa::types::put_uint64_field(2u32, self.idx, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.uri = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.idx = ::buffa::types::decode_uint64(buf)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.uri = ::core::default::Default::default();
+        self.idx = 0u64;
+    }
+}
 /// SSI's public artifact metadata is separate from the RFC 9901 compact value.
 /// Keep its established JSON member order and explicit optional null.
 #[derive(Clone, PartialEq, Default)]

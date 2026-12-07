@@ -528,6 +528,133 @@ impl ::buffa::Message for LegacyTokenStatusListPayload {
         self.aggregation_uri = ::core::option::Option::None;
     }
 }
+/// IETF Token Status List aggregation JSON requires an array named status_lists.
+/// The status parser validates each URI and preserves the supplied spelling.
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize, ::serde::Deserialize)]
+#[serde(rename = "TokenStatusListAggregationDocument")]
+pub struct TokenStatusListAggregationDocument {
+    /// Field 1: `status_lists`
+    pub status_lists: ::buffa::sensitive::List<crate::GuardedJsonString>,
+}
+impl ::core::fmt::Debug for TokenStatusListAggregationDocument {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("TokenStatusListAggregationDocument")
+            .field("status_lists", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl TokenStatusListAggregationDocument {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.status.legacy.v1.TokenStatusListAggregationDocument";
+}
+impl TokenStatusListAggregationDocument {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::status_lists`] to `value`, consuming and returning `self`.
+    pub fn with_status_lists(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::sensitive::List<crate::GuardedJsonString>,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_lists);
+        self.status_lists = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+    __requires_wipe_owner::<::buffa::sensitive::List<crate::GuardedJsonString>>();
+};
+impl ::buffa::sensitive::Zeroize for TokenStatusListAggregationDocument {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.status_lists);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for TokenStatusListAggregationDocument {}
+impl ::core::ops::Drop for TokenStatusListAggregationDocument {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(TokenStatusListAggregationDocument);
+impl ::buffa::MessageName for TokenStatusListAggregationDocument {
+    const PACKAGE: &'static str = "identity.status.legacy.v1";
+    const NAME: &'static str = "TokenStatusListAggregationDocument";
+    const FULL_NAME: &'static str = "identity.status.legacy.v1.TokenStatusListAggregationDocument";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.status.legacy.v1.TokenStatusListAggregationDocument";
+}
+impl ::buffa::Message for TokenStatusListAggregationDocument {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        for v in self.status_lists.iter() {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        for v in self.status_lists.iter() {
+            ::buffa::types::put_string_field(1u32, v, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.status_lists.push(__elem);
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        ::buffa::ProtoList::clear(&mut self.status_lists);
+    }
+}
 /// The certificate trust profile permits only these protected members.
 /// The adapter requires a JSON object and validates algorithm, type and bounds.
 #[derive(Clone, PartialEq, Default)]
