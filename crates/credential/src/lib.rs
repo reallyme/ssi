@@ -15,6 +15,7 @@
 //! verifier must select the construction from authenticated profile/version
 //! metadata and must never retry an opening under the other construction.
 
+mod bind_x509_issuer;
 mod canonical;
 mod commands;
 /// Committed-claim issuance, proof binding, and cryptographic verification.
@@ -28,15 +29,17 @@ mod signature;
 mod validate;
 mod verify;
 
+pub use bind_x509_issuer::{bind_x509_issuer_key, X509IssuerKey};
 pub use canonical::{credential_envelope_hash, credential_signing_payload};
 pub use commands::{
     check_credential_envelope_status_command, check_credential_status_command,
     validate_credential_command, validate_credential_envelope_command,
-    validate_credential_with_evidence, CredentialCheckCode, CredentialCheckName,
-    CredentialCheckOutcome, CredentialCheckResult, CredentialCheckSeverity,
-    CredentialCheckStatusRequest, CredentialDecision, CredentialEvidenceValidationInput,
-    CredentialStatusResult, CredentialStatusValue, CredentialValidateRequest,
-    CredentialValidationPolicy, CredentialValidationResult, CredentialVerificationContext,
+    validate_credential_with_evidence, validate_x509_issued_credential_command,
+    CredentialCheckCode, CredentialCheckName, CredentialCheckOutcome, CredentialCheckResult,
+    CredentialCheckSeverity, CredentialCheckStatusRequest, CredentialDecision,
+    CredentialEvidenceValidationInput, CredentialStatusResult, CredentialStatusValue,
+    CredentialValidateRequest, CredentialValidationPolicy, CredentialValidationResult,
+    CredentialVerificationContext, X509IssuerTrust,
 };
 pub use error::{
     CredentialCanonicalReason, CredentialError, CredentialInvalidReason, CredentialProtoField,

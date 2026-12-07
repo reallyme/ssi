@@ -148,6 +148,8 @@ pub enum CredentialCheckCode {
     Revoked,
     /// Credential is suspended.
     Suspended,
+    /// The issuer's certification path does not chain to a trusted anchor.
+    UntrustedIssuer,
 }
 
 /// Taxonomy credential status value.
