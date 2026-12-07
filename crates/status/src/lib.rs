@@ -7,6 +7,8 @@
 //! This crate owns local status-list checks only. It does not fetch status
 //! lists, resolve DIDs, or prescribe OpenID/OAuth transport behavior.
 
+#[cfg(any(feature = "native", feature = "wasm"))]
+pub mod bitstring_status_list;
 mod error;
 mod model;
 mod payload;
