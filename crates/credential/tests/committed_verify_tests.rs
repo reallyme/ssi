@@ -236,10 +236,11 @@ fn issue_and_verify_support_all_declared_holder_key_representations() {
             Some(&issued.subject_bundle),
         )
         .unwrap();
-        assert!(matches!(
-            issued.envelope.subject.credential_subject_identifier,
-            None
-        ));
+        assert!(issued
+            .envelope
+            .subject
+            .credential_subject_identifier
+            .is_none());
         assert!(issued.subject_bundle.holder_key.is_some());
     }
 }
