@@ -2,6 +2,98 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+fn qeaa_compliance_to_proto_field(
+    qeaa: Option<&QeaaCompliance>,
+) -> Result<MessageField<audit_pb::QeaaCompliance, Inline<audit_pb::QeaaCompliance>>, CredentialError>
+{
+    qeaa.map(qeaa_compliance_to_proto)
+        .transpose()
+        .map(|value| value.map_or_else(MessageField::none, MessageField::some))
+}
+
+#[cfg(feature = "proto")]
+fn qeaa_compliance_from_proto_field(
+    qeaa: &MessageField<audit_pb::QeaaCompliance, Inline<audit_pb::QeaaCompliance>>,
+) -> Result<Option<QeaaCompliance>, CredentialError> {
+    qeaa.as_option().map(qeaa_compliance_from_proto).transpose()
+}
+
+fn qeaa_compliance_to_proto(
+    qeaa: &QeaaCompliance,
+) -> Result<audit_pb::QeaaCompliance, CredentialError> {
+    Ok(audit_pb::QeaaCompliance {
+        qtsp: MessageField::some(audit_pb::QtspInfo {
+            tsp_name: qeaa.qtsp.tsp_name.clone().into(),
+            tsp_id: qeaa.qtsp.tsp_id.clone().into(),
+            tsp_role: EnumValue::from(qtsp_role_to_proto(qeaa.qtsp.tsp_role)),
+        }),
+        policies: MessageField::some(audit_pb::QeaaPolicies {
+            policy_id: qeaa.policies.policy_id.clone().into(),
+            standards: qeaa
+                .policies
+                .standards
+                .iter()
+                .cloned()
+                .map(Into::into)
+                .collect(),
+        }),
+        issuer_credential: MessageField::some(audit_pb::IssuerCredential {
+            kind: EnumValue::from(issuer_credential_kind_to_proto(qeaa.issuer_credential.kind)),
+            cert_fingerprint_sha256: qeaa
+                .issuer_credential
+                .cert_fingerprint_sha256
+                .to_vec()
+                .into(),
+            cert_chain_der: qeaa
+                .issuer_credential
+                .cert_chain_der
+                .iter()
+                .cloned()
+                .map(Into::into)
+                .collect(),
+            trusted_list_ref: qeaa.issuer_credential.trusted_list_ref.clone().into(),
+            policy_oids: qeaa
+                .issuer_credential
+                .policy_oids
+                .iter()
+                .cloned()
+                .map(Into::into)
+                .collect(),
+            qcstatements_oids: qeaa
+                .issuer_credential
+                .qcstatements_oids
+                .iter()
+                .cloned()
+                .map(Into::into)
+                .collect(),
+        }),
+        key_management: MessageField::some(audit_pb::KeyManagement {
+            signing_key_id: qeaa.key_management.signing_key_id.clone().into(),
+            protection: EnumValue::from(key_protection_to_proto(qeaa.key_management.protection)),
+        }),
+        identity_proofing: MessageField::some(audit_pb::IdentityProofing {
+            standard: qeaa.identity_proofing.standard.clone().into(),
+            loip: EnumValue::from(identity_proofing_level_to_proto(
+                qeaa.identity_proofing.loip,
+            )),
+            evidence_ref: qeaa.identity_proofing.evidence_ref.clone().into(),
+            evidence_hash: qeaa.identity_proofing.evidence_hash.to_vec().into(),
+        }),
+        audit: MessageField::some(audit_pb::AuditInfo {
+            audit_standard: qeaa.audit.audit_standard.clone().into(),
+            audit_report_ref: qeaa.audit.audit_report_ref.clone().into(),
+            audit_report_hash: qeaa.audit.audit_report_hash.to_vec().into(),
+            period_from_unix: qeaa.audit.period_from_unix,
+            period_to_unix: qeaa.audit.period_to_unix,
+        }),
+        revocation: MessageField::some(audit_pb::RevocationPolicy {
+            status_method: EnumValue::from(status_method_to_proto(qeaa.revocation.status_method)),
+            signing_key_id: qeaa.revocation.signing_key_id.clone().into(),
+            max_status_age_seconds: qeaa.revocation.max_status_age_seconds,
+        }),
+    })
+}
+
 /// Convert generated QEAA evidence into the validated native audit model.
 #[cfg(feature = "proto")]
 pub fn qeaa_compliance_from_proto(

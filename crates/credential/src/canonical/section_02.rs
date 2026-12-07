@@ -2,6 +2,63 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+fn qeaa_compliance_to_cbor(qeaa: &audit::QeaaCompliance) -> Result<CborValue, CredentialError> {
+    Ok(CborValue::Map(vec![
+        ("qtsp".to_owned(), qtsp_info_to_cbor(field(&qeaa.qtsp)?)?),
+        (
+            "policies".to_owned(),
+            qeaa_policies_to_cbor(field(&qeaa.policies)?),
+        ),
+        (
+            "issuerCredential".to_owned(),
+            issuer_credential_to_cbor(field(&qeaa.issuer_credential)?)?,
+        ),
+        (
+            "keyManagement".to_owned(),
+            key_management_to_cbor(field(&qeaa.key_management)?)?,
+        ),
+        (
+            "identityProofing".to_owned(),
+            identity_proofing_to_cbor(field(&qeaa.identity_proofing)?)?,
+        ),
+        ("audit".to_owned(), audit_info_to_cbor(field(&qeaa.audit)?)?),
+        (
+            "revocation".to_owned(),
+            revocation_policy_to_cbor(field(&qeaa.revocation)?)?,
+        ),
+    ]))
+}
+
+fn qtsp_info_to_cbor(qtsp: &audit::QtspInfo) -> Result<CborValue, CredentialError> {
+    Ok(CborValue::Map(vec![
+        (
+            "tspName".to_owned(),
+            CborValue::String(qtsp.tsp_name.as_ref().to_owned()),
+        ),
+        (
+            "tspId".to_owned(),
+            CborValue::String(qtsp.tsp_id.as_ref().to_owned()),
+        ),
+        (
+            "tspRole".to_owned(),
+            CborValue::String(qtsp_role_label(known(qtsp.tsp_role)?).to_owned()),
+        ),
+    ]))
+}
+
+fn qeaa_policies_to_cbor(policies: &audit::QeaaPolicies) -> CborValue {
+    CborValue::Map(vec![
+        (
+            "policyId".to_owned(),
+            CborValue::String(policies.policy_id.as_ref().to_owned()),
+        ),
+        (
+            "standards".to_owned(),
+            string_array_to_cbor(&policies.standards),
+        ),
+    ])
+}
+
 fn issuer_credential_to_cbor(
     issuer: &audit::IssuerCredential,
 ) -> Result<CborValue, CredentialError> {
