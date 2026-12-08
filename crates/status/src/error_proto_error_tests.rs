@@ -24,3 +24,38 @@ fn status_error_maps_to_identity_core_proto_reason() {
         IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_CREDENTIAL_STATUS_INVALID_SIGNATURE
     );
 }
+
+#[test]
+fn aggregation_maps_invalid_json_and_resource_limits_separately() {
+    use crate::TokenStatusListAggregationError;
+
+    assert_eq!(
+        IdentityCoreErrorReason::from(TokenStatusListAggregationError::DuplicateField),
+        IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_JSON_BOUNDARY_INVALID_DOCUMENT
+    );
+    assert_eq!(
+        IdentityCoreErrorReason::from(TokenStatusListAggregationError::ResourceLimit),
+        IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_RESOURCE_LIMIT_EXCEEDED
+    );
+}
+
+#[cfg(any(feature = "native", feature = "wasm"))]
+#[test]
+fn bitstring_status_maps_authentication_and_pointer_failures_separately() {
+    use crate::bitstring_status_list::{
+        BitstringCredentialProofError, BitstringStatusInvalidReason, BitstringStatusListError,
+    };
+
+    assert_eq!(
+        IdentityCoreErrorReason::from(BitstringStatusListError::from(
+            BitstringCredentialProofError::UntrustedCredential
+        )),
+        IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_AUTHENTICATION
+    );
+    assert_eq!(
+        IdentityCoreErrorReason::from(BitstringStatusListError::from(
+            BitstringStatusInvalidReason::ReferenceMismatch
+        )),
+        IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_CREDENTIAL_STATUS_POINTER_MISMATCH
+    );
+}

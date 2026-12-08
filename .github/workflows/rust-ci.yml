@@ -268,7 +268,7 @@ jobs:
           toolchain: 1.100.1
 
       - name: Install cargo-mutants
-        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-mutants@27.1.0
 
@@ -320,7 +320,7 @@ jobs:
           workspaces: reallyme/ssi
 
       - name: Install cargo-semver-checks
-        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-semver-checks@0.52.0
 
@@ -391,7 +391,7 @@ jobs:
         run: node scripts/check_public_release_graph.mjs
 
       - name: Install nextest
-        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-nextest@0.9.152
 
@@ -597,7 +597,7 @@ jobs:
           toolchain: 1.100.1
 
       - name: Install cargo-deny
-        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-deny@0.22.3
           fallback: none
@@ -612,7 +612,7 @@ jobs:
         run: cargo deny --locked --manifest-path fuzz/Cargo.toml --config fuzz/deny.toml check
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-audit@0.23.0
 
@@ -653,7 +653,7 @@ jobs:
         run: node scripts/check_public_release_graph.mjs
 
       - name: Install nextest
-        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-nextest@0.9.152
 
@@ -687,7 +687,7 @@ jobs:
           workspaces: reallyme/ssi
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-audit@0.23.0
           fallback: none

@@ -4,6 +4,7 @@
 
 use iri_string::types::UriStr;
 use reallyme_codec::json::{self, ErrorReason as JsonReason};
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use reallyme_ssi_proto::{
     generated::legacy_token_status::TokenStatusListAggregationDocument, GuardedJsonString,
 };
@@ -103,4 +104,21 @@ pub fn parse_token_status_list_aggregation(
         UriStr::new(reference.as_str()).map_err(|_| Error::InvalidUri)?;
     }
     Ok(TokenStatusListAggregation { document })
+}
+
+impl From<TokenStatusListAggregationError> for IdentityCoreErrorReason {
+    fn from(error: TokenStatusListAggregationError) -> Self {
+        match error {
+            TokenStatusListAggregationError::MalformedDocument
+            | TokenStatusListAggregationError::DuplicateField => {
+                Self::IDENTITY_CORE_ERROR_REASON_JSON_BOUNDARY_INVALID_DOCUMENT
+            }
+            TokenStatusListAggregationError::ResourceLimit => {
+                Self::IDENTITY_CORE_ERROR_REASON_RESOURCE_LIMIT_EXCEEDED
+            }
+            TokenStatusListAggregationError::InvalidUri => {
+                Self::IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_INVALID_URI
+            }
+        }
+    }
 }

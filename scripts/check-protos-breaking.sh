@@ -54,6 +54,43 @@ for workspace in baseline current; do
     --output "${BREAKING_ROOT}/${workspace}.binpb"
 done
 
-buf breaking "${BREAKING_ROOT}/current.binpb" \
+REPORT="${BREAKING_ROOT}/breaking.jsonl"
+if buf breaking "${BREAKING_ROOT}/current.binpb" \
   --against "${BREAKING_ROOT}/baseline.binpb" \
-  --config '{"version":"v2","breaking":{"use":["WIRE_JSON"]}}'
+  --config '{"version":"v2","breaking":{"use":["WIRE_JSON"]}}' \
+  --error-format json > "$REPORT"; then
+  exit 0
+else
+  BREAKING_STATUS=$?
+fi
+
+# These diagnostics are approved only for the exact 0.8.4-to-0.9.0 schema.
+# Keep WIRE_JSON active for all other changes and for future release baselines.
+BASELINE_SHA="$(git rev-parse "${BASELINE_REF}^{commit}")"
+CREDENTIAL_BLOB="$(git hash-object crates/proto/proto/identity/credential/v1/credential.proto)"
+if [ "$BREAKING_STATUS" -eq 100 ] && node --input-type=module - \
+  "$BASELINE_SHA" "$CREDENTIAL_BLOB" "$REPORT" <<'JS'
+import { readFileSync } from "node:fs";
+
+const [, , baseline, blob, report] = process.argv;
+const policy = JSON.parse(readFileSync("contracts/credential-v1-wire-migration.json", "utf8"));
+if (
+  baseline !== policy.baseline ||
+  blob !== policy.schema_blob ||
+  policy.schema !== "crates/proto/proto/identity/credential/v1/credential.proto"
+) process.exit(1);
+
+const key = ({ path, type, message }) => JSON.stringify([path, type, message]);
+const allowed = policy.diagnostics.map(key).sort();
+const actual = readFileSync(report, "utf8").trim().split("\n")
+  .map((line) => key(JSON.parse(line))).sort();
+if (JSON.stringify(actual) !== JSON.stringify(allowed)) process.exit(1);
+
+console.log("Verified the eight approved credential v1 migration diagnostics against SSI 0.8.4.");
+JS
+then
+  exit 0
+fi
+
+cat "$REPORT" >&2
+exit "$BREAKING_STATUS"

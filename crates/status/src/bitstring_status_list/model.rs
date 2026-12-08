@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 use url::Url;
 use zeroize::Zeroizing;
@@ -189,4 +190,62 @@ pub enum BitstringStatusInvalidReason {
     /// The entry index does not refer to a complete value in this list.
     #[error("status list index out of range")]
     IndexOutOfRange,
+}
+
+impl From<BitstringCredentialProofError> for IdentityCoreErrorReason {
+    fn from(error: BitstringCredentialProofError) -> Self {
+        match error {
+            BitstringCredentialProofError::UntrustedCredential => {
+                Self::IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_AUTHENTICATION
+            }
+            BitstringCredentialProofError::MalformedCredential => {
+                Self::IDENTITY_CORE_ERROR_REASON_CREDENTIAL_STATUS_INVALID_EVIDENCE
+            }
+        }
+    }
+}
+
+impl From<BitstringStatusListError> for IdentityCoreErrorReason {
+    fn from(error: BitstringStatusListError) -> Self {
+        match error {
+            BitstringStatusListError::Credential(reason) => reason.into(),
+            BitstringStatusListError::Status(reason) => reason.into(),
+        }
+    }
+}
+
+impl From<BitstringStatusInvalidReason> for IdentityCoreErrorReason {
+    fn from(reason: BitstringStatusInvalidReason) -> Self {
+        match reason {
+            BitstringStatusInvalidReason::CredentialTooLarge
+            | BitstringStatusInvalidReason::BitstringTooLarge => {
+                Self::IDENTITY_CORE_ERROR_REASON_CREDENTIAL_STATUS_TOO_LARGE
+            }
+            BitstringStatusInvalidReason::MalformedEntry
+            | BitstringStatusInvalidReason::MalformedPurposes
+            | BitstringStatusInvalidReason::MalformedMessages
+            | BitstringStatusInvalidReason::MessageMismatch => {
+                Self::IDENTITY_CORE_ERROR_REASON_CREDENTIAL_STATUS_INVALID_EVIDENCE
+            }
+            BitstringStatusInvalidReason::ReferenceMismatch => {
+                Self::IDENTITY_CORE_ERROR_REASON_CREDENTIAL_STATUS_POINTER_MISMATCH
+            }
+            BitstringStatusInvalidReason::PurposeMismatch => {
+                Self::IDENTITY_CORE_ERROR_REASON_CREDENTIAL_STATUS_UNSUPPORTED_PURPOSE
+            }
+            BitstringStatusInvalidReason::UnsupportedSize
+            | BitstringStatusInvalidReason::SizeMismatch => {
+                Self::IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_INVALID_BITS
+            }
+            BitstringStatusInvalidReason::MalformedBitstring => {
+                Self::IDENTITY_CORE_ERROR_REASON_CREDENTIAL_STATUS_INVALID_ENCODED_LIST
+            }
+            BitstringStatusInvalidReason::ListTooShort => {
+                Self::IDENTITY_CORE_ERROR_REASON_CREDENTIAL_STATUS_INVALID_LENGTH
+            }
+            BitstringStatusInvalidReason::IndexOutOfRange => {
+                Self::IDENTITY_CORE_ERROR_REASON_CREDENTIAL_STATUS_INVALID_INDEX
+            }
+        }
+    }
 }
