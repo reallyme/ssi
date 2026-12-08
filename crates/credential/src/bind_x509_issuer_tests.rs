@@ -19,9 +19,9 @@ use crate::{
     HolderBinding, IssuerIdentifier, X509SubjectReference,
 };
 
-const LEAF: &[u8] = include_bytes!("../../envelopes/mdoc/tests/fixtures/issuer_suites/p256.der");
-const OTHER: &[u8] =
-    include_bytes!("../../envelopes/mdoc/tests/fixtures/issuer_suites/p256-alternate.der");
+// Keep the public certificate fixtures in this crate so its packaged tests are self-contained.
+const LEAF: &[u8] = include_bytes!("../tests/fixtures/x509-issuer/p256.der");
+const OTHER: &[u8] = include_bytes!("../tests/fixtures/x509-issuer/p256-alternate.der");
 
 fn spki(certificate: &[u8]) -> Vec<u8> {
     parse_cert_der(certificate)
