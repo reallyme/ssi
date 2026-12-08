@@ -23,7 +23,7 @@ overflow-checks = true
 proc-macro2 = { version = "^1.0.107", features = ["span-locations"] }
 quote = "^1.0.47"
 serde = { version = "^1.0.229", features = ["derive"] }
-serde_json = "^1.0.154"
+serde_json = "^1.0.157"
 syn = { version = "^3.0.10", features = ["full", "visit", "extra-traits"] }
 thiserror = "^2.0.21"
 toml_edit = { version = "^0.25.21", default-features = false, features = ["parse", "display"] }

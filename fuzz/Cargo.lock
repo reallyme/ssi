@@ -1847,9 +1847,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec"
-version = "0.4.7"
+version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b4a814fa367d0b22c382dc81668f5d2b905d90c1a65c4246509dfa3d98a45ad7"
+checksum = "cfadaa312fbd21a577def4f6011aee870ba174cb3e8059c70d0062f9408211ab"
 dependencies = [
  "der",
  "reallyme-buffa",
@@ -1871,9 +1871,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-base64"
-version = "0.4.7"
+version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f4b735010c9768a7e15271aedd146f5f921d4f5c964d311f9194a93b59f88be1"
+checksum = "82fcda24b8278c8e81d86ed67507496653555e82f26e7f0011a733bb414ff5a7"
 dependencies = [
  "base64",
  "reallyme-codec-proto",
@@ -1883,9 +1883,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-base64url"
-version = "0.4.7"
+version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63a59d2882216ffc65803c7dc5e16c0f13332ef6fd6bf89a9fa463e4ac422488"
+checksum = "a50aafa7e3d9b6473b4cc18be0fd8c413f4bba887fdb730b7f46067efe23c9a5"
 dependencies = [
  "base64",
  "thiserror",
@@ -1894,9 +1894,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-cbor"
-version = "0.4.7"
+version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e09b6675d329f211fc7f09834034a83d471fabf681159cb6f4551593ced8a4fe"
+checksum = "fb228b232ddedb9c9cbe969183216316724e60d075d6af113a928b340519a709"
 dependencies = [
  "cid",
  "half",
@@ -1911,9 +1911,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-hex"
-version = "0.4.7"
+version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f3857da847ff2cae9d3cd494545ce9348cc16dffb187c47f832141f22250420"
+checksum = "199b4e4d0bfc3dd73171a40b53fa054546dc2146fd9b9a4ad4fd5d47b3f666b6"
 dependencies = [
  "thiserror",
  "zeroize",
@@ -1921,9 +1921,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-jcs"
-version = "0.4.7"
+version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b9aab716a13fa90f2e7fd020d358ae3c3627cc2182e8e8e20350e0d444c37bfd"
+checksum = "486f66bfd524f2a6ca3a01cdebb97b53c282e2aaf216e18666aed51015775ba1"
 dependencies = [
  "itoa",
  "ryu-js",
@@ -1935,9 +1935,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-multibase"
-version = "0.4.7"
+version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9a8cf9491f0fdac1fee809c5c357e588910a25b34ca4f934f0d8546abcddf0d8"
+checksum = "d42b54db7ac1a62598ae3fc4992b4f9c69ce76f4a344cfa75ac6c3b380be7bed"
 dependencies = [
  "base64",
  "bs58",
@@ -1948,18 +1948,18 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-multicodec"
-version = "0.4.7"
+version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7b11046d159b22c1be54c40bfdda7819f34c0eddedf92f8ff9d353b56e41885d"
+checksum = "80106f732c449ac77168d96b3363fe5074b0258782fc34a21ce5f04918d0230f"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
 name = "reallyme-codec-multikey"
-version = "0.4.7"
+version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b1caf85262e4e07c35e570f79d290fe9ce2e7ae97e6542b217427596fd8af32e"
+checksum = "2f5b8e9d35af9993f852912a70460f657ac8f30d51f25d32fe9f00c15e180fce"
 dependencies = [
  "reallyme-codec-multibase",
  "reallyme-codec-multicodec",
@@ -1969,9 +1969,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-pem"
-version = "0.4.7"
+version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a54a3f2fdf120426f17903db26cc128858754b2c54b10dded4a2b49e6ed3e10c"
+checksum = "f5f93deea82ef6e8aa999e30c9fe040ce874bd100c214f69487fa86d77e2b8cc"
 dependencies = [
  "base64",
  "reallyme-codec-proto",
@@ -1981,9 +1981,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-proto"
-version = "0.4.7"
+version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "886c9254ccb95b956ed54f180b2eea4d0b8cf9f8a24589bd6bf57d8739dfee50"
+checksum = "c132b8f8e71b4d58eceab3942f95eb2445700d96452a808a6c031e6ea5a43a22"
 dependencies = [
  "base64",
  "reallyme-buffa",
@@ -2049,6 +2049,7 @@ name = "reallyme-credential-status"
 version = "0.9.0"
 dependencies = [
  "flate2",
+ "iri-string",
  "reallyme-codec",
  "reallyme-cose",
  "reallyme-crypto",
@@ -2705,6 +2706,7 @@ name = "reallyme-revocation"
 version = "0.9.0"
 dependencies = [
  "reallyme-credential-status",
+ "reallyme-crypto",
  "reallyme-ssi-proto",
  "reallyme-trust-x509",
  "serde",
@@ -2953,9 +2955,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",

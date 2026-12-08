@@ -1825,7 +1825,7 @@ assertContains("scripts/check-proto-contract.sh", "reallyme.crypto.v1.CryptoAlgo
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity.common.v1");
 assertContains("scripts/check-proto-contract.sh", "reallyme.identity_core.v1");
 assertContains(".github/workflows/rust-ci.yml", "node --test scripts/*.test.mjs scripts/architecture/tests/*.test.mjs");
-assertContains("Cargo.toml", 'reallyme-codec = { version = "^0.4.7"');
+assertContains("Cargo.toml", 'reallyme-codec = { version = "^0.4.8"');
 assertContains("Cargo.toml", 'reallyme-crypto = { version = "^0.5.3"');
 assertContains("Cargo.toml", 'reallyme-crypto-proto = { version = "^0.5.3"');
 assertContains("crates/proto/Cargo.toml", "reallyme-crypto-proto/generated");
