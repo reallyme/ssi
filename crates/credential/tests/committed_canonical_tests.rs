@@ -459,10 +459,9 @@ fn generated_holder_binding_preserves_each_public_key_reference() {
 
 #[cfg(feature = "proto")]
 fn certified_holder_key() -> (PublicKeyRef, Vec<u8>) {
-    let certificate = reallyme_trust_x509::parse_cert_der(include_bytes!(
-        "../../trust/x509/tests/fixtures/ecdsa/matrix/p256-sha256-signer-low.der"
-    ))
-    .unwrap();
+    let certificate =
+        reallyme_trust_x509::parse_cert_der(include_bytes!("fixtures/x509-issuer/p256.der"))
+            .unwrap();
     let mut key = p256_key("did:test:holder#key-1", 1);
     key.public_key = PublicKeyRepresentation::SubjectPublicKeyInfoDer(certificate.spki_der.clone());
     (key, certificate.der.clone())
