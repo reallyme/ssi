@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.json.legacy.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.json.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Lossless JSON value used at the existing public JWK boundary. Protobuf
+// Value represents every number as a double and would round large integers.
+// Object members retain their received order; the public serde_json adapter
+// applies its existing map ordering and last-member-wins semantics.
+message LegacyJsonValue {
+  oneof kind {
+    bool null_value = 1;
+    bool boolean_value = 2;
+    int64 signed_value = 3;
+    uint64 unsigned_value = 4;
+    double real_value = 5;
+    string string_value = 6 [debug_redact = true];
+    LegacyJsonArray array_value = 7 [debug_redact = true];
+    LegacyJsonObject object_value = 8 [debug_redact = true];
+  }
+}
+
+message LegacyJsonArray {
+  repeated LegacyJsonValue values = 1 [debug_redact = true];
+}
+
+message LegacyJsonObject {
+  repeated LegacyJsonMember members = 1 [debug_redact = true];
+}
+
+message LegacyJsonMember {
+  string name = 1 [debug_redact = true];
+  LegacyJsonValue value = 2 [debug_redact = true];
+}

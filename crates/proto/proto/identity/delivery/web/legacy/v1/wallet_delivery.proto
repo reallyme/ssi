@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.delivery.web.legacy.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.delivery.web.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Original SSI wallet delivery record. The compatibility encoding retains
+// the snake_case keys used by the public Rust adapter.
+message LegacyGoogleWalletObject {
+  string id = 1 [debug_redact = true];
+  string class_id = 2 [debug_redact = true];
+  string state = 3;
+  LegacyGoogleWalletHeader header = 4 [debug_redact = true];
+  repeated LegacyGoogleWalletTextModule text_modules = 5 [debug_redact = true];
+}
+
+message LegacyGoogleWalletHeader {
+  string title = 1 [debug_redact = true];
+  optional string subtitle = 2 [debug_redact = true];
+}
+
+message LegacyGoogleWalletTextModule {
+  string id = 1 [debug_redact = true];
+  string header = 2 [debug_redact = true];
+  string body = 3 [debug_redact = true];
+}
+
+// Google Save to Wallet JWT claims. Payload is an embedded JSON value
+// supplied by the caller and interpreted by Google Wallet.
+message GoogleWalletSaveClaims {
+  string iss = 1 [debug_redact = true];
+  string aud = 2;
+  string typ = 3;
+  bytes payload = 4 [debug_redact = true];
+}
+
+// Protected-header projection consumed by the web delivery policy adapter.
+message LegacyDeliveryProtectedHeader {
+  string alg = 1;
+}

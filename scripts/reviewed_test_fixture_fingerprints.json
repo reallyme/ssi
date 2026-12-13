@@ -1,0 +1,133 @@
+[
+  {
+    "path": "conformance/requirements/cose.json",
+    "sha256": "1ef7d07d29dcdb84264b35ee3d07826f6d9ee8752a5f89b7db18f2b801d1930e",
+    "matches": [
+      "generic-api-key:21",
+      "generic-api-key:93"
+    ]
+  },
+  {
+    "path": "crates/credential/tests/fixtures/canonical.json",
+    "sha256": "813553fb29a26a4e332e60e3c3594babd4663cc5199ed579c7365d50586b91b1",
+    "matches": [
+      "generic-api-key:67"
+    ]
+  },
+  {
+    "path": "crates/did/core/api/tests/parse_dereference_resolve_tests.rs",
+    "sha256": "bb333d4f4c4320af295c1229485262ae00cc06f91b6ea65dd0c4d2461ea13156",
+    "matches": [
+      "generic-api-key:113"
+    ]
+  },
+  {
+    "path": "crates/did/methods/conformance/tests/fixtures/did-methods.json",
+    "sha256": "8a28adc343ad519a73b9d63d6a53bdc49ed1bbec8ab4aeae04ce73bdcab8504e",
+    "matches": [
+      "generic-api-key:34",
+      "generic-api-key:40",
+      "generic-api-key:46",
+      "generic-api-key:52"
+    ]
+  },
+  {
+    "path": "crates/did/methods/key/src/lib_tests.rs",
+    "sha256": "bd2812b9bebec27281ec0b1e59784dfecbe856034f42b3ecc0fb0b629854c3be",
+    "matches": [
+      "generic-api-key:15",
+      "generic-api-key:37",
+      "generic-api-key:42",
+      "generic-api-key:47",
+      "generic-api-key:69"
+    ]
+  },
+  {
+    "path": "crates/envelopes/sd_jwt/tests/vectors/sd-jwt-rfc9901/complex_eidas.json",
+    "sha256": "45259b7979e8b74929b2958f09be731a386bb4ec78f2c3fd63d0c14ba4adebf1",
+    "matches": [
+      "jwt:9"
+    ]
+  },
+  {
+    "path": "crates/envelopes/sd_jwt/tests/vectors/sd-jwt-rfc9901/complex_ekyc.json",
+    "sha256": "ff99eb9f5765275a30bfda15226a48d52077a705496825ed2ebeb43bc2ab3873",
+    "matches": [
+      "jwt:9"
+    ]
+  },
+  {
+    "path": "crates/oauth/tests/federation_fixtures/anchor-rs256.jwt",
+    "sha256": "669a5399633943b1be0c480ba67c56c1a8b4e1c30ad3efc3c02ada60be7936ca",
+    "matches": [
+      "jwt:1"
+    ]
+  },
+  {
+    "path": "crates/presentation/sd-jwt/src/verify/section_03_tests.rs",
+    "sha256": "ec696c77d91cd5b72a1ec8e0fcdfbe70c821d3f6473199072cbc01f75376a1b4",
+    "matches": [
+      "generic-api-key:13"
+    ]
+  },
+  {
+    "path": "crates/trust/tsl-openssl/tests/fixtures/service-authorization/p256-sd-jwt/status-list.jwt",
+    "sha256": "42f80d4fe7a03516bf6b80f00ce0b0da2e33172c3381aba126a46cd74c18c5c6",
+    "matches": [
+      "jwt:1"
+    ]
+  },
+  {
+    "path": "vectors/credential/canonical.json",
+    "sha256": "813553fb29a26a4e332e60e3c3594babd4663cc5199ed579c7365d50586b91b1",
+    "matches": [
+      "generic-api-key:67"
+    ]
+  },
+  {
+    "path": "vectors/did-methods.json",
+    "sha256": "8a28adc343ad519a73b9d63d6a53bdc49ed1bbec8ab4aeae04ce73bdcab8504e",
+    "matches": [
+      "generic-api-key:34",
+      "generic-api-key:40",
+      "generic-api-key:46",
+      "generic-api-key:52"
+    ]
+  },
+  {
+    "path": "vectors/sd-jwt-compact.json",
+    "sha256": "be6d7dd59770dc9782a842aa5dc23c27856e0b31d914a00c98d4723be2df38b1",
+    "matches": [
+      "jwt:41",
+      "jwt:97",
+      "jwt:143",
+      "jwt:190",
+      "jwt:241",
+      "jwt:285",
+      "jwt:332",
+      "jwt:396",
+      "jwt:443",
+      "jwt:491",
+      "jwt:703",
+      "jwt:762",
+      "jwt:822",
+      "jwt:887",
+      "jwt:949",
+      "jwt:1111"
+    ]
+  },
+  {
+    "path": "vectors/sd-jwt-rfc9901/complex_eidas.json",
+    "sha256": "45259b7979e8b74929b2958f09be731a386bb4ec78f2c3fd63d0c14ba4adebf1",
+    "matches": [
+      "jwt:9"
+    ]
+  },
+  {
+    "path": "vectors/sd-jwt-rfc9901/complex_ekyc.json",
+    "sha256": "ff99eb9f5765275a30bfda15226a48d52077a705496825ed2ebeb43bc2ab3873",
+    "matches": [
+      "jwt:9"
+    ]
+  }
+]

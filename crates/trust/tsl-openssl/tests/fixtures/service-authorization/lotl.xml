@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TrustServiceStatusList xmlns="http://uri.etsi.org/02231/v2#" xmlns:at="http://uri.etsi.org/02231/v2/additionaltypes#" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:xades="http://uri.etsi.org/01903/v1.3.2#" TSLTag="http://uri.etsi.org/19612/TSLTag" Id="TSL">
+  <SchemeInformation>
+    <TSLVersionIdentifier>6</TSLVersionIdentifier>
+    <TSLSequenceNumber>4</TSLSequenceNumber>
+    <TSLType>http://uri.etsi.org/TrstSvc/TrustedList/TSLType/EUlistofthelists</TSLType>
+    <SchemeOperatorName><Name xml:lang="en">Test LOTL Operator</Name></SchemeOperatorName>
+    <SchemeOperatorAddress>
+      <PostalAddresses><PostalAddress xml:lang="en"><StreetAddress>Test Street 1</StreetAddress><Locality>Test City</Locality><PostalCode>00000</PostalCode><CountryName>BE</CountryName></PostalAddress></PostalAddresses>
+      <ElectronicAddress><URI xml:lang="en">mailto:trust@example.test</URI><URI xml:lang="en">https://example.test/operator</URI></ElectronicAddress>
+    </SchemeOperatorAddress>
+    <SchemeName><Name xml:lang="en">EU:Test List of Trusted Lists</Name></SchemeName>
+    <SchemeInformationURI><URI xml:lang="en">https://example.test/scheme</URI></SchemeInformationURI>
+    <StatusDeterminationApproach>http://uri.etsi.org/TrstSvc/TrustedList/StatusDetn/EUappropriate</StatusDeterminationApproach>
+    <SchemeTypeCommunityRules>
+      <URI xml:lang="en">http://uri.etsi.org/TrstSvc/TrustedList/schemerules/EUcommon</URI>
+      </SchemeTypeCommunityRules>
+    <SchemeTerritory>EU</SchemeTerritory>
+    <PolicyOrLegalNotice><TSLPolicy xml:lang="en">https://example.test/policy</TSLPolicy></PolicyOrLegalNotice>
+    <HistoricalInformationPeriod>65535</HistoricalInformationPeriod>
+    <PointersToOtherTSL>
+      <OtherTSLPointer>
+        <ServiceDigitalIdentities><ServiceDigitalIdentity><DigitalId><X509Certificate>MIIEkzCCAvugAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwUjELMAkGA1UEBhMCTVQxHTAbBgNVBAoMFFRlc3QgU2NoZW1lIE9wZXJhdG9yMSQwIgYDVQQDDBtTeW50aGV0aWMgTWVtYmVyIFN0YXRlIFJvb3QwHhcNMjYxMDAxMDAwMDAwWhcNMzExMDAxMDAwMDAwWjBSMQswCQYDVQQGEwJNVDEdMBsGA1UECgwUVGVzdCBTY2hlbWUgT3BlcmF0b3IxJDAiBgNVBAMMG1N5bnRoZXRpYyBNZW1iZXIgU3RhdGUgVExTTzCCAaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBALLL//m/UZrs7qq/TnEGJOj83H70Cy2V5TmwXyWaxeFGeWptzODP9Dlz6Q2BiYIUkm7gm4T3PK2HUIAJzPLifMBOCL0yfJqox5rd9xSJKzdo8zgxcS8eo4q2n3U8SoOykNxNLEAvo1+8Dn5hUxfLzfMtTsd3TO11UFUYogFiy6IvJ45wuTXdlVCK/gXXu1/I8DJ40g0kyHn/tNiiu5BOl1pFHozHf3mf83PIrPdCcdA3qYN7qm7knwMGsnfSNUe9ud7j3rCMEsBQquhqlBtgkiRUAtOH6QbHkusQtNQuBcx0r17gv7wgjgrK+o9WAmYGlx6LMHDSwQknHb0QUl7qci1bRKB15g5dIlW2eFb4pISBST0R+TjcA/xqCRSJc6LRo6erAKRTssHypPYss/rx3J0PVjQKil7k/psVS/zH7k7Nbnu2H+YmvYBxvOCS+V0GYyDuHrtMk3801Yzp6FnDRAh1XyULWx28lJXE8O0j6lvQXVzLdqGrgM16Bb7LauP+/QIDAQABo3MwcTAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIHgDAdBgNVHQ4EFgQUFd4ivaoaYC2aitD4QS5rQu8WpA8wHwYDVR0jBBgwFoAUmLMz3mbyfCkB3h35yTrBjB8oR70wEQYDVR0lBAowCAYGBACRNwMAMA0GCSqGSIb3DQEBCwUAA4IBgQBbk+eoPJ0ZG7Yb3xk3yqDzaVC2vgHB2qyHHRvSRtxP+cbFKiUBRJ9Vam6bnKXbGBOQ2wvQEwzIGceN7l2LD4XPSlC6rtVXOsh4tthvRAS393C8PHdN3bDSyg7+HSnyN1QV0giwTtA1eiTaYFd7s7hPdobVPWs+3RjnswD8DH2ilZ6K60/NyLulR9aY0vvxRn21WSZqdKMojFQiRethn0z8Lx/ELlvfZ2DRijB8HExxR8H6ubq8QoVguHUktX/Skw/O96+sy4c+HlevNLpvkRs8c8ZTInupScoXXlyCAuMq1QTZ2gTCf4zjlpVTs2rFFVLkBpTgatxn+fZhoVDsfjCUBWxy8in1i48nKdjVKiWijHB5ZJO00GNIxviYdBeAZJteRyHqRssQXAbG6e2lVB+fhQzbdQRu1Za2tSeUlDexMESbgtkJ8XSGDYdB3HApl/++IyZX2Z9dpWEZX0huAG1pdxu3TiEu8AGfqUXnQphId2cnQZ4VT5VMCBK8YwOgMbM=</X509Certificate></DigitalId></ServiceDigitalIdentity></ServiceDigitalIdentities>
+        <TSLLocation>https://example.test/mt.xml</TSLLocation>
+        <AdditionalInformation>
+          <OtherInformation><TSLType>http://uri.etsi.org/TrstSvc/TrustedList/TSLType/EUgeneric</TSLType></OtherInformation>
+          <OtherInformation><SchemeOperatorName><Name xml:lang="en">Test Scheme Operator</Name></SchemeOperatorName>
+    </OtherInformation>
+          <OtherInformation><SchemeTypeCommunityRules>
+      <URI xml:lang="en">http://uri.etsi.org/TrstSvc/TrustedList/schemerules/EUcommon</URI>
+      <URI xml:lang="en">http://uri.etsi.org/TrstSvc/TrustedList/schemerules/MT</URI>
+    </SchemeTypeCommunityRules>
+    </OtherInformation>
+          <OtherInformation><SchemeTerritory>MT</SchemeTerritory></OtherInformation>
+          <OtherInformation><at:MimeType>application/vnd.etsi.tsl+xml</at:MimeType></OtherInformation>
+        </AdditionalInformation>
+      </OtherTSLPointer>
+    </PointersToOtherTSL>
+    <ListIssueDateTime>2026-12-11T00:00:00Z</ListIssueDateTime>
+    <NextUpdate><dateTime>2027-03-01T00:00:00Z</dateTime></NextUpdate>
+  </SchemeInformation>
+  <ds:Signature Id="SIG">
+    <ds:SignedInfo>
+      <ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+      <ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/>
+      <ds:Reference Id="ROOT-REF" URI="#TSL">
+        <ds:Transforms>
+          <ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+          <ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+        </ds:Transforms>
+        <ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>
+        <ds:DigestValue>cNEKvzHI3FCkxxskwIc4DihpEwRaPwm1i8Ae5/rWYhw=</ds:DigestValue>
+      </ds:Reference>
+      <ds:Reference Type="http://uri.etsi.org/01903#SignedProperties" URI="#SIGNED-PROPS">
+        <ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></ds:Transforms>
+        <ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>
+        <ds:DigestValue>TRKT/AY6pq3ykNJH2uEOYRr0b92ovOX6Hh+p8jixPG8=</ds:DigestValue>
+      </ds:Reference>
+    </ds:SignedInfo>
+    <ds:SignatureValue>bOJwgXupRrmIbfv15xQWLAPDzcYfq86E6vuYBm4e3+pgifm/3QXuFUuj/uKC4M8W
+F4nbAPXUrOUhacORa9EH3GzSz91Qd6tL5q2+YmnomiI6ecqlYy1HJiewZrEH0Y6b
+/rL4REr+X43S5So71w6zZ+rfHz2MMBsTaRgHH8fAlfYBjR3qhkH7u5XtUp7h8dJr
+/x/Blz3RSUQD3eZePELVfJhHB2Ym+xPGCl44HH5IkmCOQcrnNgScf68mZZ62fn16
+8Lg/3VCtNb+fV4HxUl63sjQgc1rR1nQiK4+HNJK0ruLHazGmoFXRkKSp6AAWdbQm
+EO1BH/rousYkPAI7wwDVCYov4NVBON0ja3dPQ4Vc3zsPMxIoLmWgNeMceboLCRIS
+kIqYh/IdZ9E4pFeEClGztgl8iRFwvnPaEB+EdVf4DUmEC6z/FVFlwI6YZKoVmkiI
+z8VF6/Rm7yWbgTl1gQRiv0R/PAm1Uf44MxQFyScR+bh8RRr4MpFrEDLrnHoNHjO4</ds:SignatureValue>
+    <ds:KeyInfo><ds:X509Data><ds:X509Certificate>
+MIIEeDCCAuCgAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwSDELMAkGA1UEBhMCRVUx
+GzAZBgNVBAoMElRlc3QgTE9UTCBPcGVyYXRvcjEcMBoGA1UEAwwTU3ludGhldGlj
+IExPVEwgUm9vdDAeFw0yNjEwMDEwMDAwMDBaFw0zMTEwMDEwMDAwMDBaMFQxCzAJ
+BgNVBAYTAkVVMRswGQYDVQQKDBJUZXN0IExPVEwgT3BlcmF0b3IxKDAmBgNVBAMM
+H1N5bnRoZXRpYyBMT1RMIEJvb3RzdHJhcCBTaWduZXIwggGiMA0GCSqGSIb3DQEB
+AQUAA4IBjwAwggGKAoIBgQC9x0a4GJbL74F9QwR3MBdf4hGNylnAm1bHxmBHZ/3e
+Pd3C4be6j03G9yJBlQaazOxV9PGlbmrZwoUMtNy7z8A6KW8KHQu2DerSTjdNXnRV
+rkxKYDDAIyal7mwXuNisVLmwqtW7OCnRdxISFUQAGrcIWxiQi6q74eocJKA5VL9q
+olwgt2+g8IK+T4z89BIAUHArqW1IechzS3jFBOPGssu6jAc8UXveGIQlsxiEc2r6
+KTjYTO02ePnJB/d81XylUklP0+fe1Wgg9iTlyJauB68VH8t3IPvhJBx/wf6H8fjZ
+kFhnNXebZlwMrlf1xsEK3m/kGsxp2J3eT6xQQNgrGj4VEc0SMruykiLXFKsDx7v3
+XvpVOjsSxPeeqlIsGgDXbHpll2xmYkD3eWcQfeA8kjQOHqZIvV0sYCrqzeIc703G
+XzXGI6qXVmsPULLyLpSY/6tHVaP5rA5h3bpoA+sGymB/XOXaERqY3JswFy+WUcze
+HE/N9Ghv59aCRc364OFvN5cCAwEAAaNgMF4wDAYDVR0TAQH/BAIwADAOBgNVHQ8B
+Af8EBAMCB4AwHQYDVR0OBBYEFJs94IFgw7/Mc/W2sI7MzGeFN+EoMB8GA1UdIwQY
+MBaAFD7A67EDoiEknncdPvCcq34dcJJ7MA0GCSqGSIb3DQEBCwUAA4IBgQBVojOm
+W4LRYkesxkX2marmRaJhZSEComfKnXuLiIe7WfgrfgyYexyEisOSR60xAHd1AztG
+MVQNdy71aI8kvHa4FKp4ozv5n0v9wxvTLA4PA2Rpv0vbJt7Z1YQ1IWpWERjyZfZ4
+GjgnPyh5ksa+Tvg0sb2pNzRCW/FD9mX+AboSKc0/Si+2DmYjH+2umML7nBnA06YE
+d/Z2rn9j/1zF4Li0cTYyspVDAbfB6Lx1aQzkFdE/4pPnmWuN5CYThToVmMsuTmlM
+9emTGxCzi2qYm5seqif9aL9JdJ2cwPQ/5CKtD4b/Fvw3Vv6IrI0Osr/iQd07107V
+LiHUWOzOswbcNDms7/8Lc6rJsho91tegXRyU3lDSNqawkMJ3YB7U8dxjE0bwvSZo
+vBif8T+AZwpeBTrb9WRlChvDz+vn03O2A0AQwb9Fqd/amKgUI/PCRHcQjA0aefzI
+yQ+uC+uaohIRCc12CNYVVN6vO+4mb5HTrHZCH0ejHkXNwU2ciMvhA1txAqI=
+</ds:X509Certificate></ds:X509Data></ds:KeyInfo>
+    <ds:Object>
+      <xades:QualifyingProperties Target="#SIG">
+        <xades:SignedProperties Id="SIGNED-PROPS">
+          <xades:SignedSignatureProperties>
+            <xades:SigningTime>2026-12-11T00:00:00Z</xades:SigningTime>
+            <xades:SigningCertificateV2><xades:Cert><xades:CertDigest>
+              <ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>
+              <ds:DigestValue>g95BPwbsS3+yY32+oo0XiEGOMENhTb9fh694f7rRqnA=</ds:DigestValue>
+            </xades:CertDigest></xades:Cert></xades:SigningCertificateV2>
+          </xades:SignedSignatureProperties>
+          <xades:SignedDataObjectProperties>
+            <xades:DataObjectFormat ObjectReference="#ROOT-REF">
+              <xades:MimeType>application/vnd.etsi.tsl+xml</xades:MimeType>
+            </xades:DataObjectFormat>
+          </xades:SignedDataObjectProperties>
+        </xades:SignedProperties>
+      </xades:QualifyingProperties>
+    </ds:Object>
+  </ds:Signature>
+</TrustServiceStatusList>

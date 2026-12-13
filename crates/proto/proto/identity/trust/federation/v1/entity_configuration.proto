@@ -1,0 +1,116 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.trust.federation.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.trust.federation.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+message FetchFederationEntityConfiguration {
+  string entity_id = 1 [debug_redact = true];
+}
+
+// The exact entity configuration received over the bound HTTPS connection.
+// Federation trust requires independent validation against configured anchors.
+message ReceivedFederationEntityConfiguration {
+  string entity_id = 1 [debug_redact = true];
+  bytes configuration_jwt = 2 [debug_redact = true];
+}
+
+// JSON field projection for transport admission of the protected JWS header.
+message EntityConfigurationHeader {
+  string typ = 1 [debug_redact = true];
+  string alg = 2 [debug_redact = true];
+  string kid = 3 [debug_redact = true];
+}
+
+// JSON field projection for binding transport results to the requested entity.
+message EntityConfigurationIdentifiers {
+  string iss = 1 [debug_redact = true];
+  string sub = 2 [debug_redact = true];
+}
+
+// Metadata claims from a subject and its authenticated superior statements.
+// Each JSON document uses the OpenID Federation wire representation.
+message ApplyFederationMetadataPolicy {
+  bytes entity_metadata_json = 1 [debug_redact = true];
+  optional bytes immediate_superior_metadata_json = 2 [debug_redact = true];
+  // Present metadata policies, in order from the anchor to the immediate superior.
+  repeated bytes superior_metadata_policy_json = 3 [debug_redact = true];
+  // A present metadata_policy_crit claim must be nonempty. This profile returns
+  // a typed failure for critical extension operators it cannot process.
+  repeated FederationMetadataPolicyCritical critical_operator_claims = 4 [debug_redact = true];
+}
+
+message FederationMetadataPolicyCritical {
+  repeated string operator_names = 1 [debug_redact = true];
+}
+
+// Metadata after policy evaluation. Entity-type schema validation and trust
+// chain authentication are separate from this computation.
+message AppliedFederationMetadataPolicy {
+  bytes metadata_json = 1 [debug_redact = true];
+}
+
+// Query for an unauthenticated Federation Subordinate Listing endpoint.
+// Use the endpoint advertised in the authority's authenticated metadata.
+message ListFederationSubordinates {
+  string list_endpoint = 1 [debug_redact = true];
+  repeated string entity_types = 2 [debug_redact = true];
+  optional bool trust_marked = 3;
+  optional string trust_mark_type = 4 [debug_redact = true];
+  optional bool intermediate = 5;
+}
+
+// Exact identifiers returned by the listing endpoint. Each listed entity
+// needs an authenticated subordinate statement before it can enter a chain.
+message ListedFederationSubordinates {
+  repeated string entity_ids = 1 [debug_redact = true];
+}
+
+// Collected Federation statements for assembling candidate trust chains.
+message BuildFederationTrustChains {
+  string subject_entity_id = 1 [debug_redact = true];
+  repeated string trust_anchor_entity_ids = 2 [debug_redact = true];
+  repeated bytes entity_configurations = 3 [debug_redact = true];
+  repeated bytes subordinate_statements = 4 [debug_redact = true];
+}
+
+// Candidate chains have not been authenticated. Order within each candidate
+// is the subject configuration, each subordinate statement, and the anchor
+// configuration. A chain about the anchor itself contains one configuration.
+message BuiltFederationTrustChains {
+  repeated FederationTrustChainCandidate candidates = 1 [debug_redact = true];
+}
+
+message FederationTrustChainCandidate {
+  string trust_anchor_entity_id = 1 [debug_redact = true];
+  repeated bytes statements = 2 [debug_redact = true];
+}
+
+// JSON field projection used to assemble candidate Federation edges.
+message FederationDiscoveryClaims {
+  string iss = 1 [debug_redact = true];
+  string sub = 2 [debug_redact = true];
+  repeated string authority_hints = 3 [json_name = "authority_hints", debug_redact = true];
+}
+
+// Query an unauthenticated OpenID Federation Subordinate Statement endpoint.
+message FetchFederationSubordinateStatement {
+  // The endpoint published by the immediate superior.
+  string fetch_endpoint = 1 [debug_redact = true];
+  string issuer_entity_id = 2 [debug_redact = true];
+  string subordinate_entity_id = 3 [debug_redact = true];
+}
+
+// Exact statement received for the requested issuer and subordinate.
+// The statement still requires signature and trust chain verification.
+message ReceivedFederationSubordinateStatement {
+  string issuer_entity_id = 1 [debug_redact = true];
+  string subordinate_entity_id = 2 [debug_redact = true];
+  bytes subordinate_statement_jwt = 3 [debug_redact = true];
+}

@@ -1,0 +1,72 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.replay.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.replay.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Operations on an explicitly configured local single-use store.
+message ReplayProtectionRequest {
+  oneof operation {
+    CheckReplayRequest check = 1;
+    RecordReplayRequest record = 2;
+    PurgeReplayRequest purge = 3;
+  }
+}
+
+enum ReplayNamespace {
+  REPLAY_NAMESPACE_UNSPECIFIED = 0;
+  REPLAY_NAMESPACE_DPOP = 1;
+  REPLAY_NAMESPACE_WALLET_ATTESTATION = 2;
+  REPLAY_NAMESPACE_OPEN_ID4_VCI_CREDENTIAL_NONCE = 3;
+  REPLAY_NAMESPACE_OPEN_ID4_VP_REQUEST_NONCE = 4;
+  REPLAY_NAMESPACE_APPLICATION = 5;
+}
+
+// Atomically consume a previously issued value in the selected namespace.
+message CheckReplayRequest {
+  ReplayNamespace namespace = 1;
+  string value = 2 [debug_redact = true];
+}
+
+// Record an authenticated replay identifier once in the selected namespace.
+// A recorded identifier is distinct from an issued, consumable value.
+message RecordReplayRequest {
+  ReplayNamespace namespace = 1;
+  string value = 2 [debug_redact = true];
+  // Exclusive absolute expiry, subject to the configured store's clock and limits.
+  uint64 expires_at_unix = 3;
+}
+
+// Prune expired entries using the configured store's clock and policy.
+message PurgeReplayRequest {}
+
+message ReplayProtectionResult {
+  oneof outcome {
+    ReplayCheckOutcome check = 1;
+    ReplayRecordOutcome record = 2;
+    ReplayPurgeOutcome purge = 3;
+  }
+}
+
+enum ReplayCheckOutcome {
+  REPLAY_CHECK_OUTCOME_UNSPECIFIED = 0;
+  REPLAY_CHECK_OUTCOME_CONSUMED = 1;
+  // The same outcome covers unknown, previously consumed, and expired values.
+  REPLAY_CHECK_OUTCOME_REJECTED = 2;
+}
+
+enum ReplayRecordOutcome {
+  REPLAY_RECORD_OUTCOME_UNSPECIFIED = 0;
+  REPLAY_RECORD_OUTCOME_RECORDED = 1;
+  REPLAY_RECORD_OUTCOME_REJECTED = 2;
+}
+
+enum ReplayPurgeOutcome {
+  REPLAY_PURGE_OUTCOME_UNSPECIFIED = 0;
+  REPLAY_PURGE_OUTCOME_PRUNED = 1;
+}

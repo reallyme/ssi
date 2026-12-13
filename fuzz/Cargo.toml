@@ -1,0 +1,96 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "reallyme-ssi-fuzz"
+version = "0.9.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# Fuzz target names are stable operator-facing commands and evidence labels.
+# Cargo's binary-name style lint would require changing those public names.
+[lints.cargo]
+non_kebab_case_bins = "allow"
+
+[workspace]
+members = ["."]
+
+[dependencies]
+identity-trust-tsl-xmlsec = { version = "^0.9.0", path = "../crates/trust/tsl-xmlsec", default-features = false }
+reallyme-trust-jades = { version = "^0.9.0", path = "../crates/trust/jades", default-features = false, features = ["native"] }
+reallyme-codec = { version = "^0.4.9", default-features = false, features = ["base64url", "multikey"] }
+reallyme-crypto = { version = "^0.5.7", default-features = false, features = ["native", "jwk"] }
+reallyme-cose = { version = "^0.5.4", default-features = false, features = ["native"] }
+time = "0.3.55"
+reallyme-mdoc = { version = "^0.9.0", path = "../crates/envelopes/mdoc", default-features = false }
+identity-trust-tsl-core = { version = "^0.9.0", path = "../crates/trust/tsl-core" }
+libfuzzer-sys = "0.4.13"
+reallyme-credential-claims = { version = "^0.9.0", path = "../crates/claims", default-features = false, features = ["native"] }
+reallyme-credential-status = { version = "^0.9.0", path = "../crates/status", default-features = false, features = ["native"] }
+reallyme-sd-jwt = { version = "^0.9.0", path = "../crates/envelopes/sd_jwt", default-features = false, features = ["native"] }
+serde_json = "1.0.157"
+reallyme-trust-x509 = { version = "^0.9.0", path = "../crates/trust/x509", default-features = false }
+
+[[bin]]
+name = "fuzz_claim_path"
+path = "fuzz_targets/fuzz_claim_path.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_claim_set"
+path = "fuzz_targets/fuzz_claim_set.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_mdoc_device_response"
+path = "fuzz_targets/fuzz_mdoc_device_response.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_parse_tsl_xml"
+path = "fuzz_targets/fuzz_parse_tsl_xml.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_sd_jwt_processing"
+path = "fuzz_targets/fuzz_sd_jwt_processing.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_status_list"
+path = "fuzz_targets/fuzz_status_list.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_x509_trust_der"
+path = "fuzz_targets/fuzz_x509_trust_der.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_xml_signature_profile"
+path = "fuzz_targets/fuzz_xml_signature_profile.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_jades_header"
+path = "fuzz_targets/fuzz_jades_header.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_status_tokens"
+path = "fuzz_targets/fuzz_status_tokens.rs"
+test = false
+doc = false

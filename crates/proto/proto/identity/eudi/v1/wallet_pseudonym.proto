@@ -1,0 +1,31 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.eudi.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.eudi.v1";
+option csharp_namespace = "Identity.Eudi.V1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+enum WalletPseudonymUse {
+  WALLET_PSEUDONYM_USE_UNSPECIFIED = 0;
+  WALLET_PSEUDONYM_USE_RELYING_PARTY_IDENTIFIER = 1;
+  WALLET_PSEUDONYM_USE_LEGAL_IDENTIFICATION = 2;
+}
+
+message AuthorizeWalletPseudonym {
+  bytes pseudonym = 1 [debug_redact = true];
+  string allocated_relying_party_id = 2 [debug_redact = true];
+  string authenticated_relying_party_id = 3 [debug_redact = true];
+  WalletPseudonymUse requested_use = 4;
+}
+
+// An identifier authorized exclusively for the named wallet-relying party.
+message AuthorizedWalletPseudonym {
+  bytes pseudonym = 1 [debug_redact = true];
+  string relying_party_id = 2 [debug_redact = true];
+}

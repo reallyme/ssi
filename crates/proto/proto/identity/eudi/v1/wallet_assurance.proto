@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.eudi.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.eudi.v1";
+option csharp_namespace = "Identity.Eudi.V1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Wallet-scoped evidence. The bytes retain their original attestation format
+// and require profile-specific validation before use.
+message WalletAssurance {
+  oneof kind {
+    NoWalletAssurance none = 1;
+    bytes wallet_unit_attestation = 2 [debug_redact = true];
+    bytes wallet_instance_attestation = 3 [debug_redact = true];
+  }
+}
+
+// Explicit policy state for an operation with no wallet attestation.
+message NoWalletAssurance {}

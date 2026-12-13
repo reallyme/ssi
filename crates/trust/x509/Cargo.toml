@@ -1,0 +1,81 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "reallyme-trust-x509"
+version = "0.9.0"
+description = "X.509 parsing and policy helpers for ReallyMe identity trust decisions."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = true
+readme = "README.md"
+keywords = ["identity", "x509", "eidas", "credentials", "trust"]
+categories = ["authentication", "cryptography"]
+include = [
+    "/src/**/*.rs",
+    "/tests/**/*",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
+]
+
+[features]
+default = []
+native = [
+    "reallyme-crypto/native",
+    "reallyme-crypto/dispatch",
+    "reallyme-crypto/signer",
+    "reallyme-crypto/ml-dsa-65",
+    "reallyme-crypto/ml-dsa-87",
+    "reallyme-crypto/ecdsa-explicit",
+    "reallyme-crypto/p256",
+    "reallyme-crypto/p384",
+    "reallyme-crypto/p521",
+    "reallyme-crypto/rsa",
+]
+wasm = [
+    "reallyme-crypto/wasm",
+    "reallyme-crypto/dispatch",
+    "reallyme-crypto/signer",
+    "reallyme-crypto/ml-dsa-65",
+    "reallyme-crypto/ml-dsa-87",
+    "reallyme-crypto/ecdsa-explicit",
+    "reallyme-crypto/p256",
+    "reallyme-crypto/p384",
+    "reallyme-crypto/p521",
+    "reallyme-crypto/rsa",
+]
+
+[dependencies]
+const-oid = { version = "^0.10.3", default-features = false, features = ["db"] }
+der = { version = "^0.8.3", default-features = false, features = ["alloc", "derive", "oid"] }
+asn1-rs = { workspace = true }
+oid-registry = { workspace = true, features = ["nist_algs", "pkcs1", "x962"] }
+reallyme-codec = { workspace = true, features = ["operation-contract"] }
+reallyme-codec-proto = { workspace = true, features = ["generated"] }
+reallyme-ssi-proto = { workspace = true }
+# SHA-2 computes RFC 7093 key identifiers from SubjectPublicKeyInfo.
+reallyme-crypto = { workspace = true, features = ["key-identifier-sha1", "sha2"] }
+thiserror = { workspace = true }
+time = { workspace = true }
+x509-parser = { workspace = true }
+zeroize = { workspace = true, features = ["derive"] }
+iri-string = { version = "^0.7.16", default-features = false }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+openssl = "0.10.82"
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = "0.3.80"
+
+[dev-dependencies]
+pem = { workspace = true }
+reallyme-codec = { workspace = true, features = ["base64"] }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

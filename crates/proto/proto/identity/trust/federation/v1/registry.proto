@@ -1,0 +1,77 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.trust.federation.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.trust.federation.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+message PublishFederationEntityConfiguration {
+  // Revision zero means the store has never published this entity.
+  uint64 expected_revision = 1;
+  bytes entity_configuration_jwt = 2 [debug_redact = true];
+}
+
+message RegisterFederationSubordinate {
+  uint64 expected_revision = 1;
+  bytes subordinate_configuration_jwt = 2 [debug_redact = true];
+  // Exact superior-signed endorsement for the enrolled subordinate.
+  bytes subordinate_statement_jwt = 3 [debug_redact = true];
+}
+
+message RemoveFederationSubordinate {
+  uint64 expected_revision = 1;
+  string subordinate_entity_id = 2 [debug_redact = true];
+}
+
+enum FederationKeyRotationPhase {
+  FEDERATION_KEY_ROTATION_PHASE_UNSPECIFIED = 0;
+  FEDERATION_KEY_ROTATION_PHASE_ANNOUNCE = 1;
+  FEDERATION_KEY_ROTATION_PHASE_RETIRE = 2;
+}
+
+message RotateFederationKeys {
+  uint64 expected_revision = 1;
+  FederationKeyRotationPhase phase = 2;
+  // During announcement, the active key signs the overlap configuration.
+  // During retirement, the successor signs the successor-only configuration.
+  bytes replacement_configuration_jwt = 3 [debug_redact = true];
+  // During announcement, the successor signs identical configuration claims.
+  optional bytes successor_proof_jwt = 4 [debug_redact = true];
+}
+
+message RegisteredFederationSubordinate {
+  string entity_id = 1 [debug_redact = true];
+  bytes subordinate_statement_jwt = 2 [debug_redact = true];
+  double expires_at = 3;
+}
+
+message FederationKeyOverlap {
+  bytes old_jwks_json = 1 [debug_redact = true];
+  bytes successor_jwks_json = 2 [debug_redact = true];
+  // Old-key signatures issued by this registry must expire before retirement.
+  double retire_not_before = 3;
+}
+
+// Persist the complete snapshot under an atomic compare-and-swap transaction.
+// JWT representations remain byte-for-byte identical to the published input.
+message FederationRegistryState {
+  string entity_id = 1 [debug_redact = true];
+  uint64 revision = 2;
+  bytes entity_configuration_jwt = 3 [debug_redact = true];
+  double configuration_issued_at = 4;
+  double configuration_expires_at = 5;
+  repeated RegisteredFederationSubordinate subordinates = 6 [debug_redact = true];
+  FederationKeyOverlap active_key_overlap = 7 [debug_redact = true];
+}
+
+message PublishedFederationEntityConfiguration {
+  string configuration_endpoint = 1 [debug_redact = true];
+  bytes entity_configuration_jwt = 2 [debug_redact = true];
+  double expires_at = 3;
+  uint64 registry_revision = 4;
+}

@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.presentation.legacy.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.presentation.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// LegacyMerkleBinding defines the ReallyMe extension to the key-binding JWT.
+// Registered JWT claims are supplied by the JWT profile.
+message LegacyMerkleBinding {
+  // Base64url SHA-256 digest of the canonical disclosure set.
+  optional string disclosure_set_hash = 1 [json_name = "disclosure_set_hash", debug_redact = true];
+}

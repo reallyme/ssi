@@ -1,0 +1,364 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use crate::{
+    error::{PolicyDecision, VpPolicyError},
+    model::{RequiredClaim, VpPolicy},
+};
+
+use identity_core_primitives::Algorithm;
+use identity_credential_claims_core::{
+    validate_disclosure, ClaimsError, ClaimsRegistry, DisclosureMode,
+};
+use identity_credential_status_core::StatusList;
+use identity_presentation_vp_core::model::Presentation;
+use reallyme_credential::{
+    credential_envelope_hash, CredentialEnvelope, CredentialStatusListVerifier,
+};
+use reallyme_credential_audit::QeaaCompliance;
+
+#[path = "evaluate_status.rs"]
+mod status;
+use status::{
+    presentation_status_reference, validate_bound_status, validate_verified_credential_status,
+};
+
+/// Maximum number of presentation disclosures evaluated against policy.
+///
+/// Requirement matching is `required_claims x disclosures`; bounding the
+/// untrusted side keeps evaluation cost linear in the policy size.
+pub const MAX_POLICY_DISCLOSURES: usize = 4_096;
+
+/// Maximum number of required claims a verifier policy may declare.
+pub const MAX_POLICY_REQUIRED_CLAIMS: usize = 256;
+
+/// All inputs required to evaluate a presentation.
+///
+/// This struct is intentionally explicit and closed over:
+/// evaluation must not depend on any external or implicit state.
+pub struct EvaluationContext<'a> {
+    // ---------------------------------------------------------------------
+    /// Whether freshness / audience binding was already validated
+    // ---------------------------------------------------------------------
+    pub binding_ok: bool,
+    /// Current verifier time as Unix seconds.
+    pub now_unix: u64,
+
+    // ---------------------------------------------------------------------
+    // Presentation & cryptography
+    // ---------------------------------------------------------------------
+    /// Presentation being evaluated.
+    pub presentation: &'a Presentation,
+
+    /// Algorithm used by the issuer to sign the credential.
+    pub issuer_algorithm: Algorithm,
+
+    /// Algorithm used by the holder (SD-JWT kb_jwt or ZK freshness sig).
+    pub holder_algorithm: Algorithm,
+
+    // ---------------------------------------------------------------------
+    // Claims
+    // ---------------------------------------------------------------------
+    /// Registry defining claim paths and disclosure permissions.
+    pub claims_registry: &'a ClaimsRegistry,
+    /// Claimset identifier carried by the credential.
+    pub claimset_id: &'a str,
+
+    // ---------------------------------------------------------------------
+    // Status / revocation
+    // ---------------------------------------------------------------------
+    /// Already-resolved credential status context, if verifier policy requires it.
+    pub status: Option<StatusContext<'a>>,
+
+    // ---------------------------------------------------------------------
+    // QEAA / audit
+    // ---------------------------------------------------------------------
+    /// Raw QEAA metadata from the VC (optional)
+    pub qeaa: Option<&'a reallyme_credential_audit::QeaaCompliance>,
+
+    /// QEAA audit validation result (present only if audit succeeded)
+    pub qeaa_audit_ok: Option<&'a QeaaCompliance>,
+}
+
+/// Status evaluation inputs.
+///
+/// Policy never fetches or parses status lists; it only
+/// evaluates already-resolved information.
+pub struct StatusContext<'a> {
+    /// Status list used for the credential.
+    pub list: &'a StatusList,
+    /// Injected verifier for status-list signatures and freshness.
+    pub verifier: &'a dyn CredentialStatusListVerifier,
+}
+
+/// Evaluate a presentation against verifier policy.
+///
+/// This function:
+/// - performs no I/O
+/// - performs no cryptography directly
+/// - makes all accept/reject decisions explicit
+pub fn evaluate(policy: &VpPolicy, ctx: &EvaluationContext) -> PolicyDecision {
+    evaluate_internal(policy, ctx, None)
+}
+
+/// Evaluate a presentation whose credential envelope was cryptographically verified.
+///
+/// The verified envelope supplies the authenticated status-list reference for
+/// formats such as SD-JWT VC that carry only an envelope hash in the
+/// presentation. Callers must pass the same envelope whose hash and issuer
+/// signature were verified for `ctx.presentation`.
+pub fn evaluate_with_verified_credential(
+    policy: &VpPolicy,
+    ctx: &EvaluationContext<'_>,
+    credential: &CredentialEnvelope,
+) -> PolicyDecision {
+    let expected_hash = match credential_envelope_hash(credential) {
+        Ok(hash) => hash,
+        Err(_) => return PolicyDecision::Reject(vec![VpPolicyError::ProofInvalid]),
+    };
+    if !presentation_binds_credential(ctx.presentation, expected_hash) {
+        return PolicyDecision::Reject(vec![VpPolicyError::ProofInvalid]);
+    }
+    evaluate_internal(policy, ctx, Some(credential))
+}
+
+fn presentation_binds_credential(presentation: &Presentation, expected_hash: [u8; 32]) -> bool {
+    let presentation_hash = match presentation {
+        Presentation::Zk(presentation) => match presentation.as_ref() {
+            identity_presentation_vp_core::model::ZkPresentation::Credential(value) => {
+                Some(value.credential.envelope_hash)
+            }
+            identity_presentation_vp_core::model::ZkPresentation::Persona(_)
+            | identity_presentation_vp_core::model::ZkPresentation::CommonRoot(_) => None,
+            // Unrecognized statements cannot establish a credential envelope binding.
+            _ => None,
+        },
+        Presentation::SdJwtVc(presentation) => presentation.envelope_hash,
+        Presentation::Mdoc(presentation) => presentation.envelope_hash,
+        _ => None,
+    };
+    presentation_hash == Some(expected_hash)
+}
+
+fn evaluate_internal(
+    policy: &VpPolicy,
+    ctx: &EvaluationContext<'_>,
+    verified_credential: Option<&CredentialEnvelope>,
+) -> PolicyDecision {
+    let mut errors = Vec::new();
+
+    let status_constraint_without_status =
+        policy.max_status_age_seconds.is_some() && !policy.require_status;
+    let qeaa_constraint_without_qeaa = (policy.min_qeaa_profile.is_some()
+        || policy.min_identity_proofing_level.is_some())
+        && !policy.require_qeaa;
+    let mut required_paths = std::collections::BTreeSet::new();
+    let duplicate_required_path = policy
+        .required_claims
+        .iter()
+        .any(|claim| !required_paths.insert(claim.claim_path.as_str()));
+    if status_constraint_without_status || qeaa_constraint_without_qeaa || duplicate_required_path {
+        errors.push(VpPolicyError::PolicyMisconfiguration);
+    }
+
+    // OpenID4VP binding is supplied as an already-verified fact.
+    if !ctx.binding_ok {
+        errors.push(VpPolicyError::InvalidBinding);
+    }
+    crate::disclosure::validate_presentation_freshness(ctx.presentation, ctx.now_unix, &mut errors);
+
+    // 2. Presentation format
+    // ---------------------------------------------------------------------
+    match ctx.presentation {
+        Presentation::SdJwtVc(_) if !policy.allow_sd_jwt => {
+            errors.push(VpPolicyError::PresentationFormatNotAllowed);
+        }
+        Presentation::Zk(_) if !policy.allow_zk => {
+            errors.push(VpPolicyError::PresentationFormatNotAllowed);
+        }
+        Presentation::Mdoc(_) => {
+            // mdoc does not participate in VP policy evaluation (handled by delivery/mdoc).
+            errors.push(VpPolicyError::PresentationFormatNotAllowed);
+        }
+        _ => {}
+    }
+
+    // ---------------------------------------------------------------------
+    // 3. Algorithm allow-lists
+    // ---------------------------------------------------------------------
+    if !policy
+        .allowed_issuer_algorithms
+        .contains(&ctx.issuer_algorithm)
+    {
+        errors.push(VpPolicyError::AlgorithmNotAllowed);
+    }
+
+    if !policy
+        .allowed_holder_algorithms
+        .contains(&ctx.holder_algorithm)
+    {
+        errors.push(VpPolicyError::AlgorithmNotAllowed);
+    }
+
+    // ---------------------------------------------------------------------
+    // 4. Claimset allow-list
+    // ---------------------------------------------------------------------
+    if let Some(allowed) = &policy.allowed_claimsets {
+        if !allowed.iter().any(|c| c == ctx.claimset_id) {
+            errors.push(VpPolicyError::ClaimsetNotAllowed);
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // 5. Required claims & actual disclosure enforcement
+    // ---------------------------------------------------------------------
+
+    // Extract what the holder actually disclosed (format-agnostic)
+    let disclosed = match crate::disclosure::extract_disclosed_claims(ctx.presentation) {
+        Ok(v) if v.len() <= MAX_POLICY_DISCLOSURES => v,
+        Ok(_) | Err(_) => {
+            errors.push(VpPolicyError::ProofInvalid);
+            Vec::new()
+        }
+    };
+
+    let required_claims = if policy.required_claims.len() > MAX_POLICY_REQUIRED_CLAIMS {
+        errors.push(VpPolicyError::PolicyMisconfiguration);
+        &[][..]
+    } else {
+        policy.required_claims.as_slice()
+    };
+
+    let mut seen_disclosures = std::collections::BTreeSet::new();
+    if disclosed
+        .iter()
+        .any(|claim| !seen_disclosures.insert(claim.claim_path.as_str()))
+    {
+        errors.push(VpPolicyError::ProofInvalid);
+    }
+
+    if !required_claims.is_empty() {
+        for disclosed_claim in &disclosed {
+            if !required_claims
+                .iter()
+                .any(|required| required.claim_path == disclosed_claim.claim_path)
+            {
+                errors.push(VpPolicyError::UnexpectedDisclosure);
+            }
+        }
+    }
+
+    for requirement in required_claims {
+        if let Err(error) = validate_disclosed_requirement(requirement, &disclosed, |path, mode| {
+            validate_disclosure(ctx.claims_registry, path, mode)
+        }) {
+            errors.push(error);
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // 6. Status / revocation
+    // ---------------------------------------------------------------------
+    match &ctx.status {
+        Some(sc) => {
+            if let Some(credential) = verified_credential {
+                validate_verified_credential_status(policy, ctx, sc, credential, &mut errors);
+            } else if let Some(reference) = presentation_status_reference(ctx.presentation) {
+                validate_bound_status(policy, ctx, sc, &reference, &mut errors);
+            } else {
+                errors.push(VpPolicyError::StatusCheckFailed);
+            }
+        }
+        None => {
+            if policy.require_status {
+                errors.push(VpPolicyError::StatusCheckFailed);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // 7. QEAA / audit
+    // ---------------------------------------------------------------------
+    if policy.require_qeaa {
+        match ctx.qeaa_audit_ok {
+            Some(qeaa) => {
+                // Optional profile match
+                if let Some(required_profile) = &policy.min_qeaa_profile {
+                    let required_rank = qeaa_profile_rank(required_profile);
+                    let actual_rank = qeaa_profile_rank(&qeaa.policies.policy_id);
+                    if !matches!(
+                        (required_rank, actual_rank),
+                        (Some(required), Some(actual)) if actual >= required
+                    ) {
+                        errors.push(VpPolicyError::QeaaProfileMismatch);
+                    }
+                }
+
+                // Optional LOIP enforcement
+                if let Some(min_loip) = policy.min_identity_proofing_level {
+                    if u32::from(qeaa.identity_proofing.loip.rank()) < min_loip {
+                        errors.push(VpPolicyError::QeaaLevelInsufficient);
+                    }
+                }
+            }
+
+            None => {
+                errors.push(VpPolicyError::QeaaRequired);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Final decision
+    // ---------------------------------------------------------------------
+    finish_decision(errors)
+}
+
+#[cfg(test)]
+#[path = "evaluate_binding_tests.rs"]
+mod binding_tests;
+
+fn finish_decision(errors: Vec<VpPolicyError>) -> PolicyDecision {
+    if errors.is_empty() {
+        PolicyDecision::Accept
+    } else {
+        PolicyDecision::Reject(errors)
+    }
+}
+
+fn qeaa_profile_rank(profile: &str) -> Option<u64> {
+    let version = profile.strip_prefix("QEAA-ETSI-")?;
+    let (major, minor) = version.split_once('.')?;
+    let major = major.parse::<u32>().ok()?;
+    let minor = minor.parse::<u32>().ok()?;
+    u64::from(major)
+        .checked_mul(1_000_000)
+        .and_then(|base| base.checked_add(u64::from(minor)))
+}
+
+fn validate_disclosed_requirement(
+    requirement: &RequiredClaim,
+    disclosed: &[crate::disclosure::DisclosedClaim],
+    check_registry: impl FnOnce(&str, DisclosureMode) -> Result<(), ClaimsError>,
+) -> Result<(), VpPolicyError> {
+    let claim = disclosed
+        .iter()
+        .find(|claim| claim.claim_path == requirement.claim_path)
+        .ok_or(VpPolicyError::MissingClaim)?;
+    match check_registry(&requirement.claim_path, claim.mode) {
+        Ok(()) => {}
+        Err(ClaimsError::DisclosureNotAllowed) => return Err(VpPolicyError::DisclosureNotAllowed),
+        Err(ClaimsError::PredicateNotAllowed) => return Err(VpPolicyError::PredicateNotSatisfied),
+        Err(ClaimsError::UnknownClaim) => return Err(VpPolicyError::MissingClaim),
+        Err(_) => return Err(VpPolicyError::PolicyMisconfiguration),
+    }
+    if claim.mode != requirement.mode || claim.operand != requirement.operand {
+        return Err(VpPolicyError::PredicateNotSatisfied);
+    }
+    Ok(())
+}
+
+#[cfg(kani)]
+#[path = "evaluate/requirement_proof_tests.rs"]
+mod requirement_proof_tests;

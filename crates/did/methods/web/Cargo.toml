@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "reallyme-did-method-web"
+version = "0.9.0"
+description = "did:web identifier generation, validation, and HTTPS location mapping."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = true
+readme = "README.md"
+keywords = ["identity", "ssi", "credentials"]
+categories = ["authentication", "data-structures"]
+include = [
+    "/src/**/*.rs",
+    "/tests/**/*",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
+]
+
+[features]
+default = ["native"]
+native = ["reallyme-did-method-jwk/native"]
+wasm = ["reallyme-did-method-jwk/wasm"]
+
+[dependencies]
+identity-core-primitives = { workspace = true }
+percent-encoding = { workspace = true }
+reallyme-codec = { workspace = true, features = ["multikey"] }
+reallyme-did-method-jwk = { path = "../jwk", version = "^0.9.0", default-features = false }
+reallyme-did-method-key = { path = "../key", version = "^0.9.0", default-features = false }
+reallyme-ssi-proto = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+url = { workspace = true }
+zeroize = { workspace = true }
+
+[lints]
+workspace = true

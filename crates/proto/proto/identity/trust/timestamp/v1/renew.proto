@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.trust.timestamp.v1;
+
+import "identity/trust/timestamp/v1/archive.proto";
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.trust.timestamp.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+message QualifiedTimestampRenewalAuthority {
+  string authority_endpoint = 1 [debug_redact = true];
+  string policy_oid = 2;
+  repeated bytes trust_anchor_der = 3 [debug_redact = true];
+  repeated bytes certificate_revocation_lists_der = 4 [debug_redact = true];
+  bytes trusted_list_xml_utf8 = 5 [debug_redact = true];
+}
+
+message RenewQualifiedTimestamp {
+  ArchivedQualifiedTimestamp previous = 1 [debug_redact = true];
+  repeated bytes previous_current_certificate_revocation_lists_der = 2 [debug_redact = true];
+  QualifiedTimestampRenewalAuthority renewal_authority = 3 [debug_redact = true];
+}
+
+// The renewed RFC 3161 token covers the SHA-256 imprint of the previous
+// canonical SSI ArchivedQualifiedTimestamp protobuf encoding.
+message RenewedQualifiedTimestamp {
+  bytes previous_archive_sha256 = 1;
+  ArchivedQualifiedTimestamp renewal = 2 [debug_redact = true];
+}

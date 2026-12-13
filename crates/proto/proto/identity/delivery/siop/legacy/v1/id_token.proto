@@ -1,0 +1,38 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.delivery.siop.legacy.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.delivery.siop.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Existing SIOP ID-token projection. NumericDate values remain JSON numbers.
+// The audience adapter accepts a string or array and emits a string for one
+// audience. Domain validation enforces required values and key binding.
+message LegacySiopIdTokenClaims {
+  string iss = 1 [debug_redact = true];
+  string sub = 2 [debug_redact = true];
+  repeated string aud = 3 [debug_redact = true];
+  optional string azp = 4 [debug_redact = true];
+  string nonce = 5 [debug_redact = true];
+  int64 iat = 6 [debug_redact = true];
+  int64 exp = 7 [debug_redact = true];
+  LegacySiopSubjectJwk sub_jwk = 8 [debug_redact = true];
+}
+
+// Subject-key members used for the RFC 7638 thumbprint.
+message LegacySiopSubjectJwk {
+  string kty = 1;
+  string crv = 2;
+  string x = 3 [debug_redact = true];
+  optional string y = 4 [debug_redact = true];
+}
+
+// Protected-header projection consumed before SIOP key resolution.
+message LegacySiopProtectedHeader {
+  optional string kid = 1 [debug_redact = true];
+}

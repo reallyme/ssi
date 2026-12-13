@@ -1,0 +1,33 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.trust.revocation.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.trust.revocation.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Hash of the issuer Name and public key in an RFC 6960 CertID.
+enum OcspCertIdHash {
+  OCSP_CERT_ID_HASH_UNSPECIFIED = 0;
+  OCSP_CERT_ID_HASH_SHA256 = 1;
+  // For responders that implement the RFC 5019 lightweight profile.
+  OCSP_CERT_ID_HASH_SHA1 = 2;
+}
+
+message EncodeOcspRequest {
+  bytes certificate_der = 1 [debug_redact = true];
+  bytes issuer_der = 2 [debug_redact = true];
+  OcspCertIdHash cert_id_hash = 3;
+  // When supplied, exactly 32 fresh random octets. Retain these octets for
+  // verification of the signed response nonce.
+  optional bytes nonce = 4 [debug_redact = true];
+}
+
+message EncodedOcspRequest {
+  // Exact RFC 6960 OCSPRequest DER for application/ocsp-request.
+  bytes request_der = 1 [debug_redact = true];
+}

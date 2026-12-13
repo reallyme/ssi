@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "reallyme-etsi-eaa-conformance"
+version = "0.9.0"
+description = "Typed ETSI TS 119 472 and EUDI PID conformance policy for ReallyMe SSI."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = true
+readme = "README.md"
+keywords = ["eudi", "eidas", "etsi", "credentials", "identity"]
+categories = ["authentication"]
+include = [
+    "/src/**/*.rs",
+    "/tests/**/*.rs",
+    "/requirements/*.tsv",
+    "/requirements/README.md",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
+]
+
+[features]
+default = ["native"]
+native = ["reallyme-crypto/native", "reallyme-mdoc/native", "reallyme-sd-jwt/native", "reallyme-codec/cbor"]
+wasm = ["reallyme-crypto/wasm", "reallyme-mdoc/wasm", "reallyme-sd-jwt/wasm", "reallyme-codec/cbor"]
+
+[dependencies]
+identity-core-primitives.workspace = true
+percent-encoding = { workspace = true }
+reallyme-crypto = { workspace = true, features = ["constant-time", "sha2"] }
+reallyme-ssi-proto = { workspace = true }
+reallyme-codec = { workspace = true, features = ["base64"] }
+buffa-types = { workspace = true, features = ["sensitive"] }
+email_address = { workspace = true }
+reallyme-mdoc = { path = "../../envelopes/mdoc", version = "^0.9.0", default-features = false, optional = true }
+reallyme-sd-jwt = { path = "../../envelopes/sd_jwt", version = "^0.9.0", default-features = false, optional = true }
+time = { workspace = true, features = ["parsing"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+url = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+buffa = { workspace = true }
+reallyme-cose = { workspace = true }
+
+[lints]
+workspace = true

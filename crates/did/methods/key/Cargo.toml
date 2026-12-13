@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "reallyme-did-method-key"
+version = "0.9.0"
+description = "did:key multibase and multicodec identifier helpers."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = true
+readme = "README.md"
+keywords = ["identity", "ssi", "credentials"]
+categories = ["authentication", "data-structures"]
+include = [
+    "/src/**/*.rs",
+    "/tests/**/*",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
+]
+
+[features]
+default = ["native"]
+native = ["reallyme-crypto/native"]
+wasm = ["reallyme-crypto/wasm"]
+
+[dependencies]
+zeroize = { workspace = true }
+reallyme-codec = { workspace = true, features = ["multibase", "multicodec"] }
+reallyme-crypto = { workspace = true, features = ["ed25519", "p256", "p384", "secp256k1", "x25519"] }
+reallyme-ssi-proto = { workspace = true }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

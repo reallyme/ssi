@@ -1,0 +1,119 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.audit.v1;
+
+import "identity/audit/v1/provenance.proto";
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.audit.v1";
+option swift_prefix = "ReallyMeIdentityAuditProto";
+
+// Verification provenance carried by a result. Complete audit records retain
+// their existing requirements. An observed record describes one execution.
+message DecisionVerificationProvenance {
+  oneof record {
+    VerificationProvenance complete = 1 [debug_redact = true];
+    ObservedVerificationProvenance observed = 2 [debug_redact = true];
+  }
+}
+
+// A versioned set of applicability and verification rules. Pinned inputs must
+// be authorized by the producer's deployment policy before the operation.
+enum ObservedVerificationProfile {
+  OBSERVED_VERIFICATION_PROFILE_UNSPECIFIED = 0;
+  OBSERVED_VERIFICATION_PROFILE_SD_JWT_VC_PINNED_ISSUER_V1 = 1;
+  OBSERVED_VERIFICATION_PROFILE_OPENID4VP_SD_JWT_VC_PINNED_ISSUER_V1 = 2;
+  OBSERVED_VERIFICATION_PROFILE_OPENID4VP_SD_JWT_VC_PINNED_ISSUER_WITH_STATUS_V1 = 3;
+}
+
+enum ObservedVerificationOutcome {
+  OBSERVED_VERIFICATION_OUTCOME_UNSPECIFIED = 0;
+  OBSERVED_VERIFICATION_OUTCOME_ALLOW = 1;
+  OBSERVED_VERIFICATION_OUTCOME_DENY = 2;
+  OBSERVED_VERIFICATION_OUTCOME_INDETERMINATE = 3;
+  OBSERVED_VERIFICATION_OUTCOME_REVIEW = 4;
+}
+
+// Correlates the observation with the verifier's effective configuration,
+// authenticated evidence and exact result. The verifier produces these values.
+message ObservedVerificationBinding {
+  ObservedVerificationProfile profile = 1;
+  ObservedVerificationOutcome outcome = 2;
+  // The stable identifier of the policy actually applied.
+  string policy_id = 3 [debug_redact = true];
+  // SHA-256 of the immutable applied policy revision, including authorized
+  // keys and source constraints. Rotating publications are evidence.
+  bytes policy_revision_sha256 = 4 [debug_redact = true];
+  // Nonzero Unix seconds at which the inputs were evaluated under the policy.
+  uint64 valid_at_unix = 5 [debug_redact = true];
+  // Nonzero Unix seconds at which the verifier completed the decision.
+  uint64 evaluated_at_unix = 6 [debug_redact = true];
+  // A domain-separated SHA-256 commitment to authenticated evidence, scoped
+  // to this operation by trace_id. Use the exact authenticated inputs and
+  // evidence used in the decision. Keep the underlying material private.
+  bytes authenticated_evidence_sha256 = 7 [debug_redact = true];
+  // A domain-separated SHA-256 commitment to the exact generated result body
+  // excluding provenance, scoped to this operation by trace_id.
+  bytes decision_sha256 = 8 [debug_redact = true];
+  // A producer-generated 16-byte random identifier for this execution.
+  bytes trace_id = 9 [debug_redact = true];
+}
+
+enum VerificationProvenanceAspect {
+  VERIFICATION_PROVENANCE_ASPECT_UNSPECIFIED = 0;
+  VERIFICATION_PROVENANCE_ASPECT_DID_ME = 1;
+  VERIFICATION_PROVENANCE_ASPECT_DID_WEB = 2;
+  VERIFICATION_PROVENANCE_ASPECT_DID_EBSI = 3;
+  VERIFICATION_PROVENANCE_ASPECT_W3C_DID_CORE = 4;
+  VERIFICATION_PROVENANCE_ASPECT_OPENID4VP = 5;
+  VERIFICATION_PROVENANCE_ASPECT_OPENID4VCI = 6;
+  VERIFICATION_PROVENANCE_ASPECT_SD_JWT_VC = 7;
+  VERIFICATION_PROVENANCE_ASPECT_ISO_18013_5 = 8;
+  VERIFICATION_PROVENANCE_ASPECT_EUDI_WALLET_ARF = 9;
+  VERIFICATION_PROVENANCE_ASPECT_SD_JWT = 10;
+  VERIFICATION_PROVENANCE_ASPECT_TOKEN_STATUS_LIST = 11;
+  VERIFICATION_PROVENANCE_ASPECT_TRUST_SNAPSHOT = 12;
+  VERIFICATION_PROVENANCE_ASPECT_STATUS_SNAPSHOT = 13;
+  VERIFICATION_PROVENANCE_ASPECT_SCHEMA_SNAPSHOT = 14;
+  VERIFICATION_PROVENANCE_ASPECT_DID_RESOLVER = 15;
+  VERIFICATION_PROVENANCE_ASPECT_TRUST_RESOLVER = 16;
+  VERIFICATION_PROVENANCE_ASPECT_STATUS_RESOLVER = 17;
+  // Signed status publication actually used, distinct from a registry snapshot.
+  VERIFICATION_PROVENANCE_ASPECT_STATUS_PUBLICATION = 18;
+}
+
+// The selected profile does not use this aspect.
+message VerificationProvenanceInapplicable {}
+
+// The selected profile uses this aspect, but evaluation stopped before it.
+message VerificationProvenanceNotRun {}
+
+enum VerificationProvenanceUnavailable {
+  VERIFICATION_PROVENANCE_UNAVAILABLE_UNSPECIFIED = 0;
+  VERIFICATION_PROVENANCE_UNAVAILABLE_EVIDENCE_MISSING = 1;
+  VERIFICATION_PROVENANCE_UNAVAILABLE_SOURCE_UNAVAILABLE = 2;
+  VERIFICATION_PROVENANCE_UNAVAILABLE_REVISION_UNKNOWN = 3;
+}
+
+message VerificationProvenanceObservation {
+  VerificationProvenanceAspect aspect = 1;
+  oneof observation {
+    // Exact standard version or external resolver configuration identifier.
+    string applied_identifier = 2 [debug_redact = true];
+    // Digest of the authenticated snapshot or signed publication used.
+    bytes applied_sha256 = 3 [debug_redact = true];
+    VerificationProvenanceInapplicable inapplicable = 4;
+    VerificationProvenanceNotRun not_run = 5;
+    VerificationProvenanceUnavailable unavailable = 6;
+  }
+}
+
+message ObservedVerificationProvenance {
+  ObservedVerificationBinding binding = 1 [debug_redact = true];
+  // Exactly one entry for every aspect, in ascending aspect order.
+  repeated VerificationProvenanceObservation observations = 2 [debug_redact = true];
+}

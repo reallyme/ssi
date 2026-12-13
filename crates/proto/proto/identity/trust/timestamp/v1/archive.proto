@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.trust.timestamp.v1;
+
+import "identity/trust/timestamp/v1/request.proto";
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.trust.timestamp.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+message ArchiveQualifiedTimestamp {
+  // Exact request, response, and certificate-path evidence for generation time.
+  VerifyTimestampResponse signed_timestamp = 1 [debug_redact = true];
+  // Exact signed UTF-8 XML authenticated by the historical trust-list receipt.
+  bytes trusted_list_xml_utf8 = 2 [debug_redact = true];
+}
+
+// Validation material for an SSI timestamp archive. Recheck it against
+// independently configured trust before using a decoded archive as evidence.
+message ArchivedQualifiedTimestamp {
+  ArchiveQualifiedTimestamp validation_data = 1 [debug_redact = true];
+  VerifiedTimestampResponse historical_verification = 2 [debug_redact = true];
+}

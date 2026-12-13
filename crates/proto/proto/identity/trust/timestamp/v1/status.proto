@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.trust.timestamp.v1;
+
+import "identity/trust/timestamp/v1/request.proto";
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.trust.timestamp.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+message GetQualifiedTimestampStatus {
+  VerifyTimestampResponse signed_timestamp = 1 [debug_redact = true];
+  // Resolved current complete CRLs for the authenticated authority path.
+  repeated bytes current_certificate_revocation_lists_der = 2 [debug_redact = true];
+}
+
+enum TimestampAuthorityCertificateStatus {
+  TIMESTAMP_AUTHORITY_CERTIFICATE_STATUS_UNSPECIFIED = 0;
+  TIMESTAMP_AUTHORITY_CERTIFICATE_STATUS_GOOD = 1;
+  TIMESTAMP_AUTHORITY_CERTIFICATE_STATUS_REVOKED = 2;
+  TIMESTAMP_AUTHORITY_CERTIFICATE_STATUS_OUTSIDE_VALIDITY = 3;
+  TIMESTAMP_AUTHORITY_CERTIFICATE_STATUS_EVIDENCE_UNAVAILABLE = 4;
+}
+
+enum TimestampAuthorityServiceStatus {
+  TIMESTAMP_AUTHORITY_SERVICE_STATUS_UNSPECIFIED = 0;
+  TIMESTAMP_AUTHORITY_SERVICE_STATUS_GRANTED = 1;
+  TIMESTAMP_AUTHORITY_SERVICE_STATUS_NOT_GRANTED = 2;
+  TIMESTAMP_AUTHORITY_SERVICE_STATUS_EVIDENCE_UNAVAILABLE = 3;
+}
+
+// Reports status at the observation time separately from qualification at the
+// signed generation time. Current signer revocation alone does not classify
+// historical tokens under the reason-code rules of RFC 3161 Section 4.
+message QualifiedTimestampStatusReport {
+  VerifiedTimestampResponse historical_verification = 1 [debug_redact = true];
+  int64 observed_at_unix_seconds = 2;
+  uint32 observed_at_nanos = 3;
+  TimestampAuthorityCertificateStatus authority_certificate_status = 4;
+  TimestampAuthorityServiceStatus authority_service_status = 5;
+}

@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "identity-revocation-ocsp-dispatch"
+version = "0.9.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+description = "Platform-dispatched OCSP parsing + verification returning ParsedOcspResponse."
+
+[lib]
+crate-type = ["rlib"]
+
+[features]
+default = []
+
+# Native uses the OpenSSL backend.
+native = ["identity-revocation-core/ocsp-openssl"]
+
+# The Wasm lane uses the pure Rust unsupported-provider boundary.
+wasm = []
+
+[dependencies]
+identity-revocation-core = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+identity-revocation-ocsp-core = { version = "^0.9.0", path = "../core" }
+wasm-bindgen-test = "0.3.80"
+
+[lints]
+workspace = true

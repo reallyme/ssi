@@ -1,0 +1,85 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.trust.federation.v1;
+
+import "identity/trust/federation/v1/entity_configuration.proto";
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.trust.federation.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+message ValidateFederationTrustChain {
+  string subject_entity_id = 1 [debug_redact = true];
+  string trust_anchor_entity_id = 2 [debug_redact = true];
+  // Securely configured anchor JWKS, in RFC 7517 JSON format.
+  bytes trust_anchor_jwks_json = 3 [debug_redact = true];
+  FederationTrustChainCandidate candidate = 4 [debug_redact = true];
+  // Caller-supplied trusted time, as a JWT NumericDate.
+  double evaluated_at = 5;
+}
+
+message ValidatedFederationTrustChain {
+  string subject_entity_id = 1 [debug_redact = true];
+  string trust_anchor_entity_id = 2 [debug_redact = true];
+  double valid_until = 3;
+  // Federation metadata with superior overrides, constraints and policy applied.
+  bytes resolved_metadata_json = 4 [debug_redact = true];
+}
+
+// Typed projections of RFC 7517 fields used to select entity signing keys.
+message FederationSigningJwkSet {
+  repeated FederationSigningJwk keys = 1 [debug_redact = true];
+}
+
+message FederationSigningJwk {
+  string kty = 1 [debug_redact = true];
+  string kid = 2 [debug_redact = true];
+  optional string alg = 3 [debug_redact = true];
+  optional string use = 4 [debug_redact = true];
+  repeated string key_ops = 5 [json_name = "key_ops", debug_redact = true];
+  optional string n = 6 [debug_redact = true];
+  optional string e = 7 [debug_redact = true];
+  optional string crv = 8 [debug_redact = true];
+  optional string x = 9 [debug_redact = true];
+  optional string y = 10 [debug_redact = true];
+}
+
+// Typed projection of OpenID Federation entity statement claims. Metadata
+// and policy retain the exact external JSON values for policy evaluation.
+message FederationStatementClaims {
+  string iss = 1 [debug_redact = true];
+  string sub = 2 [debug_redact = true];
+  double iat = 3;
+  double exp = 4;
+  FederationSigningJwkSet jwks = 5 [debug_redact = true];
+  repeated string authority_hints = 6 [json_name = "authority_hints", debug_redact = true];
+  repeated string trust_anchor_hints = 7 [json_name = "trust_anchor_hints", debug_redact = true];
+  FederationChainConstraints constraints = 8 [debug_redact = true];
+}
+
+message FederationChainConstraints {
+  optional uint32 max_path_length = 1 [json_name = "max_path_length"];
+  FederationNamingConstraints naming_constraints = 2 [json_name = "naming_constraints", debug_redact = true];
+}
+
+message FederationNamingConstraints {
+  repeated string permitted = 1 [debug_redact = true];
+  repeated string excluded = 2 [debug_redact = true];
+}
+
+message ResolveFederationEntity {
+  string entity_id = 1 [debug_redact = true];
+  string trust_anchor_entity_id = 2 [debug_redact = true];
+  bytes trust_anchor_jwks_json = 3 [debug_redact = true];
+  double evaluated_at = 4;
+}
+
+message ResolvedFederationEntity {
+  ValidatedFederationTrustChain chain = 1 [debug_redact = true];
+  // Exact received statement bytes in the chain that passed validation.
+  FederationTrustChainCandidate accepted_statements = 2 [debug_redact = true];
+}

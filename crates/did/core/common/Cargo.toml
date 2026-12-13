@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "reallyme-ssi-core"
+version = "0.9.0"
+description = "Semantic algorithm, canonicalization, and profile registry primitives for ReallyMe identity."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords = ["identity", "ssi", "did", "credentials"]
+categories = ["authentication", "data-structures"]
+publish = true
+include = [
+    "/src/**/*.rs",
+    "/tests/**/*.rs",
+    "/Cargo.toml",
+    "/README.md",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
+]
+
+[dependencies]
+reallyme-codec = { workspace = true, features = ["base64", "base64url", "multibase", "multikey"] }
+reallyme-ssi-proto = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+zeroize = { workspace = true, features = ["derive"] }
+
+[dev-dependencies]
+reallyme-codec = { workspace = true, features = ["operation-contract"] }
+buffa = { workspace = true }
+reallyme-codec-proto = { workspace = true, features = ["generated"] }
+
+[lints]
+workspace = true

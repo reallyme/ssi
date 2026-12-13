@@ -1,0 +1,42 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.trust.v1;
+
+import "google/protobuf/timestamp.proto";
+import "identity/trust/v1/trust.proto";
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.trust.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Addresses one row in the normalized projection of an authenticated trusted list.
+message TrustedListServiceReference {
+  // SHA-256 of the exact signed document bytes (32 bytes).
+  bytes document_sha256 = 1 [debug_redact = true];
+  // Required zero-based provider ordinal in the normalized list. Keep all
+  // varint bits until the parser's smaller resource limit is checked.
+  optional uint64 provider_index = 2;
+  // Required zero-based service ordinal within that provider.
+  optional uint64 service_index = 3;
+}
+
+// Records a successful authorization for one service at a trusted evaluation time.
+message TrustedListServiceAuthorization {
+  TrustedListServiceReference service = 1;
+  // SHA-256 of the matching certificate's DER SubjectPublicKeyInfo (32 bytes).
+  bytes matched_spki_sha256 = 2 [debug_redact = true];
+  AuthorizationPurpose purpose = 3;
+  google.protobuf.Timestamp evaluated_at = 4;
+  // Signed ETSI ServiceTypeIdentifier and ServiceStatus URIs from the effective state.
+  string service_type_uri = 5;
+  string service_status_uri = 6;
+  // Inclusive start of the service state.
+  google.protobuf.Timestamp effective_from = 7;
+  // Exclusive next signed state transition, when present. Authorization applies
+  // at evaluated_at, within the trusted list's freshness and chain policy.
+  google.protobuf.Timestamp effective_until = 8;
+}

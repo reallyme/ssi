@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "reallyme-architecture-inspector"
+version = "0.9.0"
+edition = "2021"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace]
+
+# Whole-repository parsing must fit the bounded inspector runtime. Retain
+# development assertions and overflow checks while optimizing the parser.
+[profile.dev]
+opt-level = 1
+debug-assertions = true
+overflow-checks = true
+
+[dependencies]
+proc-macro2 = { version = "^1.0.107", features = ["span-locations"] }
+quote = "^1.0.47"
+serde = { version = "^1.0.230", features = ["derive"] }
+serde_json = "^1.0.157"
+syn = { version = "^3.0.10", features = ["full", "visit", "extra-traits"] }
+thiserror = "^2.0.21"
+toml_edit = { version = "^0.25.21", default-features = false, features = ["parse", "display"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

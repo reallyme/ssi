@@ -1,0 +1,70 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.audit.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.audit.v1";
+option swift_prefix = "ReallyMeIdentityAuditProto";
+
+// StandardsVersions records deterministic verification provenance.
+message StandardsVersions {
+  // ReallyMe DID method profile version.
+  string did_me = 1 [debug_redact = true];
+  // did:web method profile version.
+  string did_web = 2 [debug_redact = true];
+  // EBSI DID method profile version.
+  string did_ebsi = 3 [debug_redact = true];
+  // W3C DID Core version.
+  string w3c_did_core = 4 [debug_redact = true];
+  // OpenID for Verifiable Presentations version.
+  string openid4vp = 5 [debug_redact = true];
+  // OpenID for Verifiable Credential Issuance version.
+  string openid4vci = 6 [debug_redact = true];
+  // SD-JWT VC version.
+  string sd_jwt_vc = 7 [debug_redact = true];
+  // ISO/IEC 18013-5 edition.
+  string iso_18013_5 = 8 [debug_redact = true];
+  // EUDI Wallet Architecture and Reference Framework version.
+  string eudi_wallet_arf = 9 [debug_redact = true];
+}
+
+// VerificationResolvers records deterministic verification provenance.
+message VerificationResolvers {
+  // DID resolver implementation or configuration identifier.
+  string did_resolver = 1 [debug_redact = true];
+  // Trust resolver implementation or configuration identifier.
+  string trust_resolver = 2 [debug_redact = true];
+  // Status resolver implementation or configuration identifier.
+  string status_resolver = 3 [debug_redact = true];
+}
+
+// VerificationProvenance records deterministic verification provenance.
+message VerificationProvenance {
+  // Unix timestamp when verification completed.
+  uint64 evaluated_at_unix = 1 [debug_redact = true];
+  // Unix timestamp at which the subject material was evaluated.
+  uint64 valid_at_unix = 2 [debug_redact = true];
+  // Stable identifier of the applied policy.
+  string policy_id = 3 [debug_redact = true];
+  // Version of the applied policy.
+  string policy_version = 4 [debug_redact = true];
+  // Exact standards versions used during verification.
+  StandardsVersions standards_versions = 5 [debug_redact = true];
+  // Trust-state snapshot identifier.
+  string trust_snapshot_id = 6 [debug_redact = true];
+  // Revocation and suspension status snapshot identifier.
+  string status_snapshot_id = 7 [debug_redact = true];
+  // Schema snapshot identifier.
+  string schema_snapshot_id = 8 [debug_redact = true];
+  // Resolver implementations used to collect external evidence.
+  VerificationResolvers resolvers = 9 [debug_redact = true];
+  // Digest identifier binding the collected verification evidence.
+  string evidence_digest = 10 [debug_redact = true];
+  // Privacy-safe trace identifier for correlating the decision.
+  string trace_id = 11 [debug_redact = true];
+}
+

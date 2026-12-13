@@ -1,0 +1,91 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.eudi.pid.v1;
+
+import "google/protobuf/timestamp.proto";
+import "identity/eudi/v1/pid.proto";
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.eudi.pid.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// The natural-person PID values available from one authenticated credential.
+// An omitted attribute carries no assertion about its existence or value.
+message NormalizedNaturalPersonPid {
+  identity.eudi.v1.EudiPidFormat source_format = 1;
+  repeated NormalizedPidAttribute attributes = 2 [debug_redact = true];
+}
+
+// The data identifiers in the natural-person PID rulebook. Format-specific
+// member names are handled by the source credential adapters.
+enum PidAttributeId {
+  PID_ATTRIBUTE_ID_UNSPECIFIED = 0;
+  PID_ATTRIBUTE_ID_FAMILY_NAME = 1;
+  PID_ATTRIBUTE_ID_GIVEN_NAME = 2;
+  PID_ATTRIBUTE_ID_BIRTH_DATE = 3;
+  PID_ATTRIBUTE_ID_BIRTH_PLACE = 4;
+  PID_ATTRIBUTE_ID_NATIONALITY = 5;
+  PID_ATTRIBUTE_ID_RESIDENT_ADDRESS = 6;
+  PID_ATTRIBUTE_ID_RESIDENT_COUNTRY = 7;
+  PID_ATTRIBUTE_ID_RESIDENT_STATE = 8;
+  PID_ATTRIBUTE_ID_RESIDENT_CITY = 9;
+  PID_ATTRIBUTE_ID_RESIDENT_POSTAL_CODE = 10;
+  PID_ATTRIBUTE_ID_RESIDENT_STREET = 11;
+  PID_ATTRIBUTE_ID_RESIDENT_HOUSE_NUMBER = 12;
+  PID_ATTRIBUTE_ID_PERSONAL_ADMINISTRATIVE_NUMBER = 13;
+  PID_ATTRIBUTE_ID_PORTRAIT = 14;
+  PID_ATTRIBUTE_ID_FAMILY_NAME_BIRTH = 15;
+  PID_ATTRIBUTE_ID_GIVEN_NAME_BIRTH = 16;
+  PID_ATTRIBUTE_ID_SEX = 17;
+  PID_ATTRIBUTE_ID_EMAIL_ADDRESS = 18;
+  PID_ATTRIBUTE_ID_MOBILE_PHONE_NUMBER = 19;
+  PID_ATTRIBUTE_ID_EXPIRY_DATE = 20;
+  PID_ATTRIBUTE_ID_ISSUING_AUTHORITY = 21;
+  PID_ATTRIBUTE_ID_ISSUING_COUNTRY = 22;
+  PID_ATTRIBUTE_ID_DOCUMENT_NUMBER = 23;
+  PID_ATTRIBUTE_ID_ISSUING_JURISDICTION = 24;
+  PID_ATTRIBUTE_ID_ISSUANCE_DATE = 25;
+  PID_ATTRIBUTE_ID_TRUST_ANCHOR = 26;
+  PID_ATTRIBUTE_ID_ATTESTATION_LEGAL_CATEGORY = 27;
+}
+
+// Where the available value was recovered within its authenticated envelope.
+enum PidAttributeSource {
+  PID_ATTRIBUTE_SOURCE_UNSPECIFIED = 0;
+  PID_ATTRIBUTE_SOURCE_SD_JWT_ISSUER_PAYLOAD = 1;
+  PID_ATTRIBUTE_SOURCE_SD_JWT_DISCLOSURE = 2;
+  PID_ATTRIBUTE_SOURCE_SD_JWT_ISSUER_PAYLOAD_AND_DISCLOSURE = 3;
+  PID_ATTRIBUTE_SOURCE_MDOC_ISSUER_SIGNED_ELEMENT = 4;
+}
+
+message NormalizedPidAttribute {
+  PidAttributeId identifier = 1;
+  PidAttributeSource source = 2;
+  oneof value {
+    string text = 3 [debug_redact = true];
+    identity.eudi.v1.EudiCalendarDate calendar_date = 4 [debug_redact = true];
+    google.protobuf.Timestamp utc_instant = 5 [debug_redact = true];
+    identity.eudi.v1.EudiPidBirthPlace birth_place = 6 [debug_redact = true];
+    PidNationalities nationalities = 7 [debug_redact = true];
+    identity.eudi.v1.EudiPidSex sex = 8 [debug_redact = true];
+    // Empty bytes preserve an explicitly empty portrait. The credential
+    // validator decides whether the issuer was authorized to omit the image.
+    bytes portrait_jpeg = 9 [debug_redact = true];
+    string portrait_jpeg_data_url = 10 [debug_redact = true];
+    PidBirthMonthDay birth_month_day = 11 [debug_redact = true];
+  }
+}
+
+message PidNationalities {
+  repeated string country_codes = 1 [debug_redact = true];
+}
+
+// OIDC birthdate form with month and day present and year explicitly omitted.
+message PidBirthMonthDay {
+  uint32 month = 1;
+  uint32 day = 2;
+}

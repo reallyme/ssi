@@ -1,0 +1,63 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.trust.timestamp.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.trust.timestamp.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+enum TimestampImprintAlgorithm {
+  TIMESTAMP_IMPRINT_ALGORITHM_UNSPECIFIED = 0;
+  TIMESTAMP_IMPRINT_ALGORITHM_SHA256 = 1;
+  TIMESTAMP_IMPRINT_ALGORITHM_SHA384 = 2;
+  TIMESTAMP_IMPRINT_ALGORITHM_SHA512 = 3;
+}
+
+message BuildTimestampRequest {
+  TimestampImprintAlgorithm imprint_algorithm = 1;
+  bytes message_imprint = 2 [debug_redact = true];
+  // Numeric identifier of the requested TSA policy, chosen by the caller.
+  string policy_oid = 3;
+}
+
+message BuildTimestampResult {
+  // Exact RFC 3161 TimeStampReq DER for application/timestamp-query.
+  bytes request_der = 1 [debug_redact = true];
+  // Unsigned big-endian client nonce for binding the timestamp response.
+  bytes nonce = 2 [debug_redact = true];
+}
+
+enum TimestampResponseProfile {
+  TIMESTAMP_RESPONSE_PROFILE_UNSPECIFIED = 0;
+  TIMESTAMP_RESPONSE_PROFILE_RFC_3161 = 1;
+  // Require the signed token format for a TSA's declared EU qualification.
+  TIMESTAMP_RESPONSE_PROFILE_ETSI_QUALIFIED_TOKEN = 2;
+}
+
+// Verify a reply against the exact RFC 3161 request and the configured TSA CA roots.
+message VerifyTimestampResponse {
+  bytes request_der = 1 [debug_redact = true];
+  bytes response_der = 2 [debug_redact = true];
+  repeated bytes trust_anchor_der = 3 [debug_redact = true];
+  // Inclusive local generation-time window for accepting this response.
+  optional int64 not_before_unix_seconds = 4;
+  optional int64 not_after_unix_seconds = 5;
+  TimestampResponseProfile profile = 6;
+  // When supplied, require authenticated, time-valid complete CRLs for the
+  // non-anchor certificates in the timestamp signer's path.
+  repeated bytes certificate_revocation_lists_der = 7 [debug_redact = true];
+}
+
+// Cryptographic receipt for a request-bound timestamp and its authenticated signer.
+message VerifiedTimestampResponse {
+  int64 generated_at_unix_seconds = 1;
+  uint32 generated_at_nanos = 2;
+  bytes signer_certificate_der = 3 [debug_redact = true];
+  // Present after checking the signed ETSI profile. Service authorization
+  // and certificate status still require independent evaluation.
+  optional uint32 declared_accuracy_micros = 4;
+}

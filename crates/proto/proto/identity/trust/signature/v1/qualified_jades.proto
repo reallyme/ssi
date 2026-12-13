@@ -1,0 +1,57 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.trust.signature.v1;
+
+import "identity/trust/timestamp/v1/archive.proto";
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.trust.signature.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+enum ElectronicSignatureKind {
+  ELECTRONIC_SIGNATURE_KIND_UNSPECIFIED = 0;
+  ELECTRONIC_SIGNATURE_KIND_SIGNATURE = 1;
+  ELECTRONIC_SIGNATURE_KIND_SEAL = 2;
+}
+
+// A relying-party policy selected independently of the submitted signature.
+message QualifiedJadesValidationPolicy {
+  ElectronicSignatureKind kind = 1;
+  string policy_id = 2 [debug_redact = true];
+  bytes policy_document_sha256 = 3;
+}
+
+message ValidateQualifiedJadesSignature {
+  bytes compact_jades = 1 [debug_redact = true];
+  bytes signer_certificate_der = 2 [debug_redact = true];
+  // SHA-256 of the independently selected attached document.
+  bytes expected_document_sha256 = 3;
+  identity.trust.timestamp.v1.ArchivedQualifiedTimestamp signature_timestamp = 4 [debug_redact = true];
+}
+
+message ValidatedQualifiedJadesSignature {
+  ElectronicSignatureKind kind = 1;
+  bytes document_sha256 = 2;
+  bytes signer_certificate_sha256 = 3;
+  int64 proof_of_existence_unix_seconds = 4;
+  uint32 proof_of_existence_nanos = 5;
+  // Selected path certificate fingerprints, ordered from signer to anchor.
+  repeated bytes signer_path_sha256 = 6 [debug_redact = true];
+  bytes signature_sha256 = 7;
+}
+
+// Projection of the authenticated ETSI TS 119 182-1 sigPId parameter for the
+// policy profile that requires a SHA-256 digest of the exact policy document.
+message QualifiedJadesPolicyHeader {
+  QualifiedJadesSignedPolicyReference signature_policy = 1 [json_name = "sigPId", debug_redact = true];
+}
+
+message QualifiedJadesSignedPolicyReference {
+  string id = 1 [debug_redact = true];
+  string digest_algorithm = 2 [json_name = "digAlg", debug_redact = true];
+  string digest_value = 3 [json_name = "digVal", debug_redact = true];
+}

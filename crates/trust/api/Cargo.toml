@@ -1,0 +1,94 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "identity-credential-trust-api"
+version = "0.9.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[features]
+default = []
+# The portable native surface uses OpenSSL without pulling XMLSec into every
+# native consumer. Apple and Android SDK artifacts must remain cross-compilable
+# and fail closed when the explicitly packaged XMLSec backend is unavailable.
+native = [
+    "reallyme-trust/native",
+    "reallyme-trust-core/native",
+    "dep:identity-trust-openssl",
+    "dep:ureq",
+    "dep:iri-string",
+    "dep:reallyme-trust-jades",
+    "reallyme-trust-jades/native",
+    "dep:identity-trust-tsl-openssl",
+    "identity-trust-tsl-openssl/native",
+    "reallyme-crypto/native",
+]
+
+# System XMLSec is an explicit desktop/server packaging choice. Cargo features
+# are globally unified, so target-gating only the dependency cannot safely keep
+# this backend out of composed mobile archives.
+xmlsec-ffi = ["native", "identity-trust-tsl-openssl/xmlsec-ffi"]
+
+# Optional WASM helper surface used by browser-targeted adapters.
+wasm = [
+    "reallyme-trust/wasm",
+    "reallyme-trust-core/wasm",
+    "dep:identity-trust-wasm",
+    "identity-trust-wasm/wasm",
+    "reallyme-crypto/wasm",
+]
+
+[dependencies]
+buffa = { workspace = true }
+buffa-types = { workspace = true, features = ["sensitive"] }
+serde_json = { workspace = true }
+const-oid = { version = "^0.10.3", default-features = false, features = ["db"] }
+der = { version = "^0.8.3", default-features = false, features = ["alloc", "derive", "oid"] }
+reallyme-trust = { path = "../facade", version = "^0.9.0", default-features = false }
+thiserror = { workspace = true }
+time = "0.3.55"
+zeroize = { workspace = true, features = ["derive"] }
+
+# Core trust logic
+reallyme-trust-core = { version = "^0.9.0", path = "../core", default-features = false }
+identity-revocation-core = { workspace = true }
+identity-trust-tsl-core = { version = "^0.9.0", path = "../tsl-core" }
+reallyme-ssi-proto = { workspace = true }
+reallyme-crypto = { workspace = true, features = ["constant-time", "csprng", "ed25519", "sha2"] }
+identity-trust-wasm = { version = "^0.9.0", path = "../wasm", optional = true, default-features = false }
+
+# Certificate model
+envelopes-x509 = { workspace = true }
+
+# Codecs
+codec-base64url = { package = "reallyme-codec-base64url", version = "^0.4.9" }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos", target_os = "visionos")))'.dependencies]
+identity-trust-openssl = { version = "^0.9.0", path = "../openssl", optional = true }
+identity-trust-tsl-openssl = { version = "^0.9.0", path = "../tsl-openssl", optional = true, default-features = false }
+
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos", target_os = "visionos")))'.dependencies]
+reallyme-trust-jades = { path = "../jades", version = "^0.9.0", optional = true, default-features = false }
+ureq = { version = "^3.6.0", default-features = false, features = ["native-tls-no-default"], optional = true }
+iri-string = { version = "^0.7.16", default-features = false, optional = true }
+
+[dev-dependencies]
+
+openssl = "0.10.82"
+reallyme-codec = { workspace = true, features = ["base64"] }
+
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos", target_os = "visionos")))'.dev-dependencies]
+identity-credential-status-core = { workspace = true, features = ["native"] }
+identity-revocation-core = { workspace = true, features = ["crl-openssl"] }
+reallyme-jose = { workspace = true, features = ["native"] }
+reallyme-sd-jwt = { path = "../../envelopes/sd_jwt", version = "^0.9.0" }
+
+[[example]]
+name = "generate_qeaa_sd_jwt"
+required-features = ["native"]
+
+[lints]
+workspace = true

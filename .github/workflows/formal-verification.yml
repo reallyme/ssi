@@ -1,0 +1,163 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Formal verification
+
+on:
+  workflow_call:
+    outputs:
+      verified_sha:
+        value: ${{ jobs.verified.outputs.verified_sha }}
+
+permissions:
+  contents: read
+
+jobs:
+  kani:
+    name: Kani (${{ matrix.package }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: reallyme-credential
+            features: native,proto
+            harnesses: 9
+          - package: reallyme-openid-oauth
+            features: native
+            harnesses: 1
+          - package: reallyme-vp-api
+            features: ''
+            harnesses: 4
+          - package: reallyme-trust-core
+            features: native
+            harnesses: 7
+          - package: reallyme-revocation
+            features: native
+            harnesses: 1
+          - package: reallyme-credential-status
+            features: native
+            harnesses: 3
+          - package: reallyme-mdoc
+            features: native
+            harnesses: 3
+          - package: reallyme-credential-claims
+            features: ''
+            harnesses: 1
+          - package: reallyme-vp-policy
+            features: ''
+            harnesses: 1
+          - package: reallyme-data-integrity
+            features: native
+            harnesses: 1
+          - package: identity-credential-trust-api
+            features: native
+            harnesses: 1
+          - package: reallyme-sd-jwt
+            features: native
+            harnesses: 20
+          - package: identity-vc-ietf-sd-jwt
+            features: native
+            harnesses: 14
+    env:
+      KANI_VERSION: '0.68.0'
+      KANI_BUNDLE_SHA256: 32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: 1.100.1
+
+      - name: Install and verify Kani
+        shell: bash
+        run: |
+          cargo install --locked kani-verifier --version "=$KANI_VERSION"
+          bundle="kani-$KANI_VERSION-x86_64-unknown-linux-gnu.tar.gz"
+          bundle_path="$RUNNER_TEMP/$bundle"
+          curl --fail --silent --show-error --location --retry 3 --max-time 180 \
+            --output "$bundle_path" "https://github.com/model-checking/kani/releases/download/kani-$KANI_VERSION/$bundle"
+          printf '%s  %s\n' "$KANI_BUNDLE_SHA256" "$bundle_path" | sha256sum --check --strict
+          cargo kani setup --use-local-bundle "$bundle_path"
+
+      - name: Verify proof obligations
+        shell: bash
+        env:
+          PROOF_PACKAGE: ${{ matrix.package }}
+          PROOF_FEATURES: ${{ matrix.features }}
+          PROOF_COUNT: ${{ matrix.harnesses }}
+        working-directory: .
+        run: |
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
+          bash -e -o pipefail scripts/verify-kani-proofs.sh
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
+
+      - name: Upload verification results
+        if: always() && github.event.repository.private == true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: formal-verification-${{ matrix.package }}
+          path: |
+            ${{ runner.temp }}/verification.log
+            ${{ runner.temp }}/verification.json
+          if-no-files-found: ignore
+
+  single-use-model:
+    name: Single-use store model (${{ matrix.model }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [SingleUse, ReplayWindow]
+    env:
+      TLC_VERSION: '1.7.4'
+      TLC_JAR_SHA256: 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify proof obligations
+        shell: bash
+        env:
+          TLC_MODEL: ${{ matrix.model }}
+        working-directory: .
+        run: |
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
+          bash -e -o pipefail scripts/verify-single-use-model.sh
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
+
+      - name: Upload model-checking results
+        if: always() && github.event.repository.private == true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: model-${{ matrix.model }}
+          path: ${{ runner.temp }}/tlc.log
+
+  verified:
+    name: Require all formal verification jobs
+    needs: [kani, single-use-model]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      verified_sha: ${{ github.sha }}
+    steps:
+      - name: Confirm proof and model results
+        env:
+          KANI_RESULT: ${{ needs.kani.result }}
+          MODEL_RESULT: ${{ needs.single-use-model.result }}
+        run: |
+          test "$KANI_RESULT" = success
+          test "$MODEL_RESULT" = success

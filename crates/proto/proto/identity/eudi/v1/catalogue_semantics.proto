@@ -1,0 +1,89 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.eudi.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.eudi.v1";
+option csharp_namespace = "Identity.Eudi.V1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+enum CatalogueIdentifierLayout {
+  CATALOGUE_IDENTIFIER_LAYOUT_UNSPECIFIED = 0;
+  CATALOGUE_IDENTIFIER_LAYOUT_HTTPS_LOCAL_THEN_VERSION = 1;
+  CATALOGUE_IDENTIFIER_LAYOUT_URN_LOCAL_THEN_VERSION = 2;
+}
+
+message RegisteredCatalogueIdentifier {
+  string namespace_uri = 1 [debug_redact = true];
+  string local_identifier = 2 [debug_redact = true];
+  string version = 3 [debug_redact = true];
+  CatalogueIdentifierLayout layout = 4;
+}
+
+enum AnnexViAttributeGroup {
+  ANNEX_VI_ATTRIBUTE_GROUP_UNSPECIFIED = 0;
+  ANNEX_VI_ATTRIBUTE_GROUP_ADDRESS = 1;
+  ANNEX_VI_ATTRIBUTE_GROUP_AGE = 2;
+  ANNEX_VI_ATTRIBUTE_GROUP_GENDER = 3;
+  ANNEX_VI_ATTRIBUTE_GROUP_CIVIL_STATUS = 4;
+  ANNEX_VI_ATTRIBUTE_GROUP_FAMILY_COMPOSITION = 5;
+  ANNEX_VI_ATTRIBUTE_GROUP_NATIONALITY_OR_CITIZENSHIP = 6;
+  ANNEX_VI_ATTRIBUTE_GROUP_EDUCATIONAL_QUALIFICATIONS_TITLES_LICENCES = 7;
+  ANNEX_VI_ATTRIBUTE_GROUP_PROFESSIONAL_QUALIFICATIONS_TITLES_LICENCES = 8;
+  ANNEX_VI_ATTRIBUTE_GROUP_POWERS_AND_MANDATES = 9;
+  ANNEX_VI_ATTRIBUTE_GROUP_PUBLIC_PERMITS_AND_LICENCES = 10;
+  ANNEX_VI_ATTRIBUTE_GROUP_LEGAL_PERSON_FINANCIAL_AND_COMPANY_DATA = 11;
+}
+
+enum CatalogueAttributeDataType {
+  CATALOGUE_ATTRIBUTE_DATA_TYPE_UNSPECIFIED = 0;
+  CATALOGUE_ATTRIBUTE_DATA_TYPE_STRING = 1;
+  CATALOGUE_ATTRIBUTE_DATA_TYPE_NUMBER = 2;
+  CATALOGUE_ATTRIBUTE_DATA_TYPE_INTEGER = 3;
+  CATALOGUE_ATTRIBUTE_DATA_TYPE_BOOLEAN = 4;
+  CATALOGUE_ATTRIBUTE_DATA_TYPE_ARRAY = 5;
+  CATALOGUE_ATTRIBUTE_DATA_TYPE_OBJECT = 6;
+}
+
+enum CatalogueSchemaDialect {
+  CATALOGUE_SCHEMA_DIALECT_UNSPECIFIED = 0;
+  CATALOGUE_SCHEMA_DIALECT_DRAFT_4 = 1;
+  CATALOGUE_SCHEMA_DIALECT_DRAFT_2020_12 = 2;
+}
+
+message CatalogueSchemaCompatibility {
+  CatalogueSchemaDialect expected_dialect = 1;
+  bytes schema_json = 2 [debug_redact = true];
+}
+
+// Trusted registration rule used to match a TS11 catalogue entry to Annex VI.
+message AnnexViCatalogueRegistration {
+  AnnexViAttributeGroup group = 1;
+  RegisteredCatalogueIdentifier identifier = 2 [debug_redact = true];
+  optional string semantic_namespace_uri = 3 [debug_redact = true];
+  string semantic_description = 4 [debug_redact = true];
+  CatalogueAttributeDataType data_type = 5;
+  CatalogueSchemaDialect schema_dialect = 6;
+  string schema_distribution_uri = 7 [debug_redact = true];
+  bytes schema_sha256 = 8;
+  string authentic_source_uri = 9 [debug_redact = true];
+  string authentic_source_country_code = 10;
+  optional string authentic_source_local_id = 11 [debug_redact = true];
+}
+
+message BindAnnexViCatalogueAttribute {
+  AnnexViCatalogueRegistration registration = 1 [debug_redact = true];
+  bytes catalogue_entry_json = 2 [debug_redact = true];
+  bytes attribute_schema_json = 3 [debug_redact = true];
+}
+
+message BoundAnnexViCatalogueAttribute {
+  AnnexViAttributeGroup group = 1;
+  string catalogue_identifier_uri = 2 [debug_redact = true];
+  bytes schema_sha256 = 3;
+  string authentic_source_uri = 4 [debug_redact = true];
+}

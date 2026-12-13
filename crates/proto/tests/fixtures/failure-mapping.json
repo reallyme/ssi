@@ -1,0 +1,548 @@
+{
+  "cases": [
+    {
+      "id": "token_invalid.unsupported_profile",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_UNSUPPORTED_PROFILE",
+      "reason_code": 1200,
+      "wire_hex": "080410b009"
+    },
+    {
+      "id": "token_invalid.invalid_uri",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_INVALID_URI",
+      "reason_code": 1201,
+      "wire_hex": "080410b109"
+    },
+    {
+      "id": "token_invalid.invalid_bits",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_INVALID_BITS",
+      "reason_code": 1202,
+      "wire_hex": "080410b209"
+    },
+    {
+      "id": "token_invalid.status_value_out_of_range",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_STATUS_VALUE_OUT_OF_RANGE",
+      "reason_code": 1203,
+      "wire_hex": "080410b309"
+    },
+    {
+      "id": "token_invalid.unsupported_status_value",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_UNSUPPORTED_STATUS_VALUE",
+      "reason_code": 1204,
+      "wire_hex": "080410b409"
+    },
+    {
+      "id": "token_invalid.invalid_length",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_INVALID_LENGTH",
+      "reason_code": 1205,
+      "wire_hex": "080410b509"
+    },
+    {
+      "id": "token_invalid.invalid_index",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_INVALID_INDEX",
+      "reason_code": 1206,
+      "wire_hex": "080410b609"
+    },
+    {
+      "id": "token_invalid.invalid_time_claims",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_INVALID_TIME_CLAIMS",
+      "reason_code": 1207,
+      "wire_hex": "080410b709"
+    },
+    {
+      "id": "token_invalid.invalid_compressed_list",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_INVALID_COMPRESSED_LIST",
+      "reason_code": 1208,
+      "wire_hex": "080410b809"
+    },
+    {
+      "id": "token_invalid.invalid_cwt_claims",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_INVALID_CWT_CLAIMS",
+      "reason_code": 1209,
+      "wire_hex": "080410b909"
+    },
+    {
+      "id": "token_invalid.invalid_identifier",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_INVALID_IDENTIFIER",
+      "reason_code": 1210,
+      "wire_hex": "080410ba09"
+    },
+    {
+      "id": "token.encoding",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_ENCODING",
+      "reason_code": 1211,
+      "wire_hex": "080410bb09"
+    },
+    {
+      "id": "token.authentication",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_AUTHENTICATION",
+      "reason_code": 1212,
+      "wire_hex": "080410bc09"
+    },
+    {
+      "id": "token.expired",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_EXPIRED",
+      "reason_code": 1213,
+      "wire_hex": "080410bd09"
+    },
+    {
+      "id": "token.stale",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_STALE",
+      "reason_code": 1214,
+      "wire_hex": "080410be09"
+    },
+    {
+      "id": "token.retrieval_unavailable",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_RETRIEVAL_UNAVAILABLE",
+      "reason_code": 1215,
+      "wire_hex": "080410bf09"
+    },
+    {
+      "id": "token.not_yet_valid",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_NOT_YET_VALID",
+      "reason_code": 1216,
+      "wire_hex": "080410c009"
+    },
+    {
+      "id": "token.subject_mismatch",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_SUBJECT_MISMATCH",
+      "reason_code": 1217,
+      "wire_hex": "080410c109"
+    },
+    {
+      "id": "token.invalid_certificate_chain",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_INVALID_CERTIFICATE_CHAIN",
+      "reason_code": 1218,
+      "wire_hex": "080410c209"
+    },
+    {
+      "id": "token.certificate_path_rejected",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_CERTIFICATE_PATH_REJECTED",
+      "reason_code": 1219,
+      "wire_hex": "080410c309"
+    },
+    {
+      "id": "token.invalid_certificate_key",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TOKEN_STATUS_LIST_INVALID_CERTIFICATE_KEY",
+      "reason_code": 1220,
+      "wire_hex": "080410c409"
+    },
+    {
+      "id": "trust.invalid_certificate",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TRUST_FACADE_INVALID_CERTIFICATE",
+      "reason_code": 1230,
+      "wire_hex": "080410ce09"
+    },
+    {
+      "id": "trust.input_limit",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TRUST_FACADE_INPUT_LIMIT",
+      "reason_code": 1231,
+      "wire_hex": "080410cf09"
+    },
+    {
+      "id": "trust.unsupported_decision",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_TRUST_FACADE_UNSUPPORTED_DECISION",
+      "reason_code": 1232,
+      "wire_hex": "080410d009"
+    },
+    {
+      "id": "forward.resource_limit",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_PROTOBUF_FORWARDING_RESOURCE_LIMIT",
+      "reason_code": 1240,
+      "wire_hex": "080410d809"
+    },
+    {
+      "id": "forward.invalid_wire",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_PROTOBUF_FORWARDING_INVALID_WIRE",
+      "reason_code": 1241,
+      "wire_hex": "080410d909"
+    },
+    {
+      "id": "forward.allocation",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_PROTOBUF_FORWARDING_ALLOCATION",
+      "reason_code": 1242,
+      "wire_hex": "080410da09"
+    },
+    {
+      "id": "provider.capability_unsupported",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_CREDENTIAL_ISSUE_PROVIDER_CAPABILITY_UNSUPPORTED",
+      "reason_code": 1250,
+      "wire_hex": "080410e209"
+    },
+    {
+      "id": "provider.policy_violation",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_CREDENTIAL_ISSUE_PROVIDER_POLICY_VIOLATION",
+      "reason_code": 1251,
+      "wire_hex": "080410e309"
+    },
+    {
+      "id": "provider.provider_failure",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_CREDENTIAL_ISSUE_PROVIDER_PROVIDER_FAILURE",
+      "reason_code": 1252,
+      "wire_hex": "080410e409"
+    },
+    {
+      "id": "provider.revision_conflict",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_CREDENTIAL_ISSUE_PROVIDER_REVISION_CONFLICT",
+      "reason_code": 1253,
+      "wire_hex": "080410e509"
+    },
+    {
+      "id": "provenance.missing",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_VERIFICATION_PROVENANCE_MISSING",
+      "reason_code": 1260,
+      "wire_hex": "080410ec09"
+    },
+    {
+      "id": "provenance.too_large",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_VERIFICATION_PROVENANCE_TOO_LARGE",
+      "reason_code": 1261,
+      "wire_hex": "080410ed09"
+    },
+    {
+      "id": "provenance.invalid_characters",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_VERIFICATION_PROVENANCE_INVALID_CHARACTERS",
+      "reason_code": 1262,
+      "wire_hex": "080410ee09"
+    },
+    {
+      "id": "provenance.invalid_time_order",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_VERIFICATION_PROVENANCE_INVALID_TIME_ORDER",
+      "reason_code": 1263,
+      "wire_hex": "080410ef09"
+    },
+    {
+      "id": "json_boundary.invalid_document",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_JSON_BOUNDARY_INVALID_DOCUMENT",
+      "reason_code": 1270,
+      "wire_hex": "080410f609"
+    },
+    {
+      "id": "projection.invalid_der",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_X509_PROJECTION_INVALID_DER",
+      "reason_code": 1280,
+      "wire_hex": "080410800a"
+    },
+    {
+      "id": "projection.invalid_string_encoding",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_X509_PROJECTION_INVALID_STRING_ENCODING",
+      "reason_code": 1281,
+      "wire_hex": "080410810a"
+    },
+    {
+      "id": "projection.duplicate_extension",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_X509_PROJECTION_DUPLICATE_EXTENSION",
+      "reason_code": 1282,
+      "wire_hex": "080410820a"
+    },
+    {
+      "id": "projection.certificate_too_large",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_X509_PROJECTION_CERTIFICATE_TOO_LARGE",
+      "reason_code": 1283,
+      "wire_hex": "080410830a"
+    },
+    {
+      "id": "projection.too_many_extensions",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_X509_PROJECTION_TOO_MANY_EXTENSIONS",
+      "reason_code": 1284,
+      "wire_hex": "080410840a"
+    },
+    {
+      "id": "projection.too_many_name_attributes",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_X509_PROJECTION_TOO_MANY_NAME_ATTRIBUTES",
+      "reason_code": 1285,
+      "wire_hex": "080410850a"
+    },
+    {
+      "id": "projection.too_many_general_names",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_X509_PROJECTION_TOO_MANY_GENERAL_NAMES",
+      "reason_code": 1286,
+      "wire_hex": "080410860a"
+    },
+    {
+      "id": "projection.too_many_distribution_points",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_X509_PROJECTION_TOO_MANY_DISTRIBUTION_POINTS",
+      "reason_code": 1287,
+      "wire_hex": "080410870a"
+    },
+    {
+      "id": "projection.too_many_access_descriptions",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_X509_PROJECTION_TOO_MANY_ACCESS_DESCRIPTIONS",
+      "reason_code": 1288,
+      "wire_hex": "080410880a"
+    },
+    {
+      "id": "projection.der_complexity_limit",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_X509_PROJECTION_DER_COMPLEXITY_LIMIT",
+      "reason_code": 1289,
+      "wire_hex": "080410890a"
+    },
+    {
+      "id": "general.input_too_large",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_X509_GENERAL_NAME_INPUT_TOO_LARGE",
+      "reason_code": 1290,
+      "wire_hex": "0804108a0a"
+    },
+    {
+      "id": "general.invalid_uri",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_X509_GENERAL_NAME_INVALID_URI",
+      "reason_code": 1291,
+      "wire_hex": "0804108b0a"
+    },
+    {
+      "id": "general.invalid_mailbox",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_X509_GENERAL_NAME_INVALID_MAILBOX",
+      "reason_code": 1292,
+      "wire_hex": "0804108c0a"
+    },
+    {
+      "id": "general.unsupported_address_literal",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_X509_GENERAL_NAME_UNSUPPORTED_ADDRESS_LITERAL",
+      "reason_code": 1293,
+      "wire_hex": "0804108d0a"
+    },
+    {
+      "id": "general.invalid_uri_authority",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_IDENTITY_CORE",
+      "reason_enum": "reallyme.identity_core.v1.IdentityCoreErrorReason",
+      "reason": "IDENTITY_CORE_ERROR_REASON_X509_GENERAL_NAME_INVALID_URI_AUTHORITY",
+      "reason_code": 1294,
+      "wire_hex": "0804108e0a"
+    },
+    {
+      "id": "upstream.crypto",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_CRYPTO",
+      "reason_enum": "reallyme.crypto.v1.CryptoErrorReason",
+      "reason": "CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PUBLIC_KEY",
+      "reason_code": 103,
+      "wire_hex": "08011067"
+    },
+    {
+      "id": "upstream.jose",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_JOSE",
+      "reason_enum": "reallyme.jose.v1.JoseErrorReason",
+      "reason": "JOSE_ERROR_REASON_JWT_INVALID_HEADER",
+      "reason_code": 320,
+      "wire_hex": "080210c002"
+    },
+    {
+      "id": "upstream.cose",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_COSE",
+      "reason_enum": "reallyme.cose.v1.CoseErrorReason",
+      "reason": "COSE_ERROR_REASON_COMMON_INVALID_FORMAT",
+      "reason_code": 101,
+      "wire_hex": "08031065"
+    },
+    {
+      "id": "upstream.codec",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_CODEC",
+      "reason_enum": "reallyme.codec.v1.CodecErrorReason",
+      "reason": "CODEC_ERROR_REASON_CANONICAL_INVALID_CBOR",
+      "reason_code": 400,
+      "wire_hex": "080a109003"
+    },
+    {
+      "id": "jose_transport.missing_policy",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_JOSE",
+      "reason_enum": "reallyme.jose.v1.JoseErrorReason",
+      "reason": "JOSE_ERROR_REASON_JWS_TRANSPORT_MISSING_POLICY",
+      "reason_code": 180,
+      "wire_hex": "080210b401"
+    },
+    {
+      "id": "jose_transport.invalid_character_policy",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_JOSE",
+      "reason_enum": "reallyme.jose.v1.JoseErrorReason",
+      "reason": "JOSE_ERROR_REASON_JWS_TRANSPORT_INVALID_CHARACTER_POLICY",
+      "reason_code": 181,
+      "wire_hex": "080210b501"
+    },
+    {
+      "id": "jose_transport.missing_budget",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_JOSE",
+      "reason_enum": "reallyme.jose.v1.JoseErrorReason",
+      "reason": "JOSE_ERROR_REASON_JWS_TRANSPORT_MISSING_BUDGET",
+      "reason_code": 182,
+      "wire_hex": "080210b601"
+    },
+    {
+      "id": "jose_transport.missing_member",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_JOSE",
+      "reason_enum": "reallyme.jose.v1.JoseErrorReason",
+      "reason": "JOSE_ERROR_REASON_JWS_TRANSPORT_MISSING_MEMBER",
+      "reason_code": 183,
+      "wire_hex": "080210b701"
+    },
+    {
+      "id": "jose_transport.input_too_large",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_JOSE",
+      "reason_enum": "reallyme.jose.v1.JoseErrorReason",
+      "reason": "JOSE_ERROR_REASON_JWS_TRANSPORT_INPUT_TOO_LARGE",
+      "reason_code": 184,
+      "wire_hex": "080210b801"
+    },
+    {
+      "id": "jose_transport.output_too_large",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_JOSE",
+      "reason_enum": "reallyme.jose.v1.JoseErrorReason",
+      "reason": "JOSE_ERROR_REASON_JWS_TRANSPORT_OUTPUT_TOO_LARGE",
+      "reason_code": 185,
+      "wire_hex": "080210b901"
+    },
+    {
+      "id": "jose_transport.invalid_framing",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_JOSE",
+      "reason_enum": "reallyme.jose.v1.JoseErrorReason",
+      "reason": "JOSE_ERROR_REASON_JWS_TRANSPORT_INVALID_FRAMING",
+      "reason_code": 189,
+      "wire_hex": "080210bd01"
+    },
+    {
+      "id": "jose_transport.empty_member",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_JOSE",
+      "reason_enum": "reallyme.jose.v1.JoseErrorReason",
+      "reason": "JOSE_ERROR_REASON_JWS_TRANSPORT_EMPTY_MEMBER",
+      "reason_code": 186,
+      "wire_hex": "080210ba01"
+    },
+    {
+      "id": "jose_transport.invalid_characters",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_JOSE",
+      "reason_enum": "reallyme.jose.v1.JoseErrorReason",
+      "reason": "JOSE_ERROR_REASON_JWS_TRANSPORT_INVALID_CHARACTERS",
+      "reason_code": 187,
+      "wire_hex": "080210bb01"
+    },
+    {
+      "id": "jose_transport.length_overflow",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_JOSE",
+      "reason_enum": "reallyme.jose.v1.JoseErrorReason",
+      "reason": "JOSE_ERROR_REASON_JWS_TRANSPORT_LENGTH_OVERFLOW",
+      "reason_code": 188,
+      "wire_hex": "080210bc01"
+    },
+    {
+      "id": "jose_transport.allocation",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_JOSE",
+      "reason_enum": "reallyme.jose.v1.JoseErrorReason",
+      "reason": "JOSE_ERROR_REASON_BACKEND_JWS_TRANSPORT_ALLOCATION",
+      "reason_code": 950,
+      "wire_hex": "080210b607"
+    },
+    {
+      "id": "cose_mac0.authentication_failed",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_COSE",
+      "reason_enum": "reallyme.cose.v1.CoseErrorReason",
+      "reason": "COSE_ERROR_REASON_COMMON_AUTHENTICATION_FAILED",
+      "reason_code": 134,
+      "wire_hex": "0803108601"
+    },
+    {
+      "id": "cose_mac0.detached_payload_required",
+      "domain": "IDENTITY_STACK_ERROR_DOMAIN_COSE",
+      "reason_enum": "reallyme.cose.v1.CoseErrorReason",
+      "reason": "COSE_ERROR_REASON_MAC0_DETACHED_PAYLOAD_REQUIRED",
+      "reason_code": 809,
+      "wire_hex": "080310a906"
+    }
+  ]
+}

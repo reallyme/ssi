@@ -1,0 +1,63 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "identity-presentation-delivery-web-validator"
+version = "0.9.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[package.metadata.cargo-machete]
+# This edge is consumed by the native/wasm feature forwarding below.
+ignored = ["identity-presentation-delivery-web-core"]
+
+[dependencies]
+envelopes-jwt = { workspace = true }
+serde_json = "1.0.157"
+serde = { version = "1.0.230", features = ["derive"] }
+zeroize = { workspace = true, features = ["derive"] }
+codec-base64url = { package = "reallyme-codec-base64url", version = "^0.4.9" }
+envelopes-jwk = { package = "reallyme-crypto-jwk", version = "^0.5.7", default-features = false, features = ["proto"] }
+
+identity-core-primitives = { workspace = true }
+reallyme-ssi-proto = { workspace = true, features = ["generated"] }
+identity-credential-claims-core = { workspace = true }
+reallyme-credential = { workspace = true }
+identity-presentation-vp-core = { workspace = true }
+reallyme-vp-policy = { version = "^0.9.0", path = "../../../presentation/policy" }
+identity-presentation-vp-sd-jwt = { version = "^0.9.0", path = "../../../presentation/sd-jwt", default-features = false }
+identity-presentation-vp-validator = { version = "^0.9.0", path = "../../../presentation/validator", default-features = false }
+identity-presentation-delivery-web-core = { version = "^0.9.0", path = "../core", default-features = false }
+
+[features]
+default = ["native"]
+native = [
+    "envelopes-jwt/native",
+    "envelopes-jwk/native",
+    "identity-presentation-delivery-web-core/native",
+    "identity-presentation-vp-sd-jwt/native",
+    "identity-presentation-vp-validator/native",
+    "reallyme-credential/native",
+]
+wasm = [
+    "envelopes-jwt/wasm",
+    "envelopes-jwk/wasm",
+    "identity-presentation-delivery-web-core/wasm",
+    "identity-presentation-vp-sd-jwt/wasm",
+    "identity-presentation-vp-validator/wasm",
+    "reallyme-credential/wasm",
+]
+
+[dev-dependencies]
+reallyme-crypto = { workspace = true, features = ["sha2"] }
+identity-core-primitives = { workspace = true }
+reallyme-credential-audit = { workspace = true }
+identity-credential-status-core = { workspace = true }
+identity-credential-claims-core = { workspace = true }
+crypto-core = { package = "reallyme-crypto-core", version = "^0.5.7" }
+crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "^0.5.7" }
+envelopes-jwt = { workspace = true }
+[lints]
+workspace = true

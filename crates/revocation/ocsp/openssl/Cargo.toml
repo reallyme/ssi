@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "identity-revocation-ocsp-openssl"
+version = "0.9.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[features]
+default = []
+native = []
+
+[dependencies]
+thiserror = { workspace = true }
+reallyme-ssi-proto = { workspace = true }
+identity-revocation-core = { workspace = true, features = ["ocsp-openssl"] }
+
+[lints]
+workspace = true

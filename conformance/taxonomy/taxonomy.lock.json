@@ -1,0 +1,8 @@
+{
+  "$comment": "SPDX-FileCopyrightText: Copyright \u00a9 2026 ReallyMe Technologies Limited. All rights reserved\nSPDX-License-Identifier: MIT OR Apache-2.0",
+  "schema": "reallyme.identity.taxonomy_source_lock.v1",
+  "repository": "reallyme/identity-taxonomy",
+  "revision": "514cd25b7818e3e23d1247f5b34b85b0110f5363",
+  "inventory_path": "conformance/inventory/requirements.json",
+  "inventory_sha256": "5c8df9455f741a1e295066c5e3060d028600c624f3e8d508af2fe611e65b83f3"
+}

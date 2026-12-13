@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.oauth.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.oauth.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Draft client-attestation challenge JSON. Additional protocol members are
+// ignored after duplicate/resource checks; the exact snake_case name is fixed.
+message AttestationChallengeResponse {
+  optional string attestation_challenge = 1 [json_name = "attestation_challenge", debug_redact = true];
+}

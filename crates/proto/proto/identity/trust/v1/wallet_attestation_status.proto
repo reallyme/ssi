@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.trust.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.trust.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Authenticates the signed Token Status List reference in a Wallet Instance Attestation.
+// The trusted host supplies the provider bindings, evaluation time, and trust age.
+message AuthenticateWalletAttestationStatusReferenceRequest {
+  // Exact compact JWS bytes of the Wallet Instance Attestation.
+  bytes compact_client_attestation = 1 [debug_redact = true];
+  // Stable 32-byte trust-source identifier for the configured Wallet Provider.
+  bytes expected_trust_source_id = 2 [debug_redact = true];
+  // SHA-256 of the DER SubjectPublicKeyInfo of the approved provider signing key.
+  bytes expected_signer_spki_sha256 = 3 [debug_redact = true];
+  // Trusted evaluation time in Unix seconds, using the signed JWT's time unit.
+  int64 evaluated_at_unix = 4;
+  // Positive maximum age in seconds for the provider trust decision.
+  int64 max_trust_evidence_age_seconds = 5;
+}

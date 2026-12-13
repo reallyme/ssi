@@ -1,0 +1,114 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+fn commitment_limits_from_proto(limits: &pb::CommitmentLimits) -> CommitmentLimits {
+    CommitmentLimits {
+        max_value_len: limits.max_value_len,
+        salt_len: limits.salt_len,
+    }
+}
+
+fn merkle_tree_info_to_proto(tree: MerkleTreeInfo) -> pb::MerkleTreeInfo {
+    pb::MerkleTreeInfo {
+        depth: tree.depth,
+        count: tree.count,
+    }
+}
+
+fn merkle_tree_info_from_proto(tree: &pb::MerkleTreeInfo) -> MerkleTreeInfo {
+    MerkleTreeInfo {
+        depth: tree.depth,
+        count: tree.count,
+    }
+}
+
+fn claim_type_to_proto(claim_type: ClaimType) -> pb::ClaimType {
+    match claim_type {
+        ClaimType::Unspecified => pb::ClaimType::Unspecified,
+        ClaimType::String => pb::ClaimType::String,
+        ClaimType::Boolean => pb::ClaimType::Boolean,
+        ClaimType::Integer => pb::ClaimType::Integer,
+        ClaimType::SignedInteger => pb::ClaimType::SignedInteger,
+        ClaimType::UnsignedInteger => pb::ClaimType::UnsignedInteger,
+        ClaimType::Number => pb::ClaimType::Number,
+        ClaimType::Decimal => pb::ClaimType::Decimal,
+        ClaimType::Bytes => pb::ClaimType::Bytes,
+        ClaimType::Date => pb::ClaimType::Date,
+        ClaimType::DateTime => pb::ClaimType::DateTime,
+        ClaimType::Null => pb::ClaimType::Null,
+        ClaimType::Object => pb::ClaimType::Object,
+        ClaimType::Array => pb::ClaimType::Array,
+    }
+}
+
+fn claim_type_from_proto(value: i32) -> Result<ClaimType, ClaimsError> {
+    match pb::ClaimType::from_i32(value).ok_or(ClaimsError::InvalidInput(
+        ClaimsInvalidReason::InvalidClaimType,
+    ))? {
+        pb::ClaimType::Unspecified => Ok(ClaimType::Unspecified),
+        pb::ClaimType::String => Ok(ClaimType::String),
+        pb::ClaimType::Boolean => Ok(ClaimType::Boolean),
+        pb::ClaimType::Integer => Ok(ClaimType::Integer),
+        pb::ClaimType::SignedInteger => Ok(ClaimType::SignedInteger),
+        pb::ClaimType::UnsignedInteger => Ok(ClaimType::UnsignedInteger),
+        pb::ClaimType::Number => Ok(ClaimType::Number),
+        pb::ClaimType::Decimal => Ok(ClaimType::Decimal),
+        pb::ClaimType::Bytes => Ok(ClaimType::Bytes),
+        pb::ClaimType::Date => Ok(ClaimType::Date),
+        pb::ClaimType::DateTime => Ok(ClaimType::DateTime),
+        pb::ClaimType::Null => Ok(ClaimType::Null),
+        pb::ClaimType::Object => Ok(ClaimType::Object),
+        pb::ClaimType::Array => Ok(ClaimType::Array),
+    }
+}
+
+fn disclosure_mode_from_proto(value: i32) -> Result<DisclosureMode, ClaimsError> {
+    pb::DisclosureMode::from_i32(value).ok_or(ClaimsError::InvalidInput(ClaimsInvalidReason::InvalidDisclosureMode))
+}
+
+fn algorithm_to_proto(algorithm: CredentialAlgorithm) -> pb::Algorithm {
+    match algorithm {
+        CredentialAlgorithm::Unspecified => pb::Algorithm::Unspecified,
+        CredentialAlgorithm::Ed25519 => pb::Algorithm::Ed25519,
+        CredentialAlgorithm::X25519 => pb::Algorithm::X25519,
+        CredentialAlgorithm::P256 => pb::Algorithm::P256,
+        CredentialAlgorithm::Secp256k1 => pb::Algorithm::Secp256k1,
+        CredentialAlgorithm::Es256kRecovery => pb::Algorithm::Es256kRecovery,
+        CredentialAlgorithm::MlDsa65 => pb::Algorithm::MlDsa65,
+        CredentialAlgorithm::MlDsa87 => pb::Algorithm::MlDsa87,
+        CredentialAlgorithm::MlKem768 => pb::Algorithm::MlKem768,
+        CredentialAlgorithm::MlKem1024 => pb::Algorithm::MlKem1024,
+        CredentialAlgorithm::MlDsa44 => pb::Algorithm::MlDsa44,
+        CredentialAlgorithm::SlhDsaSha2128s => pb::Algorithm::SlhDsaSha2128s,
+        CredentialAlgorithm::SlhDsaSha2128f => pb::Algorithm::SlhDsaSha2128f,
+        CredentialAlgorithm::SlhDsaSha2192s => pb::Algorithm::SlhDsaSha2192s,
+        CredentialAlgorithm::SlhDsaSha2192f => pb::Algorithm::SlhDsaSha2192f,
+        CredentialAlgorithm::SlhDsaSha2256s => pb::Algorithm::SlhDsaSha2256s,
+        CredentialAlgorithm::SlhDsaSha2256f => pb::Algorithm::SlhDsaSha2256f,
+    }
+}
+
+fn algorithm_from_proto(value: i32) -> Result<CredentialAlgorithm, ClaimsError> {
+    match pb::Algorithm::from_i32(value).ok_or(ClaimsError::InvalidInput(
+        ClaimsInvalidReason::InvalidCommitmentMaterial,
+    ))? {
+        pb::Algorithm::Unspecified => Ok(CredentialAlgorithm::Unspecified),
+        pb::Algorithm::Ed25519 => Ok(CredentialAlgorithm::Ed25519),
+        pb::Algorithm::X25519 => Ok(CredentialAlgorithm::X25519),
+        pb::Algorithm::P256 => Ok(CredentialAlgorithm::P256),
+        pb::Algorithm::Secp256k1 => Ok(CredentialAlgorithm::Secp256k1),
+        pb::Algorithm::Es256kRecovery => Ok(CredentialAlgorithm::Es256kRecovery),
+        pb::Algorithm::MlDsa65 => Ok(CredentialAlgorithm::MlDsa65),
+        pb::Algorithm::MlDsa87 => Ok(CredentialAlgorithm::MlDsa87),
+        pb::Algorithm::MlKem768 => Ok(CredentialAlgorithm::MlKem768),
+        pb::Algorithm::MlKem1024 => Ok(CredentialAlgorithm::MlKem1024),
+        pb::Algorithm::MlDsa44 => Ok(CredentialAlgorithm::MlDsa44),
+        pb::Algorithm::SlhDsaSha2128s => Ok(CredentialAlgorithm::SlhDsaSha2128s),
+        pb::Algorithm::SlhDsaSha2128f => Ok(CredentialAlgorithm::SlhDsaSha2128f),
+        pb::Algorithm::SlhDsaSha2192s => Ok(CredentialAlgorithm::SlhDsaSha2192s),
+        pb::Algorithm::SlhDsaSha2192f => Ok(CredentialAlgorithm::SlhDsaSha2192f),
+        pb::Algorithm::SlhDsaSha2256s => Ok(CredentialAlgorithm::SlhDsaSha2256s),
+        pb::Algorithm::SlhDsaSha2256f => Ok(CredentialAlgorithm::SlhDsaSha2256f),
+    }
+}

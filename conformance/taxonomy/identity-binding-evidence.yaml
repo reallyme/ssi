@@ -1,0 +1,327 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+---
+schema: reallyme.identity.conformance_evidence_map.v1
+repository: reallyme/ssi
+requirements:
+  claim-rule:claim_models.identity_binding.credential_subject.absent_reference_semantics:
+    accepted_requirement_sha256: 45f43aa958048e77227d3114563214fa15d90ef245d5eb971a420d9affa964a2
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/credential/src/proto/section_01.rs
+      symbol: fn credential_subject_from_proto(
+      artifact_id:
+      source_sha256: 4b9c01441673ca457656a7fa74a62f0bc83637d904b3db9274b93a844a93cbf1
+    - class: behavior_test
+      path: crates/credential/tests/committed_canonical_tests.rs
+      symbol: fn subject_omission_is_optional_and_the_issuer_identifier_is_required(
+      artifact_id:
+      source_sha256: 5c67f45249834eb77366d536af05208389bcec8869b959f24c8cb2cf0602184b
+    - class: invalid_input_test
+      path: crates/credential/tests/committed_canonical_tests.rs
+      symbol: missing_subject.credential_subject = MessageField::none();
+      artifact_id:
+      source_sha256: 5c67f45249834eb77366d536af05208389bcec8869b959f24c8cb2cf0602184b
+  claim-rule:claim_models.identity_binding.credential_subject.encoded_reference_cardinality:
+    accepted_requirement_sha256: 7002aea3e4d3b79d91d4d9c24e16ece29a626a0bdff8517eac5f4ab8e624e1d9
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/credential/src/project_w3c_subjects.rs
+      symbol: fn project_subject(
+      artifact_id:
+      source_sha256: 2d4917c50171475d47376c10b0c1c649f55f0fec653bef01182a9c06b1d02ce4
+    - class: behavior_test
+      path: crates/credential/tests/w3c_subject_projection_tests.rs
+      symbol: fn uses_credential_subject_and_retains_anonymous_and_identified_objects(
+      artifact_id:
+      source_sha256: e56f311be8bd2e383263c559fa464f27b975895004d07913928e8fd9f4ce5ccb
+    - class: invalid_input_test
+      path: crates/credential/tests/w3c_subject_projection_tests.rs
+      symbol: fn rejects_competing_or_invalid_subject_identifier_instances(
+      artifact_id:
+      source_sha256: e56f311be8bd2e383263c559fa464f27b975895004d07913928e8fd9f4ce5ccb
+  claim-rule:claim_models.identity_binding.credential_subject.reference_kinds:
+    accepted_requirement_sha256: c16db64b1b8dc88cad74fc201ee84731ea79edf8d0e8f7a0f44f3ced1dd17690
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/credential/src/proto/section_01.rs
+      symbol: pub fn subject_identifier_from_proto(
+      artifact_id:
+      source_sha256: 4b9c01441673ca457656a7fa74a62f0bc83637d904b3db9274b93a844a93cbf1
+    - class: behavior_test
+      path: crates/credential/tests/committed_canonical_tests/credential_identifier_tests.rs
+      symbol: fn committed_credential_preserves_every_selected_issuer_and_subject_identifier_kind(
+      artifact_id:
+      source_sha256: e098bb87b79a658f1742db2405b5a4824d0c566a93fb15b51c7fdc314b049bbf
+    - class: invalid_input_test
+      path: crates/credential/tests/committed_canonical_tests/credential_identifier_tests.rs
+      symbol: fn present_credential_subject_identifier_requires_a_selected_family(
+      artifact_id:
+      source_sha256: e098bb87b79a658f1742db2405b5a4824d0c566a93fb15b51c7fdc314b049bbf
+  claim-rule:claim_models.identity_binding.holder_binding.independent_from_subject_reference:
+    accepted_requirement_sha256: f382eacbe2d075e02534375da1c46d7571b40b511ed49159d89a28d2360d396e
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/credential/src/proto/section_01.rs
+      symbol: fn credential_subject_to_proto(
+      artifact_id:
+      source_sha256: 4b9c01441673ca457656a7fa74a62f0bc83637d904b3db9274b93a844a93cbf1
+    - class: behavior_test
+      path: crates/credential/tests/committed_canonical_tests.rs
+      symbol: fn credential_subject_cardinality_and_binding_are_independent_on_the_wire(
+      artifact_id:
+      source_sha256: 5c67f45249834eb77366d536af05208389bcec8869b959f24c8cb2cf0602184b
+    - class: invalid_input_test
+      path: crates/credential/tests/committed_canonical_tests.rs
+      symbol: CredentialProtoField::SubjectKey
+      artifact_id:
+      source_sha256: 5c67f45249834eb77366d536af05208389bcec8869b959f24c8cb2cf0602184b
+  claim-rule:claim_models.identity_binding.identity_party_roles:
+    accepted_requirement_sha256: ed3cfc916f77c50a054b80629899d73dd94585bfacfb9e9e7192c656c64125bc
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/delivery/web/validator/src/validator.rs
+      symbol: fn verify_presentation_crypto
+      artifact_id:
+      source_sha256: 306195a88d72d5ec097e2768b7148d5270fc292f472c8b58113e0a8e2731ba07
+    - class: behavior_test
+      path: crates/delivery/web/validator/tests/validator_tests.rs
+      symbol: fn web_accepts_valid_pid(
+      artifact_id:
+      source_sha256: ab62f59f342a08307d9251ce7782628347b2c227265a1cfb30ea8ef4962d570f
+    - class: invalid_input_test
+      path: crates/delivery/web/validator/tests/validator_tests.rs
+      symbol: fn web_rejects_holder_binding_for_a_different_audience(
+      artifact_id:
+      source_sha256: ab62f59f342a08307d9251ce7782628347b2c227265a1cfb30ea8ef4962d570f
+  claim-rule:claim_models.identity_binding.party_reference.format_profile_must_define_requiredness_and_encoding:
+    accepted_requirement_sha256: c0f123f0c9c3b07494c1b84162a614d2d6d83b18397334f08cb237224ea0d7dd
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/credential/src/project_w3c_subjects.rs
+      symbol: pub fn project_w3c_credential_subjects(
+      artifact_id:
+      source_sha256: 2d4917c50171475d47376c10b0c1c649f55f0fec653bef01182a9c06b1d02ce4
+    - class: behavior_test
+      path: crates/credential/tests/w3c_subject_projection_tests.rs
+      symbol: fn uses_credential_subject_and_retains_anonymous_and_identified_objects(
+      artifact_id:
+      source_sha256: e56f311be8bd2e383263c559fa464f27b975895004d07913928e8fd9f4ce5ccb
+    - class: invalid_input_test
+      path: crates/credential/tests/w3c_subject_projection_tests.rs
+      symbol: fn rejects_missing_and_non_object_credential_subject_values(
+      artifact_id:
+      source_sha256: e56f311be8bd2e383263c559fa464f27b975895004d07913928e8fd9f4ce5ccb
+  claim-rule:claim_models.identity_binding.party_reference.kinds.did.value:
+    accepted_requirement_sha256: 4027e4da28920cc0f4a6d3f642d8bc3295ea13483facfbd9853a28de4f207e3a
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/credential/src/validate.rs
+      symbol: fn valid_did_identifier(
+      artifact_id:
+      source_sha256: f9074f376e298ba357c8f15bdc509733dc4cf8dd5e79af2ca7aa796b213a048d
+    - class: behavior_test
+      path: crates/credential/tests/committed_canonical_tests.rs
+      symbol: fn credential_dids_and_did_urls_round_trip_without_normalization(
+      artifact_id:
+      source_sha256: 5c67f45249834eb77366d536af05208389bcec8869b959f24c8cb2cf0602184b
+    - class: invalid_input_test
+      path: crates/credential/tests/committed_canonical_tests.rs
+      symbol: fn generated_credential_boundary_rejects_malformed_dids_for_each_role(
+      artifact_id:
+      source_sha256: 5c67f45249834eb77366d536af05208389bcec8869b959f24c8cb2cf0602184b
+  claim-rule:claim_models.identity_binding.party_reference.kinds.federation_entity_id.value:
+    accepted_requirement_sha256: 99296f00c0aec99ee67686c183bb59ce6b7eecea45b9abba9d3bc87fef71ca65
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/credential/src/validate.rs
+      symbol: fn valid_federation_entity_identifier(
+      artifact_id:
+      source_sha256: f9074f376e298ba357c8f15bdc509733dc4cf8dd5e79af2ca7aa796b213a048d
+    - class: behavior_test
+      path: crates/credential/tests/committed_canonical_tests/credential_identifier_tests.rs
+      symbol: fn federation_entity_identifiers_round_trip_as_exact_https_urls(
+      artifact_id:
+      source_sha256: e098bb87b79a658f1742db2405b5a4824d0c566a93fb15b51c7fdc314b049bbf
+    - class: invalid_input_test
+      path: crates/credential/tests/committed_canonical_tests/credential_identifier_tests.rs
+      symbol: fn generated_credential_boundary_rejects_invalid_federation_entity_identifiers(
+      artifact_id:
+      source_sha256: e098bb87b79a658f1742db2405b5a4824d0c566a93fb15b51c7fdc314b049bbf
+  claim-rule:claim_models.identity_binding.party_reference.kinds.opaque_identifier.value:
+    accepted_requirement_sha256: e5590a501397cd1b06498e38ecbc59264bfe25abf8281c4032b697363791a762
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/credential/src/validate.rs
+      symbol: fn valid_reference_text(
+      artifact_id:
+      source_sha256: f9074f376e298ba357c8f15bdc509733dc4cf8dd5e79af2ca7aa796b213a048d
+    - class: behavior_test
+      path: crates/credential/tests/committed_canonical_tests.rs
+      symbol: fn opaque_issuer_and_subject_identifiers_round_trip_as_separate_roles(
+      artifact_id:
+      source_sha256: 5c67f45249834eb77366d536af05208389bcec8869b959f24c8cb2cf0602184b
+    - class: invalid_input_test
+      path: crates/credential/tests/committed_canonical_tests.rs
+      symbol: fn generated_credential_boundary_rejects_invalid_opaque_identifiers_in_both_roles(
+      artifact_id:
+      source_sha256: 5c67f45249834eb77366d536af05208389bcec8869b959f24c8cb2cf0602184b
+  claim-rule:claim_models.identity_binding.party_reference.kinds.public_key.limitation:
+    accepted_requirement_sha256: d97fe2d92e16f015985dba8956541faa39b87899dc14cbbeccdc74a8fd939005
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/credential/src/commands/section_02.rs
+      symbol: let [status, trust_chain, caller_policy] = local_policy_checks(policy);
+      artifact_id:
+      source_sha256: ac3f698e30d811fe5473c6051be6b695a9e3ebc7cc728fcbf7aa98e0653f7ef3
+    - class: behavior_test
+      path: crates/credential/tests/committed_canonical_tests/credential_identifier_tests.rs
+      symbol: fn verified_direct_key_signature_leaves_identity_trust_unevaluated(
+      artifact_id:
+      source_sha256: e098bb87b79a658f1742db2405b5a4824d0c566a93fb15b51c7fdc314b049bbf
+    - class: invalid_input_test
+      path: crates/credential/tests/committed_canonical_tests/credential_identifier_tests.rs
+      symbol: check.outcome == CredentialCheckOutcome::Indeterminate
+      artifact_id:
+      source_sha256: e098bb87b79a658f1742db2405b5a4824d0c566a93fb15b51c7fdc314b049bbf
+  claim-rule:claim_models.identity_binding.party_reference.kinds.public_key.value:
+    accepted_requirement_sha256: 0154e9375a2ab4bac336624e3f53604ed76de91ba8f78b82502a7ebb27203b37
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/credential/src/signature.rs
+      symbol: fn bind_public_key_issuer(
+      artifact_id:
+      source_sha256: a4235c164e0094bdf075cff813400568a9a1611e68d55187b32398621f62f45c
+    - class: behavior_test
+      path: crates/credential/tests/committed_canonical_tests/credential_identifier_tests.rs
+      symbol: fn direct_key_identity_round_trips_without_asserting_third_party_identity(
+      artifact_id:
+      source_sha256: e098bb87b79a658f1742db2405b5a4824d0c566a93fb15b51c7fdc314b049bbf
+    - class: invalid_input_test
+      path: crates/credential/tests/committed_canonical_tests/credential_identifier_tests.rs
+      symbol: fn rejects_substitution_of_another_key_under_a_direct_issuer_identifier(
+      artifact_id:
+      source_sha256: e098bb87b79a658f1742db2405b5a4824d0c566a93fb15b51c7fdc314b049bbf
+  claim-rule:claim_models.identity_binding.party_reference.kinds.uri.value:
+    accepted_requirement_sha256: f13e46949ae32054119a5c54277f40b93b94cbafa9e8a6fc604c2246dc8276ff
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/credential/src/validate.rs
+      symbol: fn valid_uri_identifier(
+      artifact_id:
+      source_sha256: f9074f376e298ba357c8f15bdc509733dc4cf8dd5e79af2ca7aa796b213a048d
+    - class: behavior_test
+      path: crates/credential/tests/committed_canonical_tests.rs
+      symbol: fn issuer_and_subject_uri_identifiers_round_trip_without_normalization(
+      artifact_id:
+      source_sha256: 5c67f45249834eb77366d536af05208389bcec8869b959f24c8cb2cf0602184b
+    - class: invalid_input_test
+      path: crates/credential/tests/committed_canonical_tests.rs
+      symbol: fn generated_credential_boundary_rejects_malformed_uri_identifiers_for_each_role(
+      artifact_id:
+      source_sha256: 5c67f45249834eb77366d536af05208389bcec8869b959f24c8cb2cf0602184b
+  claim-rule:claim_models.identity_binding.party_reference.kinds.x509_subject.certificate_reference_forms:
+    accepted_requirement_sha256: 5f9a6051c6cfa917f0ca875fcf3cb077f26802bf7e301b66a2014edec446dfe9
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/credential/src/bind_x509_issuer.rs
+      symbol: pub fn bind_x509_issuer_key(
+      artifact_id:
+      source_sha256: e31f9d505dd51b5dc63ecca664c444799927d1315d365b78810dce1003e9f996
+    - class: behavior_test
+      path: crates/credential/src/bind_x509_issuer_tests.rs
+      symbol: fn binds_the_leaf_certificate_key_for_every_x509_issuer_identifier(
+      artifact_id:
+      source_sha256: 2d31421125286a24ffb64c826fcaa1b3f8ab9efb19ebc5dd677033e01829978c
+    - class: invalid_input_test
+      path: crates/credential/src/bind_x509_issuer_tests.rs
+      symbol: fn rejects_a_certificate_for_a_different_issuer(
+      artifact_id:
+      source_sha256: 2d31421125286a24ffb64c826fcaa1b3f8ab9efb19ebc5dd677033e01829978c
+  claim-rule:claim_models.identity_binding.party_reference.kinds.x509_subject.subject_naming_forms:
+    accepted_requirement_sha256: 19ad1468c33ea05e16201c1ed980bbf73adce7b4268bc0e1ee8fab628f62e5b9
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/trust/x509/src/parse.rs
+      symbol: ParsedExtension::SubjectAlternativeName(san) => {
+      artifact_id:
+      source_sha256: 845af8e759c85d61ad7e5801045d94cefe4ee9b0d6407f877533c75ee057f197
+    - class: behavior_test
+      path: crates/trust/x509/tests/projection_tests.rs
+      symbol: fn preserves_distinct_subject_distinguished_and_alternative_names(
+      artifact_id:
+      source_sha256: 680726fd0614ac919be85026ca49a80cf7f65f46a8ea0362523cb24bbcce31e6
+    - class: invalid_input_test
+      path: crates/trust/x509/tests/projection_tests.rs
+      symbol: fn rejects_competing_subject_alternative_name_extensions(
+      artifact_id:
+      source_sha256: 680726fd0614ac919be85026ca49a80cf7f65f46a8ea0362523cb24bbcce31e6
+  claim-rule:claim_models.identity_binding.party_reference.kinds.x509_subject.value:
+    accepted_requirement_sha256: 765291a67c09dc0acbff6a0dda52f3825ea6ae34ac230f3c0d4b7ff1cea7bb4a
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/credential/src/commands/validate_x509_issued_credential.rs
+      symbol: pub fn validate_x509_issued_credential_command(
+      artifact_id:
+      source_sha256: c4761752d83fe5b9100de3ea9a38d83f444770b877df419db284301ff39cc618
+    - class: behavior_test
+      path: crates/credential/src/bind_x509_issuer_tests.rs
+      symbol: fn binds_the_leaf_certificate_key_for_every_x509_issuer_identifier(
+      artifact_id:
+      source_sha256: 2d31421125286a24ffb64c826fcaa1b3f8ab9efb19ebc5dd677033e01829978c
+    - class: invalid_input_test
+      path: crates/credential/src/bind_x509_issuer_tests.rs
+      symbol: fn an_untrusted_issuer_path_denies_the_credential(
+      artifact_id:
+      source_sha256: 2d31421125286a24ffb64c826fcaa1b3f8ab9efb19ebc5dd677033e01829978c
+  claim-rule:claim_models.identity_binding.party_reference.supported_party_roles:
+    accepted_requirement_sha256: 18a2b27b240979ebe7b3bcf58eba7172785e54d0698876751f4a4e707e516890
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/delivery/web/validator/src/validator.rs
+      symbol: fn verify_presentation_crypto
+      artifact_id:
+      source_sha256: 306195a88d72d5ec097e2768b7148d5270fc292f472c8b58113e0a8e2731ba07
+    - class: behavior_test
+      path: crates/delivery/web/validator/tests/validator_tests.rs
+      symbol: fn web_accepts_valid_pid(
+      artifact_id:
+      source_sha256: ab62f59f342a08307d9251ce7782628347b2c227265a1cfb30ea8ef4962d570f
+    - class: invalid_input_test
+      path: crates/delivery/web/validator/tests/validator_tests.rs
+      symbol: fn web_rejects_holder_binding_for_a_different_audience(
+      artifact_id:
+      source_sha256: ab62f59f342a08307d9251ce7782628347b2c227265a1cfb30ea8ef4962d570f
