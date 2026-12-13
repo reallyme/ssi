@@ -8,7 +8,9 @@
 use buffa::Message;
 use reallyme_codec::base64url::bytes_to_base64url;
 use reallyme_crypto::ed25519::{generate_ed25519_keypair_from_seed, sign_ed25519};
-use reallyme_crypto::p256::generate_p256_keypair_from_secret_key;
+use reallyme_crypto::p256::{
+    decompress_public_key, generate_p256_keypair_from_secret_key, P256_ECDSA_JOSE_SIGNATURE_LEN,
+};
 use reallyme_jose::api::contract::JoseExternalJwsAlgorithm;
 use reallyme_jose::jws::suites::es256::sign_p256_jose_prehash;
 use reallyme_ssi_proto::generated::proto::identity::trust::federation::v1::{
@@ -37,6 +39,7 @@ const EXPIRY: f64 = 1_800_000_150.25;
 #[test]
 fn federation_es256_preserves_malformed_and_mismatched_signature_reasons() {
     let (public, secret) = generate_p256_keypair_from_secret_key(&Zeroizing::new([9; 32])).unwrap();
+    let public = decompress_public_key(&public).unwrap();
     let x = public.get(1..33).unwrap();
     let y = public.get(33..65).unwrap();
     let keys = FederationSigningJwkSet::default().with_keys(vec![FederationSigningJwk::default()
@@ -65,6 +68,10 @@ fn federation_es256_preserves_malformed_and_mismatched_signature_reasons() {
     for (failure, upstream) in [
         (
             verify(input, &signature[..63]).unwrap_err(),
+            JoseErrorReason::JOSE_ERROR_REASON_JWS_INVALID_SIGNATURE,
+        ),
+        (
+            verify(input, &[0; P256_ECDSA_JOSE_SIGNATURE_LEN]).unwrap_err(),
             JoseErrorReason::JOSE_ERROR_REASON_JWS_BAD_RAW_SIGNATURE,
         ),
         (

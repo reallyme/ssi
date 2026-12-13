@@ -3110,17 +3110,17 @@ requirements:
       path: crates/oauth/src/federation/validate_trust_chain_tests.rs
       symbol: fn authenticates_rsa_anchor_configuration_against_independent_openssl_signature(
       artifact_id:
-      source_sha256: 1b89953e15cc3904064485d502faf06f45c09a2b99ac5bbb57d959bfcd53a119
+      source_sha256: 4eea89f69b8f72790c8afdc840bc4e67978988dc325aa15a67668b4a35b9df8b
     - class: invalid_input_test
       path: crates/oauth/src/federation/validate_trust_chain_tests.rs
       symbol: fn rejects_wrong_anchor_endorsements_expired_statements_and_broken_order(
       artifact_id:
-      source_sha256: 1b89953e15cc3904064485d502faf06f45c09a2b99ac5bbb57d959bfcd53a119
+      source_sha256: 4eea89f69b8f72790c8afdc840bc4e67978988dc325aa15a67668b4a35b9df8b
     - class: round_trip_test
       path: crates/oauth/src/federation/validate_trust_chain_tests.rs
       symbol: fn authenticates_signed_multi_edge_chain_and_resolves_overrides_constraints_and_policy(
       artifact_id:
-      source_sha256: 1b89953e15cc3904064485d502faf06f45c09a2b99ac5bbb57d959bfcd53a119
+      source_sha256: 4eea89f69b8f72790c8afdc840bc4e67978988dc325aa15a67668b4a35b9df8b
   command:identity.keys.get:
     status: implemented
     reason_code:
