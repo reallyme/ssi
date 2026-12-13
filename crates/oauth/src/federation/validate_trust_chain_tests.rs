@@ -37,12 +37,14 @@ const EXPIRY: f64 = 1_800_000_150.25;
 #[test]
 fn federation_es256_preserves_malformed_and_mismatched_signature_reasons() {
     let (public, secret) = generate_p256_keypair_from_secret_key(&Zeroizing::new([9; 32])).unwrap();
+    let x = public.get(1..33).unwrap();
+    let y = public.get(33..65).unwrap();
     let keys = FederationSigningJwkSet::default().with_keys(vec![FederationSigningJwk::default()
         .with_kid("federation-es256")
         .with_kty("EC")
         .with_crv("P-256")
-        .with_x(bytes_to_base64url(&public[1..33]))
-        .with_y(bytes_to_base64url(&public[33..65]))]);
+        .with_x(bytes_to_base64url(x))
+        .with_y(bytes_to_base64url(y))]);
     let header = EntityConfigurationHeader::default()
         .with_alg("ES256")
         .with_kid("federation-es256");
