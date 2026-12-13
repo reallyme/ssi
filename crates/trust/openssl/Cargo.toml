@@ -29,7 +29,8 @@ reallyme-ssi-proto = { workspace = true }
 zeroize = { workspace = true }
 openssl = "0.10.82"
 openssl-sys = "^0.9.118"
-foreign-types = "^0.5.0"
+# Use the pointer traits implemented by the OpenSSL wrappers.
+foreign-types-shared = "^0.1.1"
 
 [dev-dependencies]
 # used only for generating test certs (still via openssl crate)
