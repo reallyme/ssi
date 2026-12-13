@@ -29,7 +29,7 @@ reallyme-ssi-proto = { workspace = true }
 zeroize = { workspace = true }
 openssl = "0.10.82"
 openssl-sys = "^0.9.118"
-foreign-types = "^0.3.2"
+foreign-types = "^0.5.0"
 
 [dev-dependencies]
 # used only for generating test certs (still via openssl crate)
