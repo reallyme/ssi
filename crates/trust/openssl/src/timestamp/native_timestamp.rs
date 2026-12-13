@@ -7,7 +7,7 @@
 use core::ffi::{c_int, c_long};
 use core::ptr::{null, null_mut, NonNull};
 
-use foreign_types::{ForeignType, ForeignTypeRef};
+use foreign_types_shared::{ForeignType, ForeignTypeRef};
 use openssl::asn1::Asn1IntegerRef;
 use openssl::hash::MessageDigest;
 use openssl::pkcs7::{Pkcs7Flags, Pkcs7Ref};

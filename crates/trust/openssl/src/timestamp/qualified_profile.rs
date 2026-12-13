@@ -6,7 +6,7 @@ use core::ptr::NonNull;
 
 use asn1_rs::{Any, FromDer, Oid, Sequence};
 use envelopes_x509::OID_QC_STATEMENTS_EXT;
-use foreign_types::ForeignType;
+use foreign_types_shared::ForeignType;
 use openssl::asn1::Asn1Object;
 
 use super::bindings::{

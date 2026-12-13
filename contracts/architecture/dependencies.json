@@ -23,6 +23,7 @@
     "elliptic-curve",
     "ff",
     "foreign-types",
+    "foreign-types-shared",
     "getrandom",
     "getrandom02",
     "group",
@@ -225,15 +226,15 @@
     },
     {
       "manifest": "crates/trust/openssl/Cargo.toml",
-      "package": "foreign-types",
+      "package": "foreign-types-shared",
       "kind": "dependencies",
       "target": "cfg(not(target_arch = \"wasm32\"))",
-      "declarationSha256": "1c2a238ff7728abf7165e955d364efd1e551f27b9e7745b698ab4aac5fcb2633",
+      "declarationSha256": "14e0ca7b0f0d71bdda7a2f030bed63687463b5c24d1070da288af29b7a875ec5",
       "sources": [
         "crates/trust/openssl/src/timestamp/native_timestamp.rs",
         "crates/trust/openssl/src/timestamp/qualified_profile.rs"
       ],
-      "rationale": "The native timestamp backend borrows OpenSSL-owned handles for calls to the TS ABI. Remove this binding when the supported OpenSSL wrapper exposes the required safe accessors."
+      "rationale": "The native timestamp backend borrows OpenSSL-owned handles through the pointer traits implemented by the OpenSSL crate. Remove this binding when its safe wrapper exposes the necessary timestamp accessors."
     },
     {
       "manifest": "crates/trust/x509/Cargo.toml",
