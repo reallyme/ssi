@@ -260,14 +260,6 @@ fn validate_credential_claims(
     {
         return Err(SdJwtEnvelopeError::ReceiptClaimMismatch);
     }
-    match (issuer_object.get("status"), policy.status_verifier) {
-        (Some(status), Some(verifier)) => verifier.verify_status(status, policy.now_unix)?,
-        (Some(_), None) | (None, _) if policy.require_status => {
-            return Err(SdJwtEnvelopeError::CredentialStatusNotVerified);
-        }
-        (Some(_), None) => return Err(SdJwtEnvelopeError::CredentialStatusNotVerified),
-        (None, _) => {}
-    }
     // SD-JWT VC permits `iat` to be selectively disclosed. Validate the
     // authenticated resolved value, while the remaining registered profile
     // claims are required by that profile to stay in the issuer payload.
@@ -286,6 +278,17 @@ fn validate_credential_claims(
         .now_unix
         .checked_add(policy.clock_skew_seconds)
         .ok_or(SdJwtEnvelopeError::InvalidReceiptTemporalClaim)?;
+    // A scheduled credential can set iat and nbf to the same instant.
+    // Report the authenticated validity interval before checking age or
+    // consulting a status provider for an unusable credential.
+    if not_before.is_some_and(|value| value > latest_issued_at) {
+        return Err(SdJwtEnvelopeError::CredentialNotYetValid);
+    }
+    if expires_at
+        .is_some_and(|value| policy.now_unix.saturating_sub(policy.clock_skew_seconds) >= value)
+    {
+        return Err(SdJwtEnvelopeError::ReceiptExpired);
+    }
     match (issued_at, policy.maximum_age_seconds) {
         (Some(value), _) if value > latest_issued_at => {
             return Err(SdJwtEnvelopeError::InvalidReceiptTemporalClaim);
@@ -302,13 +305,13 @@ fn validate_credential_claims(
         (None, Some(_)) => return Err(SdJwtEnvelopeError::InvalidReceiptTemporalClaim),
         (Some(_), None) | (None, None) => {}
     }
-    if not_before.is_some_and(|value| value > latest_issued_at) {
-        return Err(SdJwtEnvelopeError::CredentialNotYetValid);
-    }
-    if expires_at
-        .is_some_and(|value| policy.now_unix.saturating_sub(policy.clock_skew_seconds) >= value)
-    {
-        return Err(SdJwtEnvelopeError::ReceiptExpired);
+    match (issuer_object.get("status"), policy.status_verifier) {
+        (Some(status), Some(verifier)) => verifier.verify_status(status, policy.now_unix)?,
+        (Some(_), None) | (None, _) if policy.require_status => {
+            return Err(SdJwtEnvelopeError::CredentialStatusNotVerified);
+        }
+        (Some(_), None) => return Err(SdJwtEnvelopeError::CredentialStatusNotVerified),
+        (None, _) => {}
     }
     Ok(())
 }

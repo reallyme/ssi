@@ -66,6 +66,13 @@ fn credential_status_claim_requires_an_injected_verifier() {
     let policy = credential_policy(&holder, RECEIPT_NOW);
     assert_eq!((verify_sd_jwt_credential(&issued.compact, &issuer.jwk, &issuer.public, &policy).err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::CredentialStatusNotVerified)));
 
+    // The credential expired even when status evidence is unavailable.
+    // The status rejection above is specific to its usable interval.
+    let expired = credential_policy(&holder, RECEIPT_NOW + 661);
+    assert_eq!(
+        verify_sd_jwt_credential(&issued.compact, &issuer.jwk, &issuer.public, &expired).err(),
+        Some(SdJwtEnvelopeError::ReceiptExpired)
+    );
     let verifier = AcceptCredentialStatus;
     let mut policy = credential_policy(&holder, RECEIPT_NOW);
     policy.status_verifier = Some(&verifier);
@@ -362,7 +369,7 @@ fn stored_credential_verifier_rejects_future_and_expired_credentials() {
             &issuer.public,
             &credential_policy(&holder, RECEIPT_NOW),
         )
-        .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidReceiptTemporalClaim)));
+        .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::CredentialNotYetValid)));
     assert_eq!((verify_sd_jwt_credential(
             &expired.compact,
             &issuer.jwk,
