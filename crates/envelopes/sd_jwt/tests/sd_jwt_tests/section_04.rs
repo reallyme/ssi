@@ -526,3 +526,32 @@ fn receipt_and_stored_credential_policies_reject_missing_required_expiration() {
         )
         .err()).map(IdentityReason::from), Some(IdentityReason::from(SdJwtEnvelopeError::InvalidReceiptTemporalClaim)));
 }
+
+#[test]
+fn signed_disclosure_with_short_salt_binds_the_exact_wire_spelling() {
+    let issuer = gen_ed25519();
+    let disclosure = bytes_to_base64url(br#"["a","membership",true]"#);
+    let digest = digest_disclosure(&disclosure, SdJwtHashAlgorithm::Sha256).expect("digest");
+    let payload = json!({
+        "iss": "https://issuer.example",
+        "iat": VERIFY_NOW_UNIX,
+        "_sd": [digest],
+        "_sd_alg": "sha-256"
+    });
+    let compact = sign_dc_sd_jwt(&issuer, &payload, &[disclosure]);
+    verify_sd_jwt(
+        &compact,
+        &issuer.jwk,
+        &issuer.public,
+        &SdJwtVerificationOptions::new(VERIFY_NOW_UNIX),
+    )
+    .expect("signed disclosure from an external issuer");
+
+    // Equivalent JSON still changes the bytes committed to by the issuer.
+    let rewritten = bytes_to_base64url(br#"["\u0061","membership",true]"#);
+    let changed = sign_dc_sd_jwt(&issuer, &payload, &[rewritten]);
+    assert_eq!(
+        verify_with_clock(&issuer, &changed, VERIFY_NOW_UNIX),
+        SdJwtEnvelopeError::UnmatchedDisclosure
+    );
+}

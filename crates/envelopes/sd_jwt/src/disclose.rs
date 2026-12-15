@@ -133,7 +133,7 @@ pub fn create_object_property_disclosure(
     // Own the caller's plaintext before the first validation can reject it.
     let mut claim = JsonOwner::new(claim_value);
     validate_object_claim_name(claim_name)?;
-    validate_salt(salt)?;
+    validate_issuance_salt(salt)?;
     let array = LegacyJsonArray::default().with_values(vec![
         LegacyJsonValue::default().with_kind(Kind::StringValue(salt.into())),
         LegacyJsonValue::default().with_kind(Kind::StringValue(claim_name.into())),
@@ -158,7 +158,7 @@ pub fn create_array_element_disclosure(
     claim_value: Value,
 ) -> Result<Disclosure, SdJwtEnvelopeError> {
     let mut claim = JsonOwner::new(claim_value);
-    validate_salt(salt)?;
+    validate_issuance_salt(salt)?;
     let array = LegacyJsonArray::default().with_values(vec![
         LegacyJsonValue::default().with_kind(Kind::StringValue(salt.into())),
         LegacyJsonValue::from_json_value(&claim),
@@ -224,14 +224,28 @@ pub(crate) fn validate_object_claim_name(claim_name: &str) -> Result<(), SdJwtEn
     Ok(())
 }
 
-fn validate_salt(salt: &str) -> Result<(), SdJwtEnvelopeError> {
+// RFC 9901 sections 4.2 and 9.3 specify an opaque string. The recipient
+// cannot infer entropy by decoding it as the issuer's own base64url format.
+// The disclosure has already passed the byte bound and digest verification
+// authenticates the original wire spelling, including any Unicode escapes.
+fn validate_received_salt(salt: &str) -> Result<(), SdJwtEnvelopeError> {
+    if salt.is_empty() {
+        return Err(SdJwtEnvelopeError::InvalidDisclosureFormat);
+    }
+    Ok(())
+}
+
+const MIN_ISSUANCE_SALT_BYTES: usize = 16;
+const MAX_ISSUANCE_SALT_BYTES: usize = 64;
+
+fn validate_issuance_salt(salt: &str) -> Result<(), SdJwtEnvelopeError> {
     let decoded = Zeroizing::new(base64url_to_bytes(salt).map_err(|error| {
         SdJwtEnvelopeError::Upstream(identity_core_primitives::map_codec_error::base64url(
             error,
             (SdJwtEnvelopeError::InvalidDisclosureFormat).into(),
         ))
     })?);
-    if decoded.len() < 16 || decoded.len() > 64 {
+    if !(MIN_ISSUANCE_SALT_BYTES..=MAX_ISSUANCE_SALT_BYTES).contains(&decoded.len()) {
         return Err(SdJwtEnvelopeError::InvalidDisclosureFormat);
     }
 
@@ -251,7 +265,7 @@ fn decode_object_property_disclosure(
         .and_then(Value::as_str)
         .ok_or(SdJwtEnvelopeError::InvalidDisclosureFormat)?;
     validate_object_claim_name(claim_name)?;
-    validate_salt(salt)?;
+    validate_received_salt(salt)?;
     let mut disclosure = Disclosure {
         encoded: encoded.to_owned(),
         salt: String::new(),
@@ -285,7 +299,7 @@ fn decode_array_element_disclosure(
         .first()
         .and_then(Value::as_str)
         .ok_or(SdJwtEnvelopeError::InvalidDisclosureFormat)?;
-    validate_salt(salt)?;
+    validate_received_salt(salt)?;
     let mut disclosure = Disclosure {
         encoded: encoded.to_owned(),
         salt: String::new(),
