@@ -570,6 +570,30 @@ fn verify_request_with(
 }
 
 #[test]
+fn issuer_trust_selection_requires_positive_evidence_even_with_other_checks() {
+    use PresentationCheckName::{IssuerTrust, Signature};
+    for (value, expected) in [
+        (None, PresentationDecision::Indeterminate),
+        (Some(false), PresentationDecision::Deny),
+        (Some(true), PresentationDecision::Allow),
+    ] {
+        let mut evidence = facts();
+        evidence.issuer_trust_ok = value;
+        let report = verify_presentation(verify_request_with(
+            expected_binding(),
+            evidence,
+            vec![Signature, IssuerTrust],
+        ));
+        assert_eq!(report.decision(), expected);
+        assert_eq!(report.is_valid(), expected == PresentationDecision::Allow);
+        assert!(report
+            .presentation_checks()
+            .iter()
+            .any(|check| { check.name == IssuerTrust && check.mandatory }));
+    }
+}
+
+#[test]
 fn verify_presentation_requested_checks_never_drop_mandatory_failures() {
     let mut failed = facts();
     failed.proof_verified = false;
