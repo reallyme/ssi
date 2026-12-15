@@ -12,7 +12,7 @@ use reallyme_credential_claims::{
 };
 use reallyme_crypto::{
     core::{
-        contract_constants::{ml_dsa_44, ml_dsa_65, ml_dsa_87, slh_dsa},
+        contract_constants::{ml_dsa_44, ml_dsa_65, ml_dsa_87},
         Algorithm, CryptoError,
     },
     dispatch,
@@ -29,7 +29,9 @@ const MAX_LEGACY_SIGNATURE_BYTES: usize = 8192;
 const P256_COMPRESSED_SEC1_BYTES: usize = 33;
 // CBOR fields may arrive before the key tag. Bound allocation here, then
 // enforce the tag-specific length once the key has been decoded.
-pub(crate) const MAX_WIRE_SIGNATURE_BYTES: usize = slh_dsa::SLH_DSA_256F_SIGNATURE_LEN;
+#[cfg(any(feature = "native", feature = "wasm"))]
+pub(crate) const MAX_WIRE_SIGNATURE_BYTES: usize =
+    reallyme_crypto::core::contract_constants::slh_dsa::SLH_DSA_256F_SIGNATURE_LEN;
 
 pub(crate) fn fixed_signature_size(algorithm: Algorithm) -> Option<usize> {
     match algorithm {
