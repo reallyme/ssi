@@ -2750,6 +2750,7 @@ dependencies = [
  "thiserror",
  "time",
  "url",
+ "wasm-bindgen-test",
  "zeroize",
 ]
 

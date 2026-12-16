@@ -62,7 +62,8 @@ const SUITES: [(CredentialAlgorithm, CryptoAlgorithm); 9] = [
     ),
 ];
 
-#[test]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
 fn committed_post_quantum_issuance_verifies_each_parameter_set() {
     let mut claims = BTreeMap::new();
     claims.insert("age".into(), serde_json::json!(42));
@@ -161,7 +162,8 @@ fn committed_post_quantum_issuance_verifies_each_parameter_set() {
     }
 }
 
-#[test]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
 fn committed_post_quantum_issuance_rejects_a_foreign_signing_key() {
     let mut claims = BTreeMap::new();
     claims.insert("age".into(), serde_json::json!(42));
