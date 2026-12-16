@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.1
+
+- Accept opaque string salts when verifying received SD-JWT disclosures.
+  Issuance retains its existing salt requirements.
+- Report authenticated SD-JWT validity failures before checking credential
+  age or status.
+- Extend tests for issuer trust in presentations and post-quantum signatures
+  on committed credentials with the Wasm provider.
+
 ## 0.9.0
 
 - Verify committed P-256 credentials issued through system and external

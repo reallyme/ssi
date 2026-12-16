@@ -4,7 +4,7 @@
 
 [package]
 name = "identity-revocation-ocsp-dispatch"
-version = "0.9.0"
+version = "0.9.1"
 edition = "2021"
 publish = false
 license = "MIT OR Apache-2.0"
@@ -26,7 +26,7 @@ wasm = []
 identity-revocation-core = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
-identity-revocation-ocsp-core = { version = "^0.9.0", path = "../core" }
+identity-revocation-ocsp-core = { version = "^0.9.1", path = "../core" }
 wasm-bindgen-test = "0.3.80"
 
 [lints]

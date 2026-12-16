@@ -133,7 +133,6 @@ externalNativeBuild/
 AGENTS.md
 .agents/
 .claude/
-.codex/
 .local/
 llms.txt
 LLMS.txt
