@@ -35,3 +35,7 @@ pub mod verify;
 /// Deterministic signed-envelope CBOR encoding and decoding.
 #[cfg(any(feature = "native", feature = "wasm"))]
 pub mod signed_envelope;
+
+/// Audience-bound selective disclosure of committed claims.
+#[cfg(any(feature = "native", feature = "wasm"))]
+pub mod present;

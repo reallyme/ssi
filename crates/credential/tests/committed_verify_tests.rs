@@ -459,3 +459,139 @@ fn verify_without_subject_bundle_only_checks_issuer_signature() {
         "issuer-only verification should succeed without bundle"
     );
 }
+
+mod selective_proof {
+    use super::{
+        base_claims, base_input_with_issuer_public, generate_keypair, issue_credential, p256_input,
+        CryptoAlgorithm, HolderBinding, OsSaltRng, PublicKeyRepresentation,
+        RawPublicKeySerialization,
+    };
+    use reallyme_credential::committed::{
+        error::VcError,
+        issue::CredentialPayloadSigner,
+        present::{present, verify, Challenge, ChallengeStore, VerificationContext},
+    };
+    use std::cell::Cell;
+
+    struct Signer<'a>(CryptoAlgorithm, &'a [u8]);
+
+    impl CredentialPayloadSigner for Signer<'_> {
+        fn algorithm(&self) -> CryptoAlgorithm {
+            self.0
+        }
+
+        fn sign_payload(&self, bytes: &[u8]) -> Result<Vec<u8>, VcError> {
+            crypto_dispatch::sign(self.0, self.1, bytes)
+                .map_err(|_| VcError::ProofBindingSignatureInvalid)
+        }
+    }
+
+    struct Store(Cell<bool>);
+    impl ChallengeStore for Store {
+        fn consume(&self, expected: &Challenge<'_>, deadline: i64) -> Result<(), VcError> {
+            assert_eq!(expected.nonce, &[7; 32]);
+            assert_eq!(deadline, 1_750_000_060);
+            if self.0.replace(true) {
+                return Err(VcError::ProofBindingMismatch);
+            }
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn selective_proof_requires_the_authorized_holder_transaction_and_exact_openings() {
+        for alg in [CryptoAlgorithm::Ed25519, CryptoAlgorithm::P256] {
+            let (issuer, secret) = generate_keypair(alg).unwrap();
+            let (holder, holder_secret) = generate_keypair(alg).unwrap();
+            let input = if alg == CryptoAlgorithm::P256 {
+                p256_input(issuer.to_vec(), holder.to_vec())
+            } else {
+                let mut input = base_input_with_issuer_public(&issuer);
+                let HolderBinding::CryptographicKey(key) = &mut input.subject.holder_binding else {
+                    panic!()
+                };
+                key.public_key = PublicKeyRepresentation::Raw {
+                    serialization: RawPublicKeySerialization::FixedWidth,
+                    bytes: holder.to_vec(),
+                };
+                input
+            };
+            let issued =
+                issue_credential(input, &base_claims(), alg, &secret, &mut OsSaltRng).unwrap();
+            let envelope = &issued.envelope;
+            let bundle = &issued.subject_bundle;
+            let challenge = Challenge {
+                audience: "https://verifier.example",
+                paths: &["/claims/age"],
+                nonce: &[7; 32],
+                expires_at: 1_750_000_060,
+            };
+            let ctx = VerificationContext {
+                issuer_algorithm: alg,
+                issuer_key: &issuer,
+                now: 1_750_000_000,
+            };
+            let signer = Signer(alg, &holder_secret);
+            let store = Store(Cell::new(false));
+            assert!(present(envelope, bundle, &challenge, &ctx, &Signer(alg, &secret)).is_err());
+            let mut proof = present(envelope, bundle, &challenge, &ctx, &signer).unwrap();
+            assert_eq!(bundle.claims.len(), 2);
+            assert_eq!(proof.openings.len(), 1);
+            assert_eq!(proof.openings[0].value, b"42");
+            for other in [
+                Challenge {
+                    audience: "https://other.example",
+                    ..challenge
+                },
+                Challenge {
+                    nonce: &[8; 32],
+                    ..challenge
+                },
+                Challenge {
+                    expires_at: challenge.expires_at + 1,
+                    ..challenge
+                },
+                Challenge {
+                    expires_at: ctx.now,
+                    ..challenge
+                },
+                Challenge {
+                    paths: &["/claims/name"],
+                    ..challenge
+                },
+                Challenge {
+                    paths: &["/claims/age", "/claims/age"],
+                    ..challenge
+                },
+                Challenge {
+                    paths: &[],
+                    ..challenge
+                },
+            ] {
+                assert!(verify(envelope, &proof, &other, &ctx, &store).is_err());
+            }
+            let wrong = VerificationContext {
+                issuer_key: &holder,
+                ..ctx
+            };
+            assert!(verify(envelope, &proof, &challenge, &wrong, &store).is_err());
+            proof.signature[0] ^= 1;
+            assert!(verify(envelope, &proof, &challenge, &ctx, &store).is_err());
+            proof.signature[0] ^= 1;
+            proof.openings.push(&bundle.claims[1]);
+            assert!(verify(envelope, &proof, &challenge, &ctx, &store).is_err());
+            proof.openings.pop();
+            proof.tree.depth += 1;
+            assert!(verify(envelope, &proof, &challenge, &ctx, &store).is_err());
+            proof.tree.depth -= 1;
+            assert!(!store.0.get());
+            assert_eq!(
+                verify(envelope, &proof, &challenge, &ctx, &store)
+                    .unwrap()
+                    .len(),
+                1
+            );
+            assert!(verify(envelope, &proof, &challenge, &ctx, &store).is_err());
+        }
+    }
+}
