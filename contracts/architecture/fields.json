@@ -338,6 +338,18 @@
       "rationale": "Bounded credential claim reference selected by the disclosure policy."
     },
     {
+      "field": "identity.credential.disclosure.v1.SdJwtVcTypeClaims.aka_vcts",
+      "fingerprint": "76f758fefc6c0722fcedcaa8a36e2f89c68abd385945548005d4b045d01ef5d4",
+      "semantics": "text",
+      "rationale": "Issuer-assigned SD-JWT VC type identifier preserved exactly for case-sensitive matching."
+    },
+    {
+      "field": "identity.credential.disclosure.v1.SdJwtVcTypeClaims.vct",
+      "fingerprint": "1b3fe723da2672b09ddffb94416e501ec9b47c0b28c206edbdbcd16aa7ca964d",
+      "semantics": "text",
+      "rationale": "Issuer-assigned SD-JWT VC type identifier preserved exactly for case-sensitive matching."
+    },
+    {
       "field": "identity.credential.legacy.v1.JwkThumbprintProjection.crv",
       "fingerprint": "eec94521d092d8ac0cefd832b8a4db4f7e8b6c3dd8f85335f21e26f15bd85efd",
       "semantics": "external-vocabulary",
@@ -540,6 +552,12 @@
       "fingerprint": "efb3447d46819ac8602530c0686d262beea297641b5c6ca608d643a98f6d23e0",
       "semantics": "text",
       "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
+    },
+    {
+      "field": "identity.credential.legacy.v1.SdJwtVcRegisteredClaims.aka_vcts",
+      "fingerprint": "f59bc1e06af3cc73db039835eb261e0437c431d86065def5e6beea0a7670712b",
+      "semantics": "text",
+      "rationale": "Issuer-assigned SD-JWT VC type identifier preserved exactly for case-sensitive matching."
     },
     {
       "field": "identity.credential.legacy.v1.SdJwtVcRegisteredClaims.iss",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.2
+
+- Expose issuer-authenticated SD-JWT VC types through a generated protobuf
+  projection. Keep additional types in the signed payload and reject malformed
+  or selectively disclosed aliases. Receipt policies still pin the primary type.
+
 ## 0.9.1
 
 - Accept opaque string salts when verifying received SD-JWT disclosures.

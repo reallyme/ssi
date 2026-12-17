@@ -68,6 +68,9 @@ fn resolve_sd_jwt_payload_with(
     ) -> Result<AcceptedDisclosures, SdJwtEnvelopeError>,
 ) -> Result<ResolvedSdJwtPayload, SdJwtEnvelopeError> {
     crate::compact::validate_disclosure_count(encoded_disclosures.len())?;
+    if payload.get("aka_vcts").is_some() {
+        crate::credential_types::project_types(payload)?;
+    }
     let policy = policy.clamped();
     let root = payload
         .as_object()

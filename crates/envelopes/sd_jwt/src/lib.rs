@@ -11,6 +11,11 @@
 
 mod authenticated_disclosures;
 mod compact;
+mod credential_types;
+pub use credential_types::{
+    validate_sd_jwt_vc_type_claims, validate_sd_jwt_vc_types, SdJwtVcTypeClaims,
+    MAX_SD_JWT_VC_ALIASES,
+};
 mod disclose;
 mod error;
 mod frame_compact_jwt;

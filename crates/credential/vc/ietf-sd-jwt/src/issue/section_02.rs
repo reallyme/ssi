@@ -21,13 +21,19 @@ impl IetfSdJwtIssueInput {
         let status = self.status_list.as_ref().map(|reference| SdJwtVcStatusClaim {
             status_list: reference.clone().into(),
         });
+        let types = crate::registered_claims::issuance_types(self.vct.as_deref(), self.credential_types.as_ref())?;
         Ok(SdJwtVcRegisteredClaims {
             iss: self.issuer.clone().into(),
             sub: self.subject.clone().map(Into::into),
             iat: self.issued_at_unix,
             nbf: self.not_before_unix,
             exp: self.expires_at_unix,
-            vct: self.vct.clone().map(Into::into),
+            vct: types.as_ref().map(|claims| claims.vct.as_str().into()),
+            aka_vcts: types
+                .iter()
+                .flat_map(|claims| claims.aka_vcts.iter())
+                .map(|alias| alias.as_str().into())
+                .collect(),
             cnf: confirmation.into(),
             status: status.into(),
         })

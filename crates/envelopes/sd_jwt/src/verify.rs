@@ -261,10 +261,8 @@ fn verify_sd_jwt_with(
             SdJwtEnvelopeError::InvalidIssuerJwt.into(),
         ))
     })?;
-    if issuer_typ_requires_vct(&issuer_signed_jwt)?
-        && !issuer_payload.get("vct").is_some_and(Value::is_string)
-    {
-        return Err(SdJwtEnvelopeError::InvalidIssuerJwt);
+    if issuer_typ_requires_vct(&issuer_signed_jwt)? {
+        crate::credential_types::project_types(&issuer_payload)?;
     }
     let hash_algorithm = hash_algorithm_from_payload(&issuer_payload)?;
 

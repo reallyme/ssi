@@ -49,6 +49,10 @@ pub(super) fn configure(
         );
     }
     Ok(config
+        .field_attribute(
+            format!("{CREDENTIAL_PACKAGE}.SdJwtVcRegisteredClaims.aka_vcts"),
+            r#"#[serde(skip_serializing_if = "<[_]>::is_empty")]"#,
+        )
         .message_attribute(
             format!("{CREDENTIAL_PACKAGE}.LegacySdJwtDisclosure"),
             format!("{SERDE} #[serde(rename = \"SdJwtDisclosure\")]"),

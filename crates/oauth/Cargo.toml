@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-openid-oauth"
-version = "0.9.1"
+version = "0.9.2"
 description = "OAuth substrate: PAR, DPoP, PKCE, AS metadata, and attestation-based client authentication."
 edition.workspace = true
 rust-version.workspace = true
@@ -32,7 +32,7 @@ wasm = ["reallyme-trust-core/wasm", "reallyme-jose/wasm"]
 iri-string = { version = "^0.7.16", default-features = false }
 buffa = { workspace = true }
 der = { version = "^0.8.3", default-features = false, features = ["alloc", "derive"] }
-reallyme-trust-core = { path = "../trust/core", version = "^0.9.1", default-features = false }
+reallyme-trust-core = { path = "../trust/core", version = "^0.9.2", default-features = false }
 percent-encoding = { workspace = true }
 reallyme-codec = { workspace = true, features = ["base64url", "json"] }
 reallyme-crypto = { workspace = true, features = ["constant-time", "ed25519", "rsa", "sha2"] }

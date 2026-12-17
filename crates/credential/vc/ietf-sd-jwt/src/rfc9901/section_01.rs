@@ -76,6 +76,9 @@ pub struct Rfc9901IssueInput {
     pub expires_at_unix: Option<u64>,
     /// Optional verifiable credential type identifier.
     pub vct: Option<String>,
+    /// Generated primary and additional types. May replace the legacy vct
+    /// field, but must agree with it when both are supplied.
+    pub credential_types: Option<reallyme_sd_jwt::SdJwtVcTypeClaims>,
     /// Optional holder key written to the issuer-signed `cnf` claim.
     pub confirmation_jwk: Option<ProtectedJwk>,
     /// Claims transformed before the issuer payload is signed.
@@ -106,6 +109,7 @@ impl Zeroize for Rfc9901IssueInput {
             value.zeroize();
         }
         self.vct = None;
+        self.credential_types = None;
         zeroize_json_value(&mut self.user_claims);
         zeroize_strings(&mut self.custom_json_paths);
     }
@@ -129,6 +133,7 @@ impl Rfc9901IssueInput {
             not_before_unix: None,
             expires_at_unix: None,
             vct: None,
+            credential_types: None,
             confirmation_jwk: None,
             user_claims,
             strategy: SelectiveDisclosureStrategy::TopLevel,

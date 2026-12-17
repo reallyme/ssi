@@ -147,13 +147,26 @@
       "rule": "json-builder",
       "path": "crates/credential/vc/ietf-sd-jwt/src/issue/section_01.rs",
       "symbol": "IetfSdJwtIssueInput::new",
-      "fingerprint": "a2c7457eb0439a7671fc359b63eaaadb37d6b2532388968100136ffd63701b70",
+      "fingerprint": "51f4f7630c2b8c24bea02c2ce676106178f2b708ff877fb06b0d9140cf7a9c30",
       "id": "json-builder-2b987820957d",
       "status": "policy-binding",
       "basis": "open-json",
       "owner": "SSI schema and protocol maintainers",
       "evidence": "docs/ARCHITECTURE.md#protobuf-ownership",
       "rationale": "Initializes the open public-claim and selective-claim extension maps.",
+      "reviewBy": "2027-02-17"
+    },
+    {
+      "rule": "json-serializer",
+      "path": "crates/credential/vc/ietf-sd-jwt/src/rfc9901/section_02.rs",
+      "symbol": "issue_rfc9901_sd_jwt_with_rng",
+      "fingerprint": "0abac2236a5ad0b3565c394e2ab3d6c626ee9b34fd1ed0235ea0b4a77912d9bf",
+      "id": "json-serializer-0abac2236a5a",
+      "status": "policy-binding",
+      "basis": "generated-adapter",
+      "owner": "SSI schema and protocol maintainers",
+      "evidence": "docs/ARCHITECTURE.md#protobuf-ownership",
+      "rationale": "Serializes the generated SdJwtVcTypeClaims signing projection with its registered JWT field names.",
       "reviewBy": "2027-02-17"
     },
     {

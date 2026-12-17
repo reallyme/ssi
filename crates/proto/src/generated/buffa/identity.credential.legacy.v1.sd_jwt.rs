@@ -741,6 +741,9 @@ pub struct SdJwtVcRegisteredClaims {
         SdJwtVcStatusClaim,
         ::buffa::Inline<SdJwtVcStatusClaim>,
     >,
+    /// Field 9: `aka_vcts`
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    pub aka_vcts: ::buffa::sensitive::List<::buffa_types::sensitive::SecretString>,
 }
 impl ::core::fmt::Debug for SdJwtVcRegisteredClaims {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -753,6 +756,7 @@ impl ::core::fmt::Debug for SdJwtVcRegisteredClaims {
             .field("vct", &::core::format_args!("[REDACTED]"))
             .field("cnf", &::core::format_args!("[REDACTED]"))
             .field("status", &::core::format_args!("[REDACTED]"))
+            .field("aka_vcts", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -850,6 +854,19 @@ impl SdJwtVcRegisteredClaims {
         self.status = value.into();
         self
     }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::aka_vcts`] to `value`, consuming and returning `self`.
+    pub fn with_aka_vcts(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::sensitive::List<::buffa_types::sensitive::SecretString>,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.aka_vcts);
+        self.aka_vcts = value.into();
+        self
+    }
 }
 const _: fn() = || {
     fn __requires_wipe_owner<
@@ -860,6 +877,10 @@ const _: fn() = || {
     __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
     __requires_wipe_owner::<SdJwtConfirmation>();
     __requires_wipe_owner::<SdJwtVcStatusClaim>();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<
+        ::buffa::sensitive::List<::buffa_types::sensitive::SecretString>,
+    >();
 };
 impl ::buffa::sensitive::Zeroize for SdJwtVcRegisteredClaims {
     fn zeroize(&mut self) {
@@ -871,6 +892,7 @@ impl ::buffa::sensitive::Zeroize for SdJwtVcRegisteredClaims {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.vct);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.cnf);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.aka_vcts);
     }
 }
 impl ::buffa::sensitive::ZeroizeOnDrop for SdJwtVcRegisteredClaims {}
@@ -933,6 +955,9 @@ impl ::buffa::Message for SdJwtVcRegisteredClaims {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        for v in self.aka_vcts.iter() {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -975,6 +1000,9 @@ impl ::buffa::Message for SdJwtVcRegisteredClaims {
                 buf,
             );
             __v.write_to(__cache, buf);
+        }
+        for v in self.aka_vcts.iter() {
+            ::buffa::types::put_string_field(9u32, v, buf);
         }
     }
     fn merge_field(
@@ -1062,6 +1090,19 @@ impl ::buffa::Message for SdJwtVcRegisteredClaims {
                     ctx,
                 )?;
             }
+            9u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.aka_vcts.push(__elem);
+            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
@@ -1078,6 +1119,7 @@ impl ::buffa::Message for SdJwtVcRegisteredClaims {
         self.vct = ::core::option::Option::None;
         self.cnf = ::buffa::MessageField::none();
         self.status = ::buffa::MessageField::none();
+        ::buffa::ProtoList::clear(&mut self.aka_vcts);
     }
 }
 /// IETF Token Status List mechanism carried by the SD-JWT VC status claim.

@@ -378,7 +378,7 @@ fn issue_with(
     if matches!(
         policy.issuer_type,
         SdJwtIssuerType::DigitalCredentialSdJwt | SdJwtIssuerType::VerifiableCredentialSdJwt
-    ) && !claims.get("vct").is_some_and(Value::is_string)
+    ) && crate::credential_types::project_types(claims).is_err()
     {
         // The verifier requires `vct` for both SD-JWT VC media types. Reject at
         // issuance so the default API cannot create a credential that its own

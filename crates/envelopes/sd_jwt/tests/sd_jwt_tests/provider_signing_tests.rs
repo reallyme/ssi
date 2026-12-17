@@ -450,8 +450,11 @@ fn configured_issuance_keeps_always_disclosed_claims_in_the_signed_payload() {
         .with_selectively_disclosable(vec!["/name".into()])
         .with_always_disclosed(vec!["/issuer_data".into(), "/vct".into()])
         .with_never_disclosed(vec!["/local_reference".into()]);
+    let mut types = reallyme_sd_jwt::SdJwtVcTypeClaims::default().with_vct("org.example.profile");
+    types.aka_vcts.push("org.example.base".into());
     let request = IssueSdJwtWithDisclosureConfiguration::default()
-        .with_claims_json(br#"{"iss":"https://issuer.example","vct":"org.example.profile","issuer_data":{"country":"GB"},"name":"Ada","local_reference":"unissued"}"#.to_vec())
+        .with_credential_types(types)
+        .with_claims_json(br#"{"iss":"https://issuer.example","issuer_data":{"country":"GB"},"name":"Ada","local_reference":"unissued"}"#.to_vec())
         .with_disclosure(configuration);
     let encoded = zeroize::Zeroizing::new(serde_json::to_vec(&request).expect("generated JSON"));
     let decoded: IssueSdJwtWithDisclosureConfiguration =
@@ -476,6 +479,10 @@ fn configured_issuance_keeps_always_disclosed_claims_in_the_signed_payload() {
     );
     assert!(issued.issuer_payload.get("name").is_none());
     assert!(issued.issuer_payload.get("local_reference").is_none());
+    assert_eq!(
+        issued.issuer_payload.get("aka_vcts"),
+        Some(&json!(["org.example.base"]))
+    );
 
     let presentation =
         serialize_sd_jwt_compact(&issued.issuer_signed_jwt, &[]).expect("presentation");
@@ -646,5 +653,39 @@ fn configured_issuance_limits_paths_and_rejects_unknown_policy_fields() {
         .expect_err("configuration exceeds path limit"),
         SdJwtEnvelopeError::InvalidIssuanceInput
     );
+    assert_eq!(signer.calls.get(), 0);
+}
+
+#[test]
+fn typed_issuance_rejects_competing_types_and_disclosure_before_signing() {
+    let issuer = gen_ed25519();
+    let signer = RecordingSigner::register(Algorithm::Ed25519, issuer.private);
+    for (claims, alias, path) in [
+        (br#"{"vct":"urn:pid"}"#.as_slice(), "urn:alias", None),
+        (br#"{"aka_vcts":[]}"#.as_slice(), "urn:alias", None),
+        (b"{}".as_slice(), "urn:pid", None),
+        (b"{}".as_slice(), "urn:alias", Some("/aka_vcts")),
+        (b"{}".as_slice(), "urn:alias", Some("/aka_vcts/0")),
+    ] {
+        let mut types = reallyme_sd_jwt::SdJwtVcTypeClaims::default().with_vct("urn:pid");
+        types.aka_vcts.push(alias.into());
+        let mut rules = DisclosureConfiguration::default();
+        if let Some(path) = path {
+            rules.selectively_disclosable.push(path.into());
+        }
+        let request = IssueSdJwtWithDisclosureConfiguration::default()
+            .with_claims_json(claims.to_vec())
+            .with_credential_types(types)
+            .with_disclosure(rules);
+        assert!(issue_sd_jwt_with_disclosure_configuration(
+            &request,
+            &issuer.jwk,
+            &signer,
+            SdJwtIssuerType::DigitalCredentialSdJwt,
+            DecoyPolicy::none(),
+            &mut DeterministicSaltSource::new(),
+        )
+        .is_err());
+    }
     assert_eq!(signer.calls.get(), 0);
 }

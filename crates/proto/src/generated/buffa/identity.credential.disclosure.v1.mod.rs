@@ -45,6 +45,7 @@ pub mod __buffa {
         reg.register_json_any(super::__CLAIM_VALUE_OBJECT_JSON_ANY);
         reg.register_json_any(super::__CLAIM_VALUE_MEMBER_JSON_ANY);
         reg.register_json_any(super::__DISCLOSURE_CONFIGURATION_JSON_ANY);
+        reg.register_json_any(super::__SD_JWT_VC_TYPE_CLAIMS_JSON_ANY);
         reg.register_json_any(
             super::__ISSUE_SD_JWT_WITH_DISCLOSURE_CONFIGURATION_JSON_ANY,
         );
@@ -66,6 +67,8 @@ pub use self::__buffa::view::ClaimValueObjectView;
 pub use self::__buffa::view::ClaimValueMemberView;
 #[doc(inline)]
 pub use self::__buffa::view::DisclosureConfigurationView;
+#[doc(inline)]
+pub use self::__buffa::view::SdJwtVcTypeClaimsView;
 #[doc(inline)]
 pub use self::__buffa::view::IssueSdJwtWithDisclosureConfigurationView;
 #[doc(inline)]

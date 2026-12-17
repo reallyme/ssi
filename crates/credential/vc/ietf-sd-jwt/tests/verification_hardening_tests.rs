@@ -384,7 +384,16 @@ fn verifiers_reject_duplicate_digests_and_kind_mismatches() {
 #[test]
 fn verifiers_reject_top_level_disclosure_of_registered_claims() {
     let issuer = issuer();
-    for name in ["iss", "nbf", "exp", "cnf", "vct", "vct#integrity", "status"] {
+    for name in [
+        "iss",
+        "nbf",
+        "exp",
+        "cnf",
+        "vct",
+        "aka_vcts",
+        "vct#integrity",
+        "status",
+    ] {
         let (encoded, digest) = encode_disclosure(&json!([SALT, name, "value"]));
         let artifact = signed_artifact(&issuer, &json!({"_sd": [digest]}), vec![encoded]);
         assert!(
@@ -405,6 +414,8 @@ fn ietf_issuance_rejects_claims_colliding_with_registered_fields() {
         (Some("iss"), None),
         (Some("cnf"), None),
         (Some("me_zk"), None),
+        (Some("aka_vcts"), None),
+        (None, Some("aka_vcts")),
         (None, Some("exp")),
         (None, Some("sub")),
         (None, Some("status")),
@@ -434,7 +445,7 @@ fn ietf_issuance_rejects_claims_colliding_with_registered_fields() {
 #[test]
 fn rfc9901_issuance_keeps_registered_claims_fixed_and_plaintext() {
     let issuer = issuer();
-    for name in ["iss", "sub", "iat", "nbf", "exp", "vct", "cnf"] {
+    for name in ["iss", "sub", "iat", "nbf", "exp", "vct", "aka_vcts", "cnf"] {
         let input = Rfc9901IssueInput::new("https://issuer.example", json!({name: "override"}));
         assert!(
             ((issue_rfc9901_sd_jwt(&input, &issuer.jwk, &issuer.private))
@@ -529,4 +540,34 @@ fn rfc9901_array_decoys_are_not_pinned_to_the_end() {
         positions.len() > 1,
         "decoy placement must vary across salt streams"
     );
+}
+
+#[test]
+fn issuer_owned_aliases_round_trip_through_both_projections() {
+    let issuer = issuer();
+    let mut types = reallyme_sd_jwt::SdJwtVcTypeClaims::default().with_vct("urn:example:new");
+    types.aka_vcts.push("urn:example:old".into());
+    let mut input = IetfSdJwtIssueInput::new("https://issuer.example");
+    let absent =
+        serde_json::to_value(input.registered_claims().expect("registered")).expect("serialize");
+    assert!(absent.get("aka_vcts").is_none());
+    input.credential_types = Some(types.clone());
+    let signed =
+        serde_json::to_value(input.registered_claims().expect("registered")).expect("serialize");
+    assert_eq!(signed.get("aka_vcts"), Some(&json!(["urn:example:old"])));
+    input.vct = Some("urn:example:conflict".to_owned());
+    assert!(input.registered_claims().is_err());
+    let mut rfc = Rfc9901IssueInput::new("https://issuer.example", json!({"name":"test"}));
+    rfc.credential_types = Some(types);
+    let artifact = issue_rfc9901_sd_jwt(&rfc, &issuer.jwk, &issuer.private).expect("issue");
+    let verified = verify_rfc9901_sd_jwt(
+        &artifact,
+        &issuer.jwk,
+        &issuer.public,
+        &IetfSdJwtTemporalPolicy::new(NOW),
+        None,
+    )
+    .expect("verify");
+    assert_eq!(verified.payload().get("aka_vcts"), signed.get("aka_vcts"));
+    assert_eq!(verified.payload().get("vct"), signed.get("vct"));
 }

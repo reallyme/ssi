@@ -692,6 +692,8 @@ pub struct SdJwtVcRegisteredClaimsView<'a> {
     pub status: ::buffa::MessageFieldView<
         super::super::__buffa::view::SdJwtVcStatusClaimView<'a>,
     >,
+    /// Field 9: `aka_vcts`
+    pub aka_vcts: ::buffa::sensitive::RepeatedView<'a, &'a str>,
 }
 impl<'a> ::core::fmt::Debug for SdJwtVcRegisteredClaimsView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -704,6 +706,7 @@ impl<'a> ::core::fmt::Debug for SdJwtVcRegisteredClaimsView<'a> {
             .field("vct", &::core::format_args!("[REDACTED]"))
             .field("cnf", &::core::format_args!("[REDACTED]"))
             .field("status", &::core::format_args!("[REDACTED]"))
+            .field("aka_vcts", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -723,6 +726,7 @@ impl<'a> ::buffa::sensitive::Zeroize for SdJwtVcRegisteredClaimsView<'a> {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.exp);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.cnf);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.status);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.aka_vcts);
     }
 }
 impl<'a> ::buffa::sensitive::ZeroizeOnDrop for SdJwtVcRegisteredClaimsView<'a> {}
@@ -855,6 +859,17 @@ impl<'a> ::buffa::MessageView<'a> for SdJwtVcRegisteredClaimsView<'a> {
                     }
                 }
             }
+            9u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.aka_vcts.push(__elem);
+            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
@@ -909,6 +924,11 @@ impl<'a> ::buffa::MessageView<'a> for SdJwtVcRegisteredClaimsView<'a> {
             }
             None => ::buffa::MessageField::none(),
         };
+        __owned.aka_vcts = self
+            .aka_vcts
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
         ::core::result::Result::Ok(__owned)
     }
 }
@@ -951,6 +971,9 @@ impl<'a> ::buffa::ViewEncode<'a> for SdJwtVcRegisteredClaimsView<'a> {
             size
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
+        }
+        for v in &self.aka_vcts {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         ::buffa::saturate_size(size)
     }
@@ -995,6 +1018,9 @@ impl<'a> ::buffa::ViewEncode<'a> for SdJwtVcRegisteredClaimsView<'a> {
                 buf,
             );
             __v.write_to(__cache, buf);
+        }
+        for v in &self.aka_vcts {
+            ::buffa::types::put_string_field(9u32, v, buf);
         }
     }
 }

@@ -82,6 +82,9 @@ pub struct IetfSdJwtIssueInput {
     pub expires_at_unix: Option<u64>,
     /// Optional verifiable credential type identifier.
     pub vct: Option<String>,
+    /// Generated primary and additional types. May replace the legacy vct
+    /// field, but must agree with it when both are supplied.
+    pub credential_types: Option<reallyme_sd_jwt::SdJwtVcTypeClaims>,
     /// Optional holder key written to the issuer-signed `cnf` claim.
     pub confirmation_jwk: Option<ProtectedJwk>,
     /// Optional IETF Status List reference written to the issuer-signed status claim.
@@ -119,6 +122,7 @@ impl Zeroize for IetfSdJwtIssueInput {
             value.zeroize();
         }
         self.vct = None;
+        self.credential_types = None;
         if let Some(binding) = &mut self.me_profile_merkle_binding {
             binding.zeroize();
         }
@@ -146,6 +150,7 @@ impl IetfSdJwtIssueInput {
             not_before_unix: None,
             expires_at_unix: None,
             vct: None,
+            credential_types: None,
             confirmation_jwk: None,
             status_list: None,
             me_profile_merkle_binding: None,

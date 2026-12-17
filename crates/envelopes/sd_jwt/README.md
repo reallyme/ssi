@@ -24,11 +24,24 @@ and key-binding JWT validation.
 
 ```toml
 [dependencies]
-reallyme-sd-jwt = "0.9.1"
+reallyme-sd-jwt = "0.9.2"
 ```
 
 The default `native` feature enables the native cryptographic provider. Use
 `default-features = false` with `wasm` for WebAssembly builds.
+
+## Credential types
+
+Pass a generated `SdJwtVcTypeClaims` in
+`IssueSdJwtWithDisclosureConfiguration.credential_types` and omit both type
+members from `claims_json`. The issuer signs the primary type and up to 64
+additional types, each at most 2,048 UTF-8 bytes. An empty protobuf list omits
+the optional JWT claim. A present JWT array must contain at least one type.
+
+Use `credential_types()` on the verified credential or presentation to read
+the signed types. Receipt verification and issuer routing continue to use
+the primary type. The issuer controls its namespace and must assign
+collision-resistant names.
 
 ## License
 

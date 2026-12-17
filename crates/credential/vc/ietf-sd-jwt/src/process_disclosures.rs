@@ -188,6 +188,10 @@ fn process_sd_jwt_disclosures_with(
     ) -> Result<(), IetfSdJwtVcError>,
 ) -> Result<ProcessedSdJwt, IetfSdJwtVcError> {
     let root = payload.as_object().ok_or(IetfSdJwtVcError::InvalidInput)?;
+    if root.contains_key("aka_vcts") {
+        reallyme_sd_jwt::validate_sd_jwt_vc_type_claims(payload)
+            .map_err(|_| IetfSdJwtVcError::InvalidInput)?;
+    }
     let hash_algorithm = parse_sd_alg(root)?;
     if encoded_disclosures.len() > MAX_SD_JWT_DISCLOSURES {
         return Err(IetfSdJwtVcError::InvalidCompactFormat);

@@ -62,9 +62,28 @@ pub fn issue_sd_jwt_with_disclosure_configuration(
         .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
     let mut projection = Projection::from_configuration(disclosure)?;
     let limits = reallyme_codec::json::Limits::default().with_input_bytes(MAX_CLAIMS_INPUT_BYTES);
-    let claims: JsonOwner =
+    let mut claims: JsonOwner =
         reallyme_codec::json::from_slice(request.claims_json.as_slice(), Some(&limits))
             .map_err(|_| SdJwtEnvelopeError::InvalidIssuanceInput)?;
+    if let Some(types) = request.credential_types.as_option() {
+        crate::validate_sd_jwt_vc_types(types)
+            .map_err(|_| SdJwtEnvelopeError::InvalidIssuanceInput)?;
+        let object = claims
+            .as_object_mut()
+            .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
+        // Even identical inputs would create two authorities for the signed
+        // claim. A legacy map must never override the typed request.
+        if object.contains_key("vct") || object.contains_key("aka_vcts") {
+            return Err(SdJwtEnvelopeError::InvalidIssuanceInput);
+        }
+        let encoded = crate::sensitive::serialize_json(types)?;
+        let mut projection =
+            JsonOwner::parse(&encoded).map_err(|_| SdJwtEnvelopeError::InvalidIssuanceInput)?;
+        let fields = projection
+            .as_object_mut()
+            .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
+        object.append(fields);
+    }
     let root = claims
         .as_object()
         .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;

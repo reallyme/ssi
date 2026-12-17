@@ -1127,7 +1127,7 @@ dependencies = [
 
 [[package]]
 name = "identity-trust-tsl-core"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "quick-xml",
  "reallyme-codec-base64",
@@ -1142,7 +1142,7 @@ dependencies = [
 
 [[package]]
 name = "identity-trust-tsl-xmlsec"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "quick-xml",
  "reallyme-codec-base64",
@@ -2050,7 +2050,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-credential-claims"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "oxixml-langtag",
  "reallyme-buffa-types",
@@ -2068,7 +2068,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-credential-status"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "flate2",
  "iri-string",
@@ -2706,7 +2706,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-mdoc"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "ciborium",
  "reallyme-buffa",
@@ -2726,7 +2726,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-revocation"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "reallyme-credential-status",
  "reallyme-crypto",
@@ -2740,7 +2740,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-sd-jwt"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "reallyme-codec",
  "reallyme-crypto",
@@ -2755,7 +2755,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-ssi-core"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "reallyme-codec",
  "reallyme-ssi-proto",
@@ -2767,7 +2767,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-ssi-fuzz"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "identity-trust-tsl-core",
  "identity-trust-tsl-xmlsec",
@@ -2787,7 +2787,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-ssi-proto"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-types",
@@ -2803,7 +2803,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-trust-core"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "reallyme-revocation",
  "reallyme-ssi-proto",
@@ -2814,7 +2814,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-trust-jades"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "reallyme-codec",
  "reallyme-crypto",
@@ -2832,7 +2832,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-trust-x509"
-version = "0.9.1"
+version = "0.9.2"
 dependencies = [
  "asn1-rs",
  "const-oid",

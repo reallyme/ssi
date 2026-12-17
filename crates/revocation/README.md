@@ -51,7 +51,7 @@ own storage before installing evidence in a checker.
 
 ```toml
 [dependencies]
-reallyme-revocation = "0.9.1"
+reallyme-revocation = "0.9.2"
 ```
 
 ## License

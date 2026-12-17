@@ -24,7 +24,7 @@ service projections.
 
 ```toml
 [dependencies]
-reallyme-trust-x509 = "0.9.1"
+reallyme-trust-x509 = "0.9.2"
 ```
 
 The default feature set supports parsing without a cryptographic provider.

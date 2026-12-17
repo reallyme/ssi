@@ -105,8 +105,11 @@ fn issue_rfc9901_sd_jwt_with_rng(
     if let Some(exp) = input.expires_at_unix {
         payload.insert("exp".to_string(), Value::Number(exp.into()));
     }
-    if let Some(vct) = &input.vct {
-        payload.insert("vct".to_string(), Value::String(vct.clone()));
+    if let Some(types) = crate::registered_claims::issuance_types(input.vct.as_deref(), input.credential_types.as_ref())? {
+        let mut projected = crate::guard_json::JsonValueOwner::new(
+            serde_json::to_value(&types).map_err(|_| IetfSdJwtVcError::InvalidInput)?,
+        );
+        payload.extend(core::mem::take(projected.as_object_mut().ok_or(IetfSdJwtVcError::InvalidInput)?));
     }
     if let Some(cnf) = &input.confirmation_jwk {
         payload.insert(
