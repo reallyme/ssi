@@ -3,14 +3,14 @@
   "sources": [
     {
       "source": "RFC9052/RFC9053",
-      "path": "crates.io:reallyme-cose@0.5.4/tests/cose_suite",
+      "path": "crates.io:reallyme-cose@0.5.5/tests/cose_suite",
       "execution": {
-        "id": "reallyme-cose-0.5.4",
+        "id": "reallyme-cose-0.5.5",
         "repository": "https://github.com/reallyme/cose",
-        "source_commit": "d3613c130cf0669111871f314d6126385e43f23f",
+        "source_commit": "2af72270b7115138e3f23ac4a0a094456ba7ac45",
         "package": "reallyme-cose",
-        "version": "0.5.4",
-        "cargo_checksum": "e7842e37b19eb72af271d47242be1ee7a480116d037287661144302ddfaaea74",
+        "version": "0.5.5",
+        "cargo_checksum": "6a968440e157a680dbdbcb1f43d57ecc76fdacdf985a94cab362904cd031b5eb",
         "crate_path": "crates/cose",
         "test_binaries": [
           "cose"

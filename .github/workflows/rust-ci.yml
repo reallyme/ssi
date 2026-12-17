@@ -364,7 +364,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/cose
-          ref: d3613c130cf0669111871f314d6126385e43f23f
+          ref: 2af72270b7115138e3f23ac4a0a094456ba7ac45
           path: reallyme/cose
           persist-credentials: false
 
