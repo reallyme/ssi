@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.3
+
+- Bind selective committed openings to the holder and a single-use verifier challenge.
+- Require COSE and its protobuf package at version 0.5.5 or a compatible patch.
+
 ## 0.9.2
 
 - Expose issuer-authenticated SD-JWT VC types through a generated protobuf

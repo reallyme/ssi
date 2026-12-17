@@ -35,7 +35,7 @@ parsed.
 
 ```toml
 [dependencies]
-reallyme-openid-oauth = "0.9.2"
+reallyme-openid-oauth = "0.9.3"
 ```
 
 The default `native` feature selects native trust dependencies. Disable

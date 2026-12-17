@@ -6,10 +6,10 @@ The approved release set contains 36 component packages, all using the
 source-only. The workspace defaults to `publish = false`; public components
 opt in explicitly and are checked against the approved package set.
 
-## Release 0.9.2
+## Release 0.9.3
 
 Run **Required CI**, fuzzing, secret scanning, and repository security for the
-release commit. **Crates Package Preflight** takes version `0.9.2` and the full
+release commit. **Crates Package Preflight** takes version `0.9.3` and the full
 source SHA. All 36 packages are built from that commit. The committed lockfiles
 and conformance inventory identify the component versions used in preflight.
 
@@ -68,5 +68,5 @@ Inspect the complete current order locally with:
 
 ```sh
 node scripts/inspect_publishable_crates.mjs
-RELEASE_VERSION=0.9.2 node scripts/publish_crates_in_order.mjs order
+RELEASE_VERSION=0.9.3 node scripts/publish_crates_in_order.mjs order
 ```

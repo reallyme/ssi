@@ -12,7 +12,7 @@ default to avoid decompression-bomb memory exhaustion on untrusted payloads.
 
 ```toml
 [dependencies]
-reallyme-compression-brotli = "0.9.2"
+reallyme-compression-brotli = "0.9.3"
 ```
 
 ## Security contract

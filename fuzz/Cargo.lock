@@ -1127,7 +1127,7 @@ dependencies = [
 
 [[package]]
 name = "identity-trust-tsl-core"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "quick-xml",
  "reallyme-codec-base64",
@@ -1142,7 +1142,7 @@ dependencies = [
 
 [[package]]
 name = "identity-trust-tsl-xmlsec"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "quick-xml",
  "reallyme-codec-base64",
@@ -2016,9 +2016,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-cose"
-version = "0.5.4"
+version = "0.5.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7842e37b19eb72af271d47242be1ee7a480116d037287661144302ddfaaea74"
+checksum = "6a968440e157a680dbdbcb1f43d57ecc76fdacdf985a94cab362904cd031b5eb"
 dependencies = [
  "ciborium",
  "coset",
@@ -2036,9 +2036,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-cose-proto"
-version = "0.5.4"
+version = "0.5.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e24c56538cbdbde0d3fde95dd77b3a6dad1a19aaa22f3a274d1f8df491424720"
+checksum = "fc18495af36dc9d095e4471e9157293e7cc15de5427497c8fcab66b6850e49a2"
 dependencies = [
  "base64",
  "reallyme-buffa",
@@ -2050,7 +2050,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-credential-claims"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "oxixml-langtag",
  "reallyme-buffa-types",
@@ -2068,7 +2068,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-credential-status"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "flate2",
  "iri-string",
@@ -2706,7 +2706,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-mdoc"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "ciborium",
  "reallyme-buffa",
@@ -2726,7 +2726,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-revocation"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "reallyme-credential-status",
  "reallyme-crypto",
@@ -2740,7 +2740,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-sd-jwt"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "reallyme-codec",
  "reallyme-crypto",
@@ -2755,7 +2755,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-ssi-core"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "reallyme-codec",
  "reallyme-ssi-proto",
@@ -2767,7 +2767,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-ssi-fuzz"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "identity-trust-tsl-core",
  "identity-trust-tsl-xmlsec",
@@ -2787,7 +2787,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-ssi-proto"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-types",
@@ -2803,7 +2803,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-trust-core"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "reallyme-revocation",
  "reallyme-ssi-proto",
@@ -2814,7 +2814,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-trust-jades"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "reallyme-codec",
  "reallyme-crypto",
@@ -2832,7 +2832,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-trust-x509"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "asn1-rs",
  "const-oid",
