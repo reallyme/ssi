@@ -374,20 +374,12 @@ pub struct IssueSdJwtWithDisclosureConfigurationView<'a> {
     pub disclosure: ::buffa::MessageFieldView<
         super::super::__buffa::view::DisclosureConfigurationView<'a>,
     >,
-    /// When present, this is the only source of vct and aka_vcts. Callers
-    /// must omit both members from claims_json.
-    ///
-    /// Field 3: `credential_types`
-    pub credential_types: ::buffa::MessageFieldView<
-        super::super::__buffa::view::SdJwtVcTypeClaimsView<'a>,
-    >,
 }
 impl<'a> ::core::fmt::Debug for IssueSdJwtWithDisclosureConfigurationView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("IssueSdJwtWithDisclosureConfigurationView")
             .field("claims_json", &::core::format_args!("[REDACTED]"))
             .field("disclosure", &::core::format_args!("[REDACTED]"))
-            .field("credential_types", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -399,11 +391,7 @@ impl<'a> ::buffa::sensitive::Zeroize for IssueSdJwtWithDisclosureConfigurationVi
         __requires_view_wipe_owner::<
             super::super::__buffa::view::DisclosureConfigurationView<'a>,
         >();
-        __requires_view_wipe_owner::<
-            super::super::__buffa::view::SdJwtVcTypeClaimsView<'a>,
-        >();
         ::buffa::sensitive::Zeroize::zeroize(&mut self.disclosure);
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.credential_types);
     }
 }
 impl<'a> ::buffa::sensitive::ZeroizeOnDrop
@@ -471,27 +459,6 @@ impl<'a> ::buffa::MessageView<'a> for IssueSdJwtWithDisclosureConfigurationView<
                     }
                 }
             }
-            3u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                let __sub_ctx = ctx.descend()?;
-                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
-                match view.credential_types.as_mut() {
-                    ::core::option::Option::Some(existing) => {
-                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
-                    }
-                    None => {
-                        view.credential_types = ::buffa::MessageFieldView::set(
-                            <super::super::__buffa::view::SdJwtVcTypeClaimsView as ::buffa::MessageView>::decode_view_ctx(
-                                sub,
-                                __sub_ctx,
-                            )?,
-                        );
-                    }
-                }
-            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
@@ -532,15 +499,6 @@ impl<'a> ::buffa::MessageView<'a> for IssueSdJwtWithDisclosureConfigurationView<
             }
             None => ::buffa::MessageField::none(),
         };
-        __owned.credential_types = match self.credential_types.as_option() {
-            Some(v) => {
-                ::buffa::MessageField::<
-                    super::super::SdJwtVcTypeClaims,
-                    ::buffa::Inline<super::super::SdJwtVcTypeClaims>,
-                >::some(v.to_owned_from_source(__buffa_src)?)
-            }
-            None => ::buffa::MessageField::none(),
-        };
         ::core::result::Result::Ok(__owned)
     }
 }
@@ -554,14 +512,6 @@ impl<'a> ::buffa::ViewEncode<'a> for IssueSdJwtWithDisclosureConfigurationView<'
             size += 1u64 + ::buffa::types::bytes_encoded_len(&self.claims_json) as u64;
         }
         if let ::core::option::Option::Some(__v) = self.disclosure.as_option() {
-            let __slot = __cache.reserve();
-            let inner_size = __v.compute_size(__cache);
-            __cache.set(__slot, inner_size);
-            size
-                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
-                    + inner_size as u64;
-        }
-        if let ::core::option::Option::Some(__v) = self.credential_types.as_option() {
             let __slot = __cache.reserve();
             let inner_size = __v.compute_size(__cache);
             __cache.set(__slot, inner_size);
@@ -585,14 +535,6 @@ impl<'a> ::buffa::ViewEncode<'a> for IssueSdJwtWithDisclosureConfigurationView<'
         if let ::core::option::Option::Some(__v) = self.disclosure.as_option() {
             ::buffa::types::put_len_delimited_header(
                 2u32,
-                u64::from(__cache.consume_next()),
-                buf,
-            );
-            __v.write_to(__cache, buf);
-        }
-        if let ::core::option::Option::Some(__v) = self.credential_types.as_option() {
-            ::buffa::types::put_len_delimited_header(
-                3u32,
                 u64::from(__cache.consume_next()),
                 buf,
             );
@@ -623,3 +565,235 @@ impl<'a> ::buffa::MessageName for IssueSdJwtWithDisclosureConfigurationView<'a> 
 ::buffa::unsafe_impl_view_lifetime_parametric!(
     IssueSdJwtWithDisclosureConfigurationView
 );
+/// A separate operation preserves the original Rust request and view layouts.
+/// Both fields are required. Only credential_types may supply vct or aka_vcts.
+#[derive(Clone, Default)]
+pub struct IssueTypedSdJwtView<'a> {
+    /// Field 1: `issuance`
+    pub issuance: ::buffa::MessageFieldView<
+        super::super::__buffa::view::IssueSdJwtWithDisclosureConfigurationView<'a>,
+    >,
+    /// Field 2: `credential_types`
+    pub credential_types: ::buffa::MessageFieldView<
+        super::super::__buffa::view::SdJwtVcTypeClaimsView<'a>,
+    >,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for IssueTypedSdJwtView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("IssueTypedSdJwtView")
+            .field("issuance", &::core::format_args!("[REDACTED]"))
+            .field("credential_types", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for IssueTypedSdJwtView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::IssueSdJwtWithDisclosureConfigurationView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::SdJwtVcTypeClaimsView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuance);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.credential_types);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for IssueTypedSdJwtView<'a> {}
+impl<'a> ::core::ops::Drop for IssueTypedSdJwtView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for IssueTypedSdJwtView<'a> {
+    type Owned = super::super::IssueTypedSdJwt;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.issuance.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.issuance = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::IssueSdJwtWithDisclosureConfigurationView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.credential_types.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.credential_types = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::SdJwtVcTypeClaimsView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<super::super::IssueTypedSdJwt, ::buffa::DecodeError> {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<super::super::IssueTypedSdJwt, ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::IssueTypedSdJwt as ::core::default::Default>::default();
+        __owned.issuance = match self.issuance.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::IssueSdJwtWithDisclosureConfiguration,
+                    ::buffa::Inline<super::super::IssueSdJwtWithDisclosureConfiguration>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.credential_types = match self.credential_types.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::SdJwtVcTypeClaims,
+                    ::buffa::Inline<super::super::SdJwtVcTypeClaims>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for IssueTypedSdJwtView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.issuance.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self.credential_types.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.issuance.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.credential_types.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                2u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for IssueTypedSdJwtView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
+    }
+}
+impl<'a> ::buffa::MessageName for IssueTypedSdJwtView<'a> {
+    const PACKAGE: &'static str = "identity.credential.disclosure.v1";
+    const NAME: &'static str = "IssueTypedSdJwt";
+    const FULL_NAME: &'static str = "identity.credential.disclosure.v1.IssueTypedSdJwt";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.disclosure.v1.IssueTypedSdJwt";
+}
+::buffa::impl_default_view_instance!(IssueTypedSdJwtView);
+::buffa::impl_view_reborrow!(IssueTypedSdJwtView);
+::buffa::unsafe_impl_view_lifetime_parametric!(IssueTypedSdJwtView);

@@ -5,7 +5,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use reallyme_ssi_proto::generated::proto::identity::credential::disclosure::v1::{
-    DisclosureConfiguration, IssueSdJwtWithDisclosureConfiguration,
+    DisclosureConfiguration, IssueSdJwtWithDisclosureConfiguration, IssueTypedSdJwt,
+    SdJwtVcTypeClaims,
 };
 
 use crate::{
@@ -56,6 +57,59 @@ pub fn issue_sd_jwt_with_disclosure_configuration(
     decoys: DecoyPolicy,
     salt_source: &mut impl SdJwtSaltSource,
 ) -> Result<IssuedSdJwt, SdJwtEnvelopeError> {
+    issue_configured(
+        request,
+        None,
+        issuer_jwk,
+        signer,
+        issuer_type,
+        decoys,
+        salt_source,
+    )
+}
+
+/// Issue a configured credential whose type claims come from the signed projection.
+///
+/// # Errors
+///
+/// Rejects missing inputs, conflicting type declarations, invalid disclosure
+/// policies and signing failures before returning a credential.
+pub fn issue_typed_sd_jwt(
+    request: &IssueTypedSdJwt,
+    issuer_jwk: &Jwk,
+    signer: &dyn Signer,
+    issuer_type: SdJwtIssuerType,
+    decoys: DecoyPolicy,
+    salt_source: &mut impl SdJwtSaltSource,
+) -> Result<IssuedSdJwt, SdJwtEnvelopeError> {
+    let issuance = request
+        .issuance
+        .as_option()
+        .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
+    let types = request
+        .credential_types
+        .as_option()
+        .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
+    issue_configured(
+        issuance,
+        Some(types),
+        issuer_jwk,
+        signer,
+        issuer_type,
+        decoys,
+        salt_source,
+    )
+}
+
+fn issue_configured(
+    request: &IssueSdJwtWithDisclosureConfiguration,
+    types: Option<&SdJwtVcTypeClaims>,
+    issuer_jwk: &Jwk,
+    signer: &dyn Signer,
+    issuer_type: SdJwtIssuerType,
+    decoys: DecoyPolicy,
+    salt_source: &mut impl SdJwtSaltSource,
+) -> Result<IssuedSdJwt, SdJwtEnvelopeError> {
     let disclosure = request
         .disclosure
         .as_option()
@@ -65,7 +119,7 @@ pub fn issue_sd_jwt_with_disclosure_configuration(
     let mut claims: JsonOwner =
         reallyme_codec::json::from_slice(request.claims_json.as_slice(), Some(&limits))
             .map_err(|_| SdJwtEnvelopeError::InvalidIssuanceInput)?;
-    if let Some(types) = request.credential_types.as_option() {
+    if let Some(types) = types {
         crate::validate_sd_jwt_vc_types(types)
             .map_err(|_| SdJwtEnvelopeError::InvalidIssuanceInput)?;
         let object = claims

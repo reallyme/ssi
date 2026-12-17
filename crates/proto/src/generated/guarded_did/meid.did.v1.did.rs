@@ -679,7 +679,7 @@ pub struct DataIntegrityProof {
     ///
     /// Field 1: `type`
     pub r#type: ::buffa_types::sensitive::SecretString,
-    /// v1 CID proof suite defined by the did:me specification.
+    /// "es256-jws-cid-2025"
     ///
     /// Field 2: `cryptosuite`
     pub cryptosuite: ::buffa_types::sensitive::SecretString,

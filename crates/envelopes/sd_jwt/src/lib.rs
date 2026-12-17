@@ -56,9 +56,9 @@ pub use json_serialization::{
 };
 pub use present::{
     issue_sd_jwt, issue_sd_jwt_with_disclosure_configuration, issue_sd_jwt_with_signer,
-    process_sd_jwt_payload, DecoyPolicy, DisclosureRecord, IssuedSdJwt, SdJwtDisclosureStrategy,
-    SdJwtIssuanceInput, SdJwtIssuancePolicy, SdJwtIssuerType, SdJwtProcessingPolicy,
-    SdJwtSaltSource, SecureRandomSaltSource, MAX_SD_JWT_PROCESSING_DEPTH,
+    issue_typed_sd_jwt, process_sd_jwt_payload, DecoyPolicy, DisclosureRecord, IssuedSdJwt,
+    SdJwtDisclosureStrategy, SdJwtIssuanceInput, SdJwtIssuancePolicy, SdJwtIssuerType,
+    SdJwtProcessingPolicy, SdJwtSaltSource, SecureRandomSaltSource, MAX_SD_JWT_PROCESSING_DEPTH,
     MAX_SD_JWT_PROCESSING_NODES,
 };
 pub use read_credential_selectors::{

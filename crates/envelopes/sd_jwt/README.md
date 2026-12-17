@@ -33,7 +33,7 @@ The default `native` feature enables the native cryptographic provider. Use
 ## Credential types
 
 Pass a generated `SdJwtVcTypeClaims` in
-`IssueSdJwtWithDisclosureConfiguration.credential_types` and omit both type
+`IssueTypedSdJwt.credential_types` and omit both type
 members from `claims_json`. The issuer signs the primary type and up to 64
 additional types, each at most 2,048 UTF-8 bytes. An empty protobuf list omits
 the optional JWT claim. A present JWT array must contain at least one type.

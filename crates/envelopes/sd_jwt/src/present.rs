@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 mod configure_disclosure;
-pub use configure_disclosure::issue_sd_jwt_with_disclosure_configuration;
+pub use configure_disclosure::{issue_sd_jwt_with_disclosure_configuration, issue_typed_sd_jwt};
 mod resolve_disclosure_dependencies;
 pub(crate) mod schedule_authenticated_disclosures_tests;
 mod select_reconstruction_claim;

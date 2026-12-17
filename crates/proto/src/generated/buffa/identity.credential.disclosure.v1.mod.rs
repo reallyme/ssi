@@ -49,6 +49,7 @@ pub mod __buffa {
         reg.register_json_any(
             super::__ISSUE_SD_JWT_WITH_DISCLOSURE_CONFIGURATION_JSON_ANY,
         );
+        reg.register_json_any(super::__ISSUE_TYPED_SD_JWT_JSON_ANY);
     }
 }
 #[doc(inline)]
@@ -71,5 +72,7 @@ pub use self::__buffa::view::DisclosureConfigurationView;
 pub use self::__buffa::view::SdJwtVcTypeClaimsView;
 #[doc(inline)]
 pub use self::__buffa::view::IssueSdJwtWithDisclosureConfigurationView;
+#[doc(inline)]
+pub use self::__buffa::view::IssueTypedSdJwtView;
 #[doc(inline)]
 pub use self::__buffa::register_types;

@@ -18,8 +18,8 @@ use super::{
     reallyme_ssi_proto::model_optimization_barrier::original,
     reallyme_ssi_proto::model_optimization_barrier::observe
 )]
-// Root policy can compare all seven non-selectively disclosable names.
-#[kani::unwind(8)]
+// Root policy can compare all eight non-selectively disclosable names.
+#[kani::unwind(9)]
 fn object_reconstruction_does_not_overwrite_an_existing_claim() {
     let visible_name: bool = kani::any();
     let disclosed_name: bool = kani::any();

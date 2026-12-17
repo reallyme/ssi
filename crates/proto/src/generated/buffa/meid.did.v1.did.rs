@@ -2134,7 +2134,7 @@ pub struct DataIntegrityProof {
     )]
     #[serde(default)]
     pub r#type: crate::GuardedJsonString,
-    /// v1 CID proof suite defined by the did:me specification.
+    /// "es256-jws-cid-2025"
     ///
     /// Field 2: `cryptosuite`
     #[serde(

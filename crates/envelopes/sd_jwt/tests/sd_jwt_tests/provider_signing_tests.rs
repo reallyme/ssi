@@ -11,6 +11,7 @@ use reallyme_sd_jwt::{
     issue_sd_jwt_with_signer, read_unverified_sd_jwt_credential_selectors,
     serialize_sd_jwt_kb_compact, DecoyPolicy, KeyBindingJwtSignerOptions, SdJwtIssuerType,
 };
+use reallyme_ssi_proto::generated::proto::identity::credential::disclosure::v1::IssueTypedSdJwt;
 use reallyme_ssi_proto::generated::proto::identity::credential::disclosure::v1::{
     DisclosureConfiguration, IssueSdJwtWithDisclosureConfiguration,
 };
@@ -453,13 +454,15 @@ fn configured_issuance_keeps_always_disclosed_claims_in_the_signed_payload() {
     let mut types = reallyme_sd_jwt::SdJwtVcTypeClaims::default().with_vct("org.example.profile");
     types.aka_vcts.push("org.example.base".into());
     let request = IssueSdJwtWithDisclosureConfiguration::default()
-        .with_credential_types(types)
         .with_claims_json(br#"{"iss":"https://issuer.example","issuer_data":{"country":"GB"},"name":"Ada","local_reference":"unissued"}"#.to_vec())
         .with_disclosure(configuration);
+    let request = IssueTypedSdJwt::default()
+        .with_issuance(request)
+        .with_credential_types(types);
     let encoded = zeroize::Zeroizing::new(serde_json::to_vec(&request).expect("generated JSON"));
-    let decoded: IssueSdJwtWithDisclosureConfiguration =
+    let decoded: IssueTypedSdJwt =
         serde_json::from_slice(encoded.as_slice()).expect("decode generated JSON");
-    let issued = issue_sd_jwt_with_disclosure_configuration(
+    let issued = reallyme_sd_jwt::issue_typed_sd_jwt(
         &decoded,
         &issuer.jwk,
         &signer,
@@ -660,6 +663,27 @@ fn configured_issuance_limits_paths_and_rejects_unknown_policy_fields() {
 fn typed_issuance_rejects_competing_types_and_disclosure_before_signing() {
     let issuer = gen_ed25519();
     let signer = RecordingSigner::register(Algorithm::Ed25519, issuer.private);
+    // An incomplete typed operation must never fall back to legacy issuance.
+    for request in [
+        IssueTypedSdJwt::default(),
+        IssueTypedSdJwt::default().with_issuance(IssueSdJwtWithDisclosureConfiguration::default()),
+        IssueTypedSdJwt::default().with_credential_types(
+            reallyme_sd_jwt::SdJwtVcTypeClaims::default().with_vct("urn:pid"),
+        ),
+    ] {
+        assert_eq!(
+            reallyme_sd_jwt::issue_typed_sd_jwt(
+                &request,
+                &issuer.jwk,
+                &signer,
+                SdJwtIssuerType::DigitalCredentialSdJwt,
+                DecoyPolicy::none(),
+                &mut DeterministicSaltSource::new(),
+            )
+            .expect_err("incomplete typed request"),
+            SdJwtEnvelopeError::InvalidIssuanceInput
+        );
+    }
     for (claims, alias, path) in [
         (br#"{"vct":"urn:pid"}"#.as_slice(), "urn:alias", None),
         (br#"{"aka_vcts":[]}"#.as_slice(), "urn:alias", None),
@@ -675,9 +699,11 @@ fn typed_issuance_rejects_competing_types_and_disclosure_before_signing() {
         }
         let request = IssueSdJwtWithDisclosureConfiguration::default()
             .with_claims_json(claims.to_vec())
-            .with_credential_types(types)
             .with_disclosure(rules);
-        assert!(issue_sd_jwt_with_disclosure_configuration(
+        let request = IssueTypedSdJwt::default()
+            .with_issuance(request)
+            .with_credential_types(types);
+        assert!(reallyme_sd_jwt::issue_typed_sd_jwt(
             &request,
             &issuer.jwk,
             &signer,

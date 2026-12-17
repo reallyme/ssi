@@ -96,7 +96,7 @@ fn digest_and_confirmation_keep_the_existing_bytes() {
 fn credential_type_projection_preserves_jwt_names_and_wipes_on_drop() {
     use buffa::sensitive::ZeroizeOnDrop;
     use buffa::Message;
-    use reallyme_ssi_proto::generated::proto::identity::credential::disclosure::v1::IssueSdJwtWithDisclosureConfiguration;
+    use reallyme_ssi_proto::generated::proto::identity::credential::disclosure::v1::IssueTypedSdJwt;
     use reallyme_ssi_proto::generated::proto::identity::credential::disclosure::v1::SdJwtVcTypeClaims;
 
     fn assert_guard<T: ZeroizeOnDrop>() {}
@@ -105,7 +105,7 @@ fn credential_type_projection_preserves_jwt_names_and_wipes_on_drop() {
         br#"{"vct":"urn:example:New","akaVcts":["urn:example:Base"]}"#
     )
     .is_err());
-    assert_guard::<IssueSdJwtWithDisclosureConfiguration>();
+    assert_guard::<IssueTypedSdJwt>();
     let mut types = SdJwtVcTypeClaims::default().with_vct("urn:example:New");
     assert_eq!(to_vec(&types).unwrap(), br#"{"vct":"urn:example:New"}"#);
     types.aka_vcts.push("urn:example:Base".into());
@@ -113,11 +113,11 @@ fn credential_type_projection_preserves_jwt_names_and_wipes_on_drop() {
         to_vec(&types).unwrap(),
         br#"{"vct":"urn:example:New","aka_vcts":["urn:example:Base"]}"#
     );
-    let request = IssueSdJwtWithDisclosureConfiguration::default().with_credential_types(types);
+    let request = IssueTypedSdJwt::default().with_credential_types(types);
     let encoded = request.encode_to_vec();
-    let decoded = IssueSdJwtWithDisclosureConfiguration::decode(&mut encoded.as_slice()).unwrap();
+    let decoded = IssueTypedSdJwt::decode(&mut encoded.as_slice()).unwrap();
     assert_eq!(decoded, request);
     assert!(!format!("{decoded:?}").contains("urn:example"));
     let mut truncated = encoded.split_last().unwrap().1;
-    assert!(IssueSdJwtWithDisclosureConfiguration::decode(&mut truncated).is_err());
+    assert!(IssueTypedSdJwt::decode(&mut truncated).is_err());
 }

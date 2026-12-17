@@ -763,27 +763,12 @@ pub struct IssueSdJwtWithDisclosureConfiguration {
         DisclosureConfiguration,
         ::buffa::Inline<DisclosureConfiguration>,
     >,
-    /// When present, this is the only source of vct and aka_vcts. Callers
-    /// must omit both members from claims_json.
-    ///
-    /// Field 3: `credential_types`
-    #[serde(
-        rename = "credentialTypes",
-        alias = "credential_types",
-        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
-    )]
-    #[serde(default)]
-    pub credential_types: ::buffa::MessageField<
-        SdJwtVcTypeClaims,
-        ::buffa::Inline<SdJwtVcTypeClaims>,
-    >,
 }
 impl ::core::fmt::Debug for IssueSdJwtWithDisclosureConfiguration {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("IssueSdJwtWithDisclosureConfiguration")
             .field("claims_json", &::core::format_args!("[REDACTED]"))
             .field("disclosure", &::core::format_args!("[REDACTED]"))
-            .field("credential_types", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -822,19 +807,6 @@ impl IssueSdJwtWithDisclosureConfiguration {
         self.disclosure = value.into();
         self
     }
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::credential_types`] to `value`, consuming and returning `self`.
-    pub fn with_credential_types(
-        mut self,
-        value: impl ::core::convert::Into<
-            ::buffa::MessageField<SdJwtVcTypeClaims, ::buffa::Inline<SdJwtVcTypeClaims>>,
-        >,
-    ) -> Self {
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.credential_types);
-        self.credential_types = value.into();
-        self
-    }
 }
 const _: fn() = || {
     fn __requires_wipe_owner<
@@ -842,13 +814,11 @@ const _: fn() = || {
     >() {}
     __requires_wipe_owner::<crate::GuardedBytes>();
     __requires_wipe_owner::<DisclosureConfiguration>();
-    __requires_wipe_owner::<SdJwtVcTypeClaims>();
 };
 impl ::buffa::sensitive::Zeroize for IssueSdJwtWithDisclosureConfiguration {
     fn zeroize(&mut self) {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.claims_json);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.disclosure);
-        ::buffa::sensitive::Zeroize::zeroize(&mut self.credential_types);
     }
 }
 impl ::buffa::sensitive::ZeroizeOnDrop for IssueSdJwtWithDisclosureConfiguration {}
@@ -888,14 +858,6 @@ impl ::buffa::Message for IssueSdJwtWithDisclosureConfiguration {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
-        if let ::core::option::Option::Some(__v) = self.credential_types.as_option() {
-            let __slot = __cache.reserve();
-            let inner_size = __v.compute_size(__cache);
-            __cache.set(__slot, inner_size);
-            size
-                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
-                    + inner_size as u64;
-        }
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -911,14 +873,6 @@ impl ::buffa::Message for IssueSdJwtWithDisclosureConfiguration {
         if let ::core::option::Option::Some(__v) = self.disclosure.as_option() {
             ::buffa::types::put_len_delimited_header(
                 2u32,
-                u64::from(__cache.consume_next()),
-                buf,
-            );
-            __v.write_to(__cache, buf);
-        }
-        if let ::core::option::Option::Some(__v) = self.credential_types.as_option() {
-            ::buffa::types::put_len_delimited_header(
-                3u32,
                 u64::from(__cache.consume_next()),
                 buf,
             );
@@ -954,17 +908,6 @@ impl ::buffa::Message for IssueSdJwtWithDisclosureConfiguration {
                     ctx,
                 )?;
             }
-            3u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                ::buffa::Message::merge_length_delimited(
-                    self.credential_types.get_or_insert_default(),
-                    buf,
-                    ctx,
-                )?;
-            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
@@ -975,7 +918,6 @@ impl ::buffa::Message for IssueSdJwtWithDisclosureConfiguration {
         ::buffa::sensitive::Zeroize::zeroize(self);
         self.claims_json = ::core::default::Default::default();
         self.disclosure = ::buffa::MessageField::none();
-        self.credential_types = ::buffa::MessageField::none();
     }
 }
 impl<'de> ::serde::Deserialize<'de> for IssueSdJwtWithDisclosureConfiguration {
@@ -1024,7 +966,6 @@ impl<'de> ::serde::Deserialize<'de> for IssueSdJwtWithDisclosureConfiguration {
                 let mut __r = <IssueSdJwtWithDisclosureConfiguration as ::core::default::Default>::default();
                 let mut __f_claims_json = false;
                 let mut __f_disclosure = false;
-                let mut __f_credential_types = false;
                 #[allow(clippy::never_loop)]
                 while let ::core::option::Option::Some(key) = map
                     .next_key::<::buffa::alloc::string::String>()?
@@ -1086,27 +1027,6 @@ impl<'de> ::serde::Deserialize<'de> for IssueSdJwtWithDisclosureConfiguration {
                             ::buffa::sensitive::Zeroize::zeroize(&mut __r.disclosure);
                             __r.disclosure = value;
                         }
-                        "credentialTypes" | "credential_types" => {
-                            if __f_credential_types {
-                                return ::core::result::Result::Err(
-                                    <__A::Error as ::serde::de::Error>::duplicate_field(
-                                        "credential_types",
-                                    ),
-                                );
-                            }
-                            __f_credential_types = true;
-                            let value = map
-                                .next_value::<
-                                    ::buffa::MessageField<
-                                        SdJwtVcTypeClaims,
-                                        ::buffa::Inline<SdJwtVcTypeClaims>,
-                                    >,
-                                >()?;
-                            ::buffa::sensitive::Zeroize::zeroize(
-                                &mut __r.credential_types,
-                            );
-                            __r.credential_types = value;
-                        }
                         __unknown => {
                             return ::core::result::Result::Err(
                                 <__A::Error as ::serde::de::Error>::custom(
@@ -1147,5 +1067,339 @@ pub const __ISSUE_SD_JWT_WITH_DISCLOSURE_CONFIGURATION_JSON_ANY: ::buffa::type_r
     from_json: ::buffa::type_registry::any_from_json::<
         IssueSdJwtWithDisclosureConfiguration,
     >,
+    is_wkt: false,
+};
+/// A separate operation preserves the original Rust request and view layouts.
+/// Both fields are required. Only credential_types may supply vct or aka_vcts.
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize)]
+pub struct IssueTypedSdJwt {
+    /// Field 1: `issuance`
+    #[serde(
+        rename = "issuance",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    #[serde(default)]
+    pub issuance: ::buffa::MessageField<
+        IssueSdJwtWithDisclosureConfiguration,
+        ::buffa::Inline<IssueSdJwtWithDisclosureConfiguration>,
+    >,
+    /// Field 2: `credential_types`
+    #[serde(
+        rename = "credentialTypes",
+        alias = "credential_types",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field"
+    )]
+    #[serde(default)]
+    pub credential_types: ::buffa::MessageField<
+        SdJwtVcTypeClaims,
+        ::buffa::Inline<SdJwtVcTypeClaims>,
+    >,
+}
+impl ::core::fmt::Debug for IssueTypedSdJwt {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("IssueTypedSdJwt")
+            .field("issuance", &::core::format_args!("[REDACTED]"))
+            .field("credential_types", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl IssueTypedSdJwt {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.disclosure.v1.IssueTypedSdJwt";
+}
+impl IssueTypedSdJwt {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::issuance`] to `value`, consuming and returning `self`.
+    pub fn with_issuance(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                IssueSdJwtWithDisclosureConfiguration,
+                ::buffa::Inline<IssueSdJwtWithDisclosureConfiguration>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuance);
+        self.issuance = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::credential_types`] to `value`, consuming and returning `self`.
+    pub fn with_credential_types(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<SdJwtVcTypeClaims, ::buffa::Inline<SdJwtVcTypeClaims>>,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.credential_types);
+        self.credential_types = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<IssueSdJwtWithDisclosureConfiguration>();
+    __requires_wipe_owner::<SdJwtVcTypeClaims>();
+};
+impl ::buffa::sensitive::Zeroize for IssueTypedSdJwt {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.issuance);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.credential_types);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for IssueTypedSdJwt {}
+impl ::core::ops::Drop for IssueTypedSdJwt {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(IssueTypedSdJwt);
+impl ::buffa::MessageName for IssueTypedSdJwt {
+    const PACKAGE: &'static str = "identity.credential.disclosure.v1";
+    const NAME: &'static str = "IssueTypedSdJwt";
+    const FULL_NAME: &'static str = "identity.credential.disclosure.v1.IssueTypedSdJwt";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.disclosure.v1.IssueTypedSdJwt";
+}
+impl ::buffa::Message for IssueTypedSdJwt {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.issuance.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self.credential_types.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.issuance.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.credential_types.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                2u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.issuance.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.credential_types.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.issuance = ::buffa::MessageField::none();
+        self.credential_types = ::buffa::MessageField::none();
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for IssueTypedSdJwt {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = IssueTypedSdJwt;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct IssueTypedSdJwt")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<IssueTypedSdJwt, __E> {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<
+                        _,
+                        __E,
+                    >::new(
+                        ::core::iter::empty::<
+                            (::core::primitive::u8, ::core::primitive::u8),
+                        >(),
+                    ),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<IssueTypedSdJwt, __A::Error> {
+                #[allow(unused_mut)]
+                let mut __r = <IssueTypedSdJwt as ::core::default::Default>::default();
+                let mut __f_issuance = false;
+                let mut __f_credential_types = false;
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) = map
+                    .next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "issuance" => {
+                            if __f_issuance {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "issuance",
+                                    ),
+                                );
+                            }
+                            __f_issuance = true;
+                            let value = map
+                                .next_value::<
+                                    ::buffa::MessageField<
+                                        IssueSdJwtWithDisclosureConfiguration,
+                                        ::buffa::Inline<IssueSdJwtWithDisclosureConfiguration>,
+                                    >,
+                                >()?;
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.issuance);
+                            __r.issuance = value;
+                        }
+                        "credentialTypes" | "credential_types" => {
+                            if __f_credential_types {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "credential_types",
+                                    ),
+                                );
+                            }
+                            __f_credential_types = true;
+                            let value = map
+                                .next_value::<
+                                    ::buffa::MessageField<
+                                        SdJwtVcTypeClaims,
+                                        ::buffa::Inline<SdJwtVcTypeClaims>,
+                                    >,
+                                >()?;
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.credential_types,
+                            );
+                            __r.credential_types = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for IssueTypedSdJwt {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __ISSUE_TYPED_SD_JWT_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/identity.credential.disclosure.v1.IssueTypedSdJwt",
+    to_json: ::buffa::type_registry::any_to_json::<IssueTypedSdJwt>,
+    from_json: ::buffa::type_registry::any_from_json::<IssueTypedSdJwt>,
     is_wkt: false,
 };
