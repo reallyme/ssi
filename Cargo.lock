@@ -3452,9 +3452,7 @@ dependencies = [
 name = "reallyme-did-core"
 version = "0.9.4"
 dependencies = [
- "base64",
  "data-encoding",
- "reallyme-buffa",
  "reallyme-buffa-types",
  "reallyme-codec",
  "reallyme-crypto",

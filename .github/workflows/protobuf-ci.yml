@@ -30,9 +30,9 @@ jobs:
       - name: Checkout shared protobuf contracts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: me-id/protos
-          ref: c32d8122785183222b9151d73e12251d2fa73641
-          path: me-id/protos
+          repository: me-id/didme
+          ref: 741fb7fbe3830ced6f00f1b03b18550ae542a342
+          path: me-id/didme
           persist-credentials: false
 
       - name: Install Node
@@ -100,6 +100,10 @@ jobs:
       - name: Check protobuf wire compatibility
         working-directory: reallyme/ssi
         run: scripts/check-protos-breaking.sh
+
+      - name: Verify did:me and Mandate release wire
+        working-directory: reallyme/ssi
+        run: sh scripts/test-didme-mandates.sh
 
       - name: Record verified source
         id: verified

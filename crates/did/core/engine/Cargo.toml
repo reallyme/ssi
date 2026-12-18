@@ -44,8 +44,6 @@ thiserror = { workspace = true }
 zeroize = { workspace = true }
 
 [dev-dependencies]
-base64 = "0.23"
-buffa = { workspace = true }
 # Exercise canonicalization with insertion-ordered serde_json maps so a
 # transitive preserve_order feature cannot weaken key ordering silently.
 serde_json = { workspace = true, features = ["preserve_order"] }

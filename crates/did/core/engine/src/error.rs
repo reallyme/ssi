@@ -24,14 +24,6 @@ pub enum CanonicalStateViolation {
     #[error("invalid genesis nonce")]
     GenesisNonce,
 
-    /// A Bech32 human-readable prefix failed validation.
-    #[error("invalid bech32 human-readable prefix")]
-    Bech32Hrp,
-
-    /// Bech32 payload conversion produced an out-of-range character index.
-    #[error("invalid bech32 data value")]
-    Bech32DataValue,
-
     /// Canonical core CBOR unexpectedly encoded to an empty byte string.
     #[error("empty canonical core CBOR")]
     EmptyCoreCbor,
@@ -167,8 +159,6 @@ impl From<CanonicalStateViolation> for IdentityCoreErrorReason {
             }
             CanonicalStateViolation::ServiceEndpointNumber
             | CanonicalStateViolation::GenesisNonce
-            | CanonicalStateViolation::Bech32Hrp
-            | CanonicalStateViolation::Bech32DataValue
             | CanonicalStateViolation::EmptyCoreCbor
             | CanonicalStateViolation::CborEncoding
             | CanonicalStateViolation::UnsupportedCborValue

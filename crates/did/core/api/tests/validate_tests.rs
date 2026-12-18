@@ -29,7 +29,7 @@ fn api_validate_delegates_to_core() {
 }
 
 #[test]
-fn api_validate_rejects_non_bech32_did_me_identifier() {
+fn api_validate_rejects_malformed_did_me_identifier() {
     let mut doc = DIDDocument::default();
     doc.id = "did:me:test".into();
 

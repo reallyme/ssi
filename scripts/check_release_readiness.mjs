@@ -1125,8 +1125,9 @@ for (const workflow of [
     fail(`${workflow} must use published ReallyMe Crypto crates, not a sibling checkout`);
   }
 }
-assertContains(".github/workflows/protobuf-ci.yml", "repository: me-id/protos");
-assertContains(".github/workflows/protobuf-ci.yml", "path: me-id/protos");
+assertContains(".github/workflows/protobuf-ci.yml", "repository: me-id/didme");
+assertContains(".github/workflows/protobuf-ci.yml", "path: me-id/didme");
+assertContains(".github/workflows/protobuf-ci.yml", "sh scripts/test-didme-mandates.sh");
 assertContains(
   ".github/workflows/rust-ci.yml",
   "sh scripts/install-xmlsec-linux.sh \"${RUNNER_TEMP}/xmlsec\"",
@@ -1145,7 +1146,7 @@ assertContains(
   "scripts/install-xmlsec-linux.sh",
   'readonly XMLSEC_ARCHIVE_SHA256="7e500061eed734c55d74c786998e7562e55b1aaa72a2dff8ce3130b4c5b832d5"',
 );
-assertNotContains(".github/workflows/crates-package-preflight.yml", "repository: me-id/protos");
+assertNotContains(".github/workflows/crates-package-preflight.yml", "repository: me-id/didme");
 assertNotContains(".github/workflows/crates-package-preflight.yml", "Install XMLSec");
 assertContains(".github/workflows/fuzz.yml", "path: reallyme/ssi");
 assertNotContains(".github/workflows/fuzz.yml", "repository: reallyme/zk");

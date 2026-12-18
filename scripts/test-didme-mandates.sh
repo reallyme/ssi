@@ -29,6 +29,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
+thiserror = "2"
 base64 = "0.22"
 buffa = {{ package = "reallyme-buffa", version = "0.1.3" }}
 codec-cbor = {{ package = "reallyme-codec-cbor", version = "0.4.9" }}
@@ -40,9 +41,13 @@ serde = {{ version = "1", features = ["derive"] }}
 serde_json = "1"
 
 [[test]]
+name = "did"
+path = {quoted(ssi / "conformance/didme/did.rs")}
+
+[[test]]
 name = "mandate"
 path = {quoted(ssi / "conformance/didme/mandate.rs")}
 """, encoding="utf-8")
 PY
 
-cargo test --manifest-path "$test_root/Cargo.toml" --test mandate "$@"
+cargo test --manifest-path "$test_root/Cargo.toml" --test did --test mandate "$@"
