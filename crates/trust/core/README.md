@@ -24,7 +24,7 @@ WebAssembly environments.
 
 ```toml
 [dependencies]
-reallyme-trust-core = "0.9.3"
+reallyme-trust-core = "0.9.4"
 ```
 
 The default `native` feature selects native dependencies. Disable default

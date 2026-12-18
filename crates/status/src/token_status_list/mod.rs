@@ -5,6 +5,8 @@
 //! IETF OAuth Token Status List draft-21 JWT and CWT claim profile.
 
 pub(super) mod aggregation;
+#[cfg(any(feature = "native", feature = "wasm"))]
+mod bound_status_key;
 #[cfg(any(feature = "native", feature = "wasm", kani))]
 mod check_freshness;
 mod compress;
@@ -35,7 +37,10 @@ pub use model::{
     STATUS_LIST_JWT_MEDIA_TYPE, STATUS_LIST_JWT_TYPE,
 };
 #[cfg(any(feature = "native", feature = "wasm"))]
-pub use verify_jwt::{verify_token_status_list_jwt, verify_token_status_list_jwt_with_x5c};
+pub use verify_jwt::{
+    verify_token_status_list_jwt, verify_token_status_list_jwt_with_bound_jwk,
+    verify_token_status_list_jwt_with_x5c,
+};
 
 #[cfg(any(feature = "native", feature = "wasm"))]
 mod authenticate_certificate_cwt;

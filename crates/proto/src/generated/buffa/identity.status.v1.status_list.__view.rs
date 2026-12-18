@@ -633,3 +633,608 @@ impl<'a> ::buffa::MessageName for StatusListSignatureView<'a> {
 ::buffa::impl_default_view_instance!(StatusListSignatureView);
 ::buffa::impl_view_reborrow!(StatusListSignatureView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(StatusListSignatureView);
+/// This JOSE profile requires the embedded public key to repeat the exact
+/// certificate chain from the signed header. It never supplies a trust anchor.
+#[derive(Clone, Default)]
+pub struct TokenStatusBoundHeaderView<'a> {
+    /// Field 1: `alg`
+    pub alg: &'a str,
+    /// Field 2: `typ`
+    pub typ: &'a str,
+    /// Field 3: `x5c`
+    pub x5c: ::buffa::sensitive::RepeatedView<'a, &'a str>,
+    /// Field 4: `jwk`
+    pub jwk: ::buffa::MessageFieldView<
+        super::super::__buffa::view::TokenStatusPublicKeyView<'a>,
+    >,
+}
+impl<'a> ::core::fmt::Debug for TokenStatusBoundHeaderView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("TokenStatusBoundHeaderView")
+            .field("alg", &::core::format_args!("[REDACTED]"))
+            .field("typ", &::core::format_args!("[REDACTED]"))
+            .field("x5c", &::core::format_args!("[REDACTED]"))
+            .field("jwk", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for TokenStatusBoundHeaderView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::TokenStatusPublicKeyView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.x5c);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.jwk);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for TokenStatusBoundHeaderView<'a> {}
+impl<'a> ::core::ops::Drop for TokenStatusBoundHeaderView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for TokenStatusBoundHeaderView<'a> {
+    type Owned = super::super::TokenStatusBoundHeader;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.alg = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.typ = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.jwk.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.jwk = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::TokenStatusPublicKeyView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.x5c.push(__elem);
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::TokenStatusBoundHeader,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::TokenStatusBoundHeader,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::TokenStatusBoundHeader as ::core::default::Default>::default();
+        __owned.alg = ::buffa::ProtoString::copy_from_str(self.alg);
+        __owned.typ = ::buffa::ProtoString::copy_from_str(self.typ);
+        __owned.x5c = self
+            .x5c
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        __owned.jwk = match self.jwk.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::TokenStatusPublicKey,
+                    ::buffa::Inline<super::super::TokenStatusPublicKey>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for TokenStatusBoundHeaderView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.alg.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.alg) as u64;
+        }
+        if !self.typ.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.typ) as u64;
+        }
+        for v in &self.x5c {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self.jwk.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.alg.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.alg, buf);
+        }
+        if !self.typ.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.typ, buf);
+        }
+        for v in &self.x5c {
+            ::buffa::types::put_string_field(3u32, v, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.jwk.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                4u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+}
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for TokenStatusBoundHeaderView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.alg) {
+            __map
+                .serialize_entry(
+                    "alg",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.alg),
+                )?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.typ) {
+            __map
+                .serialize_entry(
+                    "typ",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.typ),
+                )?;
+        }
+        if !self.x5c.is_empty() {
+            __map
+                .serialize_entry(
+                    "x5c",
+                    &::buffa::json_helpers::StringPolicySeqJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(&self.x5c),
+                )?;
+        }
+        {
+            if let ::core::option::Option::Some(__v) = self.jwk.as_option() {
+                __map.serialize_entry("jwk", __v)?;
+            }
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for TokenStatusBoundHeaderView<'a> {
+    const PACKAGE: &'static str = "identity.status.v1";
+    const NAME: &'static str = "TokenStatusBoundHeader";
+    const FULL_NAME: &'static str = "identity.status.v1.TokenStatusBoundHeader";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.status.v1.TokenStatusBoundHeader";
+}
+::buffa::impl_default_view_instance!(TokenStatusBoundHeaderView);
+::buffa::impl_view_reborrow!(TokenStatusBoundHeaderView);
+::buffa::unsafe_impl_view_lifetime_parametric!(TokenStatusBoundHeaderView);
+/// Closed projection of an ES256 signing key. Private material and remote
+/// key references must fail decoding before certificate resolution.
+#[derive(Clone, Default)]
+pub struct TokenStatusPublicKeyView<'a> {
+    /// Field 1: `kty`
+    pub kty: &'a str,
+    /// Field 2: `crv`
+    pub crv: &'a str,
+    /// Field 3: `alg`
+    pub alg: &'a str,
+    /// Field 4: `use`
+    pub r#use: &'a str,
+    /// Field 5: `x`
+    pub x: &'a str,
+    /// Field 6: `y`
+    pub y: &'a str,
+    /// Field 7: `x5c`
+    pub x5c: ::buffa::sensitive::RepeatedView<'a, &'a str>,
+}
+impl<'a> ::core::fmt::Debug for TokenStatusPublicKeyView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("TokenStatusPublicKeyView")
+            .field("kty", &::core::format_args!("[REDACTED]"))
+            .field("crv", &::core::format_args!("[REDACTED]"))
+            .field("alg", &::core::format_args!("[REDACTED]"))
+            .field("use", &::core::format_args!("[REDACTED]"))
+            .field("x", &::core::format_args!("[REDACTED]"))
+            .field("y", &::core::format_args!("[REDACTED]"))
+            .field("x5c", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for TokenStatusPublicKeyView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.x5c);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for TokenStatusPublicKeyView<'a> {}
+impl<'a> ::core::ops::Drop for TokenStatusPublicKeyView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for TokenStatusPublicKeyView<'a> {
+    type Owned = super::super::TokenStatusPublicKey;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.kty = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.crv = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.alg = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.r#use = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.x = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.y = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.x5c.push(__elem);
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::TokenStatusPublicKey,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::TokenStatusPublicKey,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::TokenStatusPublicKey as ::core::default::Default>::default();
+        __owned.kty = ::buffa::ProtoString::copy_from_str(self.kty);
+        __owned.crv = ::buffa::ProtoString::copy_from_str(self.crv);
+        __owned.alg = ::buffa::ProtoString::copy_from_str(self.alg);
+        __owned.r#use = ::buffa::ProtoString::copy_from_str(self.r#use);
+        __owned.x = ::buffa::ProtoString::copy_from_str(self.x);
+        __owned.y = ::buffa::ProtoString::copy_from_str(self.y);
+        __owned.x5c = self
+            .x5c
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for TokenStatusPublicKeyView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.kty.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.kty) as u64;
+        }
+        if !self.crv.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.crv) as u64;
+        }
+        if !self.alg.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.alg) as u64;
+        }
+        if !self.r#use.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.r#use) as u64;
+        }
+        if !self.x.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.x) as u64;
+        }
+        if !self.y.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.y) as u64;
+        }
+        for v in &self.x5c {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.kty.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.kty, buf);
+        }
+        if !self.crv.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.crv, buf);
+        }
+        if !self.alg.is_empty() {
+            ::buffa::types::put_string_field(3u32, &self.alg, buf);
+        }
+        if !self.r#use.is_empty() {
+            ::buffa::types::put_string_field(4u32, &self.r#use, buf);
+        }
+        if !self.x.is_empty() {
+            ::buffa::types::put_string_field(5u32, &self.x, buf);
+        }
+        if !self.y.is_empty() {
+            ::buffa::types::put_string_field(6u32, &self.y, buf);
+        }
+        for v in &self.x5c {
+            ::buffa::types::put_string_field(7u32, v, buf);
+        }
+    }
+}
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for TokenStatusPublicKeyView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.kty) {
+            __map
+                .serialize_entry(
+                    "kty",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.kty),
+                )?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.crv) {
+            __map
+                .serialize_entry(
+                    "crv",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.crv),
+                )?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.alg) {
+            __map
+                .serialize_entry(
+                    "alg",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.alg),
+                )?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.r#use) {
+            __map
+                .serialize_entry(
+                    "use",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.r#use),
+                )?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.x) {
+            __map
+                .serialize_entry(
+                    "x",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.x),
+                )?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.y) {
+            __map
+                .serialize_entry(
+                    "y",
+                    &::buffa::json_helpers::StringPolicyJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(self.y),
+                )?;
+        }
+        if !self.x5c.is_empty() {
+            __map
+                .serialize_entry(
+                    "x5c",
+                    &::buffa::json_helpers::StringPolicySeqJson::<
+                        ::buffa_types::sensitive::SecretString,
+                    >::new(&self.x5c),
+                )?;
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for TokenStatusPublicKeyView<'a> {
+    const PACKAGE: &'static str = "identity.status.v1";
+    const NAME: &'static str = "TokenStatusPublicKey";
+    const FULL_NAME: &'static str = "identity.status.v1.TokenStatusPublicKey";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.status.v1.TokenStatusPublicKey";
+}
+::buffa::impl_default_view_instance!(TokenStatusPublicKeyView);
+::buffa::impl_view_reborrow!(TokenStatusPublicKeyView);
+::buffa::unsafe_impl_view_lifetime_parametric!(TokenStatusPublicKeyView);

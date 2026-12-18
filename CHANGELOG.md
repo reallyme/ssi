@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.4
+
+- Add an opt-in status list JWT verifier for ES256 headers that repeat the
+  certified public key. Require the same certificate chain and coordinates
+  as the trusted signer. The existing certificate-only profile remains strict.
+- Generate the closed header and public key projections from protobuf and
+  reject unknown, duplicate, private, and mismatched key parameters.
+
 ## 0.9.3
 
 - Bind selective committed openings to the holder and a single-use verifier challenge.

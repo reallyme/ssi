@@ -24,7 +24,7 @@ and key-binding JWT validation.
 
 ```toml
 [dependencies]
-reallyme-sd-jwt = "0.9.3"
+reallyme-sd-jwt = "0.9.4"
 ```
 
 The default `native` feature enables the native cryptographic provider. Use

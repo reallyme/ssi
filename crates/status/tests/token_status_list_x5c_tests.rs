@@ -438,3 +438,133 @@ fn assert_invalid_header_before_resolution(token: &str) {
     );
     assert!(!resolver_called.get());
 }
+
+fn bound_header(
+    x: &str,
+    y: &str,
+) -> reallyme_ssi_proto::generated::proto::identity::status::v1::TokenStatusBoundHeader {
+    use reallyme_ssi_proto::generated::proto::identity::status::v1::{
+        TokenStatusBoundHeader, TokenStatusPublicKey,
+    };
+    let leaf = bytes_to_base64(TEST_LEAF_DER);
+    let key = TokenStatusPublicKey::default()
+        .with_kty("EC")
+        .with_crv("P-256")
+        .with_alg("ES256")
+        .with_use("sig")
+        .with_x(x)
+        .with_y(y)
+        .with_x5c(vec![leaf.clone().into()]);
+    TokenStatusBoundHeader::default()
+        .with_alg("ES256")
+        .with_typ("statuslist+jwt")
+        .with_x5c(vec![leaf.into()])
+        .with_jwk(key)
+}
+
+#[test]
+fn redundant_jwk_is_only_a_constraint_on_the_certified_signer() {
+    use reallyme_credential_status::verify_token_status_list_jwt_with_bound_jwk;
+    let (public, private) = generate_keypair(Algorithm::P256).expect("generate signer");
+    let ec = p256_public_key_to_jwk(
+        &public,
+        JwkOptions {
+            alg: true,
+            use_sig: true,
+            use_enc: false,
+            kid: None,
+        },
+    )
+    .expect("encode public coordinates");
+    let header = bound_header(&ec.x, &ec.y);
+    let claims = claims();
+    let verify = |value: &str| {
+        let token = sign_x5c_jwt_with_header(&claims, &private, value);
+        verify_token_status_list_jwt_with_bound_jwk(
+            &token,
+            |presented, _| (presented == [TEST_LEAF_DER]).then(|| public.clone()),
+            &claims.sub,
+            claims.iat,
+            TokenStatusListFreshnessPolicy::default(),
+        )
+    };
+    let encoded = serde_json::to_string(&header).expect("serialize generated header");
+    assert!(verify(&encoded).is_ok());
+    for field in ["alg", "use", "crv", "x5c", "x", "y"] {
+        let mut modified = header.clone();
+        let key = modified.jwk.as_option_mut().expect("fixture key");
+        match field {
+            "alg" => key.alg = "ES384".into(),
+            "use" => key.r#use = "enc".into(),
+            "crv" => key.crv = "P-384".into(),
+            "x5c" => key.x5c = vec![bytes_to_base64(TEST_ISSUER_DER).into()].into(),
+            "x" => key.x = ec.y.clone().into(),
+            _ => key.y = ec.x.clone().into(),
+        }
+        let expected = if matches!(field, "x" | "y") {
+            TokenStatusListError::InvalidCertificateKey
+        } else {
+            TokenStatusListError::InvalidCertificateChain
+        };
+        let changed = serde_json::to_string(&modified).expect("serialize conflicting header");
+        assert_eq!(verify(&changed).expect_err("conflicting key"), expected);
+    }
+    let token = sign_x5c_jwt_with_header(&claims, &private, &encoded);
+    assert_eq!(
+        verify_token_status_list_jwt_with_bound_jwk(
+            &token,
+            |_, _| None,
+            &claims.sub,
+            claims.iat,
+            TokenStatusListFreshnessPolicy::default()
+        )
+        .expect_err("untrusted chain"),
+        TokenStatusListError::CertificatePathRejected
+    );
+    assert_eq!(
+        verify_token_status_list_jwt_with_x5c(
+            &token,
+            |_, _| Some(public.clone()),
+            &claims.sub,
+            claims.iat,
+            TokenStatusListFreshnessPolicy::default()
+        )
+        .expect_err("strict certificate profile"),
+        TokenStatusListError::InvalidCertificateChain
+    );
+}
+
+#[test]
+fn bound_header_rejects_positional_and_duplicate_members_before_trust_lookup() {
+    use reallyme_credential_status::verify_token_status_list_jwt_with_bound_jwk;
+    let (_, private) = generate_keypair(Algorithm::P256).expect("generate signer");
+    let claims = claims();
+    let valid = bound_header("x", "y");
+    let header = serde_json::to_string(&valid).expect("serialize generated header");
+    // Corrupt generated encodings to exercise shapes the schema cannot produce.
+    for malformed in [
+        serde_json::to_string(&(&valid.alg, &valid.typ, &valid.x5c)).expect("positional header"),
+        serde_json::to_string(&(&valid.alg, &valid.typ, &valid.x5c, valid.jwk.as_option()))
+            .expect("positional key header"),
+        header.replacen(r#""kty":"#, r#""d":"forbidden","kty":"#, 1),
+        header.replacen(r#""alg":"#, r#""alg":"ES256","alg":"#, 1),
+        header.replacen(r#""kty":"#, r#""kty":"EC","kty":"#, 1),
+        header.replacen(r#""x":"#, r#""x":"x","x":"#, 1),
+    ] {
+        let token = sign_x5c_jwt_with_header(&claims, &private, &malformed);
+        let called = Cell::new(false);
+        let error = verify_token_status_list_jwt_with_bound_jwk(
+            &token,
+            |_, _| {
+                called.set(true);
+                None
+            },
+            &claims.sub,
+            claims.iat,
+            TokenStatusListFreshnessPolicy::default(),
+        )
+        .expect_err("malformed protected object");
+        assert_eq!(error, TokenStatusListError::InvalidCertificateChain);
+        assert!(!called.get());
+    }
+}

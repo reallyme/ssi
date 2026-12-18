@@ -2810,6 +2810,66 @@
       "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
     },
     {
+      "field": "identity.status.v1.TokenStatusBoundHeader.alg",
+      "fingerprint": "5c039791c9171aae61490fbacf6593b2ff5898dfd2f529f60a6b3abd8b00fcf6",
+      "semantics": "external-vocabulary",
+      "rationale": "JOSE registry label preserved for validation against the status signing profile."
+    },
+    {
+      "field": "identity.status.v1.TokenStatusBoundHeader.typ",
+      "fingerprint": "0b78b5b8c00156e495a5e5eb2acf1f8eefd762c6ae93b4b3432461812ae2340b",
+      "semantics": "external-vocabulary",
+      "rationale": "JOSE registry label preserved for validation against the status signing profile."
+    },
+    {
+      "field": "identity.status.v1.TokenStatusBoundHeader.x5c",
+      "fingerprint": "fa846bdcecd8f747f68d0bd11e11453b9ab85c88209e53e93210f3488ff4a619",
+      "semantics": "text",
+      "rationale": "Bounded Base64 certificate chain checked against the signed status header."
+    },
+    {
+      "field": "identity.status.v1.TokenStatusPublicKey.alg",
+      "fingerprint": "cf05ec797b49ef8499c6e2dd9c4ed8910987c14aaa696a034be33475edc051a9",
+      "semantics": "external-vocabulary",
+      "rationale": "JOSE registry label preserved for validation against the status signing profile."
+    },
+    {
+      "field": "identity.status.v1.TokenStatusPublicKey.crv",
+      "fingerprint": "2172b95b57514c0ffc24c8494cb4b22a41c9822905c40dbe017d48269b022c48",
+      "semantics": "external-vocabulary",
+      "rationale": "JOSE registry label preserved for validation against the status signing profile."
+    },
+    {
+      "field": "identity.status.v1.TokenStatusPublicKey.kty",
+      "fingerprint": "97c69b1cbe766609a4813abf7d95ed37dcdf350f700e8f90c6d0f7cedae7056a",
+      "semantics": "external-vocabulary",
+      "rationale": "JOSE registry label preserved for validation against the status signing profile."
+    },
+    {
+      "field": "identity.status.v1.TokenStatusPublicKey.use",
+      "fingerprint": "08e1806a0b6cc30afe1a0b4ea83f42200d18fe45452b87cd391e372f3b3b596d",
+      "semantics": "external-vocabulary",
+      "rationale": "JOSE registry label preserved for validation against the status signing profile."
+    },
+    {
+      "field": "identity.status.v1.TokenStatusPublicKey.x",
+      "fingerprint": "e0297b24c6c25cdbbbee49f397d5a995f7316cfa8fb3bfc4a48d3f923371102b",
+      "semantics": "text",
+      "rationale": "Base64url coordinate matched to the independently certified P-256 signing key."
+    },
+    {
+      "field": "identity.status.v1.TokenStatusPublicKey.x5c",
+      "fingerprint": "e3544193281831ced62498450c2c706c63fbc79ba7360f8b8c9ec66c8f4309aa",
+      "semantics": "text",
+      "rationale": "Bounded Base64 certificate chain checked against the signed status header."
+    },
+    {
+      "field": "identity.status.v1.TokenStatusPublicKey.y",
+      "fingerprint": "4b09b9bfe69611959302efd517b65ace8268fb57ea4cc5594ff7ab0e51ebfb17",
+      "semantics": "text",
+      "rationale": "Base64url coordinate matched to the independently certified P-256 signing key."
+    },
+    {
       "field": "identity.trust.federation.v1.BuildFederationTrustChains.subject_entity_id",
       "fingerprint": "a7e5ee8d55ba9d0c161a50b85c762c07da5817b903212e613d8e5db1c9fee2c4",
       "semantics": "text",

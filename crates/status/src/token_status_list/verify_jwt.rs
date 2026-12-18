@@ -77,7 +77,62 @@ pub fn verify_token_status_list_jwt_with_x5c(
     now_unix: u64,
     freshness: TokenStatusListFreshnessPolicy,
 ) -> Result<VerifiedTokenStatusList, TokenStatusListError> {
-    let certificate_chain = parse_x5c_protected_header(jwt)?;
+    verify_certificate_jwt(
+        jwt,
+        certificate_path_resolver,
+        expected_status_list_uri,
+        now_unix,
+        freshness,
+        HeaderProfile::Certificate,
+    )
+}
+
+/// Verify a status JWT whose protected header may repeat the certified key as a public JWK.
+///
+/// The resolver has the same trust obligations as in [`verify_token_status_list_jwt_with_x5c`].
+/// The additional representation is a constraint, never a source of key material.
+/// Only an ES256 signing key with the same chain and affine coordinates is accepted.
+pub fn verify_token_status_list_jwt_with_bound_jwk(
+    jwt: &str,
+    certificate_path_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<Vec<u8>>,
+    expected_status_list_uri: &str,
+    now_unix: u64,
+    freshness: TokenStatusListFreshnessPolicy,
+) -> Result<VerifiedTokenStatusList, TokenStatusListError> {
+    verify_certificate_jwt(
+        jwt,
+        certificate_path_resolver,
+        expected_status_list_uri,
+        now_unix,
+        freshness,
+        HeaderProfile::BoundJwk,
+    )
+}
+
+enum HeaderProfile {
+    Certificate,
+    BoundJwk,
+}
+
+fn verify_certificate_jwt(
+    jwt: &str,
+    certificate_path_resolver: impl FnOnce(&[Vec<u8>], u64) -> Option<Vec<u8>>,
+    expected_status_list_uri: &str,
+    now_unix: u64,
+    freshness: TokenStatusListFreshnessPolicy,
+    profile: HeaderProfile,
+) -> Result<VerifiedTokenStatusList, TokenStatusListError> {
+    let protected = decode_protected_header(jwt)?;
+    let (header, binding) =
+        match serde_json::from_slice::<TokenStatusX5cProtectedHeader>(&protected) {
+            Ok(header) => (header, None),
+            Err(_) if matches!(profile, HeaderProfile::BoundJwk) => {
+                let (header, binding) = super::bound_status_key::parse(&protected)?;
+                (header, Some(binding))
+            }
+            Err(_) => return Err(TokenStatusListError::InvalidCertificateChain),
+        };
+    let certificate_chain = decode_certificate_chain(&header)?;
     let leaf_public_key = Zeroizing::new(
         certificate_path_resolver(&certificate_chain, now_unix)
             .ok_or(TokenStatusListError::CertificatePathRejected)?,
@@ -109,6 +164,9 @@ pub fn verify_token_status_list_jwt_with_x5c(
             ),
         )
     })?;
+    if let Some(binding) = binding {
+        binding.check(issuer_jwk.as_jwk())?;
+    }
     // Re-derive the bytes from the JWK. This validates the curve point and
     // gives JOSE one canonical compressed encoding for key/header binding.
     let canonical_public_key =
@@ -135,7 +193,7 @@ pub fn verify_token_status_list_jwt_with_x5c(
     finish_verification(claims, expected_status_list_uri, now_unix, freshness)
 }
 
-fn parse_x5c_protected_header(jwt: &str) -> Result<Zeroizing<Vec<Vec<u8>>>, TokenStatusListError> {
+fn decode_protected_header(jwt: &str) -> Result<Zeroizing<Vec<u8>>, TokenStatusListError> {
     if jwt.is_empty() || jwt.len() > MAX_COMPACT_JWT_BYTES {
         return Err(TokenStatusListError::InvalidCertificateChain);
     }
@@ -179,11 +237,17 @@ fn parse_x5c_protected_header(jwt: &str) -> Result<Zeroizing<Vec<Vec<u8>>>, Toke
             (TokenStatusListError::InvalidCertificateChain).into(),
         ))
     })?);
+    // JOSE requires named parameters. Reject positional arrays before either
+    // generated projection sees them, even if its decoder accepts sequences.
     if protected.len() > MAX_X5C_PROTECTED_HEADER_BYTES || !starts_with_json_object(&protected) {
         return Err(TokenStatusListError::InvalidCertificateChain);
     }
-    let header: TokenStatusX5cProtectedHeader = serde_json::from_slice(&protected)
-        .map_err(|_| TokenStatusListError::InvalidCertificateChain)?;
+    Ok(protected)
+}
+
+fn decode_certificate_chain(
+    header: &TokenStatusX5cProtectedHeader,
+) -> Result<Zeroizing<Vec<Vec<u8>>>, TokenStatusListError> {
     // JOSE permits the application/ shorthand and ASCII case-insensitive media
     // types. Apply that same admission rule before resolving a certificate path.
     let media_type = header.typ.as_ref();

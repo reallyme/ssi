@@ -29,6 +29,8 @@ pub mod __buffa {
         reg.register_json_any(super::__CREDENTIAL_STATUS_FRESHNESS_DURATION_JSON_ANY);
         reg.register_json_any(super::__STATUS_LIST_JSON_ANY);
         reg.register_json_any(super::__STATUS_LIST_SIGNATURE_JSON_ANY);
+        reg.register_json_any(super::__TOKEN_STATUS_BOUND_HEADER_JSON_ANY);
+        reg.register_json_any(super::__TOKEN_STATUS_PUBLIC_KEY_JSON_ANY);
     }
 }
 #[doc(inline)]
@@ -39,5 +41,9 @@ pub use self::__buffa::view::CredentialStatusFreshnessDurationView;
 pub use self::__buffa::view::StatusListView;
 #[doc(inline)]
 pub use self::__buffa::view::StatusListSignatureView;
+#[doc(inline)]
+pub use self::__buffa::view::TokenStatusBoundHeaderView;
+#[doc(inline)]
+pub use self::__buffa::view::TokenStatusPublicKeyView;
 #[doc(inline)]
 pub use self::__buffa::register_types;

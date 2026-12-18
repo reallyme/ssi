@@ -12,6 +12,8 @@ plugins:
       - views=true
       - json=true
       - deny_unknown_json_fields_in=.identity.presentation.v1
+      - deny_unknown_json_fields_in=.identity.status.v1.TokenStatusBoundHeader
+      - deny_unknown_json_fields_in=.identity.status.v1.TokenStatusPublicKey
       - deny_unknown_json_fields_in=.identity.credential.v1.SignedCredentialTransport
       - deny_unknown_json_fields_in=.identity.credential.v1.IssuerIdentifier
       - deny_unknown_json_fields_in=.identity.credential.v1.CredentialSubjectIdentifier
