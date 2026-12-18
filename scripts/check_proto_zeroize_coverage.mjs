@@ -98,7 +98,11 @@ function walk(directory) {
 function annotatedFields(source) {
   const fields = [];
   let message;
-  for (const line of source.split(/\r?\n/u)) {
+  // Buf expands multiple field options across lines. Keep the declaration
+  // attached to its redaction annotation without crossing a field boundary.
+  const declarations = source.replace(/\[\s*\n([^;\[\]]*)\];/gu,
+    (_, options) => "[" + options.replace(/\s+/gu, " ") + "];");
+  for (const line of declarations.split(/\r?\n/u)) {
     const declaration = /^message ([A-Za-z][A-Za-z0-9_]*)\s*\{/u.exec(line);
     if (declaration !== null) {
       message = declaration[1];

@@ -6,13 +6,8 @@ use crate::guard_json::JsonValueOwner;
 use envelopes_jwk::Jwk;
 use reallyme_ssi_proto::generated::legacy_credential::SdJwtConfirmation;
 use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
-use serde_json::Value;
 
 use crate::IetfSdJwtVcError;
-
-pub(crate) fn confirmation_claim(jwk: &Jwk) -> Result<Value, IetfSdJwtVcError> {
-    serde_json::to_value(confirmation_projection(jwk)?).map_err(|_| IetfSdJwtVcError::InvalidInput)
-}
 
 pub(crate) fn confirmation_projection(jwk: &Jwk) -> Result<SdJwtConfirmation, IetfSdJwtVcError> {
     let value =
@@ -21,4 +16,24 @@ pub(crate) fn confirmation_projection(jwk: &Jwk) -> Result<SdJwtConfirmation, Ie
     let bytes = identity_core_primitives::encode_json::encode_guarded_json(&generated)
         .map_err(|_| IetfSdJwtVcError::InvalidInput)?;
     Ok(SdJwtConfirmation { jwk: bytes })
+}
+
+// Only top-level objects declare the algorithm. The descriptor owns both
+// reserved names and the distinction between a missing and a present claim.
+pub(crate) fn digest_claims(
+    digests: &mut Vec<String>,
+    algorithm: Option<&str>,
+) -> Result<JsonValueOwner, IetfSdJwtVcError> {
+    use reallyme_ssi_proto::generated::proto::identity::credential::disclosure::v1::SdJwtDigestClaims;
+
+    if digests.is_empty() {
+        return Err(IetfSdJwtVcError::InvalidInput);
+    }
+    let claims = SdJwtDigestClaims {
+        digests: digests.drain(..).map(Into::into).collect(),
+        algorithm: algorithm.map(Into::into),
+    };
+    serde_json::to_value(&claims)
+        .map(JsonValueOwner::new)
+        .map_err(|_| IetfSdJwtVcError::InvalidInput)
 }

@@ -797,3 +797,165 @@ impl<'a> ::buffa::MessageName for IssueTypedSdJwtView<'a> {
 ::buffa::impl_default_view_instance!(IssueTypedSdJwtView);
 ::buffa::impl_view_reborrow!(IssueTypedSdJwtView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(IssueTypedSdJwtView);
+/// Selective disclosure digests in an RFC 9901 object. Only the root carries
+/// the hash algorithm. Omit this projection entirely for an empty digest set.
+#[derive(Clone, Default)]
+pub struct SdJwtDigestClaimsView<'a> {
+    /// Field 1: `digests`
+    pub digests: ::buffa::sensitive::RepeatedView<'a, &'a str>,
+    /// Field 2: `algorithm`
+    pub algorithm: ::core::option::Option<&'a str>,
+}
+impl<'a> ::core::fmt::Debug for SdJwtDigestClaimsView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("SdJwtDigestClaimsView")
+            .field("digests", &::core::format_args!("[REDACTED]"))
+            .field("algorithm", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for SdJwtDigestClaimsView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.digests);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for SdJwtDigestClaimsView<'a> {}
+impl<'a> ::core::ops::Drop for SdJwtDigestClaimsView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for SdJwtDigestClaimsView<'a> {
+    type Owned = super::super::SdJwtDigestClaims;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.algorithm = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
+            }
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.digests.push(__elem);
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<super::super::SdJwtDigestClaims, ::buffa::DecodeError> {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<super::super::SdJwtDigestClaims, ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::SdJwtDigestClaims as ::core::default::Default>::default();
+        __owned.digests = self
+            .digests
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        __owned.algorithm = self.algorithm.map(::buffa::ProtoString::copy_from_str);
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for SdJwtDigestClaimsView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        for v in &self.digests {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(ref v) = self.algorithm {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        for v in &self.digests {
+            ::buffa::types::put_string_field(1u32, v, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.algorithm {
+            ::buffa::types::put_string_field(2u32, v, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for SdJwtDigestClaimsView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
+    }
+}
+impl<'a> ::buffa::MessageName for SdJwtDigestClaimsView<'a> {
+    const PACKAGE: &'static str = "identity.credential.disclosure.v1";
+    const NAME: &'static str = "SdJwtDigestClaims";
+    const FULL_NAME: &'static str = "identity.credential.disclosure.v1.SdJwtDigestClaims";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.disclosure.v1.SdJwtDigestClaims";
+}
+::buffa::impl_default_view_instance!(SdJwtDigestClaimsView);
+::buffa::impl_view_reborrow!(SdJwtDigestClaimsView);
+::buffa::unsafe_impl_view_lifetime_parametric!(SdJwtDigestClaimsView);

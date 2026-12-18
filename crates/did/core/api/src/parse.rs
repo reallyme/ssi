@@ -45,44 +45,13 @@ impl From<DidParseError> for DidApiError {
     }
 }
 
-/// Request for offline DID parsing.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DidParseRequest {
-    /// DID or DID URL to parse.
-    pub did_url: String,
-}
-
-/// Parsed DID and DID URL components.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DidParseResult {
-    /// DID without path, query, or fragment components.
-    pub did: String,
-
-    /// DID method name.
-    pub method: String,
-
-    /// Method-specific identifier.
-    pub method_specific_id: String,
-
-    /// DID URL path, if present.
-    pub path: Option<String>,
-
-    /// DID URL query, if present.
-    pub query: Option<String>,
-
-    /// DID URL fragment without the leading `#`, if present.
-    pub fragment: Option<String>,
-
-    /// Whether the input contains DID URL components beyond the base DID.
-    pub is_did_url: bool,
-
-    /// Whether this identity-core package has method-specific validation for the method.
-    pub method_supported: bool,
-}
+pub use reallyme_ssi_proto::generated::proto::identity::did::v1::{
+    DidParseRequest, DidParseResult,
+};
 
 /// Parse a DID or DID URL without performing network access.
 pub fn parse_did(request: DidParseRequest) -> Result<DidParseResult, DidApiError> {
-    parse_did_value(&request.did_url).map_err(DidApiError::from)
+    parse_did_value(request.did_url.as_str()).map_err(DidApiError::from)
 }
 
 /// Parse a borrowed DID or DID URL for allocation-conscious callers.
@@ -127,12 +96,12 @@ pub fn parse_did_value(did_url: &str) -> Result<DidParseResult, DidParseError> {
     let is_did_url = base.path.is_some() || query.is_some() || fragment.is_some();
 
     Ok(DidParseResult {
-        did: base.did.to_owned(),
-        method: base.method.to_owned(),
-        method_specific_id: base.method_specific_id.to_owned(),
-        path: base.path.map(str::to_owned),
-        query: query.map(str::to_owned),
-        fragment: fragment.map(str::to_owned),
+        did: base.did.into(),
+        method: base.method.into(),
+        method_specific_id: base.method_specific_id.into(),
+        path: base.path.map(Into::into),
+        query: query.map(Into::into),
+        fragment: fragment.map(Into::into),
         is_did_url,
         method_supported: matches!(
             base.method,

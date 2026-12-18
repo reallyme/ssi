@@ -4,6 +4,7 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
+import { registrationInputs } from "../registration-input.mjs";
 import { spawnSync } from "node:child_process";
 import { inspectRepository } from "./inspect.mjs";
 import { dependencyFindings } from "./dependencies.mjs";
@@ -47,16 +48,28 @@ export function architectureFindings(root, scope, facts = inspectRepository(root
     const path = resolve(root, reference.split("#")[0]);
     return path.startsWith(`${root}/`) && existsSync(path) && statSync(path).isFile();
   };
-  const failures = applyRecords(findings, records, new Date().toISOString().slice(0, 10), evidenceExists);
+  const failures = [];
+  const generated = new Set();
   if (scope === "proto") {
     const result = spawnSync("sh", [resolve(root, "scripts/export-architecture-descriptors.sh")], { cwd: root, maxBuffer: 32 * 1024 * 1024, timeout: 120_000 });
     if (result.error || result.status !== 0) throw new TypeError("architecture descriptor compilation failed");
     const descriptors = JSON.parse(result.stdout.toString("utf8"));
+    // A path alone never grants an exception. Only byte-identical projection
+    // output from the current compiled schema is generated code.
+    for (const [path, expected] of registrationInputs(descriptors)) {
+      if (facts.files.includes(path) && readFileSync(resolve(root, path), "utf8") === expected) {
+        generated.add(path);
+      } else {
+        failures.push({ rule: "schema-coverage", path, symbol: "registration", reason: "stale-projection" });
+      }
+    }
     const owned = facts.files.filter((path) => path.startsWith("crates/proto/proto/") && path.endsWith(".proto")).map((path) => path.slice("crates/proto/proto/".length));
     failures.push(...protoFindings(descriptorIndex(descriptors, owned), facts.files, read("contracts/architecture/fields.json")));
     const instructions = resolve(root, "AGENTS.md");
     failures.push(...providerPolicyFindings(readFileSync(resolve(root, "docs/ARCHITECTURE.md"), "utf8"), existsSync(instructions) ? readFileSync(instructions, "utf8") : undefined));
   }
+  const authored = findings.filter((finding) => finding.rule !== "serde-model" || !generated.has(finding.path));
+  failures.push(...applyRecords(authored, records, new Date().toISOString().slice(0, 10), evidenceExists));
   return failures.sort((left, right) => `${left.path}:${left.rule}:${left.symbol}`.localeCompare(`${right.path}:${right.rule}:${right.symbol}`));
 }
 

@@ -21,7 +21,7 @@ mod generate_legacy_values;
 mod generate_signed_transport_fields;
 
 const SD_JWT_SCHEMA: &str = "identity/credential/legacy/v1/sd_jwt.proto";
-const SCHEMAS: [&str; 22] = [
+const SCHEMAS: [&str; 23] = [
     "identity/credential/mdoc/legacy/v1/mdoc.proto",
     "identity/did/document/legacy/v1/document.proto",
     "identity/trust/jades/legacy/v1/header.proto",
@@ -37,6 +37,7 @@ const SCHEMAS: [&str; 22] = [
     SD_JWT_SCHEMA,
     "identity/eudi/registration/legacy/v1/metadata.proto",
     "identity/eudi/registration/legacy/v1/registration.proto",
+    "identity/eudi/registration/legacy/v1/registration_input.proto",
     "identity/did/attestation/legacy/v1/core_attestation.proto",
     "identity/did/projection/legacy/v1/projection_binding.proto",
     "identity/did/validation/legacy/v1/diagnostic.proto",

@@ -137,19 +137,7 @@ impl RegistryJwsVerifier for JoseRegistryJwsVerifier {
         )
     }
 }
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-pub(super) struct JwksDocument {
-    pub(super) keys: Vec<StrictValue>,
-}
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-pub(super) struct ProtectedHeader {
-    alg: String,
-    kid: String,
-    pub(super) typ: Option<String>,
-}
+include!("jose_projection.rs");
 
 pub(super) fn parse_protected_header(compact: &[u8]) -> Result<ProtectedHeader, RegistrationError> {
     let encoded = compact.split(|byte| *byte == b'.').next().ok_or_else(|| {

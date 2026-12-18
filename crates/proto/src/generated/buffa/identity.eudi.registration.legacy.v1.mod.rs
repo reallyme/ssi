@@ -3,6 +3,7 @@
 
 include!("identity.eudi.registration.legacy.v1.metadata.rs");
 include!("identity.eudi.registration.legacy.v1.registration.rs");
+include!("identity.eudi.registration.legacy.v1.registration_input.rs");
 include!("identity.eudi.registration.legacy.v1.digest_material.rs");
 #[allow(
     non_camel_case_types,
@@ -23,6 +24,7 @@ pub mod __buffa {
         use super::*;
         include!("identity.eudi.registration.legacy.v1.metadata.__view.rs");
         include!("identity.eudi.registration.legacy.v1.registration.__view.rs");
+        include!("identity.eudi.registration.legacy.v1.registration_input.__view.rs");
         include!("identity.eudi.registration.legacy.v1.digest_material.__view.rs");
         pub mod oneof {
             #[allow(unused_imports)]
@@ -38,6 +40,20 @@ pub mod __buffa {
 }
 #[doc(inline)]
 pub use self::__buffa::view::ArtifactDigestView;
+#[doc(inline)]
+pub use self::__buffa::view::CertificateClaimsRawIntermediaryView;
+#[doc(inline)]
+pub use self::__buffa::view::CertificateClaimsRawSignedLocalizedTextView;
+#[doc(inline)]
+pub use self::__buffa::view::CertificateClaimsRawStatusListView;
+#[doc(inline)]
+pub use self::__buffa::view::CertificateClaimsRawStatusView;
+#[doc(inline)]
+pub use self::__buffa::view::CertificateClaimsRawWrprcClaimView;
+#[doc(inline)]
+pub use self::__buffa::view::CertificateClaimsRawWrprcCredentialView;
+#[doc(inline)]
+pub use self::__buffa::view::CertificateClaimsRawWrprcView;
 #[doc(inline)]
 pub use self::__buffa::view::CredentialMetadataView;
 #[doc(inline)]
@@ -76,3 +92,87 @@ pub use self::__buffa::view::LegacyWalletRelyingPartyView;
 pub use self::__buffa::view::LegacyWrprcSemanticClaimsView;
 #[doc(inline)]
 pub use self::__buffa::view::MsoMdocMetadataView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationTextListView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV15RawClaimView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV15RawCredentialView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV15RawIntendedUseView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV15RawLocalizedTextListView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV15RawLocalizedTextView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV15RawPolicyView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV15RawProvidedAttestationView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV15RawServiceView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV15RawSupervisoryAuthorityView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV15RawWalletRelyingPartyView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawClaimV16View;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawCredentialV16View;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawIdentifierListView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawIdentifierView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawIntendedUseV16ListView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawIntendedUseV16View;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawLawListView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawLawView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawLegalPersonView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawLocalizedTextV16View;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawNaturalPersonView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawPolicyV16ListView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawPolicyV16View;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawProvidedAttestationV16ListView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawProvidedAttestationV16View;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawServiceReferenceListView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawServiceReferenceView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawServiceV16View;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawSupervisoryAuthorityView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawTrustAuthorityListView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawTrustAuthorityView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistrationV16RawWalletRelyingPartyV16View;
+#[doc(inline)]
+pub use self::__buffa::view::RegistryAnswersIntendedUseCheckDataView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistryAnswersPaginationView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistryAnswersSignedIntendedUseCheckView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistryAnswersSignedWrpArrayV16View;
+#[doc(inline)]
+pub use self::__buffa::view::RegistryAnswersSignedWrpArrayView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistryAnswersSignedWrpV16View;
+#[doc(inline)]
+pub use self::__buffa::view::RegistryAnswersSignedWrpView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistryKeysJwksDocumentView;
+#[doc(inline)]
+pub use self::__buffa::view::RegistryKeysProtectedHeaderView;

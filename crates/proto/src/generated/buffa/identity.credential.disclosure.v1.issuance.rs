@@ -1403,3 +1403,330 @@ pub const __ISSUE_TYPED_SD_JWT_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = 
     from_json: ::buffa::type_registry::any_from_json::<IssueTypedSdJwt>,
     is_wkt: false,
 };
+/// Selective disclosure digests in an RFC 9901 object. Only the root carries
+/// the hash algorithm. Omit this projection entirely for an empty digest set.
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize)]
+pub struct SdJwtDigestClaims {
+    /// Field 1: `digests`
+    #[serde(
+        rename = "_sd",
+        alias = "digests",
+        with = "::buffa::json_helpers::list_string_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec"
+    )]
+    #[serde(default)]
+    pub digests: ::buffa::sensitive::List<crate::GuardedJsonString>,
+    /// Field 2: `algorithm`
+    #[serde(
+        rename = "_sd_alg",
+        alias = "algorithm",
+        with = "::buffa::json_helpers::opt_string_policy",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    #[serde(default)]
+    pub algorithm: ::core::option::Option<crate::GuardedJsonString>,
+}
+impl ::core::fmt::Debug for SdJwtDigestClaims {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("SdJwtDigestClaims")
+            .field("digests", &::core::format_args!("[REDACTED]"))
+            .field("algorithm", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl SdJwtDigestClaims {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.disclosure.v1.SdJwtDigestClaims";
+}
+impl SdJwtDigestClaims {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::digests`] to `value`, consuming and returning `self`.
+    pub fn with_digests(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::sensitive::List<crate::GuardedJsonString>,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.digests);
+        self.digests = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::algorithm`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_algorithm(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedJsonString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.algorithm);
+        self.algorithm = ::core::option::Option::Some(value.into());
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+    __requires_wipe_owner::<::buffa::sensitive::List<crate::GuardedJsonString>>();
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+};
+impl ::buffa::sensitive::Zeroize for SdJwtDigestClaims {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.digests);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.algorithm);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for SdJwtDigestClaims {}
+impl ::core::ops::Drop for SdJwtDigestClaims {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(SdJwtDigestClaims);
+impl ::buffa::MessageName for SdJwtDigestClaims {
+    const PACKAGE: &'static str = "identity.credential.disclosure.v1";
+    const NAME: &'static str = "SdJwtDigestClaims";
+    const FULL_NAME: &'static str = "identity.credential.disclosure.v1.SdJwtDigestClaims";
+    const TYPE_URL: &'static str = "type.googleapis.com/identity.credential.disclosure.v1.SdJwtDigestClaims";
+}
+impl ::buffa::Message for SdJwtDigestClaims {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        for v in self.digests.iter() {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(ref v) = self.algorithm {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        for v in self.digests.iter() {
+            ::buffa::types::put_string_field(1u32, v, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.algorithm {
+            ::buffa::types::put_string_field(2u32, v, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.digests.push(__elem);
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.algorithm = ::core::option::Option::Some(
+                    ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                );
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        ::buffa::ProtoList::clear(&mut self.digests);
+        self.algorithm = ::core::option::Option::None;
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for SdJwtDigestClaims {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = SdJwtDigestClaims;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct SdJwtDigestClaims")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<SdJwtDigestClaims, __E> {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<
+                        _,
+                        __E,
+                    >::new(
+                        ::core::iter::empty::<
+                            (::core::primitive::u8, ::core::primitive::u8),
+                        >(),
+                    ),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<SdJwtDigestClaims, __A::Error> {
+                #[allow(unused_mut)]
+                let mut __r = <SdJwtDigestClaims as ::core::default::Default>::default();
+                let mut __f_digests = false;
+                let mut __f_algorithm = false;
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) = map
+                    .next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "_sd" | "digests" => {
+                            if __f_digests {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "digests",
+                                    ),
+                                );
+                            }
+                            __f_digests = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::sensitive::List<
+                                        crate::GuardedJsonString,
+                                    >;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::sensitive::List<crate::GuardedJsonString>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::list_string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.digests);
+                            __r.digests = value;
+                        }
+                        "_sd_alg" | "algorithm" => {
+                            if __f_algorithm {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "algorithm",
+                                    ),
+                                );
+                            }
+                            __f_algorithm = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::core::option::Option<
+                                        crate::GuardedJsonString,
+                                    >;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::core::option::Option<crate::GuardedJsonString>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::opt_string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.algorithm);
+                            __r.algorithm = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for SdJwtDigestClaims {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __SD_JWT_DIGEST_CLAIMS_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/identity.credential.disclosure.v1.SdJwtDigestClaims",
+    to_json: ::buffa::type_registry::any_to_json::<SdJwtDigestClaims>,
+    from_json: ::buffa::type_registry::any_from_json::<SdJwtDigestClaims>,
+    is_wkt: false,
+};

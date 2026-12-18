@@ -18,10 +18,16 @@ impl IetfSdJwtIssueInput {
             .as_ref()
             .map(|jwk| crate::project_claims::confirmation_projection(jwk.as_jwk()))
             .transpose()?;
-        let status = self.status_list.as_ref().map(|reference| SdJwtVcStatusClaim {
-            status_list: reference.clone().into(),
-        });
-        let types = crate::registered_claims::issuance_types(self.vct.as_deref(), self.credential_types.as_ref())?;
+        let status = self
+            .status_list
+            .as_ref()
+            .map(|reference| SdJwtVcStatusClaim {
+                status_list: reference.clone().into(),
+            });
+        let types = crate::registered_claims::issuance_types(
+            self.vct.as_deref(),
+            self.credential_types.as_ref(),
+        )?;
         Ok(SdJwtVcRegisteredClaims {
             iss: self.issuer.clone().into(),
             sub: self.subject.clone().map(Into::into),
@@ -40,18 +46,27 @@ impl IetfSdJwtIssueInput {
     }
 }
 
-fn build_common_payload(
-    input: &IetfSdJwtIssueInput,
+// Both issuance strategies must use the same generated field names and
+// presence semantics before adding the caller's open-ended claims.
+pub(crate) fn registered_payload(
+    registered: &SdJwtVcRegisteredClaims,
 ) -> Result<crate::guard_json::JsonObjectOwner, IetfSdJwtVcError> {
-    let registered = input.registered_claims()?;
     let mut registered_json = crate::guard_json::JsonValueOwner::new(
-        serde_json::to_value(&registered).map_err(|_| IetfSdJwtVcError::InvalidInput)?,
+        serde_json::to_value(registered).map_err(|_| IetfSdJwtVcError::InvalidInput)?,
     );
     let registered_fields = registered_json
         .as_object_mut()
         .ok_or(IetfSdJwtVcError::InvalidInput)?;
     let mut payload = crate::guard_json::JsonObjectOwner::new();
     payload.extend(core::mem::take(registered_fields));
+    Ok(payload)
+}
+
+fn build_common_payload(
+    input: &IetfSdJwtIssueInput,
+) -> Result<crate::guard_json::JsonObjectOwner, IetfSdJwtVcError> {
+    let registered = input.registered_claims()?;
+    let mut payload = registered_payload(&registered)?;
 
     if let Some(binding) = &input.me_profile_merkle_binding {
         // This extension is namespaced and additive; it does not alter SD-JWT core semantics.
@@ -183,8 +198,8 @@ fn issue_jwt_with_typ(
     jwt_type: IetfSdJwtJwtType,
 ) -> Result<String, IetfSdJwtVcError> {
     let json = crate::disclosure_json::encode_value(claims)?;
-    let raw: &serde_json::value::RawValue = serde_json::from_slice(&json)
-        .map_err(|_| IetfSdJwtVcError::Serialization)?;
+    let raw: &serde_json::value::RawValue =
+        serde_json::from_slice(&json).map_err(|_| IetfSdJwtVcError::Serialization)?;
     encode_signed_jwt_with_header_options(
         &raw,
         jwk,
@@ -201,8 +216,8 @@ fn issue_jwt_with_typ_using_signer(
     jwt_type: IetfSdJwtJwtType,
 ) -> Result<String, IetfSdJwtVcError> {
     let json = crate::disclosure_json::encode_value(claims)?;
-    let raw: &serde_json::value::RawValue = serde_json::from_slice(&json)
-        .map_err(|_| IetfSdJwtVcError::Serialization)?;
+    let raw: &serde_json::value::RawValue =
+        serde_json::from_slice(&json).map_err(|_| IetfSdJwtVcError::Serialization)?;
     encode_signed_jwt_with_signer_and_header_options(
         &raw,
         jwk,

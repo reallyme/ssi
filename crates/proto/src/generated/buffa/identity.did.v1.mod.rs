@@ -3,6 +3,7 @@
 
 include!("identity.did.v1.did.rs");
 include!("identity.did.v1.domain_response.rs");
+include!("identity.did.v1.parse.rs");
 #[allow(
     non_camel_case_types,
     dead_code,
@@ -22,6 +23,7 @@ pub mod __buffa {
         use super::*;
         include!("identity.did.v1.did.__view.rs");
         include!("identity.did.v1.domain_response.__view.rs");
+        include!("identity.did.v1.parse.__view.rs");
         pub mod oneof {
             #[allow(unused_imports)]
             use super::*;
@@ -44,6 +46,8 @@ pub mod __buffa {
         reg.register_json_any(super::__DID_DOCUMENT_JSON_ANY);
         reg.register_json_any(super::__DOMAIN_TXT_RECORDS_JSON_ANY);
         reg.register_json_any(super::__DOMAIN_RESPONSE_JSON_ANY);
+        reg.register_json_any(super::__DID_PARSE_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__DID_PARSE_RESULT_JSON_ANY);
     }
 }
 #[doc(inline)]
@@ -64,5 +68,9 @@ pub use self::__buffa::view::DidDocumentView;
 pub use self::__buffa::view::DomainTxtRecordsView;
 #[doc(inline)]
 pub use self::__buffa::view::DomainResponseView;
+#[doc(inline)]
+pub use self::__buffa::view::DidParseRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::DidParseResultView;
 #[doc(inline)]
 pub use self::__buffa::register_types;

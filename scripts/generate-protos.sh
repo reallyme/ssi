@@ -56,6 +56,10 @@ cargo run --locked --quiet --manifest-path "${SSI_ROOT}/Cargo.toml" \
   "${BUF_WORKSPACE}/legacy-projections.binpb" "${SSI_ROOT}/crates/proto/src/generated/buffa" \
   "${SSI_ROOT}/crates/delivery/contact/core/src/cbor/contact_projection.rs"
 
+buf build "${BUF_WORKSPACE}" --as-file-descriptor-set --exclude-source-info \
+  --output "${BUF_WORKSPACE}/registration-input.json"
+node "${SSI_ROOT}/scripts/registration-input.mjs" < "${BUF_WORKSPACE}/registration-input.json"
+
 node "${SSI_ROOT}/scripts/sync-did-crypto-proto-boundary.mjs"
 
 # Keep generated Rust byte-for-byte aligned with the repository formatter so

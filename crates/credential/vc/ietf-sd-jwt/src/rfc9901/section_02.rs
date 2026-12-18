@@ -90,33 +90,31 @@ fn issue_rfc9901_sd_jwt_with_rng(
         return Err(IetfSdJwtVcError::DisclosurePathNotFound);
     }
 
-    let mut payload = crate::guard_json::JsonObjectOwner::new();
-    payload.insert("iss".to_string(), Value::String(input.issuer.clone()));
-
-    if let Some(sub) = &input.subject {
-        payload.insert("sub".to_string(), Value::String(sub.clone()));
-    }
-    if let Some(iat) = input.issued_at_unix {
-        payload.insert("iat".to_string(), Value::Number(iat.into()));
-    }
-    if let Some(nbf) = input.not_before_unix {
-        payload.insert("nbf".to_string(), Value::Number(nbf.into()));
-    }
-    if let Some(exp) = input.expires_at_unix {
-        payload.insert("exp".to_string(), Value::Number(exp.into()));
-    }
-    if let Some(types) = crate::registered_claims::issuance_types(input.vct.as_deref(), input.credential_types.as_ref())? {
-        let mut projected = crate::guard_json::JsonValueOwner::new(
-            serde_json::to_value(&types).map_err(|_| IetfSdJwtVcError::InvalidInput)?,
-        );
-        payload.extend(core::mem::take(projected.as_object_mut().ok_or(IetfSdJwtVcError::InvalidInput)?));
-    }
-    if let Some(cnf) = &input.confirmation_jwk {
-        payload.insert(
-            "cnf".to_string(),
-            crate::project_claims::confirmation_claim(cnf.as_jwk())?,
-        );
-    }
+    let types = crate::registered_claims::issuance_types(
+        input.vct.as_deref(),
+        input.credential_types.as_ref(),
+    )?;
+    let confirmation = input
+        .confirmation_jwk
+        .as_ref()
+        .map(|key| crate::project_claims::confirmation_projection(key.as_jwk()))
+        .transpose()?;
+    let registered = reallyme_ssi_proto::generated::legacy_credential::SdJwtVcRegisteredClaims {
+        iss: input.issuer.clone().into(),
+        sub: input.subject.clone().map(Into::into),
+        iat: input.issued_at_unix,
+        nbf: input.not_before_unix,
+        exp: input.expires_at_unix,
+        vct: types.as_ref().map(|claims| claims.vct.as_str().into()),
+        aka_vcts: types
+            .iter()
+            .flat_map(|claims| claims.aka_vcts.iter())
+            .map(|alias| alias.as_str().into())
+            .collect(),
+        cnf: confirmation.into(),
+        status: None.into(),
+    };
+    let mut payload = crate::issue::registered_payload(&registered)?;
 
     let Some(JsonKind::ObjectValue(object)) = &transformed_claims.kind else {
         return Err(IetfSdJwtVcError::InvalidInput);

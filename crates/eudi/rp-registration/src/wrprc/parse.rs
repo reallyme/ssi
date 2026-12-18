@@ -179,58 +179,8 @@ fn parse_raw_claims(
     })
 }
 
-/// Binds one or both authenticated WRPRC encodings to the same claims and
-/// local issuance receipt.
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-struct RawWrprc {
-    name: GuardedJsonString,
-    sub: GuardedJsonString,
-    sub_ln: Option<GuardedJsonString>,
-    given_name: Option<GuardedJsonString>,
-    family_name: Option<GuardedJsonString>,
-    country: GuardedJsonString,
-    registry_uri: GuardedJsonString,
-    srv_description: StrictValue,
-    entitlements: StrictValue,
-    privacy_policy: StrictValue,
-    info_uri: StrictValue,
-    support_uri: StrictValue,
-    supervisory_authority: StrictValue,
-    policy_id: Vec<GuardedJsonString>,
-    certificate_policy: GuardedJsonString,
-    iat: u64,
-    exp: u64,
-    status: RawStatus,
-    purpose: StrictValue,
-    intended_use_id: Option<GuardedJsonString>,
-    credentials: Vec<RawWrprcCredential>,
-    #[serde(default)]
-    provides_attestations: Option<StrictValue>,
-    intermediary: Option<RawIntermediary>,
-    act: Option<RawIntermediary>,
-}
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-struct RawStatus {
-    status_list: RawStatusList,
-}
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-struct RawStatusList {
-    idx: u64,
-    uri: GuardedJsonString,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-struct RawWrprcCredential {
-    format: GuardedJsonString,
-    meta: BTreeMap<GuardedJsonString, StrictValue>,
-    claims: Vec<RawWrprcClaim>,
-}
+// Decode signed input separately from the normalized semantic claims.
+include!("parse_projection.rs");
 
 impl Zeroize for RawWrprcCredential {
     fn zeroize(&mut self) {
@@ -250,19 +200,6 @@ impl Drop for RawWrprcCredential {
 }
 
 impl ZeroizeOnDrop for RawWrprcCredential {}
-
-#[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-struct RawWrprcClaim {
-    path: GuardedJsonString,
-}
-
-#[derive(Deserialize, Serialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-struct RawIntermediary {
-    sub: GuardedJsonString,
-    name: GuardedJsonString,
-}
 
 fn semantic_claims_projection(
     raw: &RawWrprc,
@@ -303,13 +240,6 @@ fn encode_external_json<T: Serialize + ?Sized>(
 ) -> Result<GuardedBytes, RegistrationError> {
     let mut encoded = encode_json(value)?;
     Ok(core::mem::take(&mut *encoded).into())
-}
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-struct RawSignedLocalizedText {
-    lang: GuardedJsonString,
-    content: GuardedJsonString,
 }
 
 fn parse_localized_texts(

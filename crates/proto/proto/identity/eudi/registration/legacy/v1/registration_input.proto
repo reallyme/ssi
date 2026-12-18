@@ -1,0 +1,468 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.eudi.registration.legacy.v1;
+
+import "identity/eudi/registration/legacy/v1/metadata.proto";
+import "identity/json/legacy/v1/value.proto";
+import "identity/json/legacy/v1/wire_options.proto";
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.eudi.registration.legacy.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Input-only projections retain the exact ETSI JSON keys and distinguish
+// missing lists from present empty lists. Never serialize these records back
+// into a signature verification path. Signed bytes remain authoritative.
+message RegistrationTextList {
+  option (identity.json.legacy.v1.legacy_serde_transparent) = true;
+  repeated string values = 1 [debug_redact = true];
+}
+
+message RegistrationV15RawWalletRelyingParty {
+  optional bool is_psb = 1 [
+    json_name = "isPSB",
+    debug_redact = true
+  ];
+  optional RegistrationV15RawSupervisoryAuthority supervisory_authority = 2 [debug_redact = true];
+  string trade_name = 3 [debug_redact = true];
+  string registry_uri = 4 [
+    json_name = "registryURI",
+    debug_redact = true
+  ];
+  repeated RegistrationV15RawService services = 5 [debug_redact = true];
+  repeated RegistrationV15RawPolicy policy = 6 [
+    (identity.json.legacy.v1.legacy_serde_skip_empty) = true,
+    debug_redact = true
+  ];
+  optional int64 provider_type = 7 [debug_redact = true];
+  optional string x5c = 8 [debug_redact = true];
+}
+message RegistrationV15RawService {
+  string service_trade_name = 1 [debug_redact = true];
+  string service_identifier = 2 [debug_redact = true];
+  optional string support_uri = 3 [
+    json_name = "supportURI",
+    debug_redact = true
+  ];
+  optional string email = 4 [debug_redact = true];
+  optional string phone = 5 [debug_redact = true];
+  repeated RegistrationV15RawLocalizedTextList service_descriptions = 6 [
+    json_name = "srvDescription",
+    (identity.json.legacy.v1.legacy_serde_skip_empty) = true,
+    debug_redact = true
+  ];
+  repeated RegistrationV15RawIntendedUse intended_uses = 7 [debug_redact = true];
+  repeated string entitlements = 8 [
+    (identity.json.legacy.v1.legacy_serde_skip_empty) = true,
+    debug_redact = true
+  ];
+  repeated string sub_entitlements = 9 [
+    (identity.json.legacy.v1.legacy_serde_skip_empty) = true,
+    debug_redact = true
+  ];
+  repeated RegistrationV15RawProvidedAttestation provides_attestations = 10 [
+    (identity.json.legacy.v1.legacy_serde_skip_empty) = true,
+    debug_redact = true
+  ];
+  repeated RegistrationV15RawService uses_intermediaries = 11 [
+    (identity.json.legacy.v1.legacy_serde_skip_empty) = true,
+    debug_redact = true
+  ];
+  bool is_intermediary = 12 [
+    (identity.json.legacy.v1.legacy_serde_skip_false) = true,
+    debug_redact = true
+  ];
+  repeated string served_wrp_services = 13 [
+    (identity.json.legacy.v1.legacy_serde_skip_empty) = true,
+    debug_redact = true
+  ];
+}
+message RegistrationV15RawIntendedUse {
+  repeated RegistrationV15RawLocalizedText purpose = 1 [debug_redact = true];
+  repeated RegistrationV15RawPolicy privacy_policy = 2 [debug_redact = true];
+  string intended_use_identifier = 3 [debug_redact = true];
+  optional string created_at = 4 [debug_redact = true];
+  optional string revoked_at = 5 [debug_redact = true];
+  repeated RegistrationV15RawCredential credentials = 6 [debug_redact = true];
+}
+message RegistrationV15RawLocalizedText {
+  string lang = 1 [debug_redact = true];
+  string content = 2 [debug_redact = true];
+}
+message RegistrationV15RawProvidedAttestation {
+  string format = 1 [debug_redact = true];
+  string kind = 2 [
+    json_name = "type",
+    debug_redact = true
+  ];
+}
+message RegistrationV15RawSupervisoryAuthority {
+  string country = 1 [debug_redact = true];
+  string name = 2 [debug_redact = true];
+  repeated string email = 3 [
+    (identity.json.legacy.v1.legacy_serde_skip_empty) = true,
+    debug_redact = true
+  ];
+  repeated string form_uri = 4 [
+    json_name = "formURI",
+    (identity.json.legacy.v1.legacy_serde_skip_empty) = true,
+    debug_redact = true
+  ];
+  repeated string phone = 5 [
+    (identity.json.legacy.v1.legacy_serde_skip_empty) = true,
+    debug_redact = true
+  ];
+}
+message RegistrationV15RawPolicy {
+  string policy_uri = 1 [
+    json_name = "policyURI",
+    debug_redact = true
+  ];
+  string kind = 2 [
+    json_name = "type",
+    debug_redact = true
+  ];
+}
+message RegistrationV15RawCredential {
+  string format = 1 [debug_redact = true];
+  identity.json.legacy.v1.LegacyJsonObject meta = 2 [debug_redact = true];
+  repeated RegistrationV15RawClaim claims = 3 [debug_redact = true];
+}
+message RegistrationV15RawClaim {
+  string path = 1 [debug_redact = true];
+}
+message RegistrationV15RawLocalizedTextList {
+  option (identity.json.legacy.v1.legacy_serde_transparent) = true;
+  repeated RegistrationV15RawLocalizedText values = 1 [debug_redact = true];
+}
+
+message RegistrationV16RawWalletRelyingPartyV16 {
+  string country = 1 [debug_redact = true];
+  optional RegistrationTextList email = 2 [debug_redact = true];
+  optional RegistrationV16RawIdentifierList identifier = 3 [debug_redact = true];
+  optional RegistrationTextList info_uri = 4 [
+    json_name = "infoURI",
+    debug_redact = true
+  ];
+  optional RegistrationV16RawLegalPerson legal_person = 5 [debug_redact = true];
+  optional RegistrationV16RawNaturalPerson natural_person = 6 [debug_redact = true];
+  optional RegistrationTextList phone = 7 [debug_redact = true];
+  optional RegistrationTextList postal_address = 8 [debug_redact = true];
+  repeated RegistrationV16RawPolicyV16 policy = 9 [debug_redact = true];
+  string provider_type = 10 [debug_redact = true];
+  optional RegistrationTextList x5c = 11 [debug_redact = true];
+  bool is_psb = 12 [
+    json_name = "isPSB",
+    debug_redact = true
+  ];
+  RegistrationV16RawSupervisoryAuthority supervisory_authority = 13 [debug_redact = true];
+  optional string trade_name = 14 [debug_redact = true];
+  string registry_uri = 15 [
+    json_name = "registryURI",
+    debug_redact = true
+  ];
+  string created_at = 16 [debug_redact = true];
+  optional string revoked_at = 17 [debug_redact = true];
+  repeated RegistrationV16RawServiceV16 services = 18 [debug_redact = true];
+}
+message RegistrationV16RawServiceV16 {
+  optional ServiceRegistrationStatus status = 1 [
+    (identity.json.legacy.v1.legacy_serde_skip_unset) = true,
+    debug_redact = true
+  ];
+  optional string created_at = 2 [
+    (identity.json.legacy.v1.legacy_serde_skip_unset) = true,
+    debug_redact = true
+  ];
+  optional string suspended_at = 3 [
+    (identity.json.legacy.v1.legacy_serde_skip_unset) = true,
+    debug_redact = true
+  ];
+  optional string revoked_at = 4 [
+    (identity.json.legacy.v1.legacy_serde_skip_unset) = true,
+    debug_redact = true
+  ];
+  string service_trade_name = 5 [debug_redact = true];
+  optional string service_identifier = 6 [debug_redact = true];
+  optional string support_uri = 7 [
+    json_name = "supportURI",
+    debug_redact = true
+  ];
+  optional string email = 8 [debug_redact = true];
+  optional string phone = 9 [debug_redact = true];
+  repeated RegistrationV16RawLocalizedTextV16 service_descriptions = 10 [
+    json_name = "srvDescription",
+    debug_redact = true
+  ];
+  optional RegistrationV16RawIntendedUseV16List intended_uses = 11 [debug_redact = true];
+  optional RegistrationTextList entitlements = 12 [debug_redact = true];
+  optional RegistrationTextList sub_entitlements = 13 [debug_redact = true];
+  optional RegistrationV16RawProvidedAttestationV16List provides_attestations = 14 [debug_redact = true];
+  optional RegistrationV16RawPolicyV16List issuer_policies = 15 [debug_redact = true];
+  optional RegistrationV16RawServiceReferenceList uses_intermediaries = 16 [debug_redact = true];
+  bool is_intermediary = 17 [debug_redact = true];
+  optional RegistrationV16RawServiceReferenceList served_wrp_services = 18 [
+    json_name = "servedWRPServices",
+    debug_redact = true
+  ];
+}
+message RegistrationV16RawIntendedUseV16 {
+  repeated RegistrationV16RawLocalizedTextV16 purpose = 1 [debug_redact = true];
+  repeated RegistrationV16RawPolicyV16 privacy_policy = 2 [debug_redact = true];
+  string intended_use_identifier = 3 [debug_redact = true];
+  string created_at = 4 [debug_redact = true];
+  optional string revoked_at = 5 [debug_redact = true];
+  repeated RegistrationV16RawCredentialV16 credentials = 6 [debug_redact = true];
+}
+message RegistrationV16RawLocalizedTextV16 {
+  string lang = 1 [debug_redact = true];
+  string content = 2 [debug_redact = true];
+}
+message RegistrationV16RawProvidedAttestationV16 {
+  string format = 1 [debug_redact = true];
+  string kind = 2 [
+    json_name = "type",
+    debug_redact = true
+  ];
+  optional RegistrationV16RawTrustAuthorityList trusted_authorities = 3 [debug_redact = true];
+}
+message RegistrationV16RawTrustAuthority {
+  string framework_type = 1 [debug_redact = true];
+  string value = 2 [debug_redact = true];
+  optional bool is_lote = 3 [
+    json_name = "isLOTE",
+    debug_redact = true
+  ];
+}
+message RegistrationV16RawServiceReference {
+  LegacyServiceReferenceIdentifier identifier = 1 [debug_redact = true];
+  string service_identifier = 2 [debug_redact = true];
+  string registry_uri = 3 [
+    json_name = "registryURI",
+    debug_redact = true
+  ];
+}
+message RegistrationV16RawIdentifier {
+  string identifier = 1 [debug_redact = true];
+  string kind = 2 [
+    json_name = "type",
+    debug_redact = true
+  ];
+}
+message RegistrationV16RawLegalPerson {
+  optional RegistrationV16RawLawList established_by_law = 1 [debug_redact = true];
+  repeated string legal_name = 2 [debug_redact = true];
+}
+message RegistrationV16RawLaw {
+  string legislative_identifier = 1 [debug_redact = true];
+  optional RegistrationTextList legal_basis = 2 [debug_redact = true];
+}
+message RegistrationV16RawNaturalPerson {
+  optional string date_of_birth = 1 [debug_redact = true];
+  string family_name = 2 [debug_redact = true];
+  string given_name = 3 [debug_redact = true];
+  optional string place_of_birth = 4 [debug_redact = true];
+}
+message RegistrationV16RawSupervisoryAuthority {
+  string country = 1 [debug_redact = true];
+  string name = 2 [debug_redact = true];
+  optional RegistrationTextList email = 3 [debug_redact = true];
+  optional RegistrationTextList form_uri = 4 [
+    json_name = "formURI",
+    debug_redact = true
+  ];
+  optional RegistrationTextList phone = 5 [debug_redact = true];
+}
+message RegistrationV16RawPolicyV16 {
+  string policy_uri = 1 [
+    json_name = "policyURI",
+    debug_redact = true
+  ];
+  string kind = 2 [
+    json_name = "type",
+    debug_redact = true
+  ];
+}
+message RegistrationV16RawCredentialV16 {
+  string format = 1 [debug_redact = true];
+  identity.json.legacy.v1.LegacyJsonObject meta = 2 [debug_redact = true];
+  repeated RegistrationV16RawClaimV16 claims = 3 [debug_redact = true];
+}
+message RegistrationV16RawClaimV16 {
+  repeated identity.json.legacy.v1.LegacyJsonValue path = 1 [debug_redact = true];
+}
+message RegistrationV16RawIdentifierList {
+  option (identity.json.legacy.v1.legacy_serde_transparent) = true;
+  repeated RegistrationV16RawIdentifier values = 1 [debug_redact = true];
+}
+message RegistrationV16RawIntendedUseV16List {
+  option (identity.json.legacy.v1.legacy_serde_transparent) = true;
+  repeated RegistrationV16RawIntendedUseV16 values = 1 [debug_redact = true];
+}
+message RegistrationV16RawProvidedAttestationV16List {
+  option (identity.json.legacy.v1.legacy_serde_transparent) = true;
+  repeated RegistrationV16RawProvidedAttestationV16 values = 1 [debug_redact = true];
+}
+message RegistrationV16RawPolicyV16List {
+  option (identity.json.legacy.v1.legacy_serde_transparent) = true;
+  repeated RegistrationV16RawPolicyV16 values = 1 [debug_redact = true];
+}
+message RegistrationV16RawServiceReferenceList {
+  option (identity.json.legacy.v1.legacy_serde_transparent) = true;
+  repeated RegistrationV16RawServiceReference values = 1 [debug_redact = true];
+}
+message RegistrationV16RawTrustAuthorityList {
+  option (identity.json.legacy.v1.legacy_serde_transparent) = true;
+  repeated RegistrationV16RawTrustAuthority values = 1 [debug_redact = true];
+}
+message RegistrationV16RawLawList {
+  option (identity.json.legacy.v1.legacy_serde_transparent) = true;
+  repeated RegistrationV16RawLaw values = 1 [debug_redact = true];
+}
+
+message RegistryKeysJwksDocument {
+  repeated identity.json.legacy.v1.LegacyJsonValue keys = 1 [debug_redact = true];
+}
+message RegistryKeysProtectedHeader {
+  string alg = 1 [debug_redact = true];
+  string kid = 2 [debug_redact = true];
+  optional string typ = 3 [debug_redact = true];
+}
+
+message RegistryAnswersSignedWrpArray {
+  string iss = 1 [debug_redact = true];
+  int64 iat = 2 [debug_redact = true];
+  repeated RegistrationV15RawWalletRelyingParty data = 3 [debug_redact = true];
+  optional RegistryAnswersPagination pagination = 4 [debug_redact = true];
+}
+message RegistryAnswersSignedWrpArrayV16 {
+  string iss = 1 [debug_redact = true];
+  int64 iat = 2 [debug_redact = true];
+  repeated RegistrationV16RawWalletRelyingPartyV16 data = 3 [debug_redact = true];
+  optional RegistryAnswersPagination pagination = 4 [debug_redact = true];
+}
+message RegistryAnswersSignedWrp {
+  string iss = 1 [debug_redact = true];
+  int64 iat = 2 [debug_redact = true];
+  RegistrationV15RawWalletRelyingParty data = 3 [debug_redact = true];
+}
+message RegistryAnswersSignedWrpV16 {
+  string iss = 1 [debug_redact = true];
+  int64 iat = 2 [debug_redact = true];
+  RegistrationV16RawWalletRelyingPartyV16 data = 3 [debug_redact = true];
+}
+message RegistryAnswersSignedIntendedUseCheck {
+  string iss = 1 [debug_redact = true];
+  int64 iat = 2 [debug_redact = true];
+  RegistryAnswersIntendedUseCheckData data = 3 [debug_redact = true];
+}
+message RegistryAnswersIntendedUseCheckData {
+  bool is_registered = 1 [debug_redact = true];
+  optional string details = 2 [debug_redact = true];
+}
+message RegistryAnswersPagination {
+  optional string next_cursor = 1 [
+    json_name = "next_cursor",
+    debug_redact = true
+  ];
+  bool has_next_page = 2 [
+    json_name = "has_next_page",
+    debug_redact = true
+  ];
+}
+
+message CertificateClaimsRawWrprc {
+  string name = 1 [debug_redact = true];
+  string sub = 2 [debug_redact = true];
+  optional string sub_ln = 3 [
+    json_name = "sub_ln",
+    debug_redact = true
+  ];
+  optional string given_name = 4 [
+    json_name = "given_name",
+    debug_redact = true
+  ];
+  optional string family_name = 5 [
+    json_name = "family_name",
+    debug_redact = true
+  ];
+  string country = 6 [debug_redact = true];
+  string registry_uri = 7 [
+    json_name = "registry_uri",
+    debug_redact = true
+  ];
+  identity.json.legacy.v1.LegacyJsonValue srv_description = 8 [
+    json_name = "srv_description",
+    debug_redact = true
+  ];
+  identity.json.legacy.v1.LegacyJsonValue entitlements = 9 [debug_redact = true];
+  identity.json.legacy.v1.LegacyJsonValue privacy_policy = 10 [
+    json_name = "privacy_policy",
+    debug_redact = true
+  ];
+  identity.json.legacy.v1.LegacyJsonValue info_uri = 11 [
+    json_name = "info_uri",
+    debug_redact = true
+  ];
+  identity.json.legacy.v1.LegacyJsonValue support_uri = 12 [
+    json_name = "support_uri",
+    debug_redact = true
+  ];
+  identity.json.legacy.v1.LegacyJsonValue supervisory_authority = 13 [
+    json_name = "supervisory_authority",
+    debug_redact = true
+  ];
+  repeated string policy_id = 14 [
+    json_name = "policy_id",
+    debug_redact = true
+  ];
+  string certificate_policy = 15 [
+    json_name = "certificate_policy",
+    debug_redact = true
+  ];
+  uint64 iat = 16 [debug_redact = true];
+  uint64 exp = 17 [debug_redact = true];
+  CertificateClaimsRawStatus status = 18 [debug_redact = true];
+  identity.json.legacy.v1.LegacyJsonValue purpose = 19 [debug_redact = true];
+  optional string intended_use_id = 20 [
+    json_name = "intended_use_id",
+    debug_redact = true
+  ];
+  repeated CertificateClaimsRawWrprcCredential credentials = 21 [debug_redact = true];
+  optional identity.json.legacy.v1.LegacyJsonValue provides_attestations = 22 [
+    json_name = "provides_attestations",
+    debug_redact = true
+  ];
+  optional CertificateClaimsRawIntermediary intermediary = 23 [debug_redact = true];
+  optional CertificateClaimsRawIntermediary act = 24 [debug_redact = true];
+}
+message CertificateClaimsRawStatus {
+  CertificateClaimsRawStatusList status_list = 1 [
+    json_name = "status_list",
+    debug_redact = true
+  ];
+}
+message CertificateClaimsRawStatusList {
+  uint64 idx = 1 [debug_redact = true];
+  string uri = 2 [debug_redact = true];
+}
+message CertificateClaimsRawWrprcCredential {
+  string format = 1 [debug_redact = true];
+  identity.json.legacy.v1.LegacyJsonObject meta = 2 [debug_redact = true];
+  repeated CertificateClaimsRawWrprcClaim claims = 3 [debug_redact = true];
+}
+message CertificateClaimsRawWrprcClaim {
+  string path = 1 [debug_redact = true];
+}
+message CertificateClaimsRawIntermediary {
+  string sub = 1 [debug_redact = true];
+  string name = 2 [debug_redact = true];
+}
+message CertificateClaimsRawSignedLocalizedText {
+  string lang = 1 [debug_redact = true];
+  string content = 2 [debug_redact = true];
+}

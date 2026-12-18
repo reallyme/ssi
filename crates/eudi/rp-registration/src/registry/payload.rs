@@ -242,7 +242,7 @@ fn parse_single_wrp(
             let issuer = Zeroizing::new(core::mem::take(&mut envelope.iss));
             let metadata = current_metadata(&issuer, envelope.iat, freshness)?;
             Ok((
-                RegistryPayload::Wrp(Box::new(envelope.data.validate()?)),
+                RegistryPayload::Wrp(Box::new(core::mem::take(&mut envelope.data).validate()?)),
                 metadata,
             ))
         }
@@ -251,7 +251,7 @@ fn parse_single_wrp(
             let issuer = Zeroizing::new(core::mem::take(&mut envelope.iss));
             let metadata = current_metadata(&issuer, envelope.iat, freshness)?;
             Ok((
-                RegistryPayload::Wrp(Box::new(envelope.data.validate()?)),
+                RegistryPayload::Wrp(Box::new(core::mem::take(&mut envelope.data).validate()?)),
                 metadata,
             ))
         }
@@ -290,59 +290,4 @@ fn validate_pagination(
         .transpose()
 }
 
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-struct SignedWrpArray {
-    iss: String,
-    iat: i64,
-    data: Vec<RawWalletRelyingParty>,
-    pagination: Option<Pagination>,
-}
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-struct SignedWrpArrayV1_6 {
-    iss: String,
-    iat: i64,
-    data: Vec<RawWalletRelyingPartyV1_6>,
-    pagination: Option<Pagination>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct SignedWrp {
-    iss: String,
-    iat: i64,
-    data: RawWalletRelyingParty,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct SignedWrpV1_6 {
-    iss: String,
-    iat: i64,
-    data: RawWalletRelyingPartyV1_6,
-}
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-struct SignedIntendedUseCheck {
-    iss: String,
-    iat: i64,
-    data: IntendedUseCheckData,
-}
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-struct IntendedUseCheckData {
-    #[serde(rename = "isRegistered")]
-    is_registered: bool,
-    details: Option<String>,
-}
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-struct Pagination {
-    next_cursor: Option<String>,
-    has_next_page: bool,
-}
+include!("payload_projection.rs");

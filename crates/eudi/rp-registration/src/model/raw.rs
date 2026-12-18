@@ -22,103 +22,7 @@ use super::{
 use crate::json::StrictValue;
 use crate::{RegistrationError, RegistrationErrorReason};
 
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct RawWalletRelyingParty {
-    #[serde(rename = "isPSB")]
-    is_psb: Option<bool>,
-    supervisory_authority: Option<RawSupervisoryAuthority>,
-    trade_name: GuardedJsonString,
-    #[serde(rename = "registryURI")]
-    registry_uri: GuardedJsonString,
-    services: Vec<RawService>,
-    #[serde(default)]
-    policy: Vec<RawPolicy>,
-    provider_type: Option<i64>,
-    x5c: Option<GuardedJsonString>,
-}
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct RawService {
-    service_trade_name: GuardedJsonString,
-    service_identifier: GuardedJsonString,
-    #[serde(rename = "supportURI")]
-    support_uri: Option<GuardedJsonString>,
-    email: Option<GuardedJsonString>,
-    phone: Option<GuardedJsonString>,
-    #[serde(rename = "srvDescription", default)]
-    service_descriptions: Vec<Vec<RawLocalizedText>>,
-    intended_uses: Vec<RawIntendedUse>,
-    #[serde(default)]
-    entitlements: Vec<GuardedJsonString>,
-    #[serde(default)]
-    sub_entitlements: Vec<GuardedJsonString>,
-    #[serde(default)]
-    provides_attestations: Vec<RawProvidedAttestation>,
-    #[serde(default)]
-    uses_intermediaries: Vec<RawService>,
-    #[serde(default)]
-    is_intermediary: bool,
-    #[serde(default)]
-    served_wrp_services: Vec<GuardedJsonString>,
-}
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct RawIntendedUse {
-    purpose: Vec<RawLocalizedText>,
-    privacy_policy: Vec<RawPolicy>,
-    intended_use_identifier: GuardedJsonString,
-    created_at: Option<GuardedJsonString>,
-    revoked_at: Option<GuardedJsonString>,
-    credentials: Vec<RawCredential>,
-}
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-pub(super) struct RawLocalizedText {
-    lang: GuardedJsonString,
-    content: GuardedJsonString,
-}
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-struct RawProvidedAttestation {
-    format: GuardedJsonString,
-    #[serde(rename = "type")]
-    kind: GuardedJsonString,
-}
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct RawSupervisoryAuthority {
-    country: GuardedJsonString,
-    name: GuardedJsonString,
-    #[serde(default)]
-    email: Vec<GuardedJsonString>,
-    #[serde(rename = "formURI", default)]
-    form_uri: Vec<GuardedJsonString>,
-    #[serde(default)]
-    phone: Vec<GuardedJsonString>,
-}
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct RawPolicy {
-    #[serde(rename = "policyURI")]
-    pub(super) policy_uri: GuardedJsonString,
-    #[serde(rename = "type")]
-    pub(super) kind: GuardedJsonString,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct RawCredential {
-    format: GuardedJsonString,
-    meta: BTreeMap<GuardedJsonString, StrictValue>,
-    claims: Vec<RawClaim>,
-}
+include!("raw_projection.rs");
 
 impl Zeroize for RawCredential {
     fn zeroize(&mut self) {
@@ -139,12 +43,6 @@ impl Drop for RawCredential {
 }
 
 impl ZeroizeOnDrop for RawCredential {}
-
-#[derive(Deserialize, Zeroize, ZeroizeOnDrop)]
-#[serde(deny_unknown_fields)]
-struct RawClaim {
-    path: GuardedJsonString,
-}
 
 impl RawWalletRelyingParty {
     pub(crate) fn validate(mut self) -> Result<WalletRelyingParty, RegistrationError> {

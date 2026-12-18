@@ -394,6 +394,20 @@ impl<'ast> Visit<'ast> for Inspector {
                 vec![format!("@method::{name}")],
             );
         }
+        // A guarded map or a map passed by a caller bypasses constructor
+        // checks. Fixed member names still establish a wire contract.
+        if matches!(
+            name.as_str(),
+            "insert" | "serialize_entry" | "serialize_field"
+        ) && call.args.len() >= 2
+            && call.args.first().is_some_and(literal_member)
+        {
+            self.observation(
+                Rule::JsonBuilder,
+                call.span(),
+                vec![format!("@method::{name}")],
+            );
+        }
         if syntax::jws_method(call, &self.symbol) {
             self.observation(Rule::JwsFraming, call.span(), vec![name]);
         }
@@ -429,5 +443,18 @@ impl<'ast> Visit<'ast> for Inspector {
             }
         }
         visit::visit_expr_match(self, value);
+    }
+}
+
+fn literal_member(expr: &syn::Expr) -> bool {
+    match expr {
+        syn::Expr::Lit(value) => matches!(value.lit, syn::Lit::Str(_)),
+        syn::Expr::Reference(value) => literal_member(&value.expr),
+        syn::Expr::Paren(value) => literal_member(&value.expr),
+        syn::Expr::MethodCall(value) => literal_member(&value.receiver),
+        syn::Expr::Call(value) if value.args.len() == 1 => {
+            value.args.first().is_some_and(literal_member)
+        }
+        _ => false,
     }
 }

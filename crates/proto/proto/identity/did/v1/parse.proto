@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package identity.did.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.identity.did.v1";
+option swift_prefix = "ReallyMeIdentityProto";
+
+// Offline parsing never invokes a resolver or accesses the network.
+message DidParseRequest {
+  string did_url = 1 [debug_redact = true];
+}
+
+// Preserve escaped octets and the distinction between absent and empty
+// components so a caller can validate the original DID URL.
+message DidParseResult {
+  string did = 1 [debug_redact = true];
+  string method = 2 [debug_redact = true];
+  string method_specific_id = 3 [debug_redact = true];
+  optional string path = 4 [debug_redact = true];
+  optional string query = 5 [debug_redact = true];
+  optional string fragment = 6 [debug_redact = true];
+  bool is_did_url = 7;
+  bool method_supported = 8;
+}

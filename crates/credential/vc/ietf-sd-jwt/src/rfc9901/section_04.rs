@@ -160,13 +160,16 @@ fn transform_object(
 
     if !sd_digests.is_empty() {
         sd_digests.sort();
-        let mut values = LegacyJsonArray::default();
-        values.values = sd_digests.iter().map(|value| json_string(value)).collect();
-        out.members.push(LegacyJsonMember::default().with_name("_sd".to_owned())
-            .with_value(LegacyJsonValue::default().with_kind(JsonKind::ArrayValue(Box::new(values)))));
-        if is_root {
-            out.members.push(LegacyJsonMember::default().with_name("_sd_alg".to_owned())
-                .with_value(json_string("sha-256")));
+        let claims = crate::project_claims::digest_claims(
+            &mut sd_digests,
+            is_root.then_some("sha-256"),
+        )?;
+        let mut generated = LegacyJsonValue::from_json_value(&claims);
+        let Some(JsonKind::ObjectValue(object)) = generated.kind.as_mut() else {
+            return Err(IetfSdJwtVcError::InvalidInput);
+        };
+        for member in &mut object.members {
+            out.members.push(core::mem::take(member));
         }
     }
     Ok(LegacyJsonValue::default().with_kind(JsonKind::ObjectValue(Box::new(out))))
@@ -292,10 +295,6 @@ fn encode_array_disclosure(
     let salt = Zeroizing::new(bytes_to_base64url(&rng.random_bytes(16)?));
     let bytes = crate::disclosure_json::encode(&salt, None, value.clone())?;
     Ok(bytes_to_base64url(&bytes))
-}
-
-fn json_string(value: &str) -> LegacyJsonValue {
-    LegacyJsonValue::default().with_kind(JsonKind::StringValue(value.to_owned().into()))
 }
 
 fn object_path(parent: &str, member: &str) -> Result<Zeroizing<String>, IetfSdJwtVcError> {

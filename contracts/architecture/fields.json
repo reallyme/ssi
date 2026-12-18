@@ -338,6 +338,18 @@
       "rationale": "Bounded credential claim reference selected by the disclosure policy."
     },
     {
+      "field": "identity.credential.disclosure.v1.SdJwtDigestClaims.algorithm",
+      "fingerprint": "9b9d109459641aa75cf57df06594cdac8daa24bb39447858ac2d9bffc85cc627",
+      "semantics": "external-vocabulary",
+      "rationale": "RFC 9901 hash algorithm identifier."
+    },
+    {
+      "field": "identity.credential.disclosure.v1.SdJwtDigestClaims.digests",
+      "fingerprint": "c7f74f37246a511315b18b3f05483d17656b2d8bcad7b1ea6439e03f72308e18",
+      "semantics": "text",
+      "rationale": "Base64url-encoded disclosure digest."
+    },
+    {
       "field": "identity.credential.disclosure.v1.SdJwtVcTypeClaims.aka_vcts",
       "fingerprint": "76f758fefc6c0722fcedcaa8a36e2f89c68abd385945548005d4b045d01ef5d4",
       "semantics": "text",
@@ -1460,6 +1472,48 @@
       "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
     },
     {
+      "field": "identity.did.v1.DidParseRequest.did_url",
+      "fingerprint": "5c847c0b0fe2ac147c63292d0bdfde8278a909f502bc20c0dda5e5cbfe6c75cf",
+      "semantics": "text",
+      "rationale": "DID Core identifier or URL component with method-specific syntax."
+    },
+    {
+      "field": "identity.did.v1.DidParseResult.did",
+      "fingerprint": "183ed425de4dcde5c61fdc0a410484be71e9aa28d40efd6616a7c4361a1ee14b",
+      "semantics": "text",
+      "rationale": "DID Core identifier or URL component with method-specific syntax."
+    },
+    {
+      "field": "identity.did.v1.DidParseResult.fragment",
+      "fingerprint": "ec0f5dce96c0d5f89219f06ba2d2ae52e9e89d3d5a3040417279b5d15349eeee",
+      "semantics": "text",
+      "rationale": "DID Core identifier or URL component with method-specific syntax."
+    },
+    {
+      "field": "identity.did.v1.DidParseResult.method",
+      "fingerprint": "11dd6e57f6e35889cd4476ef080cf624e0118feabac07627893a78184d706af1",
+      "semantics": "text",
+      "rationale": "DID Core identifier or URL component with method-specific syntax."
+    },
+    {
+      "field": "identity.did.v1.DidParseResult.method_specific_id",
+      "fingerprint": "b5fc2af109a3c9b66fd52225da8c8b54436cf981d376f0ca70f79e09a45749ab",
+      "semantics": "text",
+      "rationale": "DID Core identifier or URL component with method-specific syntax."
+    },
+    {
+      "field": "identity.did.v1.DidParseResult.path",
+      "fingerprint": "f6aa6a6ba0fe17b1f19f96b6671b09a610168afd017a5d9f3b349fcdcdd65cdc",
+      "semantics": "text",
+      "rationale": "DID Core identifier or URL component with method-specific syntax."
+    },
+    {
+      "field": "identity.did.v1.DidParseResult.query",
+      "fingerprint": "04d44e18b1027df3988648665bddc02c9518b4a6a86c250210d31b42be95a87d",
+      "semantics": "text",
+      "rationale": "DID Core identifier or URL component with method-specific syntax."
+    },
+    {
       "field": "identity.did.v1.DomainResponse.DnsTxtEntry.key",
       "fingerprint": "cf979555df14b3782853a93b035ed01bccc3698b2fb73b5c2cce97c13aed1653",
       "semantics": "text",
@@ -1550,6 +1604,108 @@
       "rationale": "Country codes from the credential validated against the EUDI PID nationality vocabulary."
     },
     {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawIntermediary.name",
+      "fingerprint": "3ac854ca67f5df5f77c2ad8f87afd16b0023e5e85af9f6479392116322c03eb5",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawIntermediary.sub",
+      "fingerprint": "0bca411b0ce9cd54d7aab48f04fe09287fe8c3bd91353a271771f1ca273df535",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawSignedLocalizedText.content",
+      "fingerprint": "5a704e5bff7f4f6982e4529b8b85264e38ce26d3cee283cf662922363d5da18d",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawSignedLocalizedText.lang",
+      "fingerprint": "654033873a0281390faf5519a5419ee1c957850e19b2c82978a1b658a201bce0",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawStatusList.uri",
+      "fingerprint": "1f3977ef84ef250600c31e02922fe0837efe2ff1be10ba77f63ae5eeecaa2429",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawWrprc.certificate_policy",
+      "fingerprint": "a90e961b7f990b2ed94366180897e0a5046e91283cf8f33609cff3033ea3572e",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawWrprc.country",
+      "fingerprint": "240f5ab4127c8438be422d507694ad1b45dfb7ffcde91bb440958c3779d3c550",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawWrprc.family_name",
+      "fingerprint": "c5785f4c109f4a89a9e4acac6ff4ee707c34bc5b54b0465c0470c2d1bada13c4",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawWrprc.given_name",
+      "fingerprint": "50e097958101c5a268ff71537711af152e85596920e4b7b80eaade9f57a66de7",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawWrprc.intended_use_id",
+      "fingerprint": "aa53ff876c2a7882e9f14c692fb73a5471d5e2429a42b8132ad039aacb79bdda",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawWrprc.name",
+      "fingerprint": "03e55169a9b6926061ec9d63afec7b9438f5e4340d0a4f7457679c4b3d27c556",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawWrprc.policy_id",
+      "fingerprint": "d9e77decf4fcae2ae28fced86fcca849cb7cb086df8641f10fc27e98c51bcc39",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawWrprc.registry_uri",
+      "fingerprint": "45193d68c88b2268323682cdad511adc3ce187e1663f911c8ccdccbc09edebc8",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawWrprc.sub",
+      "fingerprint": "064fb1cc8c5432105a3a3e81609a1fd47fec8275c9108cc7da2883f3f4f07aac",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawWrprc.sub_ln",
+      "fingerprint": "0fedb321ffc10c77b5d724ca2176ff83068c0a8b9c0d5004303e658c61443ec6",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawWrprcClaim.path",
+      "fingerprint": "593571729669dcdec620227badc7becca88252a6654a9b011737f8114ffe4539",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.CertificateClaimsRawWrprcCredential.format",
+      "fingerprint": "048bd6cab367475aeeca9f52ed9a1e295959616ea461d9704c607aabd1fbbfb0",
+      "semantics": "external-vocabulary",
+      "rationale": "ETSI registration and JOSE labels retain the external protocol spelling."
+    },
+    {
       "field": "identity.eudi.registration.legacy.v1.DcSdJwtMetadata.vct_values",
       "fingerprint": "11b9b853f4838ec0d1f12dd88eac006aedf44ef5bb9798dba7572a2ab8ed29cd",
       "semantics": "external-vocabulary",
@@ -1632,6 +1788,462 @@
       "fingerprint": "2106ab9cefd91117d77a6609b32f5edaecd92e5a8f2180fd474755a117a6a490",
       "semantics": "external-vocabulary",
       "rationale": "Externally assigned ISO mdoc document type identifier."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationTextList.values",
+      "fingerprint": "115da316382b54e880391ae7ef32dba54634139e96f36f0e47d55ce74e1dd528",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawClaim.path",
+      "fingerprint": "593571729669dcdec620227badc7becca88252a6654a9b011737f8114ffe4539",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawCredential.format",
+      "fingerprint": "048bd6cab367475aeeca9f52ed9a1e295959616ea461d9704c607aabd1fbbfb0",
+      "semantics": "external-vocabulary",
+      "rationale": "ETSI registration and JOSE labels retain the external protocol spelling."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawIntendedUse.created_at",
+      "fingerprint": "fb29fcbe896f0f51f7f3edd29bb461217614f1b37ca884eefdc503c6ec9ca8f4",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawIntendedUse.intended_use_identifier",
+      "fingerprint": "ac3a9ddf5c9b1a0fd662c4e0e42c3859459ed5053a32dd2a1e06c91d5a727efe",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawIntendedUse.revoked_at",
+      "fingerprint": "a1736f98d695768e14bd4b7bdc333be9f0a7a6188597e0fbd0c59927c4d256c6",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawLocalizedText.content",
+      "fingerprint": "5a704e5bff7f4f6982e4529b8b85264e38ce26d3cee283cf662922363d5da18d",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawLocalizedText.lang",
+      "fingerprint": "654033873a0281390faf5519a5419ee1c957850e19b2c82978a1b658a201bce0",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawPolicy.kind",
+      "fingerprint": "902f70dcb07f2a1b8af8d241d5549f87423fc872ffb185aa504a4640106973f7",
+      "semantics": "external-vocabulary",
+      "rationale": "ETSI registration and JOSE labels retain the external protocol spelling."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawPolicy.policy_uri",
+      "fingerprint": "e9a3121d1ce5e786e9e7f1f89fbe0e22d64ebadd46a7fcf5ef1a18c39820cf5e",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawProvidedAttestation.format",
+      "fingerprint": "048bd6cab367475aeeca9f52ed9a1e295959616ea461d9704c607aabd1fbbfb0",
+      "semantics": "external-vocabulary",
+      "rationale": "ETSI registration and JOSE labels retain the external protocol spelling."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawProvidedAttestation.kind",
+      "fingerprint": "902f70dcb07f2a1b8af8d241d5549f87423fc872ffb185aa504a4640106973f7",
+      "semantics": "external-vocabulary",
+      "rationale": "ETSI registration and JOSE labels retain the external protocol spelling."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawService.email",
+      "fingerprint": "d920ecc186329dcf738806f52bcc97d1f571c6ff00176da4d326bb7a2df59ab8",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawService.entitlements",
+      "fingerprint": "ff4988e2fd6b7c88f88102a2c34be5d7e2ee4378c889db87847b18d77f08b303",
+      "semantics": "external-vocabulary",
+      "rationale": "ETSI registration and JOSE labels retain the external protocol spelling."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawService.phone",
+      "fingerprint": "75f336e1a82f9f6905de41a9f1a1d459fc43d478808d970e1069c8c9238e68e2",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawService.served_wrp_services",
+      "fingerprint": "ad6f90b7418c67fb46eee7a0dc953a8e4586c627d83a361ccd5bf35c7d5f7b2a",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawService.service_identifier",
+      "fingerprint": "07f0cc123486129327cc11501a37a450fcd4f5e8cacdf1b995a8b7b75aa312dc",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawService.service_trade_name",
+      "fingerprint": "6466791784901e3b55932afbd109703a8c3282a904001d6debf140952977c164",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawService.sub_entitlements",
+      "fingerprint": "704153f92b067c498b47d16b5aae53fb64bcd97144c1a7264c3a0920ff55b690",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawService.support_uri",
+      "fingerprint": "f4e71f4d651ddc677a2b9f998ed17b2fdd0a6e6daa226500870297486f568290",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawSupervisoryAuthority.country",
+      "fingerprint": "cb24b78787772609a2ba2876ce1dd8ff2d1801d900331cad5eee409a41c6865e",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawSupervisoryAuthority.email",
+      "fingerprint": "0e279ce41705b9e45d6a1c89c82eae83283d41e5a9f881097355f94e0b685eb4",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawSupervisoryAuthority.form_uri",
+      "fingerprint": "a8f25de12010c0158be95b8ff7f6fe250040a087b0c2abb4c2d52fdf14ea9d65",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawSupervisoryAuthority.name",
+      "fingerprint": "3ac854ca67f5df5f77c2ad8f87afd16b0023e5e85af9f6479392116322c03eb5",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawSupervisoryAuthority.phone",
+      "fingerprint": "3750019929575e457819d9caab8d983f94909dc9f7ed489d7de6fb8b367d7368",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawWalletRelyingParty.registry_uri",
+      "fingerprint": "35c164b4c08f35d9f992f51319dc550e82e92a9ae6034c8703ceee31bca7d7a8",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawWalletRelyingParty.trade_name",
+      "fingerprint": "5cb78628abb7e1f37c34277c52d977bf3a8fdac40560ff8202bf84da43104117",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV15RawWalletRelyingParty.x5c",
+      "fingerprint": "991b551d44f666acde2e613fd18da23a436b0eaec6cd6fbb85c03333ffb96e5b",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawCredentialV16.format",
+      "fingerprint": "048bd6cab367475aeeca9f52ed9a1e295959616ea461d9704c607aabd1fbbfb0",
+      "semantics": "external-vocabulary",
+      "rationale": "ETSI registration and JOSE labels retain the external protocol spelling."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawIdentifier.identifier",
+      "fingerprint": "717e5b9b900a09a9a9423fc8024a8d7c7711f6f0e9b2c3a0ec57c5743e8b7892",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawIdentifier.kind",
+      "fingerprint": "902f70dcb07f2a1b8af8d241d5549f87423fc872ffb185aa504a4640106973f7",
+      "semantics": "external-vocabulary",
+      "rationale": "ETSI registration and JOSE labels retain the external protocol spelling."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawIntendedUseV16.created_at",
+      "fingerprint": "8690760e0d1e9e4db0a64ee751962ef223465cd49552713c8512d32a086fdbb2",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawIntendedUseV16.intended_use_identifier",
+      "fingerprint": "ac3a9ddf5c9b1a0fd662c4e0e42c3859459ed5053a32dd2a1e06c91d5a727efe",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawIntendedUseV16.revoked_at",
+      "fingerprint": "52c8325db9b7227844d28a502dae1d7b62d0bffec1656de840575423a3be381e",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawLaw.legislative_identifier",
+      "fingerprint": "4368038ddb4fea2a9e2d089757bc8162b724a5af86993be8ebecaa988d0a6720",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawLegalPerson.legal_name",
+      "fingerprint": "59f7c069e80585ec87f7514223035b6941ddeeb3354f340758316e4d78a3c3f7",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawLocalizedTextV16.content",
+      "fingerprint": "5a704e5bff7f4f6982e4529b8b85264e38ce26d3cee283cf662922363d5da18d",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawLocalizedTextV16.lang",
+      "fingerprint": "654033873a0281390faf5519a5419ee1c957850e19b2c82978a1b658a201bce0",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawNaturalPerson.date_of_birth",
+      "fingerprint": "ef4072dd9397bac380525fa491c5d803f5719bca1252a32e149a43c72e74eda0",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawNaturalPerson.family_name",
+      "fingerprint": "2d904e869b4d9cefaaeb4733456d27cf71f5b99a9a947ef70fa8330ae87d67a7",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawNaturalPerson.given_name",
+      "fingerprint": "868b39ad4b5a1da3fb91808ab0c615886ba019fd6a92b896cbda62e90e92fdf1",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawNaturalPerson.place_of_birth",
+      "fingerprint": "e1c75d77b4835e2468442e6f23606e9a8e12b04c2928221db9924ed048f02bec",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawPolicyV16.kind",
+      "fingerprint": "902f70dcb07f2a1b8af8d241d5549f87423fc872ffb185aa504a4640106973f7",
+      "semantics": "external-vocabulary",
+      "rationale": "ETSI registration and JOSE labels retain the external protocol spelling."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawPolicyV16.policy_uri",
+      "fingerprint": "e9a3121d1ce5e786e9e7f1f89fbe0e22d64ebadd46a7fcf5ef1a18c39820cf5e",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawProvidedAttestationV16.format",
+      "fingerprint": "048bd6cab367475aeeca9f52ed9a1e295959616ea461d9704c607aabd1fbbfb0",
+      "semantics": "external-vocabulary",
+      "rationale": "ETSI registration and JOSE labels retain the external protocol spelling."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawProvidedAttestationV16.kind",
+      "fingerprint": "902f70dcb07f2a1b8af8d241d5549f87423fc872ffb185aa504a4640106973f7",
+      "semantics": "external-vocabulary",
+      "rationale": "ETSI registration and JOSE labels retain the external protocol spelling."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawServiceReference.registry_uri",
+      "fingerprint": "6482da8f55be442794eeab10d2cc25cfb42f2fa533259614807e48f277295433",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawServiceReference.service_identifier",
+      "fingerprint": "07f0cc123486129327cc11501a37a450fcd4f5e8cacdf1b995a8b7b75aa312dc",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawServiceV16.created_at",
+      "fingerprint": "c2bdc88ee6efe9357c88e7cbb18a53150f1b637474959e68870e04ff3b17e601",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawServiceV16.email",
+      "fingerprint": "62e10b1f5fd41d260bef4aefef4f4b50b1bd046b1436f9292f7128b4a8c7776c",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawServiceV16.phone",
+      "fingerprint": "9e65db804b66a96c4f98fc4fe7f64d930cdf29fb8eaaf035c043be6d8884a41f",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawServiceV16.revoked_at",
+      "fingerprint": "ff2891071ecb55d69f5236d9541eab9de3ed31285583aa1f3a3b006bdbdecd80",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawServiceV16.service_identifier",
+      "fingerprint": "f19d301498d2bb6777a9e0260e288bf97dde34bd609b8c0d76375759c7394b16",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawServiceV16.service_trade_name",
+      "fingerprint": "1e88d982df1db3c666885b6c25b56f2499825ec9b896c0b9c5a1ddee350ce150",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawServiceV16.support_uri",
+      "fingerprint": "6fab142d8577c2e4cdeae3a9551104414954daffe5266e7531bf13f9798804cb",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawServiceV16.suspended_at",
+      "fingerprint": "4e05b9e40ffb74502d8112adc49dbaa36a73f4d1d242341cb1fcb2dfe7101719",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawSupervisoryAuthority.country",
+      "fingerprint": "cb24b78787772609a2ba2876ce1dd8ff2d1801d900331cad5eee409a41c6865e",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawSupervisoryAuthority.name",
+      "fingerprint": "3ac854ca67f5df5f77c2ad8f87afd16b0023e5e85af9f6479392116322c03eb5",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawTrustAuthority.framework_type",
+      "fingerprint": "19585a69f3ec49a3f437c3945175a3d6020add6d8b6492a5d638e72bd54b1e5e",
+      "semantics": "external-vocabulary",
+      "rationale": "ETSI registration and JOSE labels retain the external protocol spelling."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawTrustAuthority.value",
+      "fingerprint": "cca7ce47e9a370518536ed0bf93cb5f470e82bc0e4a0e011dbc9abebaaa3dc8f",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawWalletRelyingPartyV16.country",
+      "fingerprint": "cb24b78787772609a2ba2876ce1dd8ff2d1801d900331cad5eee409a41c6865e",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawWalletRelyingPartyV16.created_at",
+      "fingerprint": "f29800831bb7552c51b1fe59e32286a87dd4f2faddc8b68a665df6924bc156e8",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawWalletRelyingPartyV16.provider_type",
+      "fingerprint": "fcf41fc2925d54469ab1ba45e9d3eb6ed48825fe7fac8826ed630914c06c973a",
+      "semantics": "external-vocabulary",
+      "rationale": "ETSI registration and JOSE labels retain the external protocol spelling."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawWalletRelyingPartyV16.registry_uri",
+      "fingerprint": "4fd7b981d22f7fae71d533fbf47b8cf86dff7abdc7269355ba22dd874a179c15",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawWalletRelyingPartyV16.revoked_at",
+      "fingerprint": "89eb899b0716d150da032606dd06171377f807b65813ac7105ee6d4c6b0c41d9",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistrationV16RawWalletRelyingPartyV16.trade_name",
+      "fingerprint": "8ef04be2536799eff603ac9c291fca740c58421842d1f9531841793a4a940edb",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistryAnswersIntendedUseCheckData.details",
+      "fingerprint": "8aa6b7220727c621a4cffd6944630ddafe0dbeac6bc0f753b856ef4c17f92619",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistryAnswersPagination.next_cursor",
+      "fingerprint": "82df901a6c55897cf3081889b86020411b96a273288e585e29be0812b52ebffd",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistryAnswersSignedIntendedUseCheck.iss",
+      "fingerprint": "dc8ea8424456ab9bb1c20d15290adb9ec3e37eef884f853524818694586d8e03",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistryAnswersSignedWrp.iss",
+      "fingerprint": "dc8ea8424456ab9bb1c20d15290adb9ec3e37eef884f853524818694586d8e03",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistryAnswersSignedWrpArray.iss",
+      "fingerprint": "dc8ea8424456ab9bb1c20d15290adb9ec3e37eef884f853524818694586d8e03",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistryAnswersSignedWrpArrayV16.iss",
+      "fingerprint": "dc8ea8424456ab9bb1c20d15290adb9ec3e37eef884f853524818694586d8e03",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistryAnswersSignedWrpV16.iss",
+      "fingerprint": "dc8ea8424456ab9bb1c20d15290adb9ec3e37eef884f853524818694586d8e03",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistryKeysProtectedHeader.alg",
+      "fingerprint": "5c039791c9171aae61490fbacf6593b2ff5898dfd2f529f60a6b3abd8b00fcf6",
+      "semantics": "external-vocabulary",
+      "rationale": "ETSI registration and JOSE labels retain the external protocol spelling."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistryKeysProtectedHeader.kid",
+      "fingerprint": "b449ee2b78ef8ae278cb77dbe899d54b0d8ddddffe37c9a023da7864eb794f97",
+      "semantics": "text",
+      "rationale": "Bounded registration text, identifier or URI from the signed ETSI input."
+    },
+    {
+      "field": "identity.eudi.registration.legacy.v1.RegistryKeysProtectedHeader.typ",
+      "fingerprint": "4bd9be2856f3245b028e34f26e6b06035e1012796fe4295eb473547e2d340a69",
+      "semantics": "external-vocabulary",
+      "rationale": "ETSI registration and JOSE labels retain the external protocol spelling."
     },
     {
       "field": "identity.eudi.v1.AnnexViCatalogueRegistration.authentic_source_country_code",

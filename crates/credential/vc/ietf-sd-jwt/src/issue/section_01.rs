@@ -364,14 +364,13 @@ pub(crate) fn issue_ietf_sd_jwt_vc_with_rng<R: SaltRng>(
         // Deterministic ordering helps cross-platform reproducibility.
         digests.sort();
 
-        payload.insert(
-            "_sd".to_string(),
-            Value::Array(core::mem::take(&mut *digests).into_iter().map(Value::String).collect()),
-        );
-        payload.insert(
-            "_sd_alg".to_string(),
-            Value::String(input.hash_algorithm.as_str().to_string()),
-        );
+        let mut claims = crate::project_claims::digest_claims(
+            &mut digests,
+            Some(input.hash_algorithm.as_str()),
+        )?;
+        payload.extend(core::mem::take(
+            claims.as_object_mut().ok_or(IetfSdJwtVcError::InvalidInput)?,
+        ));
 
         let issuer_signed_jwt = issue_jwt_with_typ(
             &payload.into_value(),
@@ -432,14 +431,13 @@ pub(crate) fn issue_ietf_sd_jwt_vc_with_signer_and_rng<R: SaltRng>(
 
         digests.sort();
 
-        payload.insert(
-            "_sd".to_string(),
-            Value::Array(core::mem::take(&mut *digests).into_iter().map(Value::String).collect()),
-        );
-        payload.insert(
-            "_sd_alg".to_string(),
-            Value::String(input.hash_algorithm.as_str().to_string()),
-        );
+        let mut claims = crate::project_claims::digest_claims(
+            &mut digests,
+            Some(input.hash_algorithm.as_str()),
+        )?;
+        payload.extend(core::mem::take(
+            claims.as_object_mut().ok_or(IetfSdJwtVcError::InvalidInput)?,
+        ));
     }
 
     let issuer_signed_jwt = issue_jwt_with_typ_using_signer(

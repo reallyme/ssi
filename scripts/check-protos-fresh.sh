@@ -23,7 +23,17 @@ cp -R "${GUARDED_COMMON_DIR}" "${SNAPSHOT_DIR}/guarded_common"
 cp -R "${GUARDED_EUDI_DIR}" "${SNAPSHOT_DIR}/guarded_eudi"
 cp -R "${PRIVATE_KEYS_DIR}" "${SNAPSHOT_DIR}/keys"
 cp "${SSI_ROOT}/${CONTACT_PROJECTION}" "${SNAPSHOT_DIR}/contact_projection.rs"
+# The signed ETSI shapes are generated from the same descriptor set as
+# their owned protobuf bindings. Compare both during the freshness gate.
+snapshot_registration() {
+  for projection in "${SSI_ROOT}"/crates/eudi/rp-registration/src/*/*_projection.rs; do
+    git -C "${SSI_ROOT}" hash-object "$projection"
+  done
+}
+snapshot_registration > "${SNAPSHOT_DIR}/registration.before"
 "${SSI_ROOT}/scripts/generate-protos.sh"
+snapshot_registration > "${SNAPSHOT_DIR}/registration.after"
+diff -u "${SNAPSHOT_DIR}/registration.before" "${SNAPSHOT_DIR}/registration.after"
 
 for module in crates/proto/src/generated/guarded_eudi/identity.eudi.v1.mod.rs crates/proto/src/generated/guarded_common/reallyme.identity.common.v1.mod.rs crates/proto/src/generated/buffa/mod.rs crates/proto/src/generated/guarded_did/meid.did.v1.mod.rs crates/keys/src/generated/mod.rs "${CONTACT_PROJECTION}"; do
   if git -C "${SSI_ROOT}" check-ignore -q "$module"; then

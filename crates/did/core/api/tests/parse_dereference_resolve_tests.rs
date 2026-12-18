@@ -85,9 +85,9 @@ fn parse_valid_did_me_url_offline() {
         value
     };
 
-    let parsed = parse_did(DidParseRequest { did_url }).expect("parse failed");
+    let parsed = parse_did(DidParseRequest::default().with_did_url(did_url)).expect("parse failed");
 
-    assert_eq!(parsed.did, doc.id);
+    assert_eq!(parsed.did.as_str(), doc.id);
     assert_eq!(parsed.method, "me");
     assert_eq!(parsed.fragment, Some("ed25519".into()));
     assert!(parsed.is_did_url);
@@ -96,9 +96,10 @@ fn parse_valid_did_me_url_offline() {
 
 #[test]
 fn parse_rejects_invalid_did_me_method_identifier() {
-    let err = parse_did(DidParseRequest {
-        did_url: "did:me:ME1072E0A7MYHEE5DA50WT3TU2A9SDS44XV".into(),
-    })
+    let err = parse_did(
+        DidParseRequest::default()
+            .with_did_url("did:me:ME1072E0A7MYHEE5DA50WT3TU2A9SDS44XV".to_owned()),
+    )
     .unwrap_err();
 
     assert_eq!(
@@ -118,20 +119,17 @@ fn parse_applies_every_bundled_method_validator() {
         "did:web:example.com",
     ];
     for did_url in values {
-        let parsed = parse_did(DidParseRequest {
-            did_url: did_url.to_owned(),
-        })
-        .expect("published method vector must parse");
+        let parsed = parse_did(DidParseRequest::default().with_did_url(did_url.to_owned()))
+            .expect("published method vector must parse");
         assert!(parsed.method_supported);
     }
 }
 
 #[test]
 fn parse_enforces_did_core_url_component_syntax() {
-    let parsed = parse_did(DidParseRequest {
-        did_url: "did:example:alpha%2fbeta/path:one;two?service=%2fissuer?version=1#key%2Done"
-            .into(),
-    })
+    let parsed = parse_did(DidParseRequest::default().with_did_url(
+        "did:example:alpha%2fbeta/path:one;two?service=%2fissuer?version=1#key%2Done".to_owned(),
+    ))
     .expect("DID Core URL characters must parse");
     assert_eq!(parsed.method_specific_id, "alpha%2fbeta");
     assert_eq!(parsed.path.as_deref(), Some("/path:one;two"));
@@ -139,10 +137,7 @@ fn parse_enforces_did_core_url_component_syntax() {
     assert_eq!(parsed.fragment.as_deref(), Some("key%2Done"));
 
     for did_url in ["did:example:123?", "did:example:123#"] {
-        assert!(parse_did(DidParseRequest {
-            did_url: did_url.into(),
-        })
-        .is_ok());
+        assert!(parse_did(DidParseRequest::default().with_did_url(did_url.to_owned())).is_ok());
     }
 
     for did_url in [
@@ -155,11 +150,9 @@ fn parse_enforces_did_core_url_component_syntax() {
         "did:example:alpha#fragment#second",
     ] {
         assert_eq!(
-            (parse_did(DidParseRequest {
-                did_url: did_url.into(),
-            }))
-            .err()
-            .map(IdentityReason::from),
+            (parse_did(DidParseRequest::default().with_did_url(did_url.to_owned())))
+                .err()
+                .map(IdentityReason::from),
             Some(IdentityReason::from(DidApiError::InvalidDidUrl)),
         );
     }

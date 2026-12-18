@@ -127,3 +127,11 @@ test("oversized source and excessive fact expansion fail with fixed errors", () 
   const source = `fn ${"identifier".repeat(800)}(){${"item::new();".repeat(1500)}}`;
   assert.throws(() => inspect(source), (error) => error.message.includes("invalid Rust") && !error.message.includes("identifier"));
 });
+
+test("fixed wire members cannot hide behind a guarded map or a serializer", () => {
+  for (const member of ['"iss".to_string()', 'String::from("exp")', '"cnf".into()', '&"iat"']) {
+    assert.ok(rules(inspect(`fn f() { payload.insert(${member}, value); }`)).includes("json-builder"));
+  }
+  assert.ok(rules(inspect('fn f(){ state.serialize_field("key", &value); }')).includes("json-builder"));
+  assert.ok(!rules(inspect("fn f(){ payload.insert(member.name.clone(), value); }")).includes("json-builder"));
+});
