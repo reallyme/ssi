@@ -251,7 +251,7 @@ fn create_for_format(
 
     // 5. Canonical CBOR + CID
     let core_cbor = zeroize::Zeroizing::new(encode_core(&core, format)?);
-    let core_cid = compute_cid_dag_cbor(&core_cbor);
+    let core_cid = compute_core_bytes_cid(&core_cbor);
 
     // Core attestations over the canonical snapshot
     let core_attestations = sign_encoded_core(
@@ -321,7 +321,11 @@ fn create_for_format(
         key_history: vec![],
         verification_method,
 
-        capability_invocation: opts.allowed_verification_methods.clone(),
+        capability_invocation: match format {
+            CoreFormat::PublicV1 => crate::wire::invocation_from_core_bytes(&core_cbor)
+                .map_err(|_| DidCoreError::PolicyViolation)?,
+            CoreFormat::ProjectionBound => opts.allowed_verification_methods.clone(),
+        },
 
         domain_verification,
         attestations,

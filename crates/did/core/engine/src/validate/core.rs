@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
+use crate::hashing::compute_core_bytes_cid;
 use reallyme_codec::base64url::base64url_to_bytes;
-use reallyme_codec::cbor::{compute_cid_dag_cbor, decode_dag_cbor, CborValue};
+use reallyme_codec::cbor::{decode_dag_cbor, CborValue};
 
 use reallyme_did_types::Controller;
 
@@ -153,7 +154,7 @@ pub(crate) fn validate_core_snapshot_for_format(
     // ---------------------------------------------------------------------
     // 3. Recompute CID and compare with currentCore
     // ---------------------------------------------------------------------
-    if compute_cid_dag_cbor(&cbor_bytes) != doc.current_core {
+    if compute_core_bytes_cid(&cbor_bytes) != doc.current_core {
         errors.push(issue(
             DidValidationCode::CoreCidMismatch,
             DidValidationLocation::Core,
@@ -275,7 +276,7 @@ fn map_get<'a>(core: &'a CborValue, key: &str) -> Option<&'a CborValue> {
     }
 }
 
-fn validate_core_members(
+pub(crate) fn validate_core_members(
     core: &CborValue,
     sequence: u64,
     format: CoreFormat,

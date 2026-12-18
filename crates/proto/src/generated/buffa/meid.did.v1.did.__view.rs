@@ -510,8 +510,9 @@ impl<'a> ::buffa::MessageName for VerificationMethodView<'a> {
 ::buffa::impl_default_view_instance!(VerificationMethodView);
 ::buffa::impl_view_reborrow!(VerificationMethodView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(VerificationMethodView);
-/// Service endpoint projected from CoreService. google.protobuf.Value preserves
-/// the did:me/DID Core serviceEndpoint model: URI string, object, or array.
+/// Service endpoint projected from CoreService as a URI, object or array.
+/// Value uses IEEE 754 numbers. Use the original CoreEnvelope for signed
+/// endpoints that need exact DAG-CBOR integers or other CBOR values.
 #[derive(Clone, Default)]
 pub struct ServiceView<'a> {
     /// Field 1: `id`
@@ -737,8 +738,8 @@ pub struct MessagingServiceEndpointView<'a> {
     /// Verification method ids (e.g., "#x25519-msg") designated as messaging
     /// pre-keys. Every entry MUST reference a verification method listed in the
     /// DID Document keyAgreement relationship. A set used for asynchronous
-    /// session establishment MUST reference at least one X25519 key and at
-    /// least one ML-KEM-768 or ML-KEM-1024 key (did:me spec Section 5.11).
+    /// session establishment follows the selected cryptographic configuration.
+    /// The recommended configuration uses ML-KEM-1024.
     ///
     /// Field 2: `pre_keys`
     pub pre_keys: ::buffa::sensitive::RepeatedView<'a, &'a str>,
@@ -900,7 +901,799 @@ impl<'a> ::buffa::MessageName for MessagingServiceEndpointView<'a> {
 ::buffa::impl_default_view_instance!(MessagingServiceEndpointView);
 ::buffa::impl_view_reborrow!(MessagingServiceEndpointView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(MessagingServiceEndpointView);
-/// Signature over UTF8("did:me:v1:core") || canonical_core_cbor.
+/// Typed views of the reserved service endpoints carried in Service.
+/// Establish their values from authenticated CoreEnvelope.core_cbor.
+#[derive(Clone, Default)]
+pub struct AuthorityServiceEndpointView<'a> {
+    /// Field 1: `capability_delegation_keys`
+    pub capability_delegation_keys: ::buffa::sensitive::RepeatedView<'a, &'a str>,
+    /// Field 2: `capability_invocation_keys`
+    pub capability_invocation_keys: ::buffa::sensitive::RepeatedView<'a, &'a str>,
+    /// Field 3: `delegation_threshold`
+    pub delegation_threshold: u64,
+    /// Field 4: `state`
+    pub state: &'a str,
+}
+impl<'a> ::core::fmt::Debug for AuthorityServiceEndpointView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("AuthorityServiceEndpointView")
+            .field("capability_delegation_keys", &::core::format_args!("[REDACTED]"))
+            .field("capability_invocation_keys", &::core::format_args!("[REDACTED]"))
+            .field("delegation_threshold", &::core::format_args!("[REDACTED]"))
+            .field("state", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for AuthorityServiceEndpointView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.capability_delegation_keys);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.capability_invocation_keys);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.delegation_threshold);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for AuthorityServiceEndpointView<'a> {}
+impl<'a> ::core::ops::Drop for AuthorityServiceEndpointView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for AuthorityServiceEndpointView<'a> {
+    type Owned = super::super::AuthorityServiceEndpoint;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.delegation_threshold = ::buffa::types::decode_uint64(&mut cur)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.state = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.capability_delegation_keys.push(__elem);
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.capability_invocation_keys.push(__elem);
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::AuthorityServiceEndpoint,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::AuthorityServiceEndpoint,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::AuthorityServiceEndpoint as ::core::default::Default>::default();
+        __owned.capability_delegation_keys = self
+            .capability_delegation_keys
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        __owned.capability_invocation_keys = self
+            .capability_invocation_keys
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        __owned.delegation_threshold = self.delegation_threshold;
+        __owned.state = ::buffa::ProtoString::copy_from_str(self.state);
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for AuthorityServiceEndpointView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        for v in &self.capability_delegation_keys {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        for v in &self.capability_invocation_keys {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if self.delegation_threshold != 0u64 {
+            size
+                += 1u64
+                    + ::buffa::types::uint64_encoded_len(self.delegation_threshold)
+                        as u64;
+        }
+        if !self.state.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.state) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        for v in &self.capability_delegation_keys {
+            ::buffa::types::put_string_field(1u32, v, buf);
+        }
+        for v in &self.capability_invocation_keys {
+            ::buffa::types::put_string_field(2u32, v, buf);
+        }
+        if self.delegation_threshold != 0u64 {
+            ::buffa::types::put_uint64_field(3u32, self.delegation_threshold, buf);
+        }
+        if !self.state.is_empty() {
+            ::buffa::types::put_string_field(4u32, &self.state, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for AuthorityServiceEndpointView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
+    }
+}
+impl<'a> ::buffa::MessageName for AuthorityServiceEndpointView<'a> {
+    const PACKAGE: &'static str = "meid.did.v1";
+    const NAME: &'static str = "AuthorityServiceEndpoint";
+    const FULL_NAME: &'static str = "meid.did.v1.AuthorityServiceEndpoint";
+    const TYPE_URL: &'static str = "type.googleapis.com/meid.did.v1.AuthorityServiceEndpoint";
+}
+::buffa::impl_default_view_instance!(AuthorityServiceEndpointView);
+::buffa::impl_view_reborrow!(AuthorityServiceEndpointView);
+::buffa::unsafe_impl_view_lifetime_parametric!(AuthorityServiceEndpointView);
+#[derive(Clone, Default)]
+pub struct MandateStatusServiceEndpointView<'a> {
+    /// Field 1: `authority`
+    pub authority: &'a str,
+    /// ML-DSA-87 CoreKey.id.
+    ///
+    /// Field 2: `status_key`
+    pub status_key: &'a str,
+    /// Required by the dual-family checkpoint profile.
+    ///
+    /// Field 3: `commitment_key`
+    pub commitment_key: ::core::option::Option<&'a str>,
+    /// Present only on the DID core performing a routine cutover.
+    ///
+    /// Field 4: `retirement`
+    pub retirement: ::buffa::MessageFieldView<
+        super::super::__buffa::view::DelegationRetirementView<'a>,
+    >,
+}
+impl<'a> ::core::fmt::Debug for MandateStatusServiceEndpointView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("MandateStatusServiceEndpointView")
+            .field("authority", &::core::format_args!("[REDACTED]"))
+            .field("status_key", &::core::format_args!("[REDACTED]"))
+            .field("commitment_key", &::core::format_args!("[REDACTED]"))
+            .field("retirement", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for MandateStatusServiceEndpointView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::DelegationRetirementView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.retirement);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for MandateStatusServiceEndpointView<'a> {}
+impl<'a> ::core::ops::Drop for MandateStatusServiceEndpointView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for MandateStatusServiceEndpointView<'a> {
+    type Owned = super::super::MandateStatusServiceEndpoint;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.authority = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.status_key = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.commitment_key = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.retirement.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.retirement = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::DelegationRetirementView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::MandateStatusServiceEndpoint,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::MandateStatusServiceEndpoint,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::MandateStatusServiceEndpoint as ::core::default::Default>::default();
+        __owned.authority = ::buffa::ProtoString::copy_from_str(self.authority);
+        __owned.status_key = ::buffa::ProtoString::copy_from_str(self.status_key);
+        __owned.commitment_key = self
+            .commitment_key
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.retirement = match self.retirement.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::DelegationRetirement,
+                    ::buffa::Inline<super::super::DelegationRetirement>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for MandateStatusServiceEndpointView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.authority.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.authority) as u64;
+        }
+        if !self.status_key.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.status_key) as u64;
+        }
+        if let ::core::option::Option::Some(ref v) = self.commitment_key {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self.retirement.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.authority.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.authority, buf);
+        }
+        if !self.status_key.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.status_key, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.commitment_key {
+            ::buffa::types::put_string_field(3u32, v, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.retirement.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                4u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for MandateStatusServiceEndpointView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
+    }
+}
+impl<'a> ::buffa::MessageName for MandateStatusServiceEndpointView<'a> {
+    const PACKAGE: &'static str = "meid.did.v1";
+    const NAME: &'static str = "MandateStatusServiceEndpoint";
+    const FULL_NAME: &'static str = "meid.did.v1.MandateStatusServiceEndpoint";
+    const TYPE_URL: &'static str = "type.googleapis.com/meid.did.v1.MandateStatusServiceEndpoint";
+}
+::buffa::impl_default_view_instance!(MandateStatusServiceEndpointView);
+::buffa::impl_view_reborrow!(MandateStatusServiceEndpointView);
+::buffa::unsafe_impl_view_lifetime_parametric!(MandateStatusServiceEndpointView);
+/// Decoded view of the retirement commitment on the authenticated core.
+/// Raw SHA-512 root bytes are represented as base64url in the native core.
+#[derive(Clone, Default)]
+pub struct DelegationRetirementView<'a> {
+    /// Exactly 64 bytes.
+    ///
+    /// Field 1: `root`
+    pub root: &'a [u8],
+    /// Field 2: `size`
+    pub size: u64,
+}
+impl<'a> ::core::fmt::Debug for DelegationRetirementView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("DelegationRetirementView")
+            .field("root", &::core::format_args!("[REDACTED]"))
+            .field("size", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for DelegationRetirementView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.size);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for DelegationRetirementView<'a> {}
+impl<'a> ::core::ops::Drop for DelegationRetirementView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for DelegationRetirementView<'a> {
+    type Owned = super::super::DelegationRetirement;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.root = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.size = ::buffa::types::decode_uint64(&mut cur)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::DelegationRetirement,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::DelegationRetirement,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::DelegationRetirement as ::core::default::Default>::default();
+        __owned.root = ::core::convert::Into::into((self.root).to_vec());
+        __owned.size = self.size;
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for DelegationRetirementView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.root.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.root) as u64;
+        }
+        if self.size != 0u64 {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(self.size) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.root.is_empty() {
+            ::buffa::types::put_shared_bytes_field(1u32, &self.root, buf);
+        }
+        if self.size != 0u64 {
+            ::buffa::types::put_uint64_field(2u32, self.size, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for DelegationRetirementView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
+    }
+}
+impl<'a> ::buffa::MessageName for DelegationRetirementView<'a> {
+    const PACKAGE: &'static str = "meid.did.v1";
+    const NAME: &'static str = "DelegationRetirement";
+    const FULL_NAME: &'static str = "meid.did.v1.DelegationRetirement";
+    const TYPE_URL: &'static str = "type.googleapis.com/meid.did.v1.DelegationRetirement";
+}
+::buffa::impl_default_view_instance!(DelegationRetirementView);
+::buffa::impl_view_reborrow!(DelegationRetirementView);
+::buffa::unsafe_impl_view_lifetime_parametric!(DelegationRetirementView);
+#[derive(Clone, Default)]
+pub struct X509BindingServiceEndpointView<'a> {
+    /// SHA-256 of the DER leaf, in unpadded base64url.
+    ///
+    /// Field 1: `references`
+    pub references: ::buffa::sensitive::RepeatedView<'a, &'a str>,
+    /// CIDs of canonical signed association envelopes.
+    ///
+    /// Field 2: `bindings`
+    pub bindings: ::buffa::sensitive::RepeatedView<'a, &'a str>,
+}
+impl<'a> ::core::fmt::Debug for X509BindingServiceEndpointView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("X509BindingServiceEndpointView")
+            .field("references", &::core::format_args!("[REDACTED]"))
+            .field("bindings", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for X509BindingServiceEndpointView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.references);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.bindings);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for X509BindingServiceEndpointView<'a> {}
+impl<'a> ::core::ops::Drop for X509BindingServiceEndpointView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for X509BindingServiceEndpointView<'a> {
+    type Owned = super::super::X509BindingServiceEndpoint;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.references.push(__elem);
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.bindings.push(__elem);
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::X509BindingServiceEndpoint,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::X509BindingServiceEndpoint,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::X509BindingServiceEndpoint as ::core::default::Default>::default();
+        __owned.references = self
+            .references
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        __owned.bindings = self
+            .bindings
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for X509BindingServiceEndpointView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        for v in &self.references {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        for v in &self.bindings {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        for v in &self.references {
+            ::buffa::types::put_string_field(1u32, v, buf);
+        }
+        for v in &self.bindings {
+            ::buffa::types::put_string_field(2u32, v, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for X509BindingServiceEndpointView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
+    }
+}
+impl<'a> ::buffa::MessageName for X509BindingServiceEndpointView<'a> {
+    const PACKAGE: &'static str = "meid.did.v1";
+    const NAME: &'static str = "X509BindingServiceEndpoint";
+    const FULL_NAME: &'static str = "meid.did.v1.X509BindingServiceEndpoint";
+    const TYPE_URL: &'static str = "type.googleapis.com/meid.did.v1.X509BindingServiceEndpoint";
+}
+::buffa::impl_default_view_instance!(X509BindingServiceEndpointView);
+::buffa::impl_view_reborrow!(X509BindingServiceEndpointView);
+::buffa::unsafe_impl_view_lifetime_parametric!(X509BindingServiceEndpointView);
+/// Signature over the DID format's domain tag followed by canonical DAG-CBOR
+/// core bytes. The previous accepted update policy authorizes a successor.
+/// Method specification v1 uses the fixed signing domain "did:me:v2:core".
 #[derive(Clone, Default)]
 pub struct AttestationView<'a> {
     /// MUST match the referenced verification method algorithm.
@@ -1091,7 +1884,7 @@ pub struct DataIntegrityProofView<'a> {
     ///
     /// Field 1: `type`
     pub r#type: &'a str,
-    /// "es256-jws-cid-2025"
+    /// v1 CID proof suite defined by the did:me specification.
     ///
     /// Field 2: `cryptosuite`
     pub cryptosuite: &'a str,
@@ -2109,9 +2902,9 @@ impl<'a> ::buffa::MessageName for UpdatePolicyView<'a> {
 ::buffa::impl_default_view_instance!(UpdatePolicyView);
 ::buffa::impl_view_reborrow!(UpdatePolicyView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(UpdatePolicyView);
-/// Canonical signed did:me core object. This is the authoritative state that is
-/// DAG-CBOR encoded, content-addressed as currentCore, and signed via
-/// Attestation.
+/// Decoded view of a did:me core. For verification, use the original
+/// canonical DAG-CBOR bytes in CoreEnvelope. Protobuf serialization is
+/// not a signing input.
 #[derive(Clone, Default)]
 pub struct CoreView<'a> {
     /// Field 1: `id`
@@ -2597,7 +3390,7 @@ impl<'a> ::buffa::MessageName for CoreView<'a> {
 ::buffa::impl_default_view_instance!(CoreView);
 ::buffa::impl_view_reborrow!(CoreView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(CoreView);
-/// Identifier binding input for did:me v1 genesis identifiers:
+/// Decoded identifier binding input for did:me genesis identifiers:
 /// { nonce, updatePolicy, controllerKeys }, encoded as canonical DAG-CBOR.
 #[derive(Clone, Default)]
 pub struct GenesisBindingView<'a> {
@@ -2838,7 +3631,1043 @@ impl<'a> ::buffa::MessageName for GenesisBindingView<'a> {
 ::buffa::impl_default_view_instance!(GenesisBindingView);
 ::buffa::impl_view_reborrow!(GenesisBindingView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(GenesisBindingView);
-/// DID Document projection for the did:me v1 default profile. Validation must
+/// The transport equivalent of the cid, coreCbor and attestations members
+/// of a signed core response. All three members are required by the method.
+/// Derive and verify the CID and signature domain from the DID format
+/// authenticated by the specified profile. No algorithm is selected by
+/// accepting an assertion in protobuf metadata.
+#[derive(Clone, Default)]
+pub struct CoreEnvelopeView<'a> {
+    /// Field 1: `cid`
+    pub cid: &'a str,
+    /// Field 2: `core_cbor`
+    pub core_cbor: &'a [u8],
+    /// Field 3: `attestations`
+    pub attestations: ::buffa::sensitive::RepeatedView<
+        'a,
+        super::super::__buffa::view::AttestationView<'a>,
+    >,
+}
+impl<'a> ::core::fmt::Debug for CoreEnvelopeView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CoreEnvelopeView")
+            .field("cid", &::core::format_args!("[REDACTED]"))
+            .field("core_cbor", &::core::format_args!("[REDACTED]"))
+            .field("attestations", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for CoreEnvelopeView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<super::super::__buffa::view::AttestationView<'a>>();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.attestations);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for CoreEnvelopeView<'a> {}
+impl<'a> ::core::ops::Drop for CoreEnvelopeView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for CoreEnvelopeView<'a> {
+    type Owned = super::super::CoreEnvelope;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.cid = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.core_cbor = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                ctx.register_element_memory(
+                    ::core::mem::size_of::<
+                        super::super::__buffa::view::AttestationView,
+                    >(),
+                )?;
+                view.attestations
+                    .push(
+                        <super::super::__buffa::view::AttestationView as ::buffa::MessageView>::decode_view_ctx(
+                            sub,
+                            __sub_ctx,
+                        )?,
+                    );
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<super::super::CoreEnvelope, ::buffa::DecodeError> {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<super::super::CoreEnvelope, ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::CoreEnvelope as ::core::default::Default>::default();
+        __owned.cid = ::buffa::ProtoString::copy_from_str(self.cid);
+        __owned.core_cbor = ::core::convert::Into::into((self.core_cbor).to_vec());
+        __owned.attestations = self
+            .attestations
+            .iter()
+            .map(|v| v.to_owned_from_source(__buffa_src))
+            .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?;
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for CoreEnvelopeView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.cid.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.cid) as u64;
+        }
+        if !self.core_cbor.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.core_cbor) as u64;
+        }
+        for v in &self.attestations {
+            let __slot = __cache.reserve();
+            let inner_size = v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.cid.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.cid, buf);
+        }
+        if !self.core_cbor.is_empty() {
+            ::buffa::types::put_shared_bytes_field(2u32, &self.core_cbor, buf);
+        }
+        for v in &self.attestations {
+            ::buffa::types::put_len_delimited_header(
+                3u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            v.write_to(__cache, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for CoreEnvelopeView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
+    }
+}
+impl<'a> ::buffa::MessageName for CoreEnvelopeView<'a> {
+    const PACKAGE: &'static str = "meid.did.v1";
+    const NAME: &'static str = "CoreEnvelope";
+    const FULL_NAME: &'static str = "meid.did.v1.CoreEnvelope";
+    const TYPE_URL: &'static str = "type.googleapis.com/meid.did.v1.CoreEnvelope";
+}
+::buffa::impl_default_view_instance!(CoreEnvelopeView);
+::buffa::impl_view_reborrow!(CoreEnvelopeView);
+::buffa::unsafe_impl_view_lifetime_parametric!(CoreEnvelopeView);
+/// A signed core returned by an authenticated freshness source.
+/// Echo the request's exact 32-byte nonce. The nonce is transport evidence
+/// and is outside the signed core bytes.
+#[derive(Clone, Default)]
+pub struct DIDHeadView<'a> {
+    /// Field 1: `core`
+    pub core: ::buffa::MessageFieldView<
+        super::super::__buffa::view::CoreEnvelopeView<'a>,
+    >,
+    /// Field 2: `nonce`
+    pub nonce: &'a [u8],
+}
+impl<'a> ::core::fmt::Debug for DIDHeadView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("DIDHeadView")
+            .field("core", &::core::format_args!("[REDACTED]"))
+            .field("nonce", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for DIDHeadView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::CoreEnvelopeView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.core);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for DIDHeadView<'a> {}
+impl<'a> ::core::ops::Drop for DIDHeadView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for DIDHeadView<'a> {
+    type Owned = super::super::DIDHead;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.core.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.core = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::CoreEnvelopeView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.nonce = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<super::super::DIDHead, ::buffa::DecodeError> {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<super::super::DIDHead, ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::DIDHead as ::core::default::Default>::default();
+        __owned.core = match self.core.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::CoreEnvelope,
+                    ::buffa::Inline<super::super::CoreEnvelope>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.nonce = ::core::convert::Into::into((self.nonce).to_vec());
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for DIDHeadView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.core.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if !self.nonce.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.nonce) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.core.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+        if !self.nonce.is_empty() {
+            ::buffa::types::put_shared_bytes_field(2u32, &self.nonce, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for DIDHeadView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
+    }
+}
+impl<'a> ::buffa::MessageName for DIDHeadView<'a> {
+    const PACKAGE: &'static str = "meid.did.v1";
+    const NAME: &'static str = "DIDHead";
+    const FULL_NAME: &'static str = "meid.did.v1.DIDHead";
+    const TYPE_URL: &'static str = "type.googleapis.com/meid.did.v1.DIDHead";
+}
+::buffa::impl_default_view_instance!(DIDHeadView);
+::buffa::impl_view_reborrow!(DIDHeadView);
+::buffa::unsafe_impl_view_lifetime_parametric!(DIDHeadView);
+#[derive(Clone, Default)]
+pub struct DIDResolutionMetadataView<'a> {
+    /// Field 1: `profile`
+    pub profile: ::core::option::Option<&'a str>,
+    /// Field 2: `error`
+    pub error: ::core::option::Option<&'a str>,
+    /// Field 3: `content_type`
+    pub content_type: ::core::option::Option<&'a str>,
+}
+impl<'a> ::core::fmt::Debug for DIDResolutionMetadataView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("DIDResolutionMetadataView")
+            .field("profile", &::core::format_args!("[REDACTED]"))
+            .field("error", &::core::format_args!("[REDACTED]"))
+            .field("content_type", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for DIDResolutionMetadataView<'a> {
+    fn zeroize(&mut self) {}
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for DIDResolutionMetadataView<'a> {}
+impl<'a> ::core::ops::Drop for DIDResolutionMetadataView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for DIDResolutionMetadataView<'a> {
+    type Owned = super::super::DIDResolutionMetadata;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.profile = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.error = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.content_type = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::DIDResolutionMetadata,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::DIDResolutionMetadata,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::DIDResolutionMetadata as ::core::default::Default>::default();
+        __owned.profile = self.profile.map(::buffa::ProtoString::copy_from_str);
+        __owned.error = self.error.map(::buffa::ProtoString::copy_from_str);
+        __owned.content_type = self
+            .content_type
+            .map(::buffa::ProtoString::copy_from_str);
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for DIDResolutionMetadataView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(ref v) = self.profile {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(ref v) = self.error {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if let ::core::option::Option::Some(ref v) = self.content_type {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(ref v) = self.profile {
+            ::buffa::types::put_string_field(1u32, v, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.error {
+            ::buffa::types::put_string_field(2u32, v, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.content_type {
+            ::buffa::types::put_string_field(3u32, v, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for DIDResolutionMetadataView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
+    }
+}
+impl<'a> ::buffa::MessageName for DIDResolutionMetadataView<'a> {
+    const PACKAGE: &'static str = "meid.did.v1";
+    const NAME: &'static str = "DIDResolutionMetadata";
+    const FULL_NAME: &'static str = "meid.did.v1.DIDResolutionMetadata";
+    const TYPE_URL: &'static str = "type.googleapis.com/meid.did.v1.DIDResolutionMetadata";
+}
+::buffa::impl_default_view_instance!(DIDResolutionMetadataView);
+::buffa::impl_view_reborrow!(DIDResolutionMetadataView);
+::buffa::unsafe_impl_view_lifetime_parametric!(DIDResolutionMetadataView);
+#[derive(Clone, Default)]
+pub struct DIDDocumentMetadataView<'a> {
+    /// Field 1: `version_id`
+    pub version_id: ::core::option::Option<&'a str>,
+    /// Field 2: `deactivated`
+    pub deactivated: bool,
+}
+impl<'a> ::core::fmt::Debug for DIDDocumentMetadataView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("DIDDocumentMetadataView")
+            .field("version_id", &::core::format_args!("[REDACTED]"))
+            .field("deactivated", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for DIDDocumentMetadataView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.deactivated);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for DIDDocumentMetadataView<'a> {}
+impl<'a> ::core::ops::Drop for DIDDocumentMetadataView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for DIDDocumentMetadataView<'a> {
+    type Owned = super::super::DIDDocumentMetadata;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.version_id = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.deactivated = ::buffa::types::decode_bool(&mut cur)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::DIDDocumentMetadata,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::DIDDocumentMetadata,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::DIDDocumentMetadata as ::core::default::Default>::default();
+        __owned.version_id = self.version_id.map(::buffa::ProtoString::copy_from_str);
+        __owned.deactivated = self.deactivated;
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for DIDDocumentMetadataView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(ref v) = self.version_id {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if self.deactivated {
+            size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(ref v) = self.version_id {
+            ::buffa::types::put_string_field(1u32, v, buf);
+        }
+        if self.deactivated {
+            ::buffa::types::put_bool_field(2u32, self.deactivated, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for DIDDocumentMetadataView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
+    }
+}
+impl<'a> ::buffa::MessageName for DIDDocumentMetadataView<'a> {
+    const PACKAGE: &'static str = "meid.did.v1";
+    const NAME: &'static str = "DIDDocumentMetadata";
+    const FULL_NAME: &'static str = "meid.did.v1.DIDDocumentMetadata";
+    const TYPE_URL: &'static str = "type.googleapis.com/meid.did.v1.DIDDocumentMetadata";
+}
+::buffa::impl_default_view_instance!(DIDDocumentMetadataView);
+::buffa::impl_view_reborrow!(DIDDocumentMetadataView);
+::buffa::unsafe_impl_view_lifetime_parametric!(DIDDocumentMetadataView);
+/// The terminal result omits did_document and carries deactivated = true
+/// with the terminal CID in did_document_metadata.version_id.
+#[derive(Clone, Default)]
+pub struct DIDResolutionResultView<'a> {
+    /// Field 1: `did_document`
+    pub did_document: ::buffa::MessageFieldView<
+        super::super::__buffa::view::DIDDocumentView<'a>,
+    >,
+    /// Field 2: `did_document_metadata`
+    pub did_document_metadata: ::buffa::MessageFieldView<
+        super::super::__buffa::view::DIDDocumentMetadataView<'a>,
+    >,
+    /// Field 3: `did_resolution_metadata`
+    pub did_resolution_metadata: ::buffa::MessageFieldView<
+        super::super::__buffa::view::DIDResolutionMetadataView<'a>,
+    >,
+    #[doc(hidden)]
+    pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
+}
+impl<'a> ::core::fmt::Debug for DIDResolutionResultView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("DIDResolutionResultView")
+            .field("did_document", &::core::format_args!("[REDACTED]"))
+            .field("did_document_metadata", &::core::format_args!("[REDACTED]"))
+            .field("did_resolution_metadata", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for DIDResolutionResultView<'a> {
+    fn zeroize(&mut self) {
+        fn __requires_view_wipe_owner<
+            T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+        >() {}
+        __requires_view_wipe_owner::<super::super::__buffa::view::DIDDocumentView<'a>>();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::DIDDocumentMetadataView<'a>,
+        >();
+        __requires_view_wipe_owner::<
+            super::super::__buffa::view::DIDResolutionMetadataView<'a>,
+        >();
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.did_document);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.did_document_metadata);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.did_resolution_metadata);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for DIDResolutionResultView<'a> {}
+impl<'a> ::core::ops::Drop for DIDResolutionResultView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for DIDResolutionResultView<'a> {
+    type Owned = super::super::DIDResolutionResult;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.did_document.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.did_document = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::DIDDocumentView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.did_document_metadata.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.did_document_metadata = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::DIDDocumentMetadataView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.did_resolution_metadata.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.did_resolution_metadata = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::DIDResolutionMetadataView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::DIDResolutionResult,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::DIDResolutionResult,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::DIDResolutionResult as ::core::default::Default>::default();
+        __owned.did_document = match self.did_document.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::DIDDocument,
+                    ::buffa::Inline<super::super::DIDDocument>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.did_document_metadata = match self.did_document_metadata.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::DIDDocumentMetadata,
+                    ::buffa::Inline<super::super::DIDDocumentMetadata>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.did_resolution_metadata = match self.did_resolution_metadata.as_option()
+        {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    super::super::DIDResolutionMetadata,
+                    ::buffa::Inline<super::super::DIDResolutionMetadata>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for DIDResolutionResultView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if let ::core::option::Option::Some(__v) = self.did_document.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self.did_document_metadata.as_option()
+        {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self
+            .did_resolution_metadata
+            .as_option()
+        {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if let ::core::option::Option::Some(__v) = self.did_document.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                1u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.did_document_metadata.as_option()
+        {
+            ::buffa::types::put_len_delimited_header(
+                2u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self
+            .did_resolution_metadata
+            .as_option()
+        {
+            ::buffa::types::put_len_delimited_header(
+                3u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for DIDResolutionResultView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
+    }
+}
+impl<'a> ::buffa::MessageName for DIDResolutionResultView<'a> {
+    const PACKAGE: &'static str = "meid.did.v1";
+    const NAME: &'static str = "DIDResolutionResult";
+    const FULL_NAME: &'static str = "meid.did.v1.DIDResolutionResult";
+    const TYPE_URL: &'static str = "type.googleapis.com/meid.did.v1.DIDResolutionResult";
+}
+::buffa::impl_default_view_instance!(DIDResolutionResultView);
+::buffa::impl_view_reborrow!(DIDResolutionResultView);
+::buffa::unsafe_impl_view_lifetime_parametric!(DIDResolutionResultView);
+/// DID Document projection for the did:me method. Validation must
 /// be performed against core_cbor/current_core and attestations, not by trusting
 /// this projection alone.
 #[derive(Clone, Default)]
@@ -2879,7 +4708,7 @@ pub struct DIDDocumentView<'a> {
     ///
     /// Field 10: `prev`
     pub prev: ::core::option::Option<&'a str>,
-    /// CIDv1 (dag-cbor, sha2-256, base32) of the core snapshot.
+    /// Lowercase base32 CIDv1 (dag-cbor, sha2-512).
     ///
     /// Field 11: `current_core`
     pub current_core: &'a str,
@@ -2900,6 +4729,8 @@ pub struct DIDDocumentView<'a> {
     pub authentication: ::buffa::sensitive::RepeatedView<'a, &'a str>,
     /// Field 16: `assertion_method`
     pub assertion_method: ::buffa::sensitive::RepeatedView<'a, &'a str>,
+    /// Project from the signed authority service, when supported.
+    ///
     /// Field 17: `capability_invocation`
     pub capability_invocation: ::buffa::sensitive::RepeatedView<'a, &'a str>,
     /// Field 18: `key_agreement`
@@ -2939,6 +4770,10 @@ pub struct DIDDocumentView<'a> {
     ///
     /// Field 26: `eudi_schema_version`
     pub eudi_schema_version: &'a str,
+    /// Project from the signed authority service, when supported.
+    ///
+    /// Field 27: `capability_delegation`
+    pub capability_delegation: ::buffa::sensitive::RepeatedView<'a, &'a str>,
 }
 impl<'a> ::core::fmt::Debug for DIDDocumentView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -2969,6 +4804,7 @@ impl<'a> ::core::fmt::Debug for DIDDocumentView<'a> {
             .field("nonce", &::core::format_args!("[REDACTED]"))
             .field("eudi_level_of_assurance", &::core::format_args!("[REDACTED]"))
             .field("eudi_schema_version", &::core::format_args!("[REDACTED]"))
+            .field("capability_delegation", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -3011,6 +4847,7 @@ impl<'a> ::buffa::sensitive::Zeroize for DIDDocumentView<'a> {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.attestations);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.proof);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.domain_verification);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.capability_delegation);
     }
 }
 impl<'a> ::buffa::sensitive::ZeroizeOnDrop for DIDDocumentView<'a> {}
@@ -3359,6 +5196,17 @@ impl<'a> ::buffa::MessageView<'a> for DIDDocumentView<'a> {
                         )?,
                     );
             }
+            27u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.capability_delegation.push(__elem);
+            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
@@ -3483,6 +5331,11 @@ impl<'a> ::buffa::MessageView<'a> for DIDDocumentView<'a> {
         __owned.eudi_schema_version = ::buffa::ProtoString::copy_from_str(
             self.eudi_schema_version,
         );
+        __owned.capability_delegation = self
+            .capability_delegation
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
         ::core::result::Result::Ok(__owned)
     }
 }
@@ -3614,6 +5467,9 @@ impl<'a> ::buffa::ViewEncode<'a> for DIDDocumentView<'a> {
                     + ::buffa::types::string_encoded_len(&self.eudi_schema_version)
                         as u64;
         }
+        for v in &self.capability_delegation {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -3736,6 +5592,9 @@ impl<'a> ::buffa::ViewEncode<'a> for DIDDocumentView<'a> {
         }
         if !self.eudi_schema_version.is_empty() {
             ::buffa::types::put_string_field(26u32, &self.eudi_schema_version, buf);
+        }
+        for v in &self.capability_delegation {
+            ::buffa::types::put_string_field(27u32, v, buf);
         }
     }
 }

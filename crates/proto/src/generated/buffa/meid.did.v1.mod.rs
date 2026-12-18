@@ -37,6 +37,10 @@ pub mod __buffa {
         reg.register_json_any(super::__VERIFICATION_METHOD_JSON_ANY);
         reg.register_json_any(super::__SERVICE_JSON_ANY);
         reg.register_json_any(super::__MESSAGING_SERVICE_ENDPOINT_JSON_ANY);
+        reg.register_json_any(super::__AUTHORITY_SERVICE_ENDPOINT_JSON_ANY);
+        reg.register_json_any(super::__MANDATE_STATUS_SERVICE_ENDPOINT_JSON_ANY);
+        reg.register_json_any(super::__DELEGATION_RETIREMENT_JSON_ANY);
+        reg.register_json_any(super::__X509BINDING_SERVICE_ENDPOINT_JSON_ANY);
         reg.register_json_any(super::__ATTESTATION_JSON_ANY);
         reg.register_json_any(super::__DATA_INTEGRITY_PROOF_JSON_ANY);
         reg.register_json_any(super::__DOMAIN_VERIFICATION_JSON_ANY);
@@ -45,6 +49,11 @@ pub mod __buffa {
         reg.register_json_any(super::__UPDATE_POLICY_JSON_ANY);
         reg.register_json_any(super::__CORE_JSON_ANY);
         reg.register_json_any(super::__GENESIS_BINDING_JSON_ANY);
+        reg.register_json_any(super::__CORE_ENVELOPE_JSON_ANY);
+        reg.register_json_any(super::__DID_HEAD_JSON_ANY);
+        reg.register_json_any(super::__DID_RESOLUTION_METADATA_JSON_ANY);
+        reg.register_json_any(super::__DID_DOCUMENT_METADATA_JSON_ANY);
+        reg.register_json_any(super::__DID_RESOLUTION_RESULT_JSON_ANY);
         reg.register_json_any(super::__DID_DOCUMENT_JSON_ANY);
     }
 }
@@ -56,6 +65,14 @@ pub use self::__buffa::view::VerificationMethodView;
 pub use self::__buffa::view::ServiceView;
 #[doc(inline)]
 pub use self::__buffa::view::MessagingServiceEndpointView;
+#[doc(inline)]
+pub use self::__buffa::view::AuthorityServiceEndpointView;
+#[doc(inline)]
+pub use self::__buffa::view::MandateStatusServiceEndpointView;
+#[doc(inline)]
+pub use self::__buffa::view::DelegationRetirementView;
+#[doc(inline)]
+pub use self::__buffa::view::X509BindingServiceEndpointView;
 #[doc(inline)]
 pub use self::__buffa::view::AttestationView;
 #[doc(inline)]
@@ -72,6 +89,16 @@ pub use self::__buffa::view::UpdatePolicyView;
 pub use self::__buffa::view::CoreView;
 #[doc(inline)]
 pub use self::__buffa::view::GenesisBindingView;
+#[doc(inline)]
+pub use self::__buffa::view::CoreEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::DIDHeadView;
+#[doc(inline)]
+pub use self::__buffa::view::DIDResolutionMetadataView;
+#[doc(inline)]
+pub use self::__buffa::view::DIDDocumentMetadataView;
+#[doc(inline)]
+pub use self::__buffa::view::DIDResolutionResultView;
 #[doc(inline)]
 pub use self::__buffa::view::DIDDocumentView;
 #[doc(inline)]

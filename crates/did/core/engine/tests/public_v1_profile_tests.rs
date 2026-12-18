@@ -75,75 +75,22 @@ fn project_case(case: &Value) -> DIDDocument {
     parse_did_document_json(&serde_json::to_vec(&doc).unwrap()).unwrap()
 }
 
-fn verify_cases(fixture: &str) {
+#[test]
+fn archived_identifiers_and_core_cids_are_rejected_as_public_v1() {
+    let fixture = include_str!("fixtures/didme-v1-profile-vectors.json");
     let matrix: Value = serde_json::from_str(fixture).unwrap();
     for case in matrix["cases"].as_array().unwrap() {
-        let doc = project_case(case);
-        let result = validate_public_did_document(&doc, env());
-        assert!(result.ok, "{}: {:?}", case["name"], result.errors);
-        assert!(
-            result.warnings.is_empty(),
-            "{}: {:?}",
-            case["name"],
-            result.warnings
-        );
+        let result = validate_public_did_document(&project_case(case), env());
+        assert!(!result.ok, "{}", case["name"]);
+        assert!(result
+            .errors
+            .iter()
+            .any(|issue| issue.code == DidValidationCode::IdentifierInvalid));
+        assert!(result
+            .errors
+            .iter()
+            .any(|issue| issue.code == DidValidationCode::CoreCidMismatch));
     }
-}
-
-#[test]
-fn published_v1_profile_vectors_authenticate() {
-    let fixture = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/didme-v1-profile-vectors.json"
-    ))
-    .unwrap();
-    verify_cases(&fixture);
-}
-
-#[test]
-#[ignore = "requires the specification repository's full default-profile matrix"]
-fn full_v1_profile_matrix_authenticates() {
-    let path = std::env::var_os("DIDME_V1_PROFILE_MATRIX").unwrap();
-    let fixture = std::fs::read_to_string(path).unwrap();
-    verify_cases(&fixture);
-}
-
-#[test]
-fn cid_proof_cannot_replace_a_category_five_attestation() {
-    let fixture = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/didme-v1-profile-vectors.json"
-    ))
-    .unwrap();
-    let matrix: Value = serde_json::from_str(&fixture).unwrap();
-    let mut doc = project_case(&matrix["cases"][1]);
-    assert!(doc.data_integrity_proof.is_some());
-    doc.attestations
-        .retain(|attestation| attestation.alg == "Ed25519");
-    let result = validate_public_did_document(&doc, env());
-    assert!(!result.ok);
-    assert!(result
-        .errors
-        .iter()
-        .any(|issue| issue.code == DidValidationCode::AttestationPolicyNotSatisfied));
-}
-
-#[test]
-fn malformed_cid_proof_does_not_change_core_authenticity() {
-    let fixture = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/didme-v1-profile-vectors.json"
-    ))
-    .unwrap();
-    let matrix: Value = serde_json::from_str(&fixture).unwrap();
-    let mut doc = project_case(&matrix["cases"][1]);
-    doc.data_integrity_proof.as_mut().unwrap().jws = Some("invalid".into());
-    let result = validate_public_did_document(&doc, env());
-    assert!(result.ok);
-    assert!(result
-        .warnings
-        .iter()
-        .any(|issue| issue.code == DidValidationCode::DataIntegrityProofInvalid));
 }
 
 #[test]
@@ -204,6 +151,23 @@ fn public_creation_proof_and_deactivation_use_the_correct_keys() {
     );
     let result = validate_public_did_document(&doc, env());
     assert!(result.ok && result.warnings.is_empty(), "{result:?}");
+
+    let mut without_attestations = doc.clone();
+    without_attestations.attestations.clear();
+    let unauthenticated = validate_public_did_document(&without_attestations, env());
+    assert!(
+        !unauthenticated.ok,
+        "a proof about a CID cannot establish authority to update core state"
+    );
+
+    let mut malformed_proof = doc.clone();
+    malformed_proof.data_integrity_proof.as_mut().unwrap().jws = Some("invalid".into());
+    let valid_core = validate_public_did_document(&malformed_proof, env());
+    assert!(valid_core.ok);
+    assert!(valid_core
+        .warnings
+        .iter()
+        .any(|issue| issue.code == DidValidationCode::DataIntegrityProofInvalid));
 
     let deactivation = || UpdateOptions {
         old: &doc,

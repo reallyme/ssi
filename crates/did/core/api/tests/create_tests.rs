@@ -45,7 +45,7 @@ fn create_did_from_core_identity_profile() {
     let (doc, ks) = create_did(cfg, did).expect("create_did failed");
 
     // --- DID basics ---
-    assert!(doc.id.starts_with("did:me:me1"));
+    assert!(doc.id.starts_with("did:me:bcna"));
     assert_ne!(doc.id, did);
     assert_eq!(doc.sequence, 1);
 

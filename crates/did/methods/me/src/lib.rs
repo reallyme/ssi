@@ -11,6 +11,11 @@
 
 mod method;
 
+pub use reallyme_did_core::{
+    verify_core_history, CoreHistoryError, CoreHistoryErrorReason, DidMandatePolicy, MandateMethod,
+    VerifiedCoreHead,
+};
+
 pub use method::{
     core_signature_input, derive_identifier_payload, generate_did_me, genesis_binding_cbor,
     is_valid_did_me, parse_did_me, verify_genesis_core_identifier, DidMeError, DidMeErrorReason,

@@ -1,0 +1,224 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+//! Cross-implementation conformance from SSI's core verifier to Mandate status.
+
+use std::cell::Cell;
+
+use base64::{
+    Engine,
+    engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
+};
+use buffa::Message as _;
+use codec_cbor::CborValue;
+use didme::mandate::status::{
+    CheckpointFence, StatusExpectation, StatusKeys, StatusObserver, verify_checkpoint_membership,
+};
+use didme::mandate::{
+    Assurance, AuthenticatedStatus, Grant, IssuanceKey, IssuancePolicy, MandateAlgorithm,
+    MandateTrust, VerificationPolicy, verify_mandate_chain,
+};
+use didme::proto::meid::mandate::v1::MandateChain as SdkChain;
+use didme::{Error, ErrorReason};
+use prost::Message as _;
+use reallyme_did_core::{DidMandatePolicy, verify_core_history};
+use reallyme_ssi_proto::generated::proto::meid::{
+    did::v1::CoreEnvelope, mandate::v1::MandateChain,
+};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct Vector {
+    wire: String,
+    issuer: Issuer,
+    clock: u64,
+    checkpoints: Checkpoints,
+}
+
+#[derive(Deserialize)]
+struct Issuer {
+    did: String,
+    genesis_wire: String,
+}
+
+#[derive(Deserialize)]
+struct Checkpoints {
+    active: Checkpoint,
+    withdrawn: Checkpoint,
+}
+
+#[derive(Deserialize)]
+struct Checkpoint {
+    checkpoint: String,
+    memberships: Vec<Row>,
+}
+
+#[derive(Deserialize)]
+struct Row {
+    cid: String,
+    cbor: String,
+}
+
+struct Trust<'a> {
+    issuer: &'a str,
+    enrollment: &'a str,
+    keys: Vec<IssuanceKey<'a>>,
+    policy: DidMandatePolicy<'a>,
+    current: &'a Checkpoint,
+    pinned_epoch: &'a Cell<u64>,
+}
+
+impl StatusObserver for Trust<'_> {
+    fn observe(&self, fence: &CheckpointFence<'_>) -> Result<(), Error> {
+        if fence.epoch < self.pinned_epoch.get() {
+            return Err(ErrorReason::MandateEvidenceUnavailable.into());
+        }
+        self.pinned_epoch.set(fence.epoch);
+        Ok(())
+    }
+}
+
+impl MandateTrust for Trust<'_> {
+    fn root_issuance(&self, root: &Grant<'_>) -> Result<IssuancePolicy<'_>, Error> {
+        let CborValue::Map(context) = root.issuer_context() else {
+            return Err(ErrorReason::MandateDenied.into());
+        };
+        let CborValue::Map(principal) = root.principal() else {
+            return Err(ErrorReason::MandateDenied.into());
+        };
+        let present = context.iter().any(|(k, v)| {
+            k == "enrollment" && matches!(v, CborValue::String(s) if s == self.enrollment)
+        });
+        let principal_matches = principal
+            .iter()
+            .any(|(k, v)| k == "id" && matches!(v, CborValue::String(s) if s == self.issuer));
+        if root.issuer_id() != self.issuer || !present || !principal_matches {
+            return Err(ErrorReason::MandateDenied.into());
+        }
+        Ok(IssuancePolicy {
+            keys: &self.keys,
+            threshold: self.policy.threshold,
+        })
+    }
+
+    fn identity(&self, _: &Grant<'_>, _: Option<&Grant<'_>>) -> Result<Assurance, Error> {
+        // The reference vector uses one enrolled PQ issuer and key recipients.
+        Ok(Assurance::PostQuantum)
+    }
+
+    fn check_current_enrollment(&self, root: &Grant<'_>, _: &str, _: u64) -> Result<(), Error> {
+        self.root_issuance(root).map(|_| ())
+    }
+
+    fn authenticated_status(
+        &self,
+        grant: &Grant<'_>,
+        cid: &str,
+        now: u64,
+    ) -> Result<AuthenticatedStatus, Error> {
+        let row = self
+            .current
+            .memberships
+            .iter()
+            .find(|row| row.cid == cid)
+            .ok_or(ErrorReason::MandateEvidenceUnavailable)?;
+        let checkpoint = URL_SAFE_NO_PAD
+            .decode(&self.current.checkpoint)
+            .map_err(|_| ErrorReason::InvalidCanonicalCbor)?;
+        let proof = URL_SAFE_NO_PAD
+            .decode(&row.cbor)
+            .map_err(|_| ErrorReason::InvalidCanonicalCbor)?;
+        let commitment = self
+            .policy
+            .commitment_key
+            .ok_or(ErrorReason::MandateEvidenceUnavailable)?;
+        verify_checkpoint_membership(
+            &checkpoint,
+            &proof,
+            &StatusKeys {
+                ml_dsa_87: self.policy.status_key.multikey,
+                slh_dsa_sha2_256s: commitment.multikey,
+            },
+            &StatusExpectation {
+                authority: self.policy.status_authority,
+                audience: grant.audience(),
+                cid,
+                grant_expiry: grant.expiry(),
+                now,
+                max_age: 60,
+            },
+            self,
+        )
+    }
+}
+
+#[test]
+fn ssi_authenticates_sdk_issuer_and_mandate_bytes_then_fences_withdrawal() {
+    let root = std::path::PathBuf::from(std::env::var_os("DIDME_PROTO_ROOT").unwrap());
+    let vector: Vector = serde_json::from_slice(
+        &std::fs::read(root.join("vectors/mandate-transport.json")).unwrap(),
+    )
+    .unwrap();
+    let genesis =
+        CoreEnvelope::decode_from_slice(&STANDARD.decode(vector.issuer.genesis_wire).unwrap())
+            .unwrap();
+    let issuer_history = [genesis];
+    let head = verify_core_history(&vector.issuer.did, &issuer_history).unwrap();
+    let did_policy = head.mandate_policy().unwrap();
+    let keys = did_policy
+        .issuance
+        .iter()
+        .map(|key| IssuanceKey {
+            selector: key.id,
+            algorithm: key.algorithm.parse().unwrap(),
+            multikey: key.multikey,
+        })
+        .collect();
+
+    let bytes = STANDARD.decode(vector.wire).unwrap();
+    let transported = MandateChain::decode_from_slice(&bytes).unwrap();
+    let chain = SdkChain::decode(transported.encode_to_vec().as_slice()).unwrap();
+    let verified_bytes = SdkChain::decode(bytes.as_slice()).unwrap();
+    assert_eq!(chain, verified_bytes);
+
+    let assurance = [Assurance::PostQuantum];
+    let invocation = [MandateAlgorithm::MlDsa87];
+    let expected = VerificationPolicy {
+        now: vector.clock,
+        expected_audience: "https://procurement.example",
+        expected_leaf_cid: &chain.envelopes.last().unwrap().cid,
+        identity: &assurance,
+        issuance: &assurance,
+        status: &assurance,
+        invocation_algorithms: &invocation,
+        allow_classical_status: false,
+        allow_single_family_status: false,
+    };
+    let pinned_epoch = Cell::new(0);
+    let mut trust = Trust {
+        issuer: &vector.issuer.did,
+        enrollment: head.envelope().cid.as_ref(),
+        keys,
+        policy: did_policy,
+        current: &vector.checkpoints.active,
+        pinned_epoch: &pinned_epoch,
+    };
+    assert!(verify_mandate_chain(&chain, &expected, &trust).is_ok());
+    trust.current = &vector.checkpoints.withdrawn;
+    assert_eq!(
+        verify_mandate_chain(&chain, &expected, &trust)
+            .err()
+            .unwrap()
+            .reason,
+        ErrorReason::MandateWithdrawn
+    );
+    trust.current = &vector.checkpoints.active;
+    assert_eq!(
+        verify_mandate_chain(&chain, &expected, &trust)
+            .err()
+            .unwrap()
+            .reason,
+        ErrorReason::MandateEvidenceUnavailable
+    );
+}

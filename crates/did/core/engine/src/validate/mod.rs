@@ -34,8 +34,6 @@ pub mod limits;
 /// JSON projection validation against canonical core content.
 pub mod projection;
 
-mod public_profile;
-
 /// DID service validation.
 pub mod service;
 

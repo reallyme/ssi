@@ -27,7 +27,7 @@ use crate::validate::{
     validate_public_did_document_transition, DidMeDocCoreView, DomainVerificationEnv,
 };
 
-use reallyme_codec::cbor::compute_cid_dag_cbor;
+use crate::hashing::compute_core_bytes_cid;
 use reallyme_did_types::{Attestation, DIDDocument, Service, VerificationMethod};
 use std::collections::HashSet;
 use zeroize::Zeroizing;

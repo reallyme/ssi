@@ -13,7 +13,7 @@ use crate::error::{CanonicalStateViolation, DidCoreError};
 use crate::projection_binding::{projection_binding_hash, ProjectionBinding};
 use crate::signing::sign_encoded_core;
 use crate::validate::{validate_public_did_document, DomainVerificationEnv};
-use reallyme_codec::cbor::compute_cid_dag_cbor;
+use crate::hashing::compute_core_bytes_cid;
 
 use core::str::FromStr;
 use identity_core_primitives::algorithm_map::alg_to_did_alg_str;

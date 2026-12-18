@@ -37,46 +37,34 @@ fn sample_policy() -> UpdatePolicy {
 }
 
 #[test]
-fn generated_did_me_has_bech32_payload_and_valid_checksum() -> Result<(), Box<dyn std::error::Error>>
-{
+fn generated_did_me_carries_full_sha512_commitment() -> Result<(), Box<dyn std::error::Error>> {
     let nonce = [0xA5u8; 16];
     let policy = sample_policy();
     let did = generate_did_me(&nonce, &policy, &[sample_key()])?;
 
-    assert!(did.starts_with("did:me:me1"));
+    assert!(did.starts_with("did:me:bcna"));
     let parsed = parse_did_me(&did)?;
-    assert_eq!(parsed.payload.len(), 16);
+    assert_eq!(parsed.payload.len(), 64);
     assert!(is_valid_did_me(&did));
     Ok(())
 }
 
 #[test]
-fn known_did_me_vector_decodes_to_expected_payload() -> Result<(), Box<dyn std::error::Error>> {
-    let parsed = parse_did_me("did:me:me1072e0a7myhee5da50wt3tu2a9sds44xv")?;
-    assert_eq!(
-        parsed.payload,
-        [
-            0x7f, 0x95, 0x97, 0xf7, 0xdb, 0x25, 0xf3, 0x9a, 0x37, 0xb4, 0x7b, 0x97, 0x15, 0xf1,
-            0x5d, 0x2c,
-        ]
-    );
-    Ok(())
+fn did_me_rejects_uppercase_and_nonzero_padding() {
+    let did = "did:me:bcnabwy7ouvllbhdyll6q3epscckivkkhy3kp6cwf27hahgtiuloswckfci6kutb7cdru67tkdtkcr5p4hmodjnatnieas4vcjc65dpyn7a";
+    assert!(parse_did_me(did).is_ok());
+    assert!(!is_valid_did_me(&format!(
+        "did:me:{}",
+        did[7..].to_ascii_uppercase()
+    )));
+    assert!(!is_valid_did_me(&format!("{}b", &did[..did.len() - 1])));
 }
 
 #[test]
-fn did_me_rejects_uppercase_identifier() {
-    let err = parse_did_me("did:me:ME1072E0A7MYHEE5DA50WT3TU2A9SDS44XV")
-        .err()
-        .map(|error| error.reason);
-    assert_eq!(err, Some(DidMeErrorReason::InvalidHrp));
-}
-
-#[test]
-fn did_me_rejects_tampered_checksum() {
-    let err = parse_did_me("did:me:me1072e0a7myhee5da50wt3tu2a9sds44xu")
-        .err()
-        .map(|error| error.reason);
-    assert_eq!(err, Some(DidMeErrorReason::InvalidChecksum));
+fn did_me_rejects_the_retired_identifier_format() {
+    assert!(!is_valid_did_me(
+        "did:me:me1072e0a7myhee5da50wt3tu2a9sds44xv"
+    ));
 }
 
 #[test]
@@ -192,5 +180,5 @@ fn generate_did_me_rejects_unsatisfiable_threshold() {
 fn did_me_rejects_oversized_identifier_before_decoding() {
     let oversized = format!("did:me:me1{}", "q".repeat(200));
     let err = parse_did_me(&oversized).err().map(|error| error.reason);
-    assert_eq!(err, Some(DidMeErrorReason::IdentifierTooLong));
+    assert_eq!(err, Some(DidMeErrorReason::InvalidPayloadLength));
 }

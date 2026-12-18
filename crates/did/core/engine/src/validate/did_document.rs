@@ -5,7 +5,6 @@ use crate::core::CoreFormat;
 use crate::validate::authority::decode_core_authority;
 use crate::validate::core::validate_core_snapshot_for_format;
 use crate::validate::projection::validate_projection_for_format;
-use crate::validate::public_profile::{check_roles, has_category_five_attestation};
 use crate::validate::{
     validate_attestation_policy, validate_attestations, validate_data_integrity_proof_schema,
     validate_did_me_structure, validate_domain_binding, validate_domain_entry, validate_services,
@@ -278,16 +277,6 @@ pub(crate) fn validate_with_authority(
                     &doc.attestations,
                 );
                 errors.extend(att_policy.errors);
-                if format == CoreFormat::PublicV1
-                    && att.ok
-                    && att_policy.ok
-                    && !has_category_five_attestation(&core_authority, &doc.attestations)
-                {
-                    errors.push(DidValidationIssue::new(
-                        DidValidationCode::AttestationPolicyNotSatisfied,
-                        DidValidationLocation::Attestation,
-                    ));
-                }
             }
             None => errors.push(DidValidationIssue::new(
                 DidValidationCode::CoreShapeInvalid,
@@ -366,17 +355,15 @@ pub(crate) fn validate_with_authority(
     let up = validate_update_policy(doc);
     errors.extend(up.errors);
 
-    if format == CoreFormat::PublicV1 {
-        check_roles(doc, &mut errors);
-        if errors.is_empty()
-            && doc.data_integrity_proof.is_some()
-            && verify_cid_proof(doc, format).is_err()
-        {
-            warnings.push(DidValidationIssue::new(
-                DidValidationCode::DataIntegrityProofInvalid,
-                DidValidationLocation::DataIntegrityProof,
-            ));
-        }
+    if format == CoreFormat::PublicV1
+        && errors.is_empty()
+        && doc.data_integrity_proof.is_some()
+        && verify_cid_proof(doc, format).is_err()
+    {
+        warnings.push(DidValidationIssue::new(
+            DidValidationCode::DataIntegrityProofInvalid,
+            DidValidationLocation::DataIntegrityProof,
+        ));
     }
 
     let ok = errors.is_empty();

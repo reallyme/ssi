@@ -69,3 +69,9 @@ pub use validate::{
 };
 
 pub use validate::DataIntegrityProofValidationResult;
+
+mod wire;
+pub use wire::{
+    verify_core_history, CoreHistoryError, CoreHistoryErrorReason, DidMandatePolicy, MandateMethod,
+    VerifiedCoreHead,
+};

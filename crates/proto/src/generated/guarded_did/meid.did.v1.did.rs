@@ -282,8 +282,9 @@ impl ::buffa::Message for VerificationMethod {
         self.algorithm = ::buffa::MessageField::none();
     }
 }
-/// Service endpoint projected from CoreService. google.protobuf.Value preserves
-/// the did:me/DID Core serviceEndpoint model: URI string, object, or array.
+/// Service endpoint projected from CoreService as a URI, object or array.
+/// Value uses IEEE 754 numbers. Use the original CoreEnvelope for signed
+/// endpoints that need exact DAG-CBOR integers or other CBOR values.
 #[derive(Clone, PartialEq, Default)]
 pub struct Service {
     /// Field 1: `id`
@@ -480,7 +481,9 @@ impl ::buffa::Message for Service {
         self.service_endpoint = ::buffa::MessageField::none();
     }
 }
-/// Signature over UTF8("did:me:v1:core") || canonical_core_cbor.
+/// Signature over the DID format's domain tag followed by canonical DAG-CBOR
+/// core bytes. The previous accepted update policy authorizes a successor.
+/// Method specification v1 uses the fixed signing domain "did:me:v2:core".
 #[derive(Clone, PartialEq, Default)]
 pub struct Attestation {
     /// MUST match the referenced verification method algorithm.
@@ -679,7 +682,7 @@ pub struct DataIntegrityProof {
     ///
     /// Field 1: `type`
     pub r#type: ::buffa_types::sensitive::SecretString,
-    /// "es256-jws-cid-2025"
+    /// v1 CID proof suite defined by the did:me specification.
     ///
     /// Field 2: `cryptosuite`
     pub cryptosuite: ::buffa_types::sensitive::SecretString,
@@ -1697,7 +1700,7 @@ impl ::buffa::Message for UpdatePolicy {
         self.threshold = ::core::option::Option::None;
     }
 }
-/// DID Document projection for the did:me v1 default profile. Validation must
+/// DID Document projection for the did:me method. Validation must
 /// be performed against core_cbor/current_core and attestations, not by trusting
 /// this projection alone.
 #[derive(Clone, PartialEq, Default)]
@@ -1739,7 +1742,7 @@ pub struct DIDDocument {
     ///
     /// Field 10: `prev`
     pub prev: ::core::option::Option<::buffa_types::sensitive::SecretString>,
-    /// CIDv1 (dag-cbor, sha2-256, base32) of the core snapshot.
+    /// Lowercase base32 CIDv1 (dag-cbor, sha2-512).
     ///
     /// Field 11: `current_core`
     pub current_core: ::buffa_types::sensitive::SecretString,
@@ -1759,6 +1762,8 @@ pub struct DIDDocument {
     pub assertion_method: ::buffa::sensitive::List<
         ::buffa_types::sensitive::SecretString,
     >,
+    /// Project from the signed authority service, when supported.
+    ///
     /// Field 17: `capability_invocation`
     pub capability_invocation: ::buffa::sensitive::List<
         ::buffa_types::sensitive::SecretString,
@@ -1793,6 +1798,12 @@ pub struct DIDDocument {
     ///
     /// Field 26: `eudi_schema_version`
     pub eudi_schema_version: ::buffa_types::sensitive::SecretString,
+    /// Project from the signed authority service, when supported.
+    ///
+    /// Field 27: `capability_delegation`
+    pub capability_delegation: ::buffa::sensitive::List<
+        ::buffa_types::sensitive::SecretString,
+    >,
 }
 impl ::core::fmt::Debug for DIDDocument {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -1823,6 +1834,7 @@ impl ::core::fmt::Debug for DIDDocument {
             .field("nonce", &::core::format_args!("[REDACTED]"))
             .field("eudi_level_of_assurance", &::core::format_args!("[REDACTED]"))
             .field("eudi_schema_version", &::core::format_args!("[REDACTED]"))
+            .field("capability_delegation", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -2137,6 +2149,19 @@ impl DIDDocument {
         self.eudi_schema_version = value.into();
         self
     }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::capability_delegation`] to `value`, consuming and returning `self`.
+    pub fn with_capability_delegation(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::sensitive::List<::buffa_types::sensitive::SecretString>,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.capability_delegation);
+        self.capability_delegation = value.into();
+        self
+    }
 }
 const _: fn() = || {
     fn __requires_wipe_owner<
@@ -2190,6 +2215,10 @@ const _: fn() = || {
     __requires_wipe_owner::<crate::GuardedBytes>();
     __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
     __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<
+        ::buffa::sensitive::List<::buffa_types::sensitive::SecretString>,
+    >();
 };
 impl ::buffa::sensitive::Zeroize for DIDDocument {
     fn zeroize(&mut self) {
@@ -2219,6 +2248,7 @@ impl ::buffa::sensitive::Zeroize for DIDDocument {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.nonce);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.eudi_level_of_assurance);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.eudi_schema_version);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.capability_delegation);
     }
 }
 impl ::buffa::sensitive::ZeroizeOnDrop for DIDDocument {}
@@ -2369,6 +2399,9 @@ impl ::buffa::Message for DIDDocument {
                     + ::buffa::types::string_encoded_len(&self.eudi_schema_version)
                         as u64;
         }
+        for v in self.capability_delegation.iter() {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -2490,6 +2523,9 @@ impl ::buffa::Message for DIDDocument {
         }
         if !self.eudi_schema_version.is_empty() {
             ::buffa::types::put_string_field(26u32, &self.eudi_schema_version, buf);
+        }
+        for v in self.capability_delegation.iter() {
+            ::buffa::types::put_string_field(27u32, v, buf);
         }
     }
     fn merge_field(
@@ -2784,6 +2820,19 @@ impl ::buffa::Message for DIDDocument {
                     ctx,
                 )?;
             }
+            27u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.capability_delegation.push(__elem);
+            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
@@ -2818,5 +2867,6 @@ impl ::buffa::Message for DIDDocument {
         self.nonce = ::core::option::Option::None;
         self.eudi_level_of_assurance = ::core::default::Default::default();
         self.eudi_schema_version = ::core::default::Default::default();
+        ::buffa::ProtoList::clear(&mut self.capability_delegation);
     }
 }

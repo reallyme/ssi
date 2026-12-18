@@ -232,7 +232,11 @@ pub(crate) fn validate_projection_for_format(
                     errors.push(projection_issue(DidValidationLocation::UpdatePolicy));
                 }
 
-                if doc.capability_invocation != core_allowed {
+                let invocation = match format {
+                    CoreFormat::PublicV1 => crate::wire::invocation_projection(core).ok(),
+                    CoreFormat::ProjectionBound => Some(core_allowed),
+                };
+                if invocation.as_ref() != Some(&doc.capability_invocation) {
                     errors.push(projection_issue(DidValidationLocation::Relationship));
                 }
 

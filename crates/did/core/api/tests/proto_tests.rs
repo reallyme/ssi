@@ -50,7 +50,7 @@ fn proto_roundtrip_preserves_did_document() {
     let (doc, _ks) = create_did(cfg, did).expect("create_did failed");
 
     // Sanity: core fields
-    assert!(doc.id.starts_with("did:me:me1"));
+    assert!(doc.id.starts_with("did:me:bcna"));
     assert_ne!(doc.id, did);
     assert!(!doc.current_core.is_empty());
     assert!(!doc.core_cbor.is_empty());

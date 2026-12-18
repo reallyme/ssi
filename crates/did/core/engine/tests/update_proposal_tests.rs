@@ -293,7 +293,7 @@ fn rejects_proposal_and_signing_input_substitution() {
 }
 
 #[test]
-fn public_v1_preserves_category_five_requirement_at_submission() {
+fn public_v1_uses_the_preceding_explicit_key_policy() {
     let fixture = Fixture::new(1, true);
     let previous = &fixture.previous;
     let proposal = DidUpdateProposal::prepare_public_v1(options(previous), |_| None).unwrap();
@@ -305,10 +305,9 @@ fn public_v1_preserves_category_five_requirement_at_submission() {
     let ed = fixture.attest(ED25519, CryptoAlgorithm::Ed25519, proposal.signing_input());
     let pq = fixture.attest(ML_DSA, CryptoAlgorithm::MlDsa87, proposal.signing_input());
     assert!(reopen.verify_attestation(&ed).is_ok());
-    assert_eq!(
-        reopen.finalize(vec![ed], env()).err(),
-        Some(UpdateError::PolicyViolation)
-    );
+    let classical = reopen.finalize(vec![ed], env()).unwrap();
+    assert!(validate_public_did_document_transition(previous, &classical, env()).ok);
+    assert!(classical.capability_invocation.is_empty());
     let final_document = proposal.finalize(vec![pq], env()).unwrap();
     assert!(validate_public_did_document_transition(previous, &final_document, env()).ok);
 }

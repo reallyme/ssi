@@ -254,8 +254,9 @@ impl<'a> ::buffa::MessageName for VerificationMethodView<'a> {
 ::buffa::impl_default_view_instance!(VerificationMethodView);
 ::buffa::impl_view_reborrow!(VerificationMethodView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(VerificationMethodView);
-/// Service endpoint projected from CoreService. google.protobuf.Value preserves
-/// the did:me/DID Core serviceEndpoint model: URI string, object, or array.
+/// Service endpoint projected from CoreService as a URI, object or array.
+/// Value uses IEEE 754 numbers. Use the original CoreEnvelope for signed
+/// endpoints that need exact DAG-CBOR integers or other CBOR values.
 #[derive(Clone, Default)]
 pub struct ServiceView<'a> {
     /// Field 1: `id`
@@ -451,7 +452,9 @@ impl<'a> ::buffa::MessageName for ServiceView<'a> {
 ::buffa::impl_default_view_instance!(ServiceView);
 ::buffa::impl_view_reborrow!(ServiceView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(ServiceView);
-/// Signature over UTF8("did:me:v1:core") || canonical_core_cbor.
+/// Signature over the DID format's domain tag followed by canonical DAG-CBOR
+/// core bytes. The previous accepted update policy authorizes a successor.
+/// Method specification v1 uses the fixed signing domain "did:me:v2:core".
 #[derive(Clone, Default)]
 pub struct AttestationView<'a> {
     /// MUST match the referenced verification method algorithm.
@@ -630,7 +633,7 @@ pub struct DataIntegrityProofView<'a> {
     ///
     /// Field 1: `type`
     pub r#type: &'a str,
-    /// "es256-jws-cid-2025"
+    /// v1 CID proof suite defined by the did:me specification.
     ///
     /// Field 2: `cryptosuite`
     pub cryptosuite: &'a str,
@@ -1588,7 +1591,7 @@ impl<'a> ::buffa::MessageName for UpdatePolicyView<'a> {
 ::buffa::impl_default_view_instance!(UpdatePolicyView);
 ::buffa::impl_view_reborrow!(UpdatePolicyView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(UpdatePolicyView);
-/// DID Document projection for the did:me v1 default profile. Validation must
+/// DID Document projection for the did:me method. Validation must
 /// be performed against core_cbor/current_core and attestations, not by trusting
 /// this projection alone.
 #[derive(Clone, Default)]
@@ -1629,7 +1632,7 @@ pub struct DIDDocumentView<'a> {
     ///
     /// Field 10: `prev`
     pub prev: ::core::option::Option<&'a str>,
-    /// CIDv1 (dag-cbor, sha2-256, base32) of the core snapshot.
+    /// Lowercase base32 CIDv1 (dag-cbor, sha2-512).
     ///
     /// Field 11: `current_core`
     pub current_core: &'a str,
@@ -1650,6 +1653,8 @@ pub struct DIDDocumentView<'a> {
     pub authentication: ::buffa::sensitive::RepeatedView<'a, &'a str>,
     /// Field 16: `assertion_method`
     pub assertion_method: ::buffa::sensitive::RepeatedView<'a, &'a str>,
+    /// Project from the signed authority service, when supported.
+    ///
     /// Field 17: `capability_invocation`
     pub capability_invocation: ::buffa::sensitive::RepeatedView<'a, &'a str>,
     /// Field 18: `key_agreement`
@@ -1689,6 +1694,10 @@ pub struct DIDDocumentView<'a> {
     ///
     /// Field 26: `eudi_schema_version`
     pub eudi_schema_version: &'a str,
+    /// Project from the signed authority service, when supported.
+    ///
+    /// Field 27: `capability_delegation`
+    pub capability_delegation: ::buffa::sensitive::RepeatedView<'a, &'a str>,
 }
 impl<'a> ::core::fmt::Debug for DIDDocumentView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -1719,6 +1728,7 @@ impl<'a> ::core::fmt::Debug for DIDDocumentView<'a> {
             .field("nonce", &::core::format_args!("[REDACTED]"))
             .field("eudi_level_of_assurance", &::core::format_args!("[REDACTED]"))
             .field("eudi_schema_version", &::core::format_args!("[REDACTED]"))
+            .field("capability_delegation", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -1761,6 +1771,7 @@ impl<'a> ::buffa::sensitive::Zeroize for DIDDocumentView<'a> {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.attestations);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.proof);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.domain_verification);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.capability_delegation);
     }
 }
 impl<'a> ::buffa::sensitive::ZeroizeOnDrop for DIDDocumentView<'a> {}
@@ -2109,6 +2120,17 @@ impl<'a> ::buffa::MessageView<'a> for DIDDocumentView<'a> {
                         )?,
                     );
             }
+            27u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.capability_delegation.push(__elem);
+            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
@@ -2233,6 +2255,11 @@ impl<'a> ::buffa::MessageView<'a> for DIDDocumentView<'a> {
         __owned.eudi_schema_version = ::buffa::ProtoString::copy_from_str(
             self.eudi_schema_version,
         );
+        __owned.capability_delegation = self
+            .capability_delegation
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
         ::core::result::Result::Ok(__owned)
     }
 }
@@ -2364,6 +2391,9 @@ impl<'a> ::buffa::ViewEncode<'a> for DIDDocumentView<'a> {
                     + ::buffa::types::string_encoded_len(&self.eudi_schema_version)
                         as u64;
         }
+        for v in &self.capability_delegation {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -2486,6 +2516,9 @@ impl<'a> ::buffa::ViewEncode<'a> for DIDDocumentView<'a> {
         }
         if !self.eudi_schema_version.is_empty() {
             ::buffa::types::put_string_field(26u32, &self.eudi_schema_version, buf);
+        }
+        for v in &self.capability_delegation {
+            ::buffa::types::put_string_field(27u32, v, buf);
         }
     }
 }

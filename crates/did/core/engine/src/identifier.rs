@@ -6,25 +6,22 @@ use crate::{CoreVerificationMethod, UpdatePolicy};
 use identity_core_primitives::algorithm_map::alg_to_did_alg_str;
 use identity_core_primitives::Algorithm;
 use reallyme_codec::cbor::{encode_dag_cbor, CborValue};
-use reallyme_crypto::sha2::digest as sha2_256_digest;
+use reallyme_crypto::sha2::digest_sha2_512;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
+use zeroize::Zeroizing;
 
 use crate::error::DidCoreError;
 
-mod bech32;
-
-use bech32::{bech32_encode, decode_bech32_payload};
-
 const DID_ME_PREFIX: &str = "did:me:";
-const DID_ME_HRP: &str = "me";
-const IDENTIFIER_PAYLOAD_LEN: usize = 16;
+const IDENTIFIER_PAYLOAD_LEN: usize = 64;
+const MULTIHASH_PREFIX: &[u8; 2] = &[0x13, 0x40];
+const IDENTIFIER_TEXT_LEN: usize = 107;
+
 /// Domain-separation tag for deterministic did:me genesis identifiers.
-pub const GENESIS_DOMAIN_TAG: &[u8] = b"did:me:v1:genesis";
-/// Domain-separation tag for did:me core attestations.
-///
-/// Re-exported from the core engine so signing and verification share one definition.
-pub const CORE_SIGNATURE_DOMAIN_TAG: &[u8] = b"did:me:v1:core";
+pub const GENESIS_DOMAIN_TAG: &[u8] = b"did:me:v2:genesis-sha512";
+/// Fixed wire domain for did:me v1 core attestations.
+pub const CORE_SIGNATURE_DOMAIN_TAG: &[u8] = b"did:me:v2:core";
 /// Required nonce length for did:me v1 genesis bindings.
 pub const GENESIS_NONCE_LEN: usize = 16;
 
@@ -34,15 +31,15 @@ pub const GENESIS_NONCE_LEN: usize = 16;
 pub enum DidMeErrorReason {
     /// The DID did not start with the required method prefix.
     InvalidPrefix,
-    /// The Bech32 human-readable part was not the did:me v1 `me` HRP.
+    /// Retained error code for an earlier identifier prefix.
     InvalidHrp,
-    /// The method-specific identifier contained characters outside Bech32.
+    /// The method-specific identifier contained characters outside lowercase base32.
     InvalidCharacter,
-    /// The Bech32 checksum did not verify.
+    /// Retained error code for an earlier identifier checksum.
     InvalidChecksum,
-    /// The Bech32 data payload was malformed or used non-zero padding.
+    /// The multihash was malformed or used nonzero padding.
     InvalidData,
-    /// The decoded identifier payload was not the did:me v1 16-byte payload.
+    /// The identifier did not have the length required by the SHA-512 format.
     InvalidPayloadLength,
     /// The genesis nonce was missing or did not have the did:me v1 length.
     InvalidGenesisNonce,
@@ -56,7 +53,7 @@ pub enum DidMeErrorReason {
     GenesisIdentifierMismatch,
     /// Canonical DAG-CBOR encoding failed.
     CanonicalEncoding,
-    /// The method-specific identifier exceeded the Bech32 length limit.
+    /// Retained error code for an earlier identifier length limit.
     IdentifierTooLong,
 }
 
@@ -127,7 +124,7 @@ mod proto_error_tests;
 /// Decoded did:me method-specific identifier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DidMeIdentifier {
-    /// The 16-byte genesis payload encoded in the Bech32 data part.
+    /// The full SHA-512 genesis commitment.
     pub payload: [u8; IDENTIFIER_PAYLOAD_LEN],
 }
 
@@ -189,7 +186,7 @@ pub fn genesis_binding_cbor(
     encode_dag_cbor(&value).map_err(|_| DidMeError::new(DidMeErrorReason::CanonicalEncoding))
 }
 
-/// Derive the fixed 128-bit did:me identifier payload from a canonical GenesisBinding.
+/// Derive the full SHA-512 did:me identifier payload from a canonical GenesisBinding.
 pub fn derive_identifier_payload(
     binding_cbor: &[u8],
 ) -> Result<[u8; IDENTIFIER_PAYLOAD_LEN], DidMeError> {
@@ -197,14 +194,10 @@ pub fn derive_identifier_payload(
         .len()
         .checked_add(binding_cbor.len())
         .ok_or(DidMeError::new(DidMeErrorReason::CanonicalEncoding))?;
-    let mut input = Vec::with_capacity(capacity);
+    let mut input = Zeroizing::new(Vec::with_capacity(capacity));
     input.extend_from_slice(GENESIS_DOMAIN_TAG);
     input.extend_from_slice(binding_cbor);
-
-    let digest = sha2_256_digest(&input);
-    let mut payload = [0u8; IDENTIFIER_PAYLOAD_LEN];
-    payload.copy_from_slice(&digest.as_bytes()[..IDENTIFIER_PAYLOAD_LEN]);
-    Ok(payload)
+    Ok(digest_sha2_512(&input).into_bytes())
 }
 
 /// Generate the did:me DID bound to a sequence-one genesis binding.
@@ -214,10 +207,12 @@ pub fn generate_did_me(
     controller_keys: &[CoreVerificationMethod],
 ) -> Result<String, DidMeError> {
     validate_genesis_update_policy(update_policy)?;
-    let binding = genesis_binding_cbor(nonce, update_policy, controller_keys)?;
+    let binding = Zeroizing::new(genesis_binding_cbor(nonce, update_policy, controller_keys)?);
     let payload = derive_identifier_payload(&binding)?;
-    let bech32 = bech32_encode(DID_ME_HRP, &payload)?;
-    Ok(format!("{DID_ME_PREFIX}{bech32}"))
+    let mut multihash = [0; 66];
+    multihash[..2].copy_from_slice(MULTIHASH_PREFIX);
+    multihash[2..].copy_from_slice(&payload);
+    Ok([DID_ME_PREFIX, &crate::hashing::base32_multibase(&multihash)].concat())
 }
 
 /// Verify a did:me DID against a decoded genesis core CBOR value.
@@ -244,11 +239,26 @@ pub fn parse_did_me(did: &str) -> Result<DidMeIdentifier, DidMeError> {
     let method_specific = did
         .strip_prefix(DID_ME_PREFIX)
         .ok_or(DidMeError::new(DidMeErrorReason::InvalidPrefix))?;
-    let fixed_payload = decode_bech32_payload(method_specific, DID_ME_HRP)?;
-
-    Ok(DidMeIdentifier {
-        payload: fixed_payload,
-    })
+    if method_specific.len() != IDENTIFIER_TEXT_LEN {
+        return Err(DidMeError::new(DidMeErrorReason::InvalidPayloadLength));
+    }
+    let encoded = method_specific
+        .strip_prefix('b')
+        .ok_or(DidMeError::new(DidMeErrorReason::InvalidData))?;
+    if !encoded
+        .bytes()
+        .all(|byte| matches!(byte, b'a'..=b'z' | b'2'..=b'7'))
+    {
+        return Err(DidMeError::new(DidMeErrorReason::InvalidCharacter));
+    }
+    let bytes = data_encoding::BASE32_NOPAD
+        .decode(encoded.to_ascii_uppercase().as_bytes())
+        .map_err(|_| DidMeError::new(DidMeErrorReason::InvalidData))?;
+    let payload = bytes
+        .strip_prefix(MULTIHASH_PREFIX)
+        .and_then(|digest| digest.try_into().ok())
+        .ok_or(DidMeError::new(DidMeErrorReason::InvalidData))?;
+    Ok(DidMeIdentifier { payload })
 }
 
 /// Return true when a DID is a syntactically valid did:me v1 identifier.

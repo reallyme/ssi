@@ -356,7 +356,7 @@ fn update_for_format(
     // ----------------------------------------------------
     let core_cbor = zeroize::Zeroizing::new(encode_core(&core, format)
         .map_err(|source| UpdateError::from_component(source, UpdateError::InvalidState))?);
-    let core_cid = compute_cid_dag_cbor(&core_cbor);
+    let core_cid = compute_core_bytes_cid(&core_cbor);
 
     // ----------------------------------------------------
     // 7. Core attestations
@@ -440,7 +440,11 @@ fn update_for_format(
 
         key_history: new_history,
         verification_method: projected_verification_methods,
-        capability_invocation: core.update_policy.allowed_verification_methods.clone(),
+        capability_invocation: match format {
+            CoreFormat::PublicV1 => crate::wire::invocation_from_core_bytes(&core_cbor)
+                .map_err(|_| UpdateError::InvalidState)?,
+            CoreFormat::ProjectionBound => core.update_policy.allowed_verification_methods.clone(),
+        },
         domain_verification: merged_dv,
         attestations,
         data_integrity_proof,
