@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: me-id/didme
-          ref: 741fb7fbe3830ced6f00f1b03b18550ae542a342
+          ref: ba2966c095e8c98443cc32c57ce076005f74c46b
           path: me-id/didme
           persist-credentials: false
 
