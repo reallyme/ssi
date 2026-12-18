@@ -37,7 +37,15 @@ enum FixtureError {
 #[test]
 fn shared_v1_wire_rotates_and_closes_authenticated_mandate_roles() -> Result<(), FixtureError> {
     let source = std::env::var_os("DIDME_PROTO_ROOT").map_or_else(
-        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../../me-id/protos"),
+        || {
+            let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../../me-id");
+            let sdk = workspace.join("didme");
+            if sdk.join("vectors/did-core-transport.json").is_file() {
+                sdk
+            } else {
+                workspace.join("protos")
+            }
+        },
         std::path::PathBuf::from,
     );
     let data = std::fs::read(source.join("vectors/did-core-transport.json"))

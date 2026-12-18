@@ -4,15 +4,16 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
 set -eu
-ssi="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
-DIDME_PROTO_ROOT="${DIDME_PROTO_ROOT:-$(cd "$ssi/../../me-id/protos" && pwd)}"
+# shellcheck source=scripts/proto-workspace.sh
+. "$(dirname "$0")/proto-workspace.sh"
+DIDME_PROTO_ROOT="$(resolve_didme_proto_root)"
 export DIDME_PROTO_ROOT
 test_root="$(mktemp -d "${TMPDIR:-/tmp}/didme-mandate-interop.XXXXXX")"
 trap 'rm -rf "$test_root"' EXIT HUP INT TERM
 
 # The SDK is tested from its local checkout until its crate is published.
 # Normal SSI builds do not acquire a dependency on the sibling checkout.
-python3 - "$ssi" "$DIDME_PROTO_ROOT" "$test_root" <<'PY'
+python3 - "$SSI_ROOT" "$DIDME_PROTO_ROOT" "$test_root" <<'PY'
 import json
 import sys
 from pathlib import Path

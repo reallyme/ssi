@@ -37,10 +37,11 @@ mkdir -p \
 git archive "${BASELINE_REF}" crates/proto/proto \
   | tar -x -C "${BREAKING_ROOT}/baseline-source"
 
-ln -s "${GITHUB_ROOT}/me-id/protos" "${BREAKING_ROOT}/baseline/me-id/protos"
+DIDME_CONTRACT_ROOT="$(resolve_didme_proto_root)"
+ln -s "${DIDME_CONTRACT_ROOT}" "${BREAKING_ROOT}/baseline/me-id/protos"
 ln -s "${BREAKING_ROOT}/baseline-source/crates/proto/proto" \
   "${BREAKING_ROOT}/baseline/reallyme/ssi/crates/proto/proto"
-ln -s "${GITHUB_ROOT}/me-id/protos" "${BREAKING_ROOT}/current/me-id/protos"
+ln -s "${DIDME_CONTRACT_ROOT}" "${BREAKING_ROOT}/current/me-id/protos"
 ln -s "${SSI_ROOT}/crates/proto/proto" \
   "${BREAKING_ROOT}/current/reallyme/ssi/crates/proto/proto"
 
