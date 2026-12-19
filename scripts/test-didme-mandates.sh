@@ -34,7 +34,6 @@ base64 = "0.22"
 buffa = {{ package = "reallyme-buffa", version = "0.1.3" }}
 codec-cbor = {{ package = "reallyme-codec-cbor", version = "0.4.9" }}
 didme = {{ path = {quoted(sdk)} }}
-prost = "0.14"
 reallyme-did-core = {{ path = {quoted(ssi / "crates/did/core/engine")} }}
 reallyme-ssi-proto = {{ path = {quoted(ssi / "crates/proto")} }}
 serde = {{ version = "1", features = ["derive"] }}

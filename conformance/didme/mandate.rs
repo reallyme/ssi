@@ -22,7 +22,6 @@ use didme::mandate::{
 };
 use didme::proto::meid::mandate::v1::MandateChain as SdkChain;
 use didme::{Error, ErrorReason};
-use prost::Message as _;
 use reallyme_did_core::{DidMandatePolicy, verify_core_history};
 use reallyme_ssi_proto::generated::proto::meid::{
     did::v1::CoreEnvelope, mandate::v1::MandateChain,
@@ -181,10 +180,12 @@ fn ssi_preserves_co_parent_and_sparse_status_transport() {
         }],
         status_bundle: Some(StatusBundleEnvelope {
             canonical_cbor: vec![0xa0],
-        }),
+        })
+        .into(),
         retirement_proof: Some(RetirementProofEnvelope {
             canonical_cbor: vec![0x80],
-        }),
+        })
+        .into(),
         initial_mandate_cose: vec![vec![0xd2, 0x80]],
         non_revocation_proofs: vec![SmtNonRevocationProofEnvelope {
             mandate_cid: "co-parent-fixture".into(),
@@ -197,7 +198,7 @@ fn ssi_preserves_co_parent_and_sparse_status_transport() {
     };
     let bytes = chain.encode_to_vec();
     let ssi = MandateChain::decode_from_slice(&bytes).unwrap();
-    let relayed = SdkChain::decode(ssi.encode_to_vec().as_slice()).unwrap();
+    let relayed = SdkChain::decode_from_slice(&ssi.encode_to_vec()).unwrap();
     assert_eq!(relayed, chain);
 }
 
@@ -226,8 +227,8 @@ fn ssi_authenticates_sdk_issuer_and_mandate_bytes_then_fences_withdrawal() {
 
     let bytes = STANDARD.decode(vector.wire).unwrap();
     let transported = MandateChain::decode_from_slice(&bytes).unwrap();
-    let chain = SdkChain::decode(transported.encode_to_vec().as_slice()).unwrap();
-    let verified_bytes = SdkChain::decode(bytes.as_slice()).unwrap();
+    let chain = SdkChain::decode_from_slice(&transported.encode_to_vec()).unwrap();
+    let verified_bytes = SdkChain::decode_from_slice(&bytes).unwrap();
     assert_eq!(chain, verified_bytes);
 
     let assurance = [Assurance::PostQuantum];
