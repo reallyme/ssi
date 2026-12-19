@@ -5507,12 +5507,23 @@ pub struct AudienceInclusionProof {
     )]
     #[serde(default)]
     pub path: ::buffa::sensitive::List<crate::GuardedBytes>,
+    /// 32-byte per-leaf random salt preventing offline sibling guessing.
+    ///
+    /// Field 3: `salt`
+    #[serde(
+        rename = "salt",
+        with = "::buffa::json_helpers::bytes_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
+    )]
+    #[serde(default)]
+    pub salt: crate::GuardedBytes,
 }
 impl ::core::fmt::Debug for AudienceInclusionProof {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("AudienceInclusionProof")
             .field("index", &::core::format_args!("[REDACTED]"))
             .field("path", &::core::format_args!("[REDACTED]"))
+            .field("salt", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -5543,6 +5554,17 @@ impl AudienceInclusionProof {
         self.path = value.into();
         self
     }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::salt`] to `value`, consuming and returning `self`.
+    pub fn with_salt(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.salt);
+        self.salt = value.into();
+        self
+    }
 }
 const _: fn() = || {
     fn __requires_wipe_owner<
@@ -5550,11 +5572,13 @@ const _: fn() = || {
     >() {}
     __requires_wipe_owner::<crate::GuardedBytes>();
     __requires_wipe_owner::<::buffa::sensitive::List<crate::GuardedBytes>>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
 };
 impl ::buffa::sensitive::Zeroize for AudienceInclusionProof {
     fn zeroize(&mut self) {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.index);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.path);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.salt);
     }
 }
 impl ::buffa::sensitive::ZeroizeOnDrop for AudienceInclusionProof {}
@@ -5589,6 +5613,9 @@ impl ::buffa::Message for AudienceInclusionProof {
         for v in self.path.iter() {
             size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
         }
+        if !self.salt.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.salt) as u64;
+        }
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -5603,6 +5630,9 @@ impl ::buffa::Message for AudienceInclusionProof {
         }
         for v in self.path.iter() {
             ::buffa::types::put_shared_bytes_field(2u32, v, buf);
+        }
+        if !self.salt.is_empty() {
+            ::buffa::types::put_shared_bytes_field(3u32, &self.salt, buf);
         }
     }
     fn merge_field(
@@ -5636,6 +5666,13 @@ impl ::buffa::Message for AudienceInclusionProof {
                 )?;
                 self.path.push(__elem);
             }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.salt = ::buffa::types::decode_bytes_to_ctx(buf, ctx)?;
+            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
@@ -5646,6 +5683,7 @@ impl ::buffa::Message for AudienceInclusionProof {
         ::buffa::sensitive::Zeroize::zeroize(self);
         self.index = 0u64;
         ::buffa::ProtoList::clear(&mut self.path);
+        self.salt = ::core::default::Default::default();
     }
 }
 impl<'de> ::serde::Deserialize<'de> for AudienceInclusionProof {
@@ -5691,6 +5729,7 @@ impl<'de> ::serde::Deserialize<'de> for AudienceInclusionProof {
                 let mut __r = <AudienceInclusionProof as ::core::default::Default>::default();
                 let mut __f_index = false;
                 let mut __f_path = false;
+                let mut __f_salt = false;
                 #[allow(clippy::never_loop)]
                 while let ::core::option::Option::Some(key) = map
                     .next_key::<::buffa::alloc::string::String>()?
@@ -5753,6 +5792,32 @@ impl<'de> ::serde::Deserialize<'de> for AudienceInclusionProof {
                             };
                             ::buffa::sensitive::Zeroize::zeroize(&mut __r.path);
                             __r.path = value;
+                        }
+                        "salt" => {
+                            if __f_salt {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("salt"),
+                                );
+                            }
+                            __f_salt = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::GuardedBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::GuardedBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.salt);
+                            __r.salt = value;
                         }
                         _ => {
                             map.next_value::<::serde::de::IgnoredAny>()?;

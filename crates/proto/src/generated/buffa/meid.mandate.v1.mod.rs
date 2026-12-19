@@ -57,46 +57,46 @@ pub mod __buffa {
     }
 }
 #[doc(inline)]
-pub use self::__buffa::view::SignedMandateEnvelopeView;
-#[doc(inline)]
-pub use self::__buffa::view::MandateChainView;
-#[doc(inline)]
-pub use self::__buffa::view::SmtNonRevocationProofEnvelopeView;
-#[doc(inline)]
-pub use self::__buffa::view::RuleDisclosureView;
-#[doc(inline)]
-pub use self::__buffa::view::ClaimDisclosureView;
-#[doc(inline)]
-pub use self::__buffa::view::ZkProofEnvelopeView;
-#[doc(inline)]
-pub use self::__buffa::view::DisclosedMandateEnvelopeView;
-#[doc(inline)]
-pub use self::__buffa::view::SignedStatusCheckpointEnvelopeView;
-#[doc(inline)]
-pub use self::__buffa::view::StatusMembershipEnvelopeView;
-#[doc(inline)]
-pub use self::__buffa::view::StatusBundleEnvelopeView;
-#[doc(inline)]
-pub use self::__buffa::view::SignedStatusRequestEnvelopeView;
-#[doc(inline)]
-pub use self::__buffa::view::RetirementProofEnvelopeView;
-#[doc(inline)]
-pub use self::__buffa::view::AudienceScopeView;
+pub use self::__buffa::register_types;
 #[doc(inline)]
 pub use self::__buffa::view::AudienceAllowlistView;
 #[doc(inline)]
-pub use self::__buffa::view::AudienceMerkleTreeView;
-#[doc(inline)]
 pub use self::__buffa::view::AudienceInclusionProofView;
 #[doc(inline)]
-pub use self::__buffa::view::MandateReceiptEnvelopeView;
+pub use self::__buffa::view::AudienceMerkleTreeView;
+#[doc(inline)]
+pub use self::__buffa::view::AudienceScopeView;
+#[doc(inline)]
+pub use self::__buffa::view::ClaimDisclosureView;
+#[doc(inline)]
+pub use self::__buffa::view::DisclosedMandateEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::MandateChainView;
 #[doc(inline)]
 pub use self::__buffa::view::MandateIssuanceKeyView;
 #[doc(inline)]
 pub use self::__buffa::view::MandateIssuancePolicyView;
 #[doc(inline)]
-pub use self::__buffa::view::MandateProofView;
-#[doc(inline)]
 pub use self::__buffa::view::MandateProofSetView;
 #[doc(inline)]
-pub use self::__buffa::register_types;
+pub use self::__buffa::view::MandateProofView;
+#[doc(inline)]
+pub use self::__buffa::view::MandateReceiptEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::RetirementProofEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::RuleDisclosureView;
+#[doc(inline)]
+pub use self::__buffa::view::SignedMandateEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::SignedStatusCheckpointEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::SignedStatusRequestEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::SmtNonRevocationProofEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::StatusBundleEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::StatusMembershipEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::ZkProofEnvelopeView;

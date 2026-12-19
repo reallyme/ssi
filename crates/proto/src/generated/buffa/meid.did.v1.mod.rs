@@ -37,6 +37,10 @@ pub mod __buffa {
         reg.register_json_any(super::__VERIFICATION_METHOD_JSON_ANY);
         reg.register_json_any(super::__SERVICE_JSON_ANY);
         reg.register_json_any(super::__MESSAGING_SERVICE_ENDPOINT_JSON_ANY);
+        reg.register_json_any(super::__PAYMENT_SERVICE_ENDPOINT_JSON_ANY);
+        reg.register_json_any(super::__PREDECESSOR_SERVICE_ENDPOINT_JSON_ANY);
+        reg.register_json_any(super::__SUCCESSOR_SERVICE_ENDPOINT_JSON_ANY);
+        reg.register_json_any(super::__SIGNED_X509BINDING_ENVELOPE_JSON_ANY);
         reg.register_json_any(super::__AUTHORITY_SERVICE_ENDPOINT_JSON_ANY);
         reg.register_json_any(super::__MANDATE_STATUS_SERVICE_ENDPOINT_JSON_ANY);
         reg.register_json_any(super::__DELEGATION_RETIREMENT_JSON_ANY);
@@ -51,6 +55,8 @@ pub mod __buffa {
         reg.register_json_any(super::__GENESIS_BINDING_JSON_ANY);
         reg.register_json_any(super::__CORE_ENVELOPE_JSON_ANY);
         reg.register_json_any(super::__DID_HEAD_JSON_ANY);
+        reg.register_json_any(super::__HEAD_RECORD_JSON_ANY);
+        reg.register_json_any(super::__HEAD_ATTESTATION_JSON_ANY);
         reg.register_json_any(super::__DID_RESOLUTION_METADATA_JSON_ANY);
         reg.register_json_any(super::__DID_DOCUMENT_METADATA_JSON_ANY);
         reg.register_json_any(super::__DID_RESOLUTION_RESULT_JSON_ANY);
@@ -58,48 +64,60 @@ pub mod __buffa {
     }
 }
 #[doc(inline)]
-pub use self::__buffa::view::CoreKeyView;
-#[doc(inline)]
-pub use self::__buffa::view::VerificationMethodView;
-#[doc(inline)]
-pub use self::__buffa::view::ServiceView;
-#[doc(inline)]
-pub use self::__buffa::view::MessagingServiceEndpointView;
-#[doc(inline)]
-pub use self::__buffa::view::AuthorityServiceEndpointView;
-#[doc(inline)]
-pub use self::__buffa::view::MandateStatusServiceEndpointView;
-#[doc(inline)]
-pub use self::__buffa::view::DelegationRetirementView;
-#[doc(inline)]
-pub use self::__buffa::view::X509BindingServiceEndpointView;
+pub use self::__buffa::register_types;
 #[doc(inline)]
 pub use self::__buffa::view::AttestationView;
 #[doc(inline)]
-pub use self::__buffa::view::DataIntegrityProofView;
+pub use self::__buffa::view::AuthorityServiceEndpointView;
 #[doc(inline)]
-pub use self::__buffa::view::DomainVerificationView;
+pub use self::__buffa::view::CoreEnvelopeView;
 #[doc(inline)]
-pub use self::__buffa::view::DNSBindingView;
-#[doc(inline)]
-pub use self::__buffa::view::WellKnownBindingView;
-#[doc(inline)]
-pub use self::__buffa::view::UpdatePolicyView;
+pub use self::__buffa::view::CoreKeyView;
 #[doc(inline)]
 pub use self::__buffa::view::CoreView;
 #[doc(inline)]
-pub use self::__buffa::view::GenesisBindingView;
+pub use self::__buffa::view::DIDDocumentMetadataView;
 #[doc(inline)]
-pub use self::__buffa::view::CoreEnvelopeView;
+pub use self::__buffa::view::DIDDocumentView;
 #[doc(inline)]
 pub use self::__buffa::view::DIDHeadView;
 #[doc(inline)]
 pub use self::__buffa::view::DIDResolutionMetadataView;
 #[doc(inline)]
-pub use self::__buffa::view::DIDDocumentMetadataView;
-#[doc(inline)]
 pub use self::__buffa::view::DIDResolutionResultView;
 #[doc(inline)]
-pub use self::__buffa::view::DIDDocumentView;
+pub use self::__buffa::view::DNSBindingView;
 #[doc(inline)]
-pub use self::__buffa::register_types;
+pub use self::__buffa::view::DataIntegrityProofView;
+#[doc(inline)]
+pub use self::__buffa::view::DelegationRetirementView;
+#[doc(inline)]
+pub use self::__buffa::view::DomainVerificationView;
+#[doc(inline)]
+pub use self::__buffa::view::GenesisBindingView;
+#[doc(inline)]
+pub use self::__buffa::view::HeadAttestationView;
+#[doc(inline)]
+pub use self::__buffa::view::HeadRecordView;
+#[doc(inline)]
+pub use self::__buffa::view::MandateStatusServiceEndpointView;
+#[doc(inline)]
+pub use self::__buffa::view::MessagingServiceEndpointView;
+#[doc(inline)]
+pub use self::__buffa::view::PaymentServiceEndpointView;
+#[doc(inline)]
+pub use self::__buffa::view::PredecessorServiceEndpointView;
+#[doc(inline)]
+pub use self::__buffa::view::ServiceView;
+#[doc(inline)]
+pub use self::__buffa::view::SignedX509BindingEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::SuccessorServiceEndpointView;
+#[doc(inline)]
+pub use self::__buffa::view::UpdatePolicyView;
+#[doc(inline)]
+pub use self::__buffa::view::VerificationMethodView;
+#[doc(inline)]
+pub use self::__buffa::view::WellKnownBindingView;
+#[doc(inline)]
+pub use self::__buffa::view::X509BindingServiceEndpointView;

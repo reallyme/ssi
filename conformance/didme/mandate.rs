@@ -203,6 +203,46 @@ fn ssi_preserves_co_parent_and_sparse_status_transport() {
 }
 
 #[test]
+fn ssi_round_trips_salted_audience_proofs() {
+    use didme::mandate::{
+        AudienceProof, AudienceScope, build_audience_merkle_tree, verify_audience_proof,
+    };
+    use didme::proto::meid::mandate::v1::AudienceInclusionProof as SdkAudienceProof;
+    use reallyme_ssi_proto::generated::proto::meid::mandate::v1::AudienceInclusionProof;
+
+    let audience = "https://procurement.example";
+    let (scope, _, proofs) =
+        build_audience_merkle_tree(&[("https://other.example", [11; 32]), (audience, [23; 32])])
+            .unwrap();
+    let AudienceScope::Merkle { root, size } = scope else {
+        panic!("an audience tree must supply its Merkle root");
+    };
+    let proof = &proofs[1];
+    let wire = SdkAudienceProof {
+        index: proof.index,
+        path: proof.path.iter().map(|hash| hash.to_vec()).collect(),
+        salt: proof.salt.to_vec(),
+    }
+    .encode_to_vec();
+    let relayed = AudienceInclusionProof::decode_from_slice(&wire).unwrap();
+    assert_eq!(relayed.salt.as_ref(), &proof.salt);
+    assert_eq!(relayed.encode_to_vec(), wire);
+    let returned = SdkAudienceProof::decode_from_slice(&relayed.encode_to_vec()).unwrap();
+    let mut checked = AudienceProof {
+        index: returned.index,
+        path: returned
+            .path
+            .iter()
+            .map(|hash| hash.as_slice().try_into().unwrap())
+            .collect(),
+        salt: returned.salt.as_slice().try_into().unwrap(),
+    };
+    assert!(verify_audience_proof(audience, &checked, &root, size));
+    checked.salt = [0; 32];
+    assert!(!verify_audience_proof(audience, &checked, &root, size));
+}
+
+#[test]
 fn ssi_authenticates_sdk_issuer_and_mandate_bytes_then_fences_withdrawal() {
     let root = std::path::PathBuf::from(std::env::var_os("DIDME_PROTO_ROOT").unwrap());
     let vector: Vector = serde_json::from_slice(

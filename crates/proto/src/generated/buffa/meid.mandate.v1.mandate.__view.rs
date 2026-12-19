@@ -3023,12 +3023,17 @@ pub struct AudienceInclusionProofView<'a> {
     pub index: u64,
     /// Field 2: `path`
     pub path: ::buffa::sensitive::RepeatedView<'a, &'a [u8]>,
+    /// 32-byte per-leaf random salt preventing offline sibling guessing.
+    ///
+    /// Field 3: `salt`
+    pub salt: &'a [u8],
 }
 impl<'a> ::core::fmt::Debug for AudienceInclusionProofView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("AudienceInclusionProofView")
             .field("index", &::core::format_args!("[REDACTED]"))
             .field("path", &::core::format_args!("[REDACTED]"))
+            .field("salt", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -3081,6 +3086,13 @@ impl<'a> ::buffa::MessageView<'a> for AudienceInclusionProofView<'a> {
                 )?;
                 view.index = ::buffa::types::decode_uint64(&mut cur)?;
             }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.salt = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
             2u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -3128,6 +3140,7 @@ impl<'a> ::buffa::MessageView<'a> for AudienceInclusionProofView<'a> {
             .iter()
             .map(|b| ::core::convert::Into::into((b).to_vec()))
             .collect();
+        __owned.salt = ::core::convert::Into::into((self.salt).to_vec());
         ::core::result::Result::Ok(__owned)
     }
 }
@@ -3142,6 +3155,9 @@ impl<'a> ::buffa::ViewEncode<'a> for AudienceInclusionProofView<'a> {
         }
         for v in &self.path {
             size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
+        }
+        if !self.salt.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.salt) as u64;
         }
         ::buffa::saturate_size(size)
     }
@@ -3158,6 +3174,9 @@ impl<'a> ::buffa::ViewEncode<'a> for AudienceInclusionProofView<'a> {
         }
         for v in &self.path {
             ::buffa::types::put_shared_bytes_field(2u32, v, buf);
+        }
+        if !self.salt.is_empty() {
+            ::buffa::types::put_shared_bytes_field(3u32, &self.salt, buf);
         }
     }
 }

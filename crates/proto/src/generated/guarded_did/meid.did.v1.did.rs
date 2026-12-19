@@ -676,6 +676,10 @@ impl ::buffa::Message for Attestation {
     }
 }
 /// Optional, non-authoritative Data Integrity proof over currentCore.
+/// Supports compact JWS (es256-jws-cid-2025, ed25519-jws-cid-2026,
+/// mldsa87-jws-cid-2026, slh-dsa-sha2-128s-jws-cid-2026,
+/// slh-dsa-shake-128s-jws-cid-2026, slh-dsa-shake-256s-jws-cid-2026,
+/// slh-dsa-sha2-256s-jws-cid-2026) or tagged COSE_Sign1 (cose-sign1-cid-2026).
 #[derive(Clone, PartialEq, Default)]
 pub struct DataIntegrityProof {
     /// "DataIntegrityProof"
@@ -702,6 +706,10 @@ pub struct DataIntegrityProof {
     ///
     /// Field 6: `proof_purpose`
     pub proof_purpose: ::buffa_types::sensitive::SecretString,
+    /// Optional COSE_Sign1 envelope over the currentCore CID string.
+    ///
+    /// Field 7: `cose_sign1`
+    pub cose_sign1: ::core::option::Option<crate::GuardedBytes>,
 }
 impl ::core::fmt::Debug for DataIntegrityProof {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -712,6 +720,7 @@ impl ::core::fmt::Debug for DataIntegrityProof {
             .field("created", &::core::format_args!("[REDACTED]"))
             .field("jws", &::core::format_args!("[REDACTED]"))
             .field("proof_purpose", &::core::format_args!("[REDACTED]"))
+            .field("cose_sign1", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -789,6 +798,17 @@ impl DataIntegrityProof {
         self.proof_purpose = value.into();
         self
     }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::cose_sign1`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_cose_sign1(
+        mut self,
+        value: impl ::core::convert::Into<crate::GuardedBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.cose_sign1);
+        self.cose_sign1 = ::core::option::Option::Some(value.into());
+        self
+    }
 }
 const _: fn() = || {
     fn __requires_wipe_owner<
@@ -800,6 +820,7 @@ const _: fn() = || {
     __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
     __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
     __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
+    __requires_wipe_owner::<crate::GuardedBytes>();
 };
 impl ::buffa::sensitive::Zeroize for DataIntegrityProof {
     fn zeroize(&mut self) {
@@ -809,6 +830,7 @@ impl ::buffa::sensitive::Zeroize for DataIntegrityProof {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.created);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.jws);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.proof_purpose);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.cose_sign1);
     }
 }
 impl ::buffa::sensitive::ZeroizeOnDrop for DataIntegrityProof {}
@@ -859,6 +881,9 @@ impl ::buffa::Message for DataIntegrityProof {
             size
                 += 1u64 + ::buffa::types::string_encoded_len(&self.proof_purpose) as u64;
         }
+        if let ::core::option::Option::Some(ref v) = self.cose_sign1 {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
+        }
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -885,6 +910,9 @@ impl ::buffa::Message for DataIntegrityProof {
         }
         if !self.proof_purpose.is_empty() {
             ::buffa::types::put_string_field(6u32, &self.proof_purpose, buf);
+        }
+        if let ::core::option::Option::Some(ref v) = self.cose_sign1 {
+            ::buffa::types::put_shared_bytes_field(7u32, v, buf);
         }
     }
     fn merge_field(
@@ -943,6 +971,15 @@ impl ::buffa::Message for DataIntegrityProof {
                 )?;
                 self.proof_purpose = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
             }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.cose_sign1 = ::core::option::Option::Some(
+                    ::buffa::types::decode_bytes_to_ctx(buf, ctx)?,
+                );
+            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
@@ -957,6 +994,7 @@ impl ::buffa::Message for DataIntegrityProof {
         self.created = ::core::default::Default::default();
         self.jws = ::core::default::Default::default();
         self.proof_purpose = ::core::default::Default::default();
+        self.cose_sign1 = ::core::option::Option::None;
     }
 }
 #[derive(Clone, PartialEq, Default)]
@@ -967,10 +1005,14 @@ pub struct DomainVerification {
     pub r#type: ::buffa_types::sensitive::SecretString,
     /// Field 2: `domain`
     pub domain: ::buffa_types::sensitive::SecretString,
-    /// REQUIRED: "dns" or "wellknown" (did:me spec Section 15.4).
+    /// Required by did:me spec Section 9.3. This view carries "dns" or "wellknown".
     ///
     /// Field 3: `method`
     pub method: ::buffa_types::sensitive::SecretString,
+    /// Optional method-specific reference in the non-authoritative DID Document projection.
+    ///
+    /// Field 6: `proof_url`
+    pub proof_url: ::core::option::Option<::buffa_types::sensitive::SecretString>,
     pub binding: ::core::option::Option<__buffa::oneof::domain_verification::Binding>,
 }
 impl ::core::fmt::Debug for DomainVerification {
@@ -979,6 +1021,7 @@ impl ::core::fmt::Debug for DomainVerification {
             .field("type", &::core::format_args!("[REDACTED]"))
             .field("domain", &::core::format_args!("[REDACTED]"))
             .field("method", &::core::format_args!("[REDACTED]"))
+            .field("proof_url", &::core::format_args!("[REDACTED]"))
             .field("binding", &::core::format_args!("[REDACTED]"))
             .finish()
     }
@@ -1024,6 +1067,17 @@ impl DomainVerification {
         self.method = value.into();
         self
     }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::proof_url`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_proof_url(
+        mut self,
+        value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.proof_url);
+        self.proof_url = ::core::option::Option::Some(value.into());
+        self
+    }
     /// Sets this oneof, wiping an earlier value before replacement.
     #[must_use]
     pub fn with_binding(
@@ -1044,12 +1098,14 @@ const _: fn() = || {
     __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
     __requires_wipe_owner::<DNSBinding>();
     __requires_wipe_owner::<WellKnownBinding>();
+    __requires_wipe_owner::<::buffa_types::sensitive::SecretString>();
 };
 impl ::buffa::sensitive::Zeroize for DomainVerification {
     fn zeroize(&mut self) {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.r#type);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.domain);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.method);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.proof_url);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.binding);
     }
 }
@@ -1108,6 +1164,9 @@ impl ::buffa::Message for DomainVerification {
                 }
             }
         }
+        if let ::core::option::Option::Some(ref v) = self.proof_url {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -1145,6 +1204,9 @@ impl ::buffa::Message for DomainVerification {
                     x.write_to(__cache, buf);
                 }
             }
+        }
+        if let ::core::option::Option::Some(ref v) = self.proof_url {
+            ::buffa::types::put_string_field(6u32, v, buf);
         }
     }
     fn merge_field(
@@ -1221,6 +1283,15 @@ impl ::buffa::Message for DomainVerification {
                     );
                 }
             }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.proof_url = ::core::option::Option::Some(
+                    ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                );
+            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
@@ -1233,6 +1304,7 @@ impl ::buffa::Message for DomainVerification {
         self.domain = ::core::default::Default::default();
         self.method = ::core::default::Default::default();
         self.binding = ::core::option::Option::None;
+        self.proof_url = ::core::option::Option::None;
     }
 }
 pub mod domain_verification {
@@ -1729,11 +1801,13 @@ pub struct DIDDocument {
     /// Field 6: `hardware_bound`
     pub hardware_bound: ::core::option::Option<bool>,
     /// Field 7: `device_model`
-    pub device_model: ::buffa_types::sensitive::SecretString,
+    pub device_model: ::core::option::Option<::buffa_types::sensitive::SecretString>,
     /// Optional: none, pin, passcode, password, fingerprint, face, iris, voice, or pattern.
     ///
     /// Field 8: `user_verification_method`
-    pub user_verification_method: ::buffa_types::sensitive::SecretString,
+    pub user_verification_method: ::core::option::Option<
+        ::buffa_types::sensitive::SecretString,
+    >,
     /// MUST equal key_history count + 1 (did:me spec Section 15.1).
     ///
     /// Field 9: `sequence`
@@ -1793,11 +1867,15 @@ pub struct DIDDocument {
     /// Optional EUDI trust-framework metadata.
     ///
     /// Field 25: `eudi_level_of_assurance`
-    pub eudi_level_of_assurance: ::buffa_types::sensitive::SecretString,
+    pub eudi_level_of_assurance: ::core::option::Option<
+        ::buffa_types::sensitive::SecretString,
+    >,
     /// Optional EUDI trust-framework metadata.
     ///
     /// Field 26: `eudi_schema_version`
-    pub eudi_schema_version: ::buffa_types::sensitive::SecretString,
+    pub eudi_schema_version: ::core::option::Option<
+        ::buffa_types::sensitive::SecretString,
+    >,
     /// Project from the signed authority service, when supported.
     ///
     /// Field 27: `capability_delegation`
@@ -1917,24 +1995,24 @@ impl DIDDocument {
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
-    ///Sets [`Self::device_model`] to `value`, consuming and returning `self`.
+    ///Sets [`Self::device_model`] to `Some(value)`, consuming and returning `self`.
     pub fn with_device_model(
         mut self,
         value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
     ) -> Self {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.device_model);
-        self.device_model = value.into();
+        self.device_model = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
-    ///Sets [`Self::user_verification_method`] to `value`, consuming and returning `self`.
+    ///Sets [`Self::user_verification_method`] to `Some(value)`, consuming and returning `self`.
     pub fn with_user_verification_method(
         mut self,
         value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
     ) -> Self {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.user_verification_method);
-        self.user_verification_method = value.into();
+        self.user_verification_method = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -2129,24 +2207,24 @@ impl DIDDocument {
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
-    ///Sets [`Self::eudi_level_of_assurance`] to `value`, consuming and returning `self`.
+    ///Sets [`Self::eudi_level_of_assurance`] to `Some(value)`, consuming and returning `self`.
     pub fn with_eudi_level_of_assurance(
         mut self,
         value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
     ) -> Self {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.eudi_level_of_assurance);
-        self.eudi_level_of_assurance = value.into();
+        self.eudi_level_of_assurance = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
-    ///Sets [`Self::eudi_schema_version`] to `value`, consuming and returning `self`.
+    ///Sets [`Self::eudi_schema_version`] to `Some(value)`, consuming and returning `self`.
     pub fn with_eudi_schema_version(
         mut self,
         value: impl ::core::convert::Into<::buffa_types::sensitive::SecretString>,
     ) -> Self {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.eudi_schema_version);
-        self.eudi_schema_version = value.into();
+        self.eudi_schema_version = ::core::option::Option::Some(value.into());
         self
     }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
@@ -2300,14 +2378,11 @@ impl ::buffa::Message for DIDDocument {
         if self.hardware_bound.is_some() {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        if !self.device_model.is_empty() {
-            size += 1u64 + ::buffa::types::string_encoded_len(&self.device_model) as u64;
+        if let ::core::option::Option::Some(ref v) = self.device_model {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if !self.user_verification_method.is_empty() {
-            size
-                += 1u64
-                    + ::buffa::types::string_encoded_len(&self.user_verification_method)
-                        as u64;
+        if let ::core::option::Option::Some(ref v) = self.user_verification_method {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if self.sequence != 0u64 {
             size += 1u64 + ::buffa::types::uint64_encoded_len(self.sequence) as u64;
@@ -2387,17 +2462,11 @@ impl ::buffa::Message for DIDDocument {
         if let ::core::option::Option::Some(ref v) = self.nonce {
             size += 2u64 + ::buffa::types::bytes_encoded_len(v) as u64;
         }
-        if !self.eudi_level_of_assurance.is_empty() {
-            size
-                += 2u64
-                    + ::buffa::types::string_encoded_len(&self.eudi_level_of_assurance)
-                        as u64;
+        if let ::core::option::Option::Some(ref v) = self.eudi_level_of_assurance {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if !self.eudi_schema_version.is_empty() {
-            size
-                += 2u64
-                    + ::buffa::types::string_encoded_len(&self.eudi_schema_version)
-                        as u64;
+        if let ::core::option::Option::Some(ref v) = self.eudi_schema_version {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         for v in self.capability_delegation.iter() {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
@@ -2434,11 +2503,11 @@ impl ::buffa::Message for DIDDocument {
         if let ::core::option::Option::Some(v) = self.hardware_bound {
             ::buffa::types::put_bool_field(6u32, v, buf);
         }
-        if !self.device_model.is_empty() {
-            ::buffa::types::put_string_field(7u32, &self.device_model, buf);
+        if let ::core::option::Option::Some(ref v) = self.device_model {
+            ::buffa::types::put_string_field(7u32, v, buf);
         }
-        if !self.user_verification_method.is_empty() {
-            ::buffa::types::put_string_field(8u32, &self.user_verification_method, buf);
+        if let ::core::option::Option::Some(ref v) = self.user_verification_method {
+            ::buffa::types::put_string_field(8u32, v, buf);
         }
         if self.sequence != 0u64 {
             ::buffa::types::put_uint64_field(9u32, self.sequence, buf);
@@ -2518,11 +2587,11 @@ impl ::buffa::Message for DIDDocument {
         if let ::core::option::Option::Some(ref v) = self.nonce {
             ::buffa::types::put_shared_bytes_field(24u32, v, buf);
         }
-        if !self.eudi_level_of_assurance.is_empty() {
-            ::buffa::types::put_string_field(25u32, &self.eudi_level_of_assurance, buf);
+        if let ::core::option::Option::Some(ref v) = self.eudi_level_of_assurance {
+            ::buffa::types::put_string_field(25u32, v, buf);
         }
-        if !self.eudi_schema_version.is_empty() {
-            ::buffa::types::put_string_field(26u32, &self.eudi_schema_version, buf);
+        if let ::core::option::Option::Some(ref v) = self.eudi_schema_version {
+            ::buffa::types::put_string_field(26u32, v, buf);
         }
         for v in self.capability_delegation.iter() {
             ::buffa::types::put_string_field(27u32, v, buf);
@@ -2606,17 +2675,18 @@ impl ::buffa::Message for DIDDocument {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                self.device_model = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+                self.device_model = ::core::option::Option::Some(
+                    ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                );
             }
             8u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                self.user_verification_method = ::buffa::types::decode_string_to_ctx(
-                    buf,
-                    ctx,
-                )?;
+                self.user_verification_method = ::core::option::Option::Some(
+                    ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                );
             }
             9u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -2805,20 +2875,18 @@ impl ::buffa::Message for DIDDocument {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                self.eudi_level_of_assurance = ::buffa::types::decode_string_to_ctx(
-                    buf,
-                    ctx,
-                )?;
+                self.eudi_level_of_assurance = ::core::option::Option::Some(
+                    ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                );
             }
             26u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                self.eudi_schema_version = ::buffa::types::decode_string_to_ctx(
-                    buf,
-                    ctx,
-                )?;
+                self.eudi_schema_version = ::core::option::Option::Some(
+                    ::buffa::types::decode_string_to_ctx(buf, ctx)?,
+                );
             }
             27u32 => {
                 #[allow(unused_imports)]
@@ -2847,8 +2915,8 @@ impl ::buffa::Message for DIDDocument {
         ::buffa::ProtoList::clear(&mut self.also_known_as);
         self.biometric_protected = ::core::option::Option::None;
         self.hardware_bound = ::core::option::Option::None;
-        self.device_model = ::core::default::Default::default();
-        self.user_verification_method = ::core::default::Default::default();
+        self.device_model = ::core::option::Option::None;
+        self.user_verification_method = ::core::option::Option::None;
         self.sequence = 0u64;
         self.prev = ::core::option::Option::None;
         self.current_core = ::core::default::Default::default();
@@ -2865,8 +2933,8 @@ impl ::buffa::Message for DIDDocument {
         self.proof = ::buffa::MessageField::none();
         ::buffa::ProtoList::clear(&mut self.domain_verification);
         self.nonce = ::core::option::Option::None;
-        self.eudi_level_of_assurance = ::core::default::Default::default();
-        self.eudi_schema_version = ::core::default::Default::default();
+        self.eudi_level_of_assurance = ::core::option::Option::None;
+        self.eudi_schema_version = ::core::option::Option::None;
         ::buffa::ProtoList::clear(&mut self.capability_delegation);
     }
 }

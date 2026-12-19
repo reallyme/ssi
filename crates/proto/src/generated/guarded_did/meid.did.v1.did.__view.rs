@@ -627,6 +627,10 @@ impl<'a> ::buffa::MessageName for AttestationView<'a> {
 ::buffa::impl_view_reborrow!(AttestationView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(AttestationView);
 /// Optional, non-authoritative Data Integrity proof over currentCore.
+/// Supports compact JWS (es256-jws-cid-2025, ed25519-jws-cid-2026,
+/// mldsa87-jws-cid-2026, slh-dsa-sha2-128s-jws-cid-2026,
+/// slh-dsa-shake-128s-jws-cid-2026, slh-dsa-shake-256s-jws-cid-2026,
+/// slh-dsa-sha2-256s-jws-cid-2026) or tagged COSE_Sign1 (cose-sign1-cid-2026).
 #[derive(Clone, Default)]
 pub struct DataIntegrityProofView<'a> {
     /// "DataIntegrityProof"
@@ -653,6 +657,10 @@ pub struct DataIntegrityProofView<'a> {
     ///
     /// Field 6: `proof_purpose`
     pub proof_purpose: &'a str,
+    /// Optional COSE_Sign1 envelope over the currentCore CID string.
+    ///
+    /// Field 7: `cose_sign1`
+    pub cose_sign1: ::core::option::Option<&'a [u8]>,
 }
 impl<'a> ::core::fmt::Debug for DataIntegrityProofView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -663,6 +671,7 @@ impl<'a> ::core::fmt::Debug for DataIntegrityProofView<'a> {
             .field("created", &::core::format_args!("[REDACTED]"))
             .field("jws", &::core::format_args!("[REDACTED]"))
             .field("proof_purpose", &::core::format_args!("[REDACTED]"))
+            .field("cose_sign1", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -747,6 +756,15 @@ impl<'a> ::buffa::MessageView<'a> for DataIntegrityProofView<'a> {
                 )?;
                 view.proof_purpose = ::buffa::types::borrow_str(&mut cur)?;
             }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.cose_sign1 = ::core::option::Option::Some(
+                    ::buffa::types::borrow_bytes(&mut cur)?,
+                );
+            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
@@ -779,6 +797,9 @@ impl<'a> ::buffa::MessageView<'a> for DataIntegrityProofView<'a> {
         __owned.created = ::buffa::ProtoString::copy_from_str(self.created);
         __owned.jws = ::buffa::ProtoString::copy_from_str(self.jws);
         __owned.proof_purpose = ::buffa::ProtoString::copy_from_str(self.proof_purpose);
+        __owned.cose_sign1 = self
+            .cose_sign1
+            .map(|b| ::core::convert::Into::into((b).to_vec()));
         ::core::result::Result::Ok(__owned)
     }
 }
@@ -810,6 +831,9 @@ impl<'a> ::buffa::ViewEncode<'a> for DataIntegrityProofView<'a> {
             size
                 += 1u64 + ::buffa::types::string_encoded_len(&self.proof_purpose) as u64;
         }
+        if let ::core::option::Option::Some(ref v) = self.cose_sign1 {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(v) as u64;
+        }
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -838,6 +862,9 @@ impl<'a> ::buffa::ViewEncode<'a> for DataIntegrityProofView<'a> {
         if !self.proof_purpose.is_empty() {
             ::buffa::types::put_string_field(6u32, &self.proof_purpose, buf);
         }
+        if let ::core::option::Option::Some(ref v) = self.cose_sign1 {
+            ::buffa::types::put_shared_bytes_field(7u32, v, buf);
+        }
     }
 }
 impl<'a> ::buffa::MessageName for DataIntegrityProofView<'a> {
@@ -857,10 +884,14 @@ pub struct DomainVerificationView<'a> {
     pub r#type: &'a str,
     /// Field 2: `domain`
     pub domain: &'a str,
-    /// REQUIRED: "dns" or "wellknown" (did:me spec Section 15.4).
+    /// Required by did:me spec Section 9.3. This view carries "dns" or "wellknown".
     ///
     /// Field 3: `method`
     pub method: &'a str,
+    /// Optional method-specific reference in the non-authoritative DID Document projection.
+    ///
+    /// Field 6: `proof_url`
+    pub proof_url: ::core::option::Option<&'a str>,
     pub binding: ::core::option::Option<
         super::super::__buffa::view::oneof::domain_verification::Binding<'a>,
     >,
@@ -871,6 +902,7 @@ impl<'a> ::core::fmt::Debug for DomainVerificationView<'a> {
             .field("type", &::core::format_args!("[REDACTED]"))
             .field("domain", &::core::format_args!("[REDACTED]"))
             .field("method", &::core::format_args!("[REDACTED]"))
+            .field("proof_url", &::core::format_args!("[REDACTED]"))
             .field("binding", &::core::format_args!("[REDACTED]"))
             .finish()
     }
@@ -943,6 +975,15 @@ impl<'a> ::buffa::MessageView<'a> for DomainVerificationView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.method = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.proof_url = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             4u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -1033,6 +1074,7 @@ impl<'a> ::buffa::MessageView<'a> for DomainVerificationView<'a> {
         __owned.r#type = ::buffa::ProtoString::copy_from_str(self.r#type);
         __owned.domain = ::buffa::ProtoString::copy_from_str(self.domain);
         __owned.method = ::buffa::ProtoString::copy_from_str(self.method);
+        __owned.proof_url = self.proof_url.map(::buffa::ProtoString::copy_from_str);
         __owned.binding = match self.binding.as_ref() {
             ::core::option::Option::Some(v) => {
                 ::core::option::Option::Some(
@@ -1102,6 +1144,9 @@ impl<'a> ::buffa::ViewEncode<'a> for DomainVerificationView<'a> {
                 }
             }
         }
+        if let ::core::option::Option::Some(ref v) = self.proof_url {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
         ::buffa::saturate_size(size)
     }
     #[allow(clippy::needless_borrow)]
@@ -1144,6 +1189,9 @@ impl<'a> ::buffa::ViewEncode<'a> for DomainVerificationView<'a> {
                     x.write_to(__cache, buf);
                 }
             }
+        }
+        if let ::core::option::Option::Some(ref v) = self.proof_url {
+            ::buffa::types::put_string_field(6u32, v, buf);
         }
     }
 }
@@ -1619,11 +1667,11 @@ pub struct DIDDocumentView<'a> {
     /// Field 6: `hardware_bound`
     pub hardware_bound: ::core::option::Option<bool>,
     /// Field 7: `device_model`
-    pub device_model: &'a str,
+    pub device_model: ::core::option::Option<&'a str>,
     /// Optional: none, pin, passcode, password, fingerprint, face, iris, voice, or pattern.
     ///
     /// Field 8: `user_verification_method`
-    pub user_verification_method: &'a str,
+    pub user_verification_method: ::core::option::Option<&'a str>,
     /// MUST equal key_history count + 1 (did:me spec Section 15.1).
     ///
     /// Field 9: `sequence`
@@ -1689,11 +1737,11 @@ pub struct DIDDocumentView<'a> {
     /// Optional EUDI trust-framework metadata.
     ///
     /// Field 25: `eudi_level_of_assurance`
-    pub eudi_level_of_assurance: &'a str,
+    pub eudi_level_of_assurance: ::core::option::Option<&'a str>,
     /// Optional EUDI trust-framework metadata.
     ///
     /// Field 26: `eudi_schema_version`
-    pub eudi_schema_version: &'a str,
+    pub eudi_schema_version: ::core::option::Option<&'a str>,
     /// Project from the signed authority service, when supported.
     ///
     /// Field 27: `capability_delegation`
@@ -1861,14 +1909,18 @@ impl<'a> ::buffa::MessageView<'a> for DIDDocumentView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.device_model = ::buffa::types::borrow_str(&mut cur)?;
+                view.device_model = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             8u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.user_verification_method = ::buffa::types::borrow_str(&mut cur)?;
+                view.user_verification_method = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             9u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -1956,14 +2008,18 @@ impl<'a> ::buffa::MessageView<'a> for DIDDocumentView<'a> {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.eudi_level_of_assurance = ::buffa::types::borrow_str(&mut cur)?;
+                view.eudi_level_of_assurance = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             26u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.eudi_schema_version = ::buffa::types::borrow_str(&mut cur)?;
+                view.eudi_schema_version = ::core::option::Option::Some(
+                    ::buffa::types::borrow_str(&mut cur)?,
+                );
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -2177,10 +2233,12 @@ impl<'a> ::buffa::MessageView<'a> for DIDDocumentView<'a> {
             .collect();
         __owned.biometric_protected = self.biometric_protected;
         __owned.hardware_bound = self.hardware_bound;
-        __owned.device_model = ::buffa::ProtoString::copy_from_str(self.device_model);
-        __owned.user_verification_method = ::buffa::ProtoString::copy_from_str(
-            self.user_verification_method,
-        );
+        __owned.device_model = self
+            .device_model
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.user_verification_method = self
+            .user_verification_method
+            .map(::buffa::ProtoString::copy_from_str);
         __owned.sequence = self.sequence;
         __owned.prev = self.prev.map(::buffa::ProtoString::copy_from_str);
         __owned.current_core = ::buffa::ProtoString::copy_from_str(self.current_core);
@@ -2249,12 +2307,12 @@ impl<'a> ::buffa::MessageView<'a> for DIDDocumentView<'a> {
             .map(|v| v.to_owned_from_source(__buffa_src))
             .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?;
         __owned.nonce = self.nonce.map(|b| ::core::convert::Into::into((b).to_vec()));
-        __owned.eudi_level_of_assurance = ::buffa::ProtoString::copy_from_str(
-            self.eudi_level_of_assurance,
-        );
-        __owned.eudi_schema_version = ::buffa::ProtoString::copy_from_str(
-            self.eudi_schema_version,
-        );
+        __owned.eudi_level_of_assurance = self
+            .eudi_level_of_assurance
+            .map(::buffa::ProtoString::copy_from_str);
+        __owned.eudi_schema_version = self
+            .eudi_schema_version
+            .map(::buffa::ProtoString::copy_from_str);
         __owned.capability_delegation = self
             .capability_delegation
             .iter()
@@ -2292,14 +2350,11 @@ impl<'a> ::buffa::ViewEncode<'a> for DIDDocumentView<'a> {
         if self.hardware_bound.is_some() {
             size += 1u64 + ::buffa::types::BOOL_ENCODED_LEN as u64;
         }
-        if !self.device_model.is_empty() {
-            size += 1u64 + ::buffa::types::string_encoded_len(&self.device_model) as u64;
+        if let ::core::option::Option::Some(ref v) = self.device_model {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if !self.user_verification_method.is_empty() {
-            size
-                += 1u64
-                    + ::buffa::types::string_encoded_len(&self.user_verification_method)
-                        as u64;
+        if let ::core::option::Option::Some(ref v) = self.user_verification_method {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if self.sequence != 0u64 {
             size += 1u64 + ::buffa::types::uint64_encoded_len(self.sequence) as u64;
@@ -2379,17 +2434,11 @@ impl<'a> ::buffa::ViewEncode<'a> for DIDDocumentView<'a> {
         if let ::core::option::Option::Some(ref v) = self.nonce {
             size += 2u64 + ::buffa::types::bytes_encoded_len(v) as u64;
         }
-        if !self.eudi_level_of_assurance.is_empty() {
-            size
-                += 2u64
-                    + ::buffa::types::string_encoded_len(&self.eudi_level_of_assurance)
-                        as u64;
+        if let ::core::option::Option::Some(ref v) = self.eudi_level_of_assurance {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
-        if !self.eudi_schema_version.is_empty() {
-            size
-                += 2u64
-                    + ::buffa::types::string_encoded_len(&self.eudi_schema_version)
-                        as u64;
+        if let ::core::option::Option::Some(ref v) = self.eudi_schema_version {
+            size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         for v in &self.capability_delegation {
             size += 2u64 + ::buffa::types::string_encoded_len(v) as u64;
@@ -2427,11 +2476,11 @@ impl<'a> ::buffa::ViewEncode<'a> for DIDDocumentView<'a> {
         if let ::core::option::Option::Some(v) = self.hardware_bound {
             ::buffa::types::put_bool_field(6u32, v, buf);
         }
-        if !self.device_model.is_empty() {
-            ::buffa::types::put_string_field(7u32, &self.device_model, buf);
+        if let ::core::option::Option::Some(ref v) = self.device_model {
+            ::buffa::types::put_string_field(7u32, v, buf);
         }
-        if !self.user_verification_method.is_empty() {
-            ::buffa::types::put_string_field(8u32, &self.user_verification_method, buf);
+        if let ::core::option::Option::Some(ref v) = self.user_verification_method {
+            ::buffa::types::put_string_field(8u32, v, buf);
         }
         if self.sequence != 0u64 {
             ::buffa::types::put_uint64_field(9u32, self.sequence, buf);
@@ -2511,11 +2560,11 @@ impl<'a> ::buffa::ViewEncode<'a> for DIDDocumentView<'a> {
         if let ::core::option::Option::Some(ref v) = self.nonce {
             ::buffa::types::put_shared_bytes_field(24u32, v, buf);
         }
-        if !self.eudi_level_of_assurance.is_empty() {
-            ::buffa::types::put_string_field(25u32, &self.eudi_level_of_assurance, buf);
+        if let ::core::option::Option::Some(ref v) = self.eudi_level_of_assurance {
+            ::buffa::types::put_string_field(25u32, v, buf);
         }
-        if !self.eudi_schema_version.is_empty() {
-            ::buffa::types::put_string_field(26u32, &self.eudi_schema_version, buf);
+        if let ::core::option::Option::Some(ref v) = self.eudi_schema_version {
+            ::buffa::types::put_string_field(26u32, v, buf);
         }
         for v in &self.capability_delegation {
             ::buffa::types::put_string_field(27u32, v, buf);

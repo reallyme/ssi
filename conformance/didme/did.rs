@@ -133,3 +133,31 @@ fn shared_v1_wire_rotates_and_closes_authenticated_mandate_roles() -> Result<(),
     assert!(verify_core_history("did:me:me1072e0a7myhee5da50wt3tu2a9sds44xv", &envelopes).is_err());
     Ok(())
 }
+
+#[test]
+fn shared_v1_rejects_agreement_method_in_update_policy() -> Result<(), FixtureError> {
+    #[derive(Deserialize)]
+    struct AgreementUpdateVector {
+        did: String,
+        genesis: String,
+    }
+
+    let source = std::env::var_os("DIDME_PROTO_ROOT")
+        .map(PathBuf::from)
+        .ok_or(FixtureError::SdkCheckout)?;
+    let bytes = std::fs::read(source.join("vectors/did-agreement-update-method.json"))
+        .map_err(|_| FixtureError::Read)?;
+    let fixture: AgreementUpdateVector =
+        serde_json::from_slice(&bytes).map_err(|_| FixtureError::Shape)?;
+    let bytes = STANDARD
+        .decode(&fixture.genesis)
+        .map_err(|_| FixtureError::Envelope)?;
+    let genesis = CoreEnvelope::decode_from_slice(&bytes).map_err(|_| FixtureError::Envelope)?;
+    assert_eq!(
+        verify_core_history(&fixture.did, &[genesis])
+            .err()
+            .map(|error| error.reason),
+        Some(CoreHistoryErrorReason::Policy)
+    );
+    Ok(())
+}
