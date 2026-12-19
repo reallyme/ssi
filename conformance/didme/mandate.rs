@@ -163,6 +163,45 @@ impl MandateTrust for Trust<'_> {
 }
 
 #[test]
+fn ssi_preserves_co_parent_and_sparse_status_transport() {
+    use didme::proto::meid::mandate::v1::{
+        RetirementProofEnvelope, SignedMandateEnvelope, SmtNonRevocationProofEnvelope,
+        StatusBundleEnvelope,
+    };
+    // Protobuf carries these bytes unchanged. The Mandate verifier authenticates
+    // the individual envelopes and proofs before applying either extension.
+    let chain = SdkChain {
+        envelopes: vec![SignedMandateEnvelope {
+            cid: "primary-fixture".into(),
+            canonical_cbor: vec![0xa0],
+        }],
+        co_parent_envelopes: vec![SignedMandateEnvelope {
+            cid: "co-parent-fixture".into(),
+            canonical_cbor: vec![0x80],
+        }],
+        status_bundle: Some(StatusBundleEnvelope {
+            canonical_cbor: vec![0xa0],
+        }),
+        retirement_proof: Some(RetirementProofEnvelope {
+            canonical_cbor: vec![0x80],
+        }),
+        initial_mandate_cose: vec![vec![0xd2, 0x80]],
+        non_revocation_proofs: vec![SmtNonRevocationProofEnvelope {
+            mandate_cid: "co-parent-fixture".into(),
+            root: vec![1; 64],
+            depth: 512,
+            bitmap: vec![0; 64],
+            siblings: Vec::new(),
+            canonical_cbor: Vec::new(),
+        }],
+    };
+    let bytes = chain.encode_to_vec();
+    let ssi = MandateChain::decode_from_slice(&bytes).unwrap();
+    let relayed = SdkChain::decode(ssi.encode_to_vec().as_slice()).unwrap();
+    assert_eq!(relayed, chain);
+}
+
+#[test]
 fn ssi_authenticates_sdk_issuer_and_mandate_bytes_then_fences_withdrawal() {
     let root = std::path::PathBuf::from(std::env::var_os("DIDME_PROTO_ROOT").unwrap());
     let vector: Vector = serde_json::from_slice(
@@ -205,6 +244,7 @@ fn ssi_authenticates_sdk_issuer_and_mandate_bytes_then_fences_withdrawal() {
         allow_single_family_status: false,
         max_status_age: 60,
         clock_skew: 0,
+        allow_offline_optimistic: false,
     };
     let pinned_epoch = Cell::new(0);
     let mut trust = Trust {

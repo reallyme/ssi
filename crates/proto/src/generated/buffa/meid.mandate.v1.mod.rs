@@ -20,11 +20,36 @@ pub mod __buffa {
         #[allow(unused_imports)]
         use super::*;
         include!("meid.mandate.v1.mandate.__view.rs");
+        pub mod oneof {
+            #[allow(unused_imports)]
+            use super::*;
+            include!("meid.mandate.v1.mandate.__view_oneof.rs");
+        }
+    }
+    pub mod oneof {
+        #[allow(unused_imports)]
+        use super::*;
+        include!("meid.mandate.v1.mandate.__oneof.rs");
     }
     /// Register this package's `Any` type entries and extension entries.
     pub fn register_types(reg: &mut ::buffa::type_registry::TypeRegistry) {
         reg.register_json_any(super::__SIGNED_MANDATE_ENVELOPE_JSON_ANY);
         reg.register_json_any(super::__MANDATE_CHAIN_JSON_ANY);
+        reg.register_json_any(super::__SMT_NON_REVOCATION_PROOF_ENVELOPE_JSON_ANY);
+        reg.register_json_any(super::__RULE_DISCLOSURE_JSON_ANY);
+        reg.register_json_any(super::__CLAIM_DISCLOSURE_JSON_ANY);
+        reg.register_json_any(super::__ZK_PROOF_ENVELOPE_JSON_ANY);
+        reg.register_json_any(super::__DISCLOSED_MANDATE_ENVELOPE_JSON_ANY);
+        reg.register_json_any(super::__SIGNED_STATUS_CHECKPOINT_ENVELOPE_JSON_ANY);
+        reg.register_json_any(super::__STATUS_MEMBERSHIP_ENVELOPE_JSON_ANY);
+        reg.register_json_any(super::__STATUS_BUNDLE_ENVELOPE_JSON_ANY);
+        reg.register_json_any(super::__SIGNED_STATUS_REQUEST_ENVELOPE_JSON_ANY);
+        reg.register_json_any(super::__RETIREMENT_PROOF_ENVELOPE_JSON_ANY);
+        reg.register_json_any(super::__AUDIENCE_SCOPE_JSON_ANY);
+        reg.register_json_any(super::__AUDIENCE_ALLOWLIST_JSON_ANY);
+        reg.register_json_any(super::__AUDIENCE_MERKLE_TREE_JSON_ANY);
+        reg.register_json_any(super::__AUDIENCE_INCLUSION_PROOF_JSON_ANY);
+        reg.register_json_any(super::__MANDATE_RECEIPT_ENVELOPE_JSON_ANY);
         reg.register_json_any(super::__MANDATE_ISSUANCE_KEY_JSON_ANY);
         reg.register_json_any(super::__MANDATE_ISSUANCE_POLICY_JSON_ANY);
         reg.register_json_any(super::__MANDATE_PROOF_JSON_ANY);
@@ -35,6 +60,36 @@ pub mod __buffa {
 pub use self::__buffa::view::SignedMandateEnvelopeView;
 #[doc(inline)]
 pub use self::__buffa::view::MandateChainView;
+#[doc(inline)]
+pub use self::__buffa::view::SmtNonRevocationProofEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::RuleDisclosureView;
+#[doc(inline)]
+pub use self::__buffa::view::ClaimDisclosureView;
+#[doc(inline)]
+pub use self::__buffa::view::ZkProofEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::DisclosedMandateEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::SignedStatusCheckpointEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::StatusMembershipEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::StatusBundleEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::SignedStatusRequestEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::RetirementProofEnvelopeView;
+#[doc(inline)]
+pub use self::__buffa::view::AudienceScopeView;
+#[doc(inline)]
+pub use self::__buffa::view::AudienceAllowlistView;
+#[doc(inline)]
+pub use self::__buffa::view::AudienceMerkleTreeView;
+#[doc(inline)]
+pub use self::__buffa::view::AudienceInclusionProofView;
+#[doc(inline)]
+pub use self::__buffa::view::MandateReceiptEnvelopeView;
 #[doc(inline)]
 pub use self::__buffa::view::MandateIssuanceKeyView;
 #[doc(inline)]
