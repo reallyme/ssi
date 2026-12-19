@@ -17,17 +17,18 @@ use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
 use reallyme_crypto::core::Algorithm as CryptoAlgorithm;
 use reallyme_crypto::dispatch::{generate_keypair, public_key_to_multikey, sign};
 use reallyme_did_core::error::DidCoreError;
-use reallyme_did_core::projection_binding::{projection_binding_hash, ProjectionBinding};
+use reallyme_did_core::projection_binding::{ProjectionBinding, projection_binding_hash};
 use reallyme_did_core::validate::limits::MAX_VERIFICATION_METHODS;
 use reallyme_did_core::validate::{
-    validate_did_document, validate_did_document_consistency, validate_did_document_transition,
-    validate_domain_entry, validate_observed_did_document_successors, DidDocumentViewForDV,
-    DidValidationCode, DidValidationIssue, DomainVerificationEnv, DomainVerificationError,
+    DidDocumentViewForDV, DidValidationCode, DidValidationIssue, DomainVerificationEnv,
+    DomainVerificationError, validate_did_document, validate_did_document_consistency,
+    validate_did_document_transition, validate_domain_entry,
+    validate_observed_did_document_successors,
 };
 use reallyme_did_core::{
-    core_signature_input, generate_did_me, sign_core, update_engine, Canonical,
-    CoreVerificationMethod, DidCore, UpdateMetadata, UpdateOptions, UpdatePolicy,
-    UpdateRelationships,
+    Canonical, CoreVerificationMethod, DidCore, UpdateMetadata, UpdateOptions, UpdatePolicy,
+    UpdateRelationships, core_signature_input, genesis_identifier_for_core, sign_core,
+    update_engine,
 };
 use reallyme_did_types::{
     Controller, DIDDocument, DNSBinding, DomainVerification, VerificationMethod, WellKnownBinding,
@@ -77,7 +78,6 @@ fn genesis(key: &Keypair) -> DIDDocument {
         public_key_multibase: key.multikey.clone(),
     }];
     let nonce = [0_u8; 16];
-    let did = generate_did_me(&nonce, &update_policy, &controller_keys).unwrap();
     let projection_hash = projection_binding_hash(&ProjectionBinding {
         context: &context,
         also_known_as: &[],
@@ -91,11 +91,11 @@ fn genesis(key: &Keypair) -> DIDDocument {
         eudi_schema_version: None,
     })
     .unwrap();
-    let core = DidCore {
-        id: did.clone(),
+    let mut core = DidCore {
+        id: String::new(),
         sequence: 1,
         nonce: Some(nonce.to_vec()),
-        controller: vec![did.clone()],
+        controller: vec![String::new()],
         controller_keys,
         authentication: vec!["#k1".into()],
         assertion: vec![],
@@ -105,6 +105,9 @@ fn genesis(key: &Keypair) -> DIDDocument {
         update_policy,
         prev: None,
     };
+    let did = genesis_identifier_for_core(&core).unwrap();
+    core.id.clone_from(&did);
+    core.controller = vec![did.clone()];
     let core_cbor = core.canonical_cbor().unwrap();
     let attestations = sign_core(&core, &core.controller_keys, &["#k1".into()], |id| {
         (id == "#k1").then(|| key.secret.clone())

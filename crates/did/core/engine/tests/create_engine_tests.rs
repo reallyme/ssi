@@ -9,8 +9,7 @@
 #![allow(clippy::indexing_slicing)]
 
 use reallyme_did_core::{
-    create_engine, generate_did_me, CoreVerificationMethod, CreateOptions, DomainVerificationInput,
-    ServiceInput, UpdatePolicy,
+    CreateOptions, DomainVerificationInput, ServiceInput, create_engine, derive_genesis_identifier,
 };
 
 use reallyme_did_types::VerificationMethod;
@@ -20,30 +19,20 @@ use std::collections::HashMap;
 #[test]
 fn create_engine_builds_core_cid_and_document() {
     let nonce = vec![0; 16];
-    let update_policy = UpdatePolicy {
-        allowed_verification_methods: vec!["#ed25519".into()],
-        threshold: None,
-    };
-    let canonical_key = CoreVerificationMethod {
-        id: "#ed25519".into(),
-        vm_type: "Multikey".into(),
-        algorithm: identity_core_primitives::Algorithm::Ed25519,
-        public_key_multibase: "zDummyKey".into(),
-    };
-    let did = generate_did_me(&nonce, &update_policy, &[canonical_key]).unwrap();
+    let provisional = String::from("did:me:unassigned");
 
     // Minimal VM list
     let vm = VerificationMethod {
         id: "#ed25519".into(),
         vm_type: "Multikey".into(),
-        controller: did.clone(),
+        controller: provisional.clone(),
         public_key_multibase: "zDummyKey".into(),
         algorithm: Some("Ed25519".into()),
     };
 
-    let opts = CreateOptions {
-        id: did.clone(),
-        controller: vec![did.clone()],
+    let mut opts = CreateOptions {
+        id: provisional.clone(),
+        controller: vec![provisional.clone()],
         sequence: 1,
         prev: None,
         nonce: Some(nonce),
@@ -76,6 +65,11 @@ fn create_engine_builds_core_cid_and_document() {
         device_model: None,
         created: None,
     };
+    opts.id = derive_genesis_identifier(&opts).unwrap();
+    opts.controller = vec![opts.id.clone()];
+    for method in &mut opts.controller_keys {
+        method.controller.clone_from(&opts.id);
+    }
 
     // Provide a private key for signing (use the real crypto keygen)
     let (public, secret) =
@@ -88,7 +82,7 @@ fn create_engine_builds_core_cid_and_document() {
 
     assert!(!res.core_cbor.is_empty());
     assert!(!res.core_cid.is_empty());
-    assert_eq!(res.document.id, did);
+    assert_eq!(res.document.id, opts.id);
     assert_eq!(res.document.current_core, res.core_cid);
     assert_eq!(res.document.verification_method.len(), 1);
     assert_eq!(res.document.verification_method[0].id, "#ed25519");

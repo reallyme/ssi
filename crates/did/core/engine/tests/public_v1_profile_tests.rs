@@ -5,22 +5,22 @@
 //! Interoperability tests for signed records from the did:me v1 specification.
 #![allow(clippy::indexing_slicing, clippy::panic, clippy::unwrap_used)]
 
-use identity_core_primitives::{alg_str_to_alg, Algorithm};
+use identity_core_primitives::{Algorithm, alg_str_to_alg};
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
-use reallyme_codec::cbor::{decode_dag_cbor, CborValue};
-use reallyme_data_integrity::sign::{sign_did_me_cid_proof, DataIntegritySignInput};
+use reallyme_codec::cbor::{CborValue, decode_dag_cbor};
 use reallyme_data_integrity::DataIntegrityCryptosuite;
+use reallyme_data_integrity::sign::{DataIntegritySignInput, sign_did_me_cid_proof};
 use reallyme_did_core::validate::{
-    validate_public_did_document, DidValidationCode, DomainVerificationEnv,
+    DidValidationCode, DomainVerificationEnv, validate_public_did_document,
 };
 use reallyme_did_core::{
-    build_profile, create_public_did_document, generate_did_me, generate_keypair_for_algorithm,
+    DidProfile, UpdateMetadata, UpdateOptions, UpdateRelationships, build_profile,
+    create_public_did_document, derive_genesis_identifier, generate_keypair_for_algorithm,
     public_key_to_multikey_for_algorithm, update_public_did_document,
-    validate_public_did_document_transition, CoreVerificationMethod, DidProfile, UpdateMetadata,
-    UpdateOptions, UpdatePolicy, UpdateRelationships,
+    validate_public_did_document_transition,
 };
-use reallyme_did_types::{parse_did_document_json, DIDDocument, VerificationMethod};
-use serde_json::{json, Value};
+use reallyme_did_types::{DIDDocument, VerificationMethod, parse_did_document_json};
+use serde_json::{Value, json};
 use std::collections::HashMap;
 
 fn env() -> DomainVerificationEnv<'static> {
@@ -82,14 +82,18 @@ fn archived_identifiers_and_core_cids_are_rejected_as_public_v1() {
     for case in matrix["cases"].as_array().unwrap() {
         let result = validate_public_did_document(&project_case(case), env());
         assert!(!result.ok, "{}", case["name"]);
-        assert!(result
-            .errors
-            .iter()
-            .any(|issue| issue.code == DidValidationCode::IdentifierInvalid));
-        assert!(result
-            .errors
-            .iter()
-            .any(|issue| issue.code == DidValidationCode::CoreCidMismatch));
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|issue| issue.code == DidValidationCode::IdentifierInvalid)
+        );
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|issue| issue.code == DidValidationCode::CoreCidMismatch)
+        );
     }
 }
 
@@ -105,33 +109,17 @@ fn public_creation_proof_and_deactivation_use_the_correct_keys() {
     });
     options.assertion.push("#cid-proof".into());
     let mut secrets = HashMap::new();
-    let mut keys = Vec::new();
     for method in &mut options.controller_keys {
         let algorithm = alg_str_to_alg(method.algorithm.as_deref().unwrap()).unwrap();
         let (public, secret) = generate_keypair_for_algorithm(algorithm).unwrap();
         let multikey = public_key_to_multikey_for_algorithm(algorithm, &public).unwrap();
         method.public_key_multibase = multikey.clone();
         secrets.insert(method.id.clone(), secret);
-        keys.push(CoreVerificationMethod {
-            id: method.id.clone(),
-            vm_type: method.vm_type.clone(),
-            algorithm,
-            public_key_multibase: multikey,
-        });
     }
-    keys.sort_by(|left, right| left.id.cmp(&right.id));
     let nonce = [33; 16];
-    options.id = generate_did_me(
-        &nonce,
-        &UpdatePolicy {
-            allowed_verification_methods: options.allowed_verification_methods.clone(),
-            threshold: options.threshold,
-        },
-        &keys,
-    )
-    .unwrap();
-    options.controller = vec![options.id.clone()];
     options.nonce = Some(nonce.to_vec());
+    options.id = derive_genesis_identifier(&options).unwrap();
+    options.controller = vec![options.id.clone()];
     for method in &mut options.controller_keys {
         method.controller = options.id.clone();
     }
@@ -164,10 +152,12 @@ fn public_creation_proof_and_deactivation_use_the_correct_keys() {
     malformed_proof.data_integrity_proof.as_mut().unwrap().jws = Some("invalid".into());
     let valid_core = validate_public_did_document(&malformed_proof, env());
     assert!(valid_core.ok);
-    assert!(valid_core
-        .warnings
-        .iter()
-        .any(|issue| issue.code == DidValidationCode::DataIntegrityProofInvalid));
+    assert!(
+        valid_core
+            .warnings
+            .iter()
+            .any(|issue| issue.code == DidValidationCode::DataIntegrityProofInvalid)
+    );
 
     let deactivation = || UpdateOptions {
         old: &doc,

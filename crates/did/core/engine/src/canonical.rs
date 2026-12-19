@@ -6,7 +6,7 @@ use identity_core_primitives::algorithm_map::alg_to_did_alg_str;
 use crate::core::CoreFormat;
 use crate::core::DidCore;
 use crate::error::{CanonicalStateViolation, DidCoreError};
-use reallyme_codec::cbor::{decode_dag_cbor, encode_dag_cbor, CborValue};
+use reallyme_codec::cbor::{CborValue, decode_dag_cbor, encode_dag_cbor};
 use zeroize::Zeroizing;
 
 /// Trait for objects that have a canonical CBOR representation.
@@ -27,20 +27,24 @@ pub(crate) fn encode_core(core: &DidCore, format: CoreFormat) -> Result<Vec<u8>,
         .map_err(|_| DidCoreError::InvalidCanonicalState(CanonicalStateViolation::CborEncoding))
 }
 
-fn did_core_to_cbor(core: &DidCore, format: CoreFormat) -> Result<CborValue, DidCoreError> {
+pub(crate) fn did_core_to_cbor(
+    core: &DidCore,
+    format: CoreFormat,
+) -> Result<CborValue, DidCoreError> {
     use reallyme_codec::cbor::CborValue::{Array, Bytes, Int, Map, String};
 
     let sequence = i64::try_from(core.sequence).map_err(|_| {
         DidCoreError::InvalidCanonicalState(CanonicalStateViolation::SequenceOutOfRange)
     })?;
 
+    let controller = match (format, core.controller.as_slice()) {
+        (CoreFormat::PublicV1, [single]) => String(single.clone()),
+        _ => Array(core.controller.iter().cloned().map(String).collect()),
+    };
     let mut entries = vec![
         ("id".into(), String(core.id.clone())),
         ("sequence".into(), Int(sequence)),
-        (
-            "controller".into(),
-            Array(core.controller.iter().cloned().map(String).collect()),
-        ),
+        ("controller".into(), controller),
         (
             "controllerKeys".into(),
             Array(core.controller_keys.iter().map(vm_to_cbor).collect()),

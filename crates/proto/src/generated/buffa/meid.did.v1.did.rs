@@ -3284,9 +3284,9 @@ pub const __X509BINDING_SERVICE_ENDPOINT_JSON_ANY: ::buffa::type_registry::JsonA
     from_json: ::buffa::type_registry::any_from_json::<X509BindingServiceEndpoint>,
     is_wkt: false,
 };
-/// Signature over the DID format's domain tag followed by canonical DAG-CBOR
-/// core bytes. The previous accepted update policy authorizes a successor.
-/// Method specification v1 uses the fixed signing domain "did:me:v2:core".
+/// Signature over the DID format's domain tag, a 0x00 separator, and canonical
+/// DAG-CBOR core bytes. The previous accepted update policy authorizes a successor.
+/// Method specification v1 uses the fixed signing domain "did:me:v1:core" || 0x00.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
 pub struct Attestation {
@@ -3312,7 +3312,7 @@ pub struct Attestation {
     )]
     #[serde(default)]
     pub vm: crate::GuardedJsonString,
-    /// Raw signature bytes; JSON projection uses base64url.
+    /// Raw signature bytes; JSON projection uses unpadded base64url.
     ///
     /// Field 3: `sig`
     #[serde(
@@ -6710,7 +6710,8 @@ pub const __CORE_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_
     is_wkt: false,
 };
 /// Decoded identifier binding input for did:me genesis identifiers:
-/// { nonce, updatePolicy, controllerKeys }, encoded as canonical DAG-CBOR.
+/// commits to all genesis core fields except the derived `id` (and omits
+/// `controller` when self-controlled to avoid circularity), encoded as canonical DAG-CBOR.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize)]
 pub struct GenesisBinding {
@@ -6744,6 +6745,54 @@ pub struct GenesisBinding {
     )]
     #[serde(default)]
     pub controller_keys: ::buffa::sensitive::List<CoreKey>,
+    /// Present iff externally/group-controlled.
+    ///
+    /// Field 4: `controller`
+    #[serde(
+        rename = "controller",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_unset_message_field",
+        deserialize_with = "::buffa::json_helpers::message_field_always_present"
+    )]
+    #[serde(default)]
+    pub controller: ::buffa::MessageField<
+        ::buffa_types::sensitive::Value,
+        ::buffa::Inline<::buffa_types::sensitive::Value>,
+    >,
+    /// Field 5: `authentication_keys`
+    #[serde(
+        rename = "authenticationKeys",
+        alias = "authentication_keys",
+        with = "::buffa::json_helpers::list_string_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec"
+    )]
+    #[serde(default)]
+    pub authentication_keys: ::buffa::sensitive::List<crate::GuardedJsonString>,
+    /// Field 6: `assertion_keys`
+    #[serde(
+        rename = "assertionKeys",
+        alias = "assertion_keys",
+        with = "::buffa::json_helpers::list_string_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec"
+    )]
+    #[serde(default)]
+    pub assertion_keys: ::buffa::sensitive::List<crate::GuardedJsonString>,
+    /// Field 7: `key_agreement_keys`
+    #[serde(
+        rename = "keyAgreementKeys",
+        alias = "key_agreement_keys",
+        with = "::buffa::json_helpers::list_string_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec"
+    )]
+    #[serde(default)]
+    pub key_agreement_keys: ::buffa::sensitive::List<crate::GuardedJsonString>,
+    /// Field 8: `services`
+    #[serde(
+        rename = "services",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    #[serde(default)]
+    pub services: ::buffa::sensitive::List<Service>,
 }
 impl ::core::fmt::Debug for GenesisBinding {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -6751,6 +6800,11 @@ impl ::core::fmt::Debug for GenesisBinding {
             .field("nonce", &::core::format_args!("[REDACTED]"))
             .field("update_policy", &::core::format_args!("[REDACTED]"))
             .field("controller_keys", &::core::format_args!("[REDACTED]"))
+            .field("controller", &::core::format_args!("[REDACTED]"))
+            .field("authentication_keys", &::core::format_args!("[REDACTED]"))
+            .field("assertion_keys", &::core::format_args!("[REDACTED]"))
+            .field("key_agreement_keys", &::core::format_args!("[REDACTED]"))
+            .field("services", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -6797,6 +6851,72 @@ impl GenesisBinding {
         self.controller_keys = value.into();
         self
     }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::controller`] to `value`, consuming and returning `self`.
+    pub fn with_controller(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::MessageField<
+                ::buffa_types::sensitive::Value,
+                ::buffa::Inline<::buffa_types::sensitive::Value>,
+            >,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.controller);
+        self.controller = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::authentication_keys`] to `value`, consuming and returning `self`.
+    pub fn with_authentication_keys(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::sensitive::List<crate::GuardedJsonString>,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.authentication_keys);
+        self.authentication_keys = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::assertion_keys`] to `value`, consuming and returning `self`.
+    pub fn with_assertion_keys(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::sensitive::List<crate::GuardedJsonString>,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.assertion_keys);
+        self.assertion_keys = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::key_agreement_keys`] to `value`, consuming and returning `self`.
+    pub fn with_key_agreement_keys(
+        mut self,
+        value: impl ::core::convert::Into<
+            ::buffa::sensitive::List<crate::GuardedJsonString>,
+        >,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.key_agreement_keys);
+        self.key_agreement_keys = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::services`] to `value`, consuming and returning `self`.
+    pub fn with_services(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::sensitive::List<Service>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.services);
+        self.services = value.into();
+        self
+    }
 }
 const _: fn() = || {
     fn __requires_wipe_owner<
@@ -6806,12 +6926,26 @@ const _: fn() = || {
     __requires_wipe_owner::<UpdatePolicy>();
     __requires_wipe_owner::<CoreKey>();
     __requires_wipe_owner::<::buffa::sensitive::List<CoreKey>>();
+    __requires_wipe_owner::<::buffa_types::sensitive::Value>();
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+    __requires_wipe_owner::<::buffa::sensitive::List<crate::GuardedJsonString>>();
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+    __requires_wipe_owner::<::buffa::sensitive::List<crate::GuardedJsonString>>();
+    __requires_wipe_owner::<crate::GuardedJsonString>();
+    __requires_wipe_owner::<::buffa::sensitive::List<crate::GuardedJsonString>>();
+    __requires_wipe_owner::<Service>();
+    __requires_wipe_owner::<::buffa::sensitive::List<Service>>();
 };
 impl ::buffa::sensitive::Zeroize for GenesisBinding {
     fn zeroize(&mut self) {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.nonce);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.update_policy);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.controller_keys);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.controller);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.authentication_keys);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.assertion_keys);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.key_agreement_keys);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.services);
     }
 }
 impl ::buffa::sensitive::ZeroizeOnDrop for GenesisBinding {}
@@ -6859,6 +6993,31 @@ impl ::buffa::Message for GenesisBinding {
                 += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
                     + inner_size as u64;
         }
+        if let ::core::option::Option::Some(__v) = self.controller.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        for v in self.authentication_keys.iter() {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        for v in self.assertion_keys.iter() {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        for v in self.key_agreement_keys.iter() {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        for v in self.services.iter() {
+            let __slot = __cache.reserve();
+            let inner_size = v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -6882,6 +7041,31 @@ impl ::buffa::Message for GenesisBinding {
         for v in self.controller_keys.iter() {
             ::buffa::types::put_len_delimited_header(
                 3u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            v.write_to(__cache, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.controller.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                4u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+        for v in self.authentication_keys.iter() {
+            ::buffa::types::put_string_field(5u32, v, buf);
+        }
+        for v in self.assertion_keys.iter() {
+            ::buffa::types::put_string_field(6u32, v, buf);
+        }
+        for v in self.key_agreement_keys.iter() {
+            ::buffa::types::put_string_field(7u32, v, buf);
+        }
+        for v in self.services.iter() {
+            ::buffa::types::put_len_delimited_header(
+                8u32,
                 u64::from(__cache.consume_next()),
                 buf,
             );
@@ -6931,6 +7115,70 @@ impl ::buffa::Message for GenesisBinding {
                 ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
                 self.controller_keys.push(elem);
             }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::Message::merge_length_delimited(
+                    self.controller.get_or_insert_default(),
+                    buf,
+                    ctx,
+                )?;
+            }
+            5u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.authentication_keys.push(__elem);
+            }
+            6u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.assertion_keys.push(__elem);
+            }
+            7u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::decode_string_to_ctx(buf, ctx)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.key_agreement_keys.push(__elem);
+            }
+            8u32 => {
+                #[allow(unused_imports)]
+                use ::buffa::ProtoList as _;
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let mut elem = ::core::default::Default::default();
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&elem),
+                )?;
+                ::buffa::Message::merge_length_delimited(&mut elem, buf, ctx)?;
+                self.services.push(elem);
+            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
@@ -6942,6 +7190,11 @@ impl ::buffa::Message for GenesisBinding {
         self.nonce = ::core::default::Default::default();
         self.update_policy = ::buffa::MessageField::none();
         ::buffa::ProtoList::clear(&mut self.controller_keys);
+        self.controller = ::buffa::MessageField::none();
+        ::buffa::ProtoList::clear(&mut self.authentication_keys);
+        ::buffa::ProtoList::clear(&mut self.assertion_keys);
+        ::buffa::ProtoList::clear(&mut self.key_agreement_keys);
+        ::buffa::ProtoList::clear(&mut self.services);
     }
 }
 impl<'de> ::serde::Deserialize<'de> for GenesisBinding {
@@ -6988,6 +7241,11 @@ impl<'de> ::serde::Deserialize<'de> for GenesisBinding {
                 let mut __f_nonce = false;
                 let mut __f_update_policy = false;
                 let mut __f_controller_keys = false;
+                let mut __f_controller = false;
+                let mut __f_authentication_keys = false;
+                let mut __f_assertion_keys = false;
+                let mut __f_key_agreement_keys = false;
+                let mut __f_services = false;
                 #[allow(clippy::never_loop)]
                 while let ::core::option::Option::Some(key) = map
                     .next_key::<::buffa::alloc::string::String>()?
@@ -7076,6 +7334,164 @@ impl<'de> ::serde::Deserialize<'de> for GenesisBinding {
                                 &mut __r.controller_keys,
                             );
                             __r.controller_keys = value;
+                        }
+                        "controller" => {
+                            if __f_controller {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "controller",
+                                    ),
+                                );
+                            }
+                            __f_controller = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::MessageField<
+                                        ::buffa_types::sensitive::Value,
+                                        ::buffa::Inline<::buffa_types::sensitive::Value>,
+                                    >;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::MessageField<
+                                            ::buffa_types::sensitive::Value,
+                                            ::buffa::Inline<::buffa_types::sensitive::Value>,
+                                        >,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::message_field_always_present(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.controller);
+                            __r.controller = value;
+                        }
+                        "authenticationKeys" | "authentication_keys" => {
+                            if __f_authentication_keys {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "authentication_keys",
+                                    ),
+                                );
+                            }
+                            __f_authentication_keys = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::sensitive::List<
+                                        crate::GuardedJsonString,
+                                    >;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::sensitive::List<crate::GuardedJsonString>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::list_string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.authentication_keys,
+                            );
+                            __r.authentication_keys = value;
+                        }
+                        "assertionKeys" | "assertion_keys" => {
+                            if __f_assertion_keys {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "assertion_keys",
+                                    ),
+                                );
+                            }
+                            __f_assertion_keys = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::sensitive::List<
+                                        crate::GuardedJsonString,
+                                    >;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::sensitive::List<crate::GuardedJsonString>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::list_string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.assertion_keys,
+                            );
+                            __r.assertion_keys = value;
+                        }
+                        "keyAgreementKeys" | "key_agreement_keys" => {
+                            if __f_key_agreement_keys {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "key_agreement_keys",
+                                    ),
+                                );
+                            }
+                            __f_key_agreement_keys = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::sensitive::List<
+                                        crate::GuardedJsonString,
+                                    >;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::sensitive::List<crate::GuardedJsonString>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::list_string_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.key_agreement_keys,
+                            );
+                            __r.key_agreement_keys = value;
+                        }
+                        "services" => {
+                            if __f_services {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "services",
+                                    ),
+                                );
+                            }
+                            __f_services = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::sensitive::List<Service>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::sensitive::List<Service>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::null_as_default(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.services);
+                            __r.services = value;
                         }
                         _ => {
                             map.next_value::<::serde::de::IgnoredAny>()?;

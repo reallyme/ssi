@@ -9,13 +9,13 @@
 
 use identity_core_primitives::Algorithm;
 use reallyme_codec::base64url::bytes_to_base64url;
-use reallyme_did_core::projection_binding::{projection_binding_hash, ProjectionBinding};
+use reallyme_did_core::projection_binding::{ProjectionBinding, projection_binding_hash};
 use reallyme_did_core::validate::{
-    validate_did_document, DidValidationCode, DidValidationIssue, DomainVerificationEnv,
+    DidValidationCode, DidValidationIssue, DomainVerificationEnv, validate_did_document,
 };
 use reallyme_did_core::{
-    default_context, generate_did_me, sign_core, Canonical, CoreVerificationMethod, DidCore,
-    UpdatePolicy,
+    Canonical, CoreVerificationMethod, DidCore, UpdatePolicy, default_context,
+    genesis_identifier_for_core, sign_core,
 };
 use reallyme_did_types::{Controller, DIDDocument, DataIntegrityProof, VerificationMethod};
 
@@ -53,7 +53,24 @@ fn make_valid_doc_with_dns_binding(include_dns_binding: bool) -> DIDDocument {
         algorithm: Algorithm::Ed25519,
         public_key_multibase: multikey.clone(),
     }];
-    let did = generate_did_me(&nonce, &update_policy, &controller_keys).unwrap();
+    let mut core = DidCore {
+        id: String::new(),
+        sequence: 1,
+        nonce: Some(nonce),
+        controller: vec![String::new()],
+        controller_keys,
+        authentication: vec!["#k1".into()],
+        assertion: vec![],
+        key_agreement: vec![],
+        services: vec![],
+        projection_hash: [0; 32],
+        update_policy,
+        prev: None,
+    };
+
+    let did = genesis_identifier_for_core(&core).unwrap();
+    core.id.clone_from(&did);
+    core.controller = vec![did.clone()];
     let domain_verification = if include_dns_binding {
         vec![reallyme_did_types::DomainVerification {
             verification_type: "DnsTxtVerification".into(),
@@ -82,21 +99,7 @@ fn make_valid_doc_with_dns_binding(include_dns_binding: bool) -> DIDDocument {
     })
     .unwrap();
 
-    let core = DidCore {
-        id: did.clone(),
-        sequence: 1,
-        nonce: Some(nonce),
-        controller: vec![did.clone()],
-        controller_keys,
-        authentication: vec!["#k1".into()],
-        assertion: vec![],
-        key_agreement: vec![],
-        services: vec![],
-        projection_hash,
-        update_policy,
-        prev: None,
-    };
-
+    core.projection_hash = projection_hash;
     let core_cbor = core.canonical_cbor().unwrap();
     let core_cid = reallyme_did_core::compute_core_cid(&core).unwrap();
     let core_attestations = sign_core(&core, &core.controller_keys, &["#k1".into()], |id| {

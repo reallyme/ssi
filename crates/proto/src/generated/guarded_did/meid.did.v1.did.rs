@@ -481,9 +481,9 @@ impl ::buffa::Message for Service {
         self.service_endpoint = ::buffa::MessageField::none();
     }
 }
-/// Signature over the DID format's domain tag followed by canonical DAG-CBOR
-/// core bytes. The previous accepted update policy authorizes a successor.
-/// Method specification v1 uses the fixed signing domain "did:me:v2:core".
+/// Signature over the DID format's domain tag, a 0x00 separator, and canonical
+/// DAG-CBOR core bytes. The previous accepted update policy authorizes a successor.
+/// Method specification v1 uses the fixed signing domain "did:me:v1:core" || 0x00.
 #[derive(Clone, PartialEq, Default)]
 pub struct Attestation {
     /// MUST match the referenced verification method algorithm.
@@ -496,7 +496,7 @@ pub struct Attestation {
     ///
     /// Field 2: `vm`
     pub vm: ::buffa_types::sensitive::SecretString,
-    /// Raw signature bytes; JSON projection uses base64url.
+    /// Raw signature bytes; JSON projection uses unpadded base64url.
     ///
     /// Field 3: `sig`
     pub sig: crate::GuardedBytes,

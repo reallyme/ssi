@@ -8,15 +8,15 @@
 #![allow(clippy::expect_used)]
 #![allow(clippy::indexing_slicing)]
 
-use identity_core_primitives::algorithm_map::alg_to_did_alg_str;
 use identity_core_primitives::Algorithm;
+use identity_core_primitives::algorithm_map::alg_to_did_alg_str;
 use reallyme_did_core::update::{
-    update_engine, UpdateMetadata, UpdateOptions, UpdateRelationships,
+    UpdateMetadata, UpdateOptions, UpdateRelationships, update_engine,
 };
-use reallyme_did_core::validate::{validate_did_document_transition, DomainVerificationEnv};
+use reallyme_did_core::validate::{DomainVerificationEnv, validate_did_document_transition};
 use reallyme_did_core::{
-    build_profile, create_engine, generate_did_me, public_key_to_multikey_for_algorithm,
-    validate_did_document, CoreVerificationMethod, DidProfile, UpdatePolicy,
+    DidProfile, build_profile, create_engine, derive_genesis_identifier,
+    public_key_to_multikey_for_algorithm, validate_did_document,
 };
 use std::collections::HashMap;
 
@@ -122,20 +122,8 @@ fn payment_profile_genesis_validates_with_secp256k1_authority() {
         public_key_to_multikey_for_algorithm(Algorithm::Secp256k1, public_key.as_slice())
             .expect("encode secp256k1 multikey");
     let nonce = [0_u8; 16];
-    let did = generate_did_me(
-        &nonce,
-        &UpdatePolicy {
-            allowed_verification_methods: options.allowed_verification_methods.clone(),
-            threshold: options.threshold,
-        },
-        &[CoreVerificationMethod {
-            id: options.controller_keys[0].id.clone(),
-            vm_type: options.controller_keys[0].vm_type.clone(),
-            algorithm: Algorithm::Secp256k1,
-            public_key_multibase: options.controller_keys[0].public_key_multibase.clone(),
-        }],
-    )
-    .expect("derive Payment-profile DID");
+    options.nonce = Some(nonce.to_vec());
+    let did = derive_genesis_identifier(&options).unwrap();
     options.id = did.clone();
     options.controller = vec![did.clone()];
     options.controller_keys[0].controller = did;
@@ -164,20 +152,8 @@ fn payment_profile_can_be_updated_with_its_secp256k1_authority() {
         public_key_to_multikey_for_algorithm(Algorithm::Secp256k1, public_key.as_slice())
             .expect("encode secp256k1 multikey");
     let nonce = [0_u8; 16];
-    let did = generate_did_me(
-        &nonce,
-        &UpdatePolicy {
-            allowed_verification_methods: options.allowed_verification_methods.clone(),
-            threshold: options.threshold,
-        },
-        &[CoreVerificationMethod {
-            id: options.controller_keys[0].id.clone(),
-            vm_type: options.controller_keys[0].vm_type.clone(),
-            algorithm: Algorithm::Secp256k1,
-            public_key_multibase: options.controller_keys[0].public_key_multibase.clone(),
-        }],
-    )
-    .expect("derive Payment-profile DID");
+    options.nonce = Some(nonce.to_vec());
+    let did = derive_genesis_identifier(&options).unwrap();
     options.id = did.clone();
     options.controller = vec![did.clone()];
     options.controller_keys[0].controller = did;

@@ -13,7 +13,8 @@ use base64::{
 use buffa::Message as _;
 use codec_cbor::CborValue;
 use didme::mandate::status::{
-    CheckpointFence, StatusExpectation, StatusKeys, StatusObserver, verify_checkpoint_membership,
+    CheckpointFence, StatusExpectation, StatusKey, StatusKeys, StatusObserver,
+    verify_checkpoint_membership,
 };
 use didme::mandate::{
     Assurance, AuthenticatedStatus, Grant, IssuanceKey, IssuancePolicy, MandateAlgorithm,
@@ -99,6 +100,7 @@ impl MandateTrust for Trust<'_> {
         Ok(IssuancePolicy {
             keys: &self.keys,
             threshold: self.policy.threshold,
+            required_algorithms: &[],
         })
     }
 
@@ -107,8 +109,8 @@ impl MandateTrust for Trust<'_> {
         Ok(Assurance::PostQuantum)
     }
 
-    fn check_current_enrollment(&self, root: &Grant<'_>, _: &str, _: u64) -> Result<(), Error> {
-        self.root_issuance(root).map(|_| ())
+    fn check_current_enrollment(&self, root: &Grant<'_>, _: &str, _: u64) -> Result<u64, Error> {
+        self.root_issuance(root).map(|_| root.expiry())
     }
 
     fn authenticated_status(
@@ -137,8 +139,14 @@ impl MandateTrust for Trust<'_> {
             &checkpoint,
             &proof,
             &StatusKeys {
-                ml_dsa_87: self.policy.status_key.multikey,
-                slh_dsa_sha2_256s: commitment.multikey,
+                lattice: StatusKey {
+                    algorithm: self.policy.status_key.algorithm.parse()?,
+                    multikey: self.policy.status_key.multikey,
+                },
+                stateless: StatusKey {
+                    algorithm: commitment.algorithm.parse()?,
+                    multikey: commitment.multikey,
+                },
             },
             &StatusExpectation {
                 authority: self.policy.status_authority,
@@ -147,6 +155,7 @@ impl MandateTrust for Trust<'_> {
                 grant_expiry: grant.expiry(),
                 now,
                 max_age: 60,
+                clock_skew: 0,
             },
             self,
         )
@@ -194,6 +203,8 @@ fn ssi_authenticates_sdk_issuer_and_mandate_bytes_then_fences_withdrawal() {
         invocation_algorithms: &invocation,
         allow_classical_status: false,
         allow_single_family_status: false,
+        max_status_age: 60,
+        clock_skew: 0,
     };
     let pinned_epoch = Cell::new(0);
     let mut trust = Trust {

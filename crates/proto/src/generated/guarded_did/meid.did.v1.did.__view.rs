@@ -452,9 +452,9 @@ impl<'a> ::buffa::MessageName for ServiceView<'a> {
 ::buffa::impl_default_view_instance!(ServiceView);
 ::buffa::impl_view_reborrow!(ServiceView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(ServiceView);
-/// Signature over the DID format's domain tag followed by canonical DAG-CBOR
-/// core bytes. The previous accepted update policy authorizes a successor.
-/// Method specification v1 uses the fixed signing domain "did:me:v2:core".
+/// Signature over the DID format's domain tag, a 0x00 separator, and canonical
+/// DAG-CBOR core bytes. The previous accepted update policy authorizes a successor.
+/// Method specification v1 uses the fixed signing domain "did:me:v1:core" || 0x00.
 #[derive(Clone, Default)]
 pub struct AttestationView<'a> {
     /// MUST match the referenced verification method algorithm.
@@ -467,7 +467,7 @@ pub struct AttestationView<'a> {
     ///
     /// Field 2: `vm`
     pub vm: &'a str,
-    /// Raw signature bytes; JSON projection uses base64url.
+    /// Raw signature bytes; JSON projection uses unpadded base64url.
     ///
     /// Field 3: `sig`
     pub sig: &'a [u8],

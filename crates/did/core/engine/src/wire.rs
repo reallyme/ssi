@@ -7,7 +7,8 @@
 use std::collections::HashSet;
 
 use identity_core_primitives::{alg_str_to_alg, did_multikey::decode_did_multikey};
-use reallyme_codec::cbor::{decode_dag_cbor, encode_dag_cbor, CborValue};
+use reallyme_codec::cbor::{CborValue, decode_dag_cbor, encode_dag_cbor};
+use reallyme_codec::multibase::base58btc_decode;
 use reallyme_codec::multikey::parse_multikey;
 use reallyme_crypto::core::Algorithm;
 use reallyme_ssi_proto::generated::proto::meid::did::v1::CoreEnvelope;
@@ -16,10 +17,8 @@ use zeroize::Zeroizing;
 
 use crate::core::CoreFormat;
 use crate::hashing::compute_core_bytes_cid;
-use crate::identifier::{
-    core_signature_input, derive_identifier_payload, is_valid_did_me, parse_did_me,
-};
-use crate::validate::authority::{decode_core_authority, CoreAuthority};
+use crate::identifier::{core_signature_input, is_valid_did_me, verify_genesis_core_identifier};
+use crate::validate::authority::{CoreAuthority, decode_core_authority};
 use crate::validate::core::validate_core_members;
 use crate::validate::limits::{
     MAX_ATTESTATIONS, MAX_CONTROLLERS, MAX_CORE_CBOR_ENCODED_BYTES, MAX_KEY_HISTORY_ENTRIES,
@@ -297,6 +296,24 @@ fn raw_key(label: &str, multikey: &str) -> Result<Zeroizing<Vec<u8>>, CoreHistor
             decode_did_multikey(algorithm, multikey).map_err(|_| CoreHistoryErrorReason::Policy)?;
         return Ok(Zeroizing::new(key.public_key().to_vec()));
     }
+    let shake_multicodec: Option<([u8; 2], usize)> = match label {
+        "SLH-DSA-SHAKE-128s" => Some(([0xa1, 0x24], 32)),
+        "SLH-DSA-SHAKE-256s" => Some(([0xa9, 0x24], 64)),
+        _ => None,
+    };
+    if let Some((prefix, key_length)) = shake_multicodec {
+        let encoded = multikey
+            .strip_prefix('z')
+            .filter(|body| body.len() <= 100)
+            .ok_or(CoreHistoryErrorReason::Policy)?;
+        let buffers =
+            Zeroizing::new(base58btc_decode(encoded).map_err(|_| CoreHistoryErrorReason::Policy)?);
+        let key = buffers
+            .strip_prefix(prefix.as_slice())
+            .filter(|key| key.len() == key_length)
+            .ok_or(CoreHistoryErrorReason::Policy)?;
+        return Ok(Zeroizing::new(key.to_vec()));
+    }
     let key = parse_multikey(multikey).map_err(|_| CoreHistoryErrorReason::Policy)?;
     if key.algorithm_name() != label {
         return Err(CoreHistoryErrorReason::Policy.into());
@@ -319,33 +336,21 @@ fn suite(label: &str) -> Option<(Algorithm, SignatureAlgorithm)> {
             Algorithm::SlhDsaSha2_256s,
             Wire::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S,
         )),
+        "SLH-DSA-SHAKE-128s" => Some((
+            Algorithm::SlhDsaShake128s,
+            Wire::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S,
+        )),
+        "SLH-DSA-SHAKE-256s" => Some((
+            Algorithm::SlhDsaShake256s,
+            Wire::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S,
+        )),
         _ => None,
     }
 }
 
 fn verify_wire_genesis(did: &str, state: &CborValue) -> Result<(), CoreHistoryError> {
-    if !matches!(member(state, "nonce"), Some(CborValue::Bytes(bytes)) if bytes.len() == 16) {
-        return Err(CoreHistoryErrorReason::Identifier.into());
-    }
-    let expected = parse_did_me(did).map_err(|_| CoreHistoryErrorReason::Identifier)?;
-    let mut binding = Vec::new();
-    for name in ["nonce", "updatePolicy", "controllerKeys"] {
-        let encoded = Zeroizing::new(
-            encode_dag_cbor(member(state, name).ok_or(CoreHistoryErrorReason::Transition)?)
-                .map_err(|_| CoreHistoryErrorReason::Encoding)?,
-        );
-        let decoded = decode_dag_cbor(&encoded).map_err(|_| CoreHistoryErrorReason::Encoding)?;
-        binding.push((name.into(), decoded));
-    }
-    let canonical = Zeroizing::new(
-        encode_dag_cbor(&CborValue::Map(binding)).map_err(|_| CoreHistoryErrorReason::Encoding)?,
-    );
-    let actual =
-        derive_identifier_payload(&canonical).map_err(|_| CoreHistoryErrorReason::Identifier)?;
-    if expected.payload != actual {
-        return Err(CoreHistoryErrorReason::Identifier.into());
-    }
-    Ok(())
+    verify_genesis_core_identifier(did, state)
+        .map_err(|_| CoreHistoryErrorReason::Identifier.into())
 }
 
 fn valid_controllers(state: &CborValue) -> bool {
@@ -375,7 +380,7 @@ fn text<'a>(value: &'a CborValue, name: &str) -> Option<&'a str> {
     }
 }
 
-const DELEGATION_TYPE: &str = "https://did-me.org/spec/v2/#delegation-service";
+const DELEGATION_TYPE: &str = "https://did-me.org/spec/v1/#delegation-service";
 const STATUS_TYPE: &str = "https://did-me.org/mandate/v1#status-service";
 
 /// A key whose role was committed by the authenticated DID.
@@ -444,7 +449,8 @@ impl VerifiedCoreHead<'_> {
                 .is_some_and(|cid| cid.starts_with("bafyrgq") && cid.len() == 110)
             || !matches!(status, CborValue::Map(fields) if fields.iter().all(|(key, _)| matches!(key.as_str(), "authority" | "statusKey" | "commitmentKey" | "retirement")))
             || commitment_key.is_some_and(|key| {
-                status_key.algorithm != "ML-DSA-87" || key.algorithm != "SLH-DSA-SHA2-256s"
+                status_key.algorithm != "ML-DSA-87"
+                    || !matches!(key.algorithm, "SLH-DSA-SHA2-256s" | "SLH-DSA-SHAKE-256s")
             })
         {
             return Err(CoreHistoryErrorReason::Policy.into());

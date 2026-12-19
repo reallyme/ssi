@@ -7,39 +7,19 @@
 #![allow(clippy::panic)]
 #![allow(clippy::expect_used)]
 
-use reallyme_did_core::{
-    create_engine, generate_did_me, CoreVerificationMethod, CreateOptions, UpdatePolicy,
-};
+use reallyme_did_core::{CreateOptions, create_engine, derive_genesis_identifier};
 use reallyme_did_types::VerificationMethod;
 use std::collections::HashMap;
 
 #[test]
 fn creates_es256_data_integrity_proof_when_es256_assertion_key_present() {
     let nonce = vec![0; 16];
-    let update_policy = UpdatePolicy {
-        allowed_verification_methods: vec!["#ed25519".into()],
-        threshold: None,
-    };
-    let canonical_keys = [
-        CoreVerificationMethod {
-            id: "#ed25519".into(),
-            vm_type: "Multikey".into(),
-            algorithm: identity_core_primitives::Algorithm::Ed25519,
-            public_key_multibase: "zDummyKey".into(),
-        },
-        CoreVerificationMethod {
-            id: "#p256".into(),
-            vm_type: "Multikey".into(),
-            algorithm: identity_core_primitives::Algorithm::P256,
-            public_key_multibase: "zDummyKey".into(),
-        },
-    ];
-    let did = generate_did_me(&nonce, &update_policy, &canonical_keys).unwrap();
+    let provisional = String::from("did:me:unassigned");
 
     let vm_ed = VerificationMethod {
         id: "#ed25519".into(),
         vm_type: "Multikey".into(),
-        controller: did.clone(),
+        controller: provisional.clone(),
         public_key_multibase: "zDummyKey".into(),
         algorithm: Some("Ed25519".into()),
     };
@@ -47,14 +27,14 @@ fn creates_es256_data_integrity_proof_when_es256_assertion_key_present() {
     let vm_p256 = VerificationMethod {
         id: "#p256".into(),
         vm_type: "Multikey".into(),
-        controller: did.clone(),
+        controller: provisional.clone(),
         public_key_multibase: "zDummyKey".into(),
         algorithm: Some("ES256".into()),
     };
 
-    let opts = CreateOptions {
-        id: did.clone(),
-        controller: vec![did.clone()],
+    let mut opts = CreateOptions {
+        id: provisional.clone(),
+        controller: vec![provisional.clone()],
         sequence: 1,
         prev: None,
         nonce: Some(nonce),
@@ -78,6 +58,11 @@ fn creates_es256_data_integrity_proof_when_es256_assertion_key_present() {
         device_model: None,
         created: Some("2025-01-01T00:00:00Z".into()),
     };
+    opts.id = derive_genesis_identifier(&opts).unwrap();
+    opts.controller = vec![opts.id.clone()];
+    for method in &mut opts.controller_keys {
+        method.controller.clone_from(&opts.id);
+    }
 
     // Provide keys: ED25519 for core signing + P256 for DI proof
     let (_pub_ed, sk_ed) =

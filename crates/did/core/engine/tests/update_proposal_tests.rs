@@ -8,8 +8,8 @@
 
 use std::collections::HashMap;
 
-use identity_core_primitives::algorithm_map::alg_str_to_alg;
 use identity_core_primitives::Algorithm;
+use identity_core_primitives::algorithm_map::alg_str_to_alg;
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
 use reallyme_crypto::core::Algorithm as CryptoAlgorithm;
 use reallyme_crypto::dispatch::sign;
@@ -17,14 +17,13 @@ use reallyme_crypto::sha2::digest;
 use reallyme_did_core::update::{DidUpdateProposal, UpdateError};
 use reallyme_did_core::validate::limits::MAX_CONTROLLERS;
 use reallyme_did_core::validate::{
-    validate_did_document_transition, validate_public_did_document_transition,
-    DomainVerificationEnv,
+    DomainVerificationEnv, validate_did_document_transition,
+    validate_public_did_document_transition,
 };
 use reallyme_did_core::{
-    build_profile, create_engine, create_public_did_document, generate_did_me,
-    generate_keypair_for_algorithm, public_key_to_multikey_for_algorithm, CoreVerificationMethod,
-    DidProfile, UpdateMetadata, UpdateOptions, UpdatePolicy, UpdateRelationships,
-    CORE_SIGNATURE_DOMAIN_TAG,
+    CORE_SIGNATURE_DOMAIN_TAG, DidProfile, UpdateMetadata, UpdateOptions, UpdateRelationships,
+    build_profile, create_engine, create_public_did_document, derive_genesis_identifier,
+    generate_keypair_for_algorithm, public_key_to_multikey_for_algorithm,
 };
 use reallyme_did_types::{Attestation, Controller, DIDDocument};
 use zeroize::Zeroizing;
@@ -47,7 +46,6 @@ impl Fixture {
         options.invocation = options.allowed_verification_methods.clone();
         options.threshold = Some(threshold);
         options.created = Some("2026-01-01T00:00:00Z".to_owned());
-        let mut controller_keys = Vec::new();
         let mut secrets = HashMap::new();
         for method in &mut options.controller_keys {
             let algorithm = alg_str_to_alg(method.algorithm.as_deref().unwrap()).unwrap();
@@ -57,29 +55,14 @@ impl Fixture {
             let (public, secret) = generate_keypair_for_algorithm(algorithm).unwrap();
             method.public_key_multibase =
                 public_key_to_multikey_for_algorithm(algorithm, &public).unwrap();
-            controller_keys.push(CoreVerificationMethod {
-                id: method.id.clone(),
-                vm_type: method.vm_type.clone(),
-                algorithm,
-                public_key_multibase: method.public_key_multibase.clone(),
-            });
             secrets.insert(method.id.clone(), secret);
         }
         options
             .controller_keys
             .retain(|method| !method.public_key_multibase.is_empty());
-        controller_keys.sort_by(|left, right| left.id.cmp(&right.id));
-        options.id = generate_did_me(
-            &NONCE,
-            &UpdatePolicy {
-                allowed_verification_methods: options.allowed_verification_methods.clone(),
-                threshold: options.threshold,
-            },
-            &controller_keys,
-        )
-        .unwrap();
-        options.controller = vec![options.id.clone()];
         options.nonce = Some(NONCE.to_vec());
+        options.id = derive_genesis_identifier(&options).unwrap();
+        options.controller = vec![options.id.clone()];
         for method in &mut options.controller_keys {
             method.controller.clone_from(&options.id);
         }
@@ -156,7 +139,7 @@ fn two_independent_custodians_authorize_the_projection_bound_proposal() {
     assert_eq!(
         proposal
             .signing_input()
-            .strip_prefix(CORE_SIGNATURE_DOMAIN_TAG),
+            .strip_prefix([CORE_SIGNATURE_DOMAIN_TAG, &[0]].concat().as_slice()),
         Some(core.as_slice())
     );
     assert_eq!(
@@ -189,11 +172,13 @@ fn two_independent_custodians_authorize_the_projection_bound_proposal() {
         Some(previous.current_core.as_str())
     );
     assert_eq!(final_document.capability_invocation, [ML_DSA]);
-    assert!(final_document
-        .attestations
-        .iter()
-        .map(|proof| proof.vm.as_str())
-        .eq([ED25519, ML_DSA]));
+    assert!(
+        final_document
+            .attestations
+            .iter()
+            .map(|proof| proof.vm.as_str())
+            .eq([ED25519, ML_DSA])
+    );
 }
 
 #[test]

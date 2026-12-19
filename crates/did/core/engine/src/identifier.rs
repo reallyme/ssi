@@ -2,10 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::{CoreVerificationMethod, UpdatePolicy};
+use crate::{CoreVerificationMethod, DidCore, UpdatePolicy};
 use identity_core_primitives::algorithm_map::alg_to_did_alg_str;
-use identity_core_primitives::Algorithm;
-use reallyme_codec::cbor::{encode_dag_cbor, CborValue};
+use reallyme_codec::cbor::{CborValue, decode_dag_cbor, encode_dag_cbor};
 use reallyme_crypto::sha2::digest_sha2_512;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
@@ -19,9 +18,9 @@ const MULTIHASH_PREFIX: &[u8; 2] = &[0x13, 0x40];
 const IDENTIFIER_TEXT_LEN: usize = 107;
 
 /// Domain-separation tag for deterministic did:me genesis identifiers.
-pub const GENESIS_DOMAIN_TAG: &[u8] = b"did:me:v2:genesis-sha512";
+pub const GENESIS_DOMAIN_TAG: &[u8] = b"did:me:v1:genesis-sha512";
 /// Fixed wire domain for did:me v1 core attestations.
-pub const CORE_SIGNATURE_DOMAIN_TAG: &[u8] = b"did:me:v2:core";
+pub const CORE_SIGNATURE_DOMAIN_TAG: &[u8] = b"did:me:v1:core";
 /// Required nonce length for did:me v1 genesis bindings.
 pub const GENESIS_NONCE_LEN: usize = 16;
 
@@ -132,10 +131,12 @@ pub struct DidMeIdentifier {
 pub fn core_signature_input(core_bytes: &[u8]) -> Result<Vec<u8>, DidCoreError> {
     let capacity = CORE_SIGNATURE_DOMAIN_TAG
         .len()
-        .checked_add(core_bytes.len())
+        .checked_add(1)
+        .and_then(|size| size.checked_add(core_bytes.len()))
         .ok_or(DidCoreError::InternalInvariant)?;
     let mut input = Vec::with_capacity(capacity);
     input.extend_from_slice(CORE_SIGNATURE_DOMAIN_TAG);
+    input.push(0);
     input.extend_from_slice(core_bytes);
     Ok(input)
 }
@@ -156,7 +157,7 @@ fn validate_genesis_update_policy(update_policy: &UpdatePolicy) -> Result<(), Di
     }
 }
 
-/// Encode the deterministic GenesisBinding object from did:me v1 Section 2.5.
+/// Encode a self-controlled genesis with empty key relationships and services.
 pub fn genesis_binding_cbor(
     nonce: &[u8],
     update_policy: &UpdatePolicy,
@@ -172,6 +173,10 @@ pub fn genesis_binding_cbor(
     let value = CborValue::Map(vec![
         ("nonce".into(), CborValue::Bytes(nonce.to_vec())),
         ("updatePolicy".into(), update_policy_to_cbor(update_policy)?),
+        ("authenticationKeys".into(), CborValue::Array(Vec::new())),
+        ("assertionKeys".into(), CborValue::Array(Vec::new())),
+        ("keyAgreementKeys".into(), CborValue::Array(Vec::new())),
+        ("services".into(), CborValue::Array(Vec::new())),
         (
             "controllerKeys".into(),
             CborValue::Array(
@@ -192,15 +197,17 @@ pub fn derive_identifier_payload(
 ) -> Result<[u8; IDENTIFIER_PAYLOAD_LEN], DidMeError> {
     let capacity = GENESIS_DOMAIN_TAG
         .len()
-        .checked_add(binding_cbor.len())
+        .checked_add(1)
+        .and_then(|size| size.checked_add(binding_cbor.len()))
         .ok_or(DidMeError::new(DidMeErrorReason::CanonicalEncoding))?;
     let mut input = Zeroizing::new(Vec::with_capacity(capacity));
     input.extend_from_slice(GENESIS_DOMAIN_TAG);
+    input.push(0);
     input.extend_from_slice(binding_cbor);
     Ok(digest_sha2_512(&input).into_bytes())
 }
 
-/// Generate the did:me DID bound to a sequence-one genesis binding.
+/// Derive a self-controlled DID with empty key relationships and services.
 pub fn generate_did_me(
     nonce: &[u8],
     update_policy: &UpdatePolicy,
@@ -208,25 +215,103 @@ pub fn generate_did_me(
 ) -> Result<String, DidMeError> {
     validate_genesis_update_policy(update_policy)?;
     let binding = Zeroizing::new(genesis_binding_cbor(nonce, update_policy, controller_keys)?);
-    let payload = derive_identifier_payload(&binding)?;
+    identifier_from_binding(&binding)
+}
+
+fn identifier_from_binding(binding: &[u8]) -> Result<String, DidMeError> {
+    let payload = derive_identifier_payload(binding)?;
     let mut multihash = [0; 66];
     multihash[..2].copy_from_slice(MULTIHASH_PREFIX);
     multihash[2..].copy_from_slice(&payload);
     Ok([DID_ME_PREFIX, &crate::hashing::base32_multibase(&multihash)].concat())
 }
 
-/// Verify a did:me DID against a decoded genesis core CBOR value.
-pub fn verify_genesis_core_identifier(did: &str, core: &CborValue) -> Result<(), DidMeError> {
+/// Reproduce the exact genesis binding from a decoded sequence-one core.
+pub fn genesis_binding_from_core(core: &CborValue) -> Result<Vec<u8>, DidMeError> {
+    let invalid = || DidMeError::new(DidMeErrorReason::CanonicalEncoding);
     let nonce = match map_get(core, "nonce") {
-        Some(CborValue::Bytes(nonce)) if nonce.len() == GENESIS_NONCE_LEN => nonce,
+        Some(value @ CborValue::Bytes(nonce)) if nonce.len() == GENESIS_NONCE_LEN => value,
         _ => return Err(DidMeError::new(DidMeErrorReason::InvalidGenesisNonce)),
     };
-    let update_policy = parse_update_policy(core)?;
-    let controller_keys = parse_controller_keys(core)?;
-    if !controller_keys_are_sorted_by_id(&controller_keys) {
-        return Err(DidMeError::new(DidMeErrorReason::InvalidControllerKeys));
+    if !matches!(map_get(core, "sequence"), Some(CborValue::Int(1)))
+        || map_get(core, "prev").is_some()
+    {
+        return Err(invalid());
     }
-    let expected = generate_did_me(nonce, &update_policy, &controller_keys)?;
+    let update_policy = parse_update_policy(core)?;
+    validate_genesis_update_policy(&update_policy)?;
+    validate_committed_controller_keys(core)?;
+    let id = map_get_string(core, "id").ok_or_else(invalid)?;
+    let controller = map_get(core, "controller").ok_or_else(invalid)?;
+    let mut fields = vec![
+        ("nonce", nonce),
+        (
+            "updatePolicy",
+            map_get(core, "updatePolicy").ok_or_else(invalid)?,
+        ),
+        (
+            "controllerKeys",
+            map_get(core, "controllerKeys").ok_or_else(invalid)?,
+        ),
+    ];
+    for name in [
+        "authenticationKeys",
+        "assertionKeys",
+        "keyAgreementKeys",
+        "services",
+    ] {
+        let value = map_get(core, name).ok_or_else(invalid)?;
+        if !matches!(value, CborValue::Array(_)) {
+            return Err(invalid());
+        }
+        fields.push((name, value));
+    }
+    match controller {
+        CborValue::String(controlling_did) if controlling_did == id => {}
+        CborValue::String(_) => fields.push(("controller", controller)),
+        // SSI's projection-bound format represents singleton controllers as an
+        // array. Normalise them to the same commitment as public v1 creation.
+        CborValue::Array(controllers) if map_get(core, "projectionHash").is_some() => {
+            match controllers.as_slice() {
+                [CborValue::String(controlling_did)] if controlling_did == id => {}
+                [single @ CborValue::String(_)] => fields.push(("controller", single)),
+                [_, _, ..] => fields.push(("controller", controller)),
+                _ => return Err(invalid()),
+            }
+        }
+        CborValue::Array(controllers) if !controllers.is_empty() => {
+            fields.push(("controller", controller))
+        }
+        _ => return Err(invalid()),
+    }
+    let binding = fields
+        .into_iter()
+        .map(|(name, value)| {
+            // Codec values own their buffers. Re-encode each selected field so
+            // its exact shape, including all committed arrays, is carried over.
+            let encoded = Zeroizing::new(encode_dag_cbor(value).map_err(|_| invalid())?);
+            let owned = decode_dag_cbor(&encoded).map_err(|_| invalid())?;
+            Ok((name.to_owned(), owned))
+        })
+        .collect::<Result<Vec<_>, DidMeError>>()?;
+    encode_dag_cbor(&CborValue::Map(binding)).map_err(|_| invalid())
+}
+
+/// Derive a public v1 DID from a sequence-one core's committed fields.
+pub fn genesis_identifier_for_core(core: &DidCore) -> Result<String, DidMeError> {
+    let state = crate::canonical::did_core_to_cbor(core, crate::core::CoreFormat::PublicV1)
+        .map_err(|_| DidMeError::new(DidMeErrorReason::CanonicalEncoding))?;
+    let binding = Zeroizing::new(genesis_binding_from_core(&state)?);
+    identifier_from_binding(&binding)
+}
+
+/// Verify a did:me DID against a decoded genesis core CBOR value.
+pub fn verify_genesis_core_identifier(did: &str, core: &CborValue) -> Result<(), DidMeError> {
+    if map_get_string(core, "id") != Some(did) {
+        return Err(DidMeError::new(DidMeErrorReason::GenesisIdentifierMismatch));
+    }
+    let binding = Zeroizing::new(genesis_binding_from_core(core)?);
+    let expected = identifier_from_binding(&binding)?;
     if expected == did {
         Ok(())
     } else {
@@ -335,53 +420,36 @@ fn parse_update_policy(core: &CborValue) -> Result<UpdatePolicy, DidMeError> {
     })
 }
 
-fn parse_controller_keys(core: &CborValue) -> Result<Vec<CoreVerificationMethod>, DidMeError> {
-    let keys = match map_get(core, "controllerKeys") {
-        Some(CborValue::Array(items)) => items,
-        _ => return Err(DidMeError::new(DidMeErrorReason::InvalidControllerKeys)),
+fn validate_committed_controller_keys(core: &CborValue) -> Result<(), DidMeError> {
+    let invalid = || DidMeError::new(DidMeErrorReason::InvalidControllerKeys);
+    let Some(CborValue::Array(keys)) = map_get(core, "controllerKeys") else {
+        return Err(invalid());
     };
-
-    let mut out = Vec::with_capacity(keys.len());
-    for key in keys {
-        let id = map_get_string(key, "id")
-            .ok_or(DidMeError::new(DidMeErrorReason::InvalidControllerKeys))?
-            .to_owned();
-        let vm_type = map_get_string(key, "type")
-            .ok_or(DidMeError::new(DidMeErrorReason::InvalidControllerKeys))?
-            .to_owned();
-        let algorithm = map_get_string(key, "algorithm")
-            .ok_or(DidMeError::new(DidMeErrorReason::InvalidControllerKeys))?;
-        let public_key_multibase = map_get_string(key, "publicKeyMultibase")
-            .ok_or(DidMeError::new(DidMeErrorReason::InvalidControllerKeys))?
-            .to_owned();
-        let algorithm = algorithm
-            .parse::<Algorithm>()
-            .map_err(|_| DidMeError::new(DidMeErrorReason::InvalidAlgorithm))?;
-
-        out.push(CoreVerificationMethod {
-            id,
-            vm_type,
-            algorithm,
-            public_key_multibase,
-        });
+    if keys.is_empty() {
+        return Err(invalid());
     }
-
-    Ok(out)
-}
-
-/// Controller keys must be strictly ascending by id, which also rejects duplicate ids.
-fn controller_keys_are_sorted_by_id(keys: &[CoreVerificationMethod]) -> bool {
-    keys.windows(2)
-        .all(|pair| matches!(pair, [left, right] if left.id.as_bytes() < right.id.as_bytes()))
+    let mut previous = None;
+    for key in keys {
+        let id = map_get_string(key, "id").ok_or_else(invalid)?;
+        if !matches!(key, CborValue::Map(fields) if fields.len() == 4)
+            || map_get_string(key, "type") != Some("Multikey")
+            || map_get_string(key, "algorithm").is_none_or(str::is_empty)
+            || map_get_string(key, "publicKeyMultibase").is_none_or(str::is_empty)
+            || id.is_empty()
+            || previous.is_some_and(|prior: &str| prior.as_bytes() >= id.as_bytes())
+        {
+            return Err(invalid());
+        }
+        previous = Some(id);
+    }
+    Ok(())
 }
 
 fn map_get<'a>(core: &'a CborValue, key: &str) -> Option<&'a CborValue> {
     match core {
-        CborValue::Map(entries) => {
-            entries
-                .iter()
-                .find_map(|(candidate, value)| if candidate == key { Some(value) } else { None })
-        }
+        CborValue::Map(entries) => entries
+            .iter()
+            .find_map(|(candidate, value)| if candidate == key { Some(value) } else { None }),
         _ => None,
     }
 }

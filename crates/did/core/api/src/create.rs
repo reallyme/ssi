@@ -3,26 +3,25 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use std::collections::HashSet;
 
+use identity_core_primitives::Algorithm;
 use identity_core_primitives::algorithm_map::alg_str_to_alg;
 use identity_core_primitives::algorithm_map::alg_to_did_alg_str;
-use identity_core_primitives::Algorithm;
 
 use reallyme_crypto::core::RngOutputKind;
-use reallyme_crypto::csprng::{generate_bytes, OsSecureRandom};
+use reallyme_crypto::csprng::{OsSecureRandom, generate_bytes};
 use reallyme_did_types::{DIDDocument, VerificationMethod};
 
 use crate::error::DidApiError;
-use crate::profile::{build_profile, DidProfile};
+use crate::profile::{DidProfile, build_profile};
 use reallyme_keys::KeySet;
 
 use reallyme_did_core::signing::is_attestation_algorithm;
 use reallyme_did_core::update::policy::validate_update_policy;
 use reallyme_did_core::{
-    create_engine,
+    CreateOptions, DidCoreError, create_engine, derive_genesis_identifier,
     keys::{generate_keypair_for_algorithm, public_key_to_multikey_for_algorithm},
-    CoreVerificationMethod, CreateOptions, DidCoreError, UpdatePolicy as CoreUpdatePolicy,
 };
-use reallyme_did_method_me::{generate_did_me, GENESIS_NONCE_LEN};
+use reallyme_did_method_me::GENESIS_NONCE_LEN;
 
 /// Developer-facing CreateConfig (exact TS mirror)
 pub struct CreateConfig {
@@ -101,40 +100,17 @@ fn derive_and_apply_genesis_identifier(opts: &mut CreateOptions) -> Result<(), D
         return Ok(());
     }
 
-    let nonce = opts
-        .nonce
-        .as_deref()
-        .ok_or(DidApiError::MissingGenesisNonce)?;
-
-    let controller_keys = opts
-        .controller_keys
-        .iter()
-        .map(|vm| {
-            let alg_str = vm
-                .algorithm
-                .as_deref()
-                .ok_or(DidApiError::MissingVerificationMethodAlgorithm)?;
-            let alg = alg_str_to_alg(alg_str).map_err(|_| DidApiError::UnsupportedAlgorithm)?;
-
-            Ok(CoreVerificationMethod {
-                id: vm.id.clone(),
-                vm_type: "Multikey".into(),
-                algorithm: alg,
-                public_key_multibase: vm.public_key_multibase.clone(),
-            })
-        })
-        .collect::<Result<Vec<_>, DidApiError>>()?;
-
-    let update_policy = CoreUpdatePolicy {
-        allowed_verification_methods: opts.allowed_verification_methods.clone(),
-        threshold: opts.threshold,
-    };
-
-    let did = generate_did_me(nonce, &update_policy, &controller_keys)
-        .map_err(|_| DidApiError::EngineFailure)?;
+    if opts.nonce.is_none() {
+        return Err(DidApiError::MissingGenesisNonce);
+    }
+    let self_controlled = opts.controller.is_empty()
+        || matches!(opts.controller.as_slice(), [controller] if controller == &opts.id);
+    let did = derive_genesis_identifier(opts).map_err(|_| DidApiError::EngineFailure)?;
 
     opts.id = did.clone();
-    opts.controller = vec![did.clone()];
+    if self_controlled {
+        opts.controller = vec![did.clone()];
+    }
     for vm in &mut opts.controller_keys {
         vm.controller = did.clone();
     }

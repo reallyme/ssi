@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{
-    generate_did_me, genesis_binding_cbor, is_valid_did_me, parse_did_me,
-    verify_genesis_core_identifier, DidMeErrorReason,
+    DidMeErrorReason, generate_did_me, genesis_binding_cbor, is_valid_did_me, parse_did_me,
+    verify_genesis_core_identifier,
 };
 use identity_core_primitives::Algorithm;
 use reallyme_did_core::Canonical;
@@ -68,17 +68,16 @@ fn did_me_rejects_the_retired_identifier_format() {
 }
 
 #[test]
-fn genesis_binding_verification_uses_core_fields_from_spec_section_2_6(
-) -> Result<(), Box<dyn std::error::Error>> {
+fn genesis_binding_verification_uses_core_fields_from_spec_section_2_6()
+-> Result<(), Box<dyn std::error::Error>> {
     let nonce = [0xA5u8; 16];
     let controller_keys = vec![sample_key()];
     let update_policy = sample_policy();
-    let did = generate_did_me(&nonce, &update_policy, &controller_keys)?;
-    let core = DidCore {
-        id: did.clone(),
+    let mut core = DidCore {
+        id: String::new(),
         sequence: 1,
         nonce: Some(nonce.to_vec()),
-        controller: vec![did.clone()],
+        controller: vec![String::new()],
         controller_keys,
         authentication: vec!["#ed25519".to_owned()],
         assertion: vec!["#ed25519".to_owned()],
@@ -88,6 +87,9 @@ fn genesis_binding_verification_uses_core_fields_from_spec_section_2_6(
         update_policy,
         prev: None,
     };
+    let did = reallyme_did_core::genesis_identifier_for_core(&core)?;
+    core.id.clone_from(&did);
+    core.controller = vec![did.clone()];
     let core_cbor = core.canonical_cbor()?;
     let core_value = reallyme_codec::cbor::decode_dag_cbor(&core_cbor)?;
 
@@ -97,8 +99,8 @@ fn genesis_binding_verification_uses_core_fields_from_spec_section_2_6(
 }
 
 #[test]
-fn genesis_identifier_verification_rejects_unsorted_controller_keys(
-) -> Result<(), Box<dyn std::error::Error>> {
+fn genesis_identifier_verification_rejects_unsorted_controller_keys()
+-> Result<(), Box<dyn std::error::Error>> {
     let nonce = [0xA5u8; 16];
     let controller_keys = vec![sample_key_with_id("#z"), sample_key_with_id("#a")];
     let update_policy = UpdatePolicy {
@@ -131,8 +133,8 @@ fn genesis_identifier_verification_rejects_unsorted_controller_keys(
 }
 
 #[test]
-fn genesis_identifier_verification_rejects_duplicate_controller_key_ids(
-) -> Result<(), Box<dyn std::error::Error>> {
+fn genesis_identifier_verification_rejects_duplicate_controller_key_ids()
+-> Result<(), Box<dyn std::error::Error>> {
     let nonce = [0xA5u8; 16];
     let controller_keys = vec![sample_key(), sample_key()];
     let update_policy = sample_policy();

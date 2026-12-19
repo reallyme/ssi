@@ -1691,9 +1691,9 @@ impl<'a> ::buffa::MessageName for X509BindingServiceEndpointView<'a> {
 ::buffa::impl_default_view_instance!(X509BindingServiceEndpointView);
 ::buffa::impl_view_reborrow!(X509BindingServiceEndpointView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(X509BindingServiceEndpointView);
-/// Signature over the DID format's domain tag followed by canonical DAG-CBOR
-/// core bytes. The previous accepted update policy authorizes a successor.
-/// Method specification v1 uses the fixed signing domain "did:me:v2:core".
+/// Signature over the DID format's domain tag, a 0x00 separator, and canonical
+/// DAG-CBOR core bytes. The previous accepted update policy authorizes a successor.
+/// Method specification v1 uses the fixed signing domain "did:me:v1:core" || 0x00.
 #[derive(Clone, Default)]
 pub struct AttestationView<'a> {
     /// MUST match the referenced verification method algorithm.
@@ -1706,7 +1706,7 @@ pub struct AttestationView<'a> {
     ///
     /// Field 2: `vm`
     pub vm: &'a str,
-    /// Raw signature bytes; JSON projection uses base64url.
+    /// Raw signature bytes; JSON projection uses unpadded base64url.
     ///
     /// Field 3: `sig`
     pub sig: &'a [u8],
@@ -3391,7 +3391,8 @@ impl<'a> ::buffa::MessageName for CoreView<'a> {
 ::buffa::impl_view_reborrow!(CoreView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(CoreView);
 /// Decoded identifier binding input for did:me genesis identifiers:
-/// { nonce, updatePolicy, controllerKeys }, encoded as canonical DAG-CBOR.
+/// commits to all genesis core fields except the derived `id` (and omits
+/// `controller` when self-controlled to avoid circularity), encoded as canonical DAG-CBOR.
 #[derive(Clone, Default)]
 pub struct GenesisBindingView<'a> {
     /// Exactly 16 bytes.
@@ -3407,6 +3408,23 @@ pub struct GenesisBindingView<'a> {
         'a,
         super::super::__buffa::view::CoreKeyView<'a>,
     >,
+    /// Present iff externally/group-controlled.
+    ///
+    /// Field 4: `controller`
+    pub controller: ::buffa::MessageFieldView<
+        ::buffa_types::sensitive::__buffa::view::ValueView<'a>,
+    >,
+    /// Field 5: `authentication_keys`
+    pub authentication_keys: ::buffa::sensitive::RepeatedView<'a, &'a str>,
+    /// Field 6: `assertion_keys`
+    pub assertion_keys: ::buffa::sensitive::RepeatedView<'a, &'a str>,
+    /// Field 7: `key_agreement_keys`
+    pub key_agreement_keys: ::buffa::sensitive::RepeatedView<'a, &'a str>,
+    /// Field 8: `services`
+    pub services: ::buffa::sensitive::RepeatedView<
+        'a,
+        super::super::__buffa::view::ServiceView<'a>,
+    >,
 }
 impl<'a> ::core::fmt::Debug for GenesisBindingView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -3414,6 +3432,11 @@ impl<'a> ::core::fmt::Debug for GenesisBindingView<'a> {
             .field("nonce", &::core::format_args!("[REDACTED]"))
             .field("update_policy", &::core::format_args!("[REDACTED]"))
             .field("controller_keys", &::core::format_args!("[REDACTED]"))
+            .field("controller", &::core::format_args!("[REDACTED]"))
+            .field("authentication_keys", &::core::format_args!("[REDACTED]"))
+            .field("assertion_keys", &::core::format_args!("[REDACTED]"))
+            .field("key_agreement_keys", &::core::format_args!("[REDACTED]"))
+            .field("services", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -3426,8 +3449,17 @@ impl<'a> ::buffa::sensitive::Zeroize for GenesisBindingView<'a> {
             super::super::__buffa::view::UpdatePolicyView<'a>,
         >();
         __requires_view_wipe_owner::<super::super::__buffa::view::CoreKeyView<'a>>();
+        __requires_view_wipe_owner::<
+            ::buffa_types::sensitive::__buffa::view::ValueView<'a>,
+        >();
+        __requires_view_wipe_owner::<super::super::__buffa::view::ServiceView<'a>>();
         ::buffa::sensitive::Zeroize::zeroize(&mut self.update_policy);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.controller_keys);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.controller);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.authentication_keys);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.assertion_keys);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.key_agreement_keys);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.services);
     }
 }
 impl<'a> ::buffa::sensitive::ZeroizeOnDrop for GenesisBindingView<'a> {}
@@ -3494,6 +3526,27 @@ impl<'a> ::buffa::MessageView<'a> for GenesisBindingView<'a> {
                     }
                 }
             }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.controller.as_mut() {
+                    ::core::option::Option::Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.controller = ::buffa::MessageFieldView::set(
+                            <::buffa_types::sensitive::__buffa::view::ValueView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -3507,6 +3560,57 @@ impl<'a> ::buffa::MessageView<'a> for GenesisBindingView<'a> {
                 view.controller_keys
                     .push(
                         <super::super::__buffa::view::CoreKeyView as ::buffa::MessageView>::decode_view_ctx(
+                            sub,
+                            __sub_ctx,
+                        )?,
+                    );
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.authentication_keys.push(__elem);
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.assertion_keys.push(__elem);
+            }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.key_agreement_keys.push(__elem);
+            }
+            8u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                ctx.register_element_memory(
+                    ::core::mem::size_of::<super::super::__buffa::view::ServiceView>(),
+                )?;
+                view.services
+                    .push(
+                        <super::super::__buffa::view::ServiceView as ::buffa::MessageView>::decode_view_ctx(
                             sub,
                             __sub_ctx,
                         )?,
@@ -3551,6 +3655,35 @@ impl<'a> ::buffa::MessageView<'a> for GenesisBindingView<'a> {
             .iter()
             .map(|v| v.to_owned_from_source(__buffa_src))
             .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?;
+        __owned.controller = match self.controller.as_option() {
+            Some(v) => {
+                ::buffa::MessageField::<
+                    ::buffa_types::sensitive::Value,
+                    ::buffa::Inline<::buffa_types::sensitive::Value>,
+                >::some(v.to_owned_from_source(__buffa_src)?)
+            }
+            None => ::buffa::MessageField::none(),
+        };
+        __owned.authentication_keys = self
+            .authentication_keys
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        __owned.assertion_keys = self
+            .assertion_keys
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        __owned.key_agreement_keys = self
+            .key_agreement_keys
+            .iter()
+            .map(|s| ::buffa::ProtoString::copy_from_str(s))
+            .collect();
+        __owned.services = self
+            .services
+            .iter()
+            .map(|v| v.to_owned_from_source(__buffa_src))
+            .collect::<::core::result::Result<_, ::buffa::DecodeError>>()?;
         ::core::result::Result::Ok(__owned)
     }
 }
@@ -3572,6 +3705,31 @@ impl<'a> ::buffa::ViewEncode<'a> for GenesisBindingView<'a> {
                     + inner_size as u64;
         }
         for v in &self.controller_keys {
+            let __slot = __cache.reserve();
+            let inner_size = v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        if let ::core::option::Option::Some(__v) = self.controller.as_option() {
+            let __slot = __cache.reserve();
+            let inner_size = __v.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        for v in &self.authentication_keys {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        for v in &self.assertion_keys {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        for v in &self.key_agreement_keys {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        for v in &self.services {
             let __slot = __cache.reserve();
             let inner_size = v.compute_size(__cache);
             __cache.set(__slot, inner_size);
@@ -3603,6 +3761,31 @@ impl<'a> ::buffa::ViewEncode<'a> for GenesisBindingView<'a> {
         for v in &self.controller_keys {
             ::buffa::types::put_len_delimited_header(
                 3u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            v.write_to(__cache, buf);
+        }
+        if let ::core::option::Option::Some(__v) = self.controller.as_option() {
+            ::buffa::types::put_len_delimited_header(
+                4u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            __v.write_to(__cache, buf);
+        }
+        for v in &self.authentication_keys {
+            ::buffa::types::put_string_field(5u32, v, buf);
+        }
+        for v in &self.assertion_keys {
+            ::buffa::types::put_string_field(6u32, v, buf);
+        }
+        for v in &self.key_agreement_keys {
+            ::buffa::types::put_string_field(7u32, v, buf);
+        }
+        for v in &self.services {
+            ::buffa::types::put_len_delimited_header(
+                8u32,
                 u64::from(__cache.consume_next()),
                 buf,
             );

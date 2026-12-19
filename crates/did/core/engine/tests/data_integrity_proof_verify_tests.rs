@@ -9,11 +9,9 @@
 #![allow(clippy::indexing_slicing)]
 
 use reallyme_data_integrity::suites::es256_jws_cid_2025::{
-    verify_es256_jws_cid_2025, Es256JwsCid2025Error,
+    Es256JwsCid2025Error, verify_es256_jws_cid_2025,
 };
-use reallyme_did_core::{
-    create_engine, generate_did_me, CoreVerificationMethod, CreateOptions, UpdatePolicy,
-};
+use reallyme_did_core::{CreateOptions, create_engine, derive_genesis_identifier};
 use reallyme_did_types::VerificationMethod;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 
@@ -45,29 +43,11 @@ fn proof_fixture() -> ProofFixture {
     )
     .unwrap();
 
-    let update_policy = UpdatePolicy {
-        allowed_verification_methods: vec!["#ed25519".into()],
-        threshold: None,
-    };
-    let canonical_keys = [
-        CoreVerificationMethod {
-            id: "#ed25519".into(),
-            vm_type: "Multikey".into(),
-            algorithm: identity_core_primitives::Algorithm::Ed25519,
-            public_key_multibase: ed_multikey.clone(),
-        },
-        CoreVerificationMethod {
-            id: "#p256".into(),
-            vm_type: "Multikey".into(),
-            algorithm: identity_core_primitives::Algorithm::P256,
-            public_key_multibase: p256_multikey.clone(),
-        },
-    ];
-    let did = generate_did_me(&nonce, &update_policy, &canonical_keys).unwrap();
+    let provisional = String::from("did:me:unassigned");
 
-    let opts = CreateOptions {
-        id: did.clone(),
-        controller: vec![did.clone()],
+    let mut opts = CreateOptions {
+        id: provisional.clone(),
+        controller: vec![provisional.clone()],
         sequence: 1,
         prev: None,
         nonce: Some(nonce),
@@ -76,14 +56,14 @@ fn proof_fixture() -> ProofFixture {
             VerificationMethod {
                 id: "#ed25519".into(),
                 vm_type: "Multikey".into(),
-                controller: did.clone(),
+                controller: provisional.clone(),
                 public_key_multibase: ed_multikey,
                 algorithm: Some("Ed25519".into()),
             },
             VerificationMethod {
                 id: "#p256".into(),
                 vm_type: "Multikey".into(),
-                controller: did,
+                controller: provisional,
                 public_key_multibase: p256_multikey,
                 algorithm: Some("P-256".into()),
             },
@@ -106,6 +86,11 @@ fn proof_fixture() -> ProofFixture {
         device_model: None,
         created: Some("2025-01-01T00:00:00Z".into()),
     };
+    opts.id = derive_genesis_identifier(&opts).unwrap();
+    opts.controller = vec![opts.id.clone()];
+    for method in &mut opts.controller_keys {
+        method.controller.clone_from(&opts.id);
+    }
 
     let mut secrets = HashMap::new();
     secrets.insert("#ed25519".into(), sk_ed.to_vec());

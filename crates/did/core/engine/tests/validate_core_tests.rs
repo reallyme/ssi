@@ -7,12 +7,12 @@
 #![allow(clippy::panic)]
 #![allow(clippy::expect_used)]
 
-use reallyme_did_core::validate::core::{validate_core_snapshot, DidMeDocCoreView};
+use reallyme_did_core::validate::core::{DidMeDocCoreView, validate_core_snapshot};
 use reallyme_did_core::validate::{DidValidationCode, DidValidationIssue};
 
 use identity_core_primitives::Algorithm;
 use reallyme_did_core::{
-    generate_did_me, Canonical, CoreVerificationMethod, DidCore, UpdatePolicy,
+    Canonical, CoreVerificationMethod, DidCore, UpdatePolicy, genesis_identifier_for_core,
 };
 
 use reallyme_codec::base64url::bytes_to_base64url;
@@ -40,13 +40,11 @@ fn make_valid_core(sequence: u64, prev: Option<&str>) -> (DidCore, String) {
         allowed_verification_methods: vec!["#ed25519".into()],
         threshold: None,
     };
-    let id = generate_did_me(&genesis_nonce, &update_policy, &controller_keys).unwrap();
-
-    let core = DidCore {
-        id: id.clone(),
-        sequence,
-        nonce,
-        controller: vec![id],
+    let mut core = DidCore {
+        id: String::new(),
+        sequence: 1,
+        nonce: Some(genesis_nonce.to_vec()),
+        controller: vec![String::new()],
         controller_keys,
         authentication: vec!["#ed25519".into()],
         assertion: vec!["#ed25519".into()],
@@ -54,9 +52,14 @@ fn make_valid_core(sequence: u64, prev: Option<&str>) -> (DidCore, String) {
         services: vec![],
         projection_hash: [0_u8; 32],
         update_policy,
-        prev: prev.map(|s| s.into()),
+        prev: None,
     };
 
+    core.id = genesis_identifier_for_core(&core).unwrap();
+    core.controller = vec![core.id.clone()];
+    core.sequence = sequence;
+    core.nonce = nonce;
+    core.prev = prev.map(str::to_owned);
     let cid = reallyme_did_core::compute_core_cid(&core).unwrap();
     (core, cid)
 }
@@ -86,9 +89,9 @@ fn valid_core_snapshot_passes() {
 #[test]
 fn genesis_core_rejects_a_different_well_formed_method_identifier() {
     let (core, cid) = make_valid_core(1, None);
-    let alternate_nonce = [1_u8; 16];
-    let alternate_id =
-        generate_did_me(&alternate_nonce, &core.update_policy, &core.controller_keys).unwrap();
+    let mut alternate = core.clone();
+    alternate.nonce = Some(vec![1; 16]);
+    let alternate_id = genesis_identifier_for_core(&alternate).unwrap();
     let cbor_b64 = bytes_to_base64url(&core.canonical_cbor().unwrap());
 
     let result = validate_core_snapshot(DidMeDocCoreView {

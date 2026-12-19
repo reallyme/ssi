@@ -44,30 +44,10 @@ pub fn create_public_did_document(
     Ok(result)
 }
 
-fn create_for_format(
+fn canonical_controller_keys(
     opts: &CreateOptions,
-    key_lookup: impl Fn(&str) -> Option<Vec<u8>>,
-    format: CoreFormat,
-) -> Result<CreateResult, DidCoreError> {
-    // 0. Basic preconditions
-    if opts.id.is_empty()
-        || opts.controller.is_empty()
-        || opts.controller.first().is_none_or(String::is_empty)
-        || opts.sequence < 1
-        || (opts.sequence == 1
-            && (opts.prev.is_some() || opts.nonce.as_ref().map(|n| n.len()) != Some(16)))
-        || (opts.sequence > 1 && (opts.prev.is_none() || opts.nonce.is_some()))
-    {
-        return Err(DidCoreError::InvalidCanonicalState(
-            CanonicalStateViolation::InvalidCreatePreconditions,
-        ));
-    }
-
-    // 1. Domain verification auto-population
-    let domain_verification = autopopulate_domain_verification(opts)?;
-
-    // 2. Core controller keys (strip controller field, force type "Multikey")
-    let core_controller_keys: Vec<CoreVerificationMethod> = opts
+) -> Result<Vec<CoreVerificationMethod>, DidCoreError> {
+    let mut keys = opts
         .controller_keys
         .iter()
         .map(|vm| {
@@ -101,6 +81,72 @@ fn create_for_format(
             })
         })
         .collect::<Result<Vec<_>, DidCoreError>>()?;
+    keys.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(keys)
+}
+
+/// Derive the public DID from the complete sequence-one authoring options.
+/// A self-controlled request may use its provisional identifier as controller.
+pub fn derive_genesis_identifier(opts: &CreateOptions) -> Result<String, DidCoreError> {
+    if opts.sequence != 1 || opts.prev.is_some() {
+        return Err(DidCoreError::InvalidCanonicalState(
+            CanonicalStateViolation::InvalidCreatePreconditions,
+        ));
+    }
+    let mut controllers = opts.controller.clone();
+    if controllers.is_empty() {
+        controllers.push(opts.id.clone());
+    }
+    controllers.sort();
+    let core = zeroize::Zeroizing::new(DidCore {
+        id: opts.id.clone(),
+        sequence: 1,
+        controller: controllers,
+        controller_keys: canonical_controller_keys(opts)?,
+        authentication: opts.authentication.clone(),
+        assertion: opts.assertion.clone(),
+        key_agreement: opts.key_agreement.clone(),
+        services: map_services(&opts.services)?,
+        projection_hash: [0; 32],
+        nonce: opts.nonce.clone(),
+        update_policy: CoreUpdatePolicy {
+            allowed_verification_methods: opts.allowed_verification_methods.clone(),
+            threshold: opts.threshold,
+        },
+        prev: None,
+    });
+    checked_genesis_identifier(&core)
+}
+
+fn checked_genesis_identifier(core: &DidCore) -> Result<String, DidCoreError> {
+    crate::identifier::genesis_identifier_for_core(core).map_err(|_| {
+        DidCoreError::InvalidCanonicalState(CanonicalStateViolation::GenesisIdentifierMismatch)
+    })
+}
+
+fn create_for_format(
+    opts: &CreateOptions,
+    key_lookup: impl Fn(&str) -> Option<Vec<u8>>,
+    format: CoreFormat,
+) -> Result<CreateResult, DidCoreError> {
+    // 0. Basic preconditions
+    if opts.id.is_empty()
+        || opts.controller.is_empty()
+        || opts.controller.first().is_none_or(String::is_empty)
+        || opts.sequence < 1
+        || (opts.sequence == 1
+            && (opts.prev.is_some() || opts.nonce.as_ref().map(|n| n.len()) != Some(16)))
+        || (opts.sequence > 1 && (opts.prev.is_none() || opts.nonce.is_some()))
+    {
+        return Err(DidCoreError::InvalidCanonicalState(
+            CanonicalStateViolation::InvalidCreatePreconditions,
+        ));
+    }
+
+    // 1. Domain verification auto-population
+    let domain_verification = autopopulate_domain_verification(opts)?;
+
+    let core_controller_keys = canonical_controller_keys(opts)?;
 
     // ------------------------------------------------------------
     // 2a. Relationship validation (spec-enforced)
@@ -128,7 +174,7 @@ fn create_for_format(
             _ => {
                 return Err(DidCoreError::InvalidCanonicalState(
                     CanonicalStateViolation::InvalidAuthenticationAlgorithm,
-                ))
+                ));
             }
         }
     }
@@ -142,13 +188,16 @@ fn create_for_format(
 
         match vm_algorithm(k, &core_controller_keys) {
             Some(
-                Algorithm::Ed25519 | Algorithm::MlDsa87 | Algorithm::P256
-                    | Algorithm::SlhDsaSha2_128s | Algorithm::SlhDsaSha2_256s,
+                Algorithm::Ed25519
+                | Algorithm::MlDsa87
+                | Algorithm::P256
+                | Algorithm::SlhDsaSha2_128s
+                | Algorithm::SlhDsaSha2_256s,
             ) => {}
             _ => {
                 return Err(DidCoreError::InvalidCanonicalState(
                     CanonicalStateViolation::InvalidAssertionAlgorithm,
-                ))
+                ));
             }
         }
     }
@@ -166,7 +215,7 @@ fn create_for_format(
             _ => {
                 return Err(DidCoreError::InvalidCanonicalState(
                     CanonicalStateViolation::InvalidKeyAgreementAlgorithm,
-                ))
+                ));
             }
         }
     }
@@ -189,33 +238,10 @@ fn create_for_format(
     let mut controllers = opts.controller.clone();
     controllers.sort();
 
-    let mut core_controller_keys = core_controller_keys.clone();
-    core_controller_keys.sort_by(|a, b| a.id.cmp(&b.id));
     let update_policy = CoreUpdatePolicy {
         allowed_verification_methods: opts.allowed_verification_methods.clone(),
         threshold: opts.threshold,
     };
-    if opts.sequence == 1 {
-        let nonce = opts.nonce.as_deref().ok_or(DidCoreError::InvalidCanonicalState(
-            CanonicalStateViolation::GenesisNonce,
-        ))?;
-        let expected = crate::identifier::generate_did_me(
-            nonce,
-            &update_policy,
-            &core_controller_keys,
-        )
-        .map_err(|_| {
-            DidCoreError::InvalidCanonicalState(
-                CanonicalStateViolation::GenesisIdentifierMismatch,
-            )
-        })?;
-        if expected != opts.id {
-            return Err(DidCoreError::InvalidCanonicalState(
-                CanonicalStateViolation::GenesisIdentifierMismatch,
-            ));
-        }
-    }
-
     let projection_hash = if format == CoreFormat::ProjectionBound {
         projection_binding_hash(&ProjectionBinding {
             context: &default_context(),
@@ -248,6 +274,12 @@ fn create_for_format(
         update_policy,
         prev: opts.prev.clone(),
     };
+
+    if opts.sequence == 1 && checked_genesis_identifier(&core)? != opts.id {
+        return Err(DidCoreError::InvalidCanonicalState(
+            CanonicalStateViolation::GenesisIdentifierMismatch,
+        ));
+    }
 
     // 5. Canonical CBOR + CID
     let core_cbor = zeroize::Zeroizing::new(encode_core(&core, format)?);
@@ -298,7 +330,10 @@ fn create_for_format(
             let proof =
                 reallyme_data_integrity::suites::es256_jws_cid_2025::sign_es256_jws_cid_2025(
                     &core_cid, &privkey, &vm_id, created,
-                ).map_err(|source| DidCoreError::from_component(source, DidCoreError::InternalInvariant))?;
+                )
+                .map_err(|source| {
+                    DidCoreError::from_component(source, DidCoreError::InternalInvariant)
+                })?;
 
             data_integrity_proof = Some(proof);
         }
@@ -308,31 +343,34 @@ fn create_for_format(
         canonicalize_projection_verification_methods(&opts.controller_keys, &core_controller_keys)?;
 
     // DIDDocument projection
-    let doc = project_from_encoded_core(DocumentProjection {
-        core: &core,
-        core_cid: &core_cid,
+    let doc = project_from_encoded_core(
+        DocumentProjection {
+            core: &core,
+            core_cid: &core_cid,
 
-        also_known_as: opts.also_known_as.clone(),
-        hardware_bound: opts.hardware_bound,
-        biometric_protected: opts.biometric_protected,
-        user_verification_method: opts.user_verification_method.clone(),
-        device_model: opts.device_model.clone(),
+            also_known_as: opts.also_known_as.clone(),
+            hardware_bound: opts.hardware_bound,
+            biometric_protected: opts.biometric_protected,
+            user_verification_method: opts.user_verification_method.clone(),
+            device_model: opts.device_model.clone(),
 
-        key_history: vec![],
-        verification_method,
+            key_history: vec![],
+            verification_method,
 
-        capability_invocation: match format {
-            CoreFormat::PublicV1 => crate::wire::invocation_from_core_bytes(&core_cbor)
-                .map_err(|_| DidCoreError::PolicyViolation)?,
-            CoreFormat::ProjectionBound => opts.allowed_verification_methods.clone(),
+            capability_invocation: match format {
+                CoreFormat::PublicV1 => crate::wire::invocation_from_core_bytes(&core_cbor)
+                    .map_err(|_| DidCoreError::PolicyViolation)?,
+                CoreFormat::ProjectionBound => opts.allowed_verification_methods.clone(),
+            },
+
+            domain_verification,
+            attestations,
+            data_integrity_proof,
+            eudi_level_of_assurance: None,
+            eudi_schema_version: None,
         },
-
-        domain_verification,
-        attestations,
-        data_integrity_proof,
-        eudi_level_of_assurance: None,
-        eudi_schema_version: None,
-    }, &core_cbor)?;
+        &core_cbor,
+    )?;
 
     let mut core_cbor = core_cbor;
     Ok(CreateResult {

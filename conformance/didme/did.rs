@@ -4,9 +4,15 @@
 
 //! Shared protobuf release fixtures verified by SSI.
 
-use base64::{Engine, engine::general_purpose::STANDARD};
+use base64::{
+    Engine,
+    engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
+};
 use buffa::Message;
-use reallyme_did_core::{CoreHistoryError, CoreHistoryErrorReason, verify_core_history};
+use reallyme_did_core::{
+    CoreHistoryError, CoreHistoryErrorReason, core_signature_input, genesis_binding_from_core,
+    verify_core_history,
+};
 use reallyme_ssi_proto::generated::proto::meid::did::v1::CoreEnvelope;
 use serde::Deserialize;
 use std::path::PathBuf;
@@ -20,6 +26,21 @@ struct TransportVector {
 #[derive(Deserialize)]
 struct EncodedEnvelope {
     wire: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct NativeCoreVector {
+    did: String,
+    genesis_binding_cbor: String,
+    signing_domain: String,
+    cores: Vec<RawCore>,
+}
+
+#[derive(Deserialize)]
+struct RawCore {
+    cbor: String,
+    cid: String,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -45,6 +66,10 @@ fn shared_v1_wire_rotates_and_closes_authenticated_mandate_roles() -> Result<(),
         .map_err(|_| FixtureError::Read)?;
     let fixture: TransportVector =
         serde_json::from_slice(&data).map_err(|_| FixtureError::Shape)?;
+    let native_data = std::fs::read(source.join("vectors/v1/did-core-chain.json"))
+        .map_err(|_| FixtureError::Read)?;
+    let native: NativeCoreVector =
+        serde_json::from_slice(&native_data).map_err(|_| FixtureError::Shape)?;
     let envelopes = fixture
         .envelopes
         .iter()
@@ -55,6 +80,31 @@ fn shared_v1_wire_rotates_and_closes_authenticated_mandate_roles() -> Result<(),
             CoreEnvelope::decode_from_slice(&bytes).map_err(|_| FixtureError::Envelope)
         })
         .collect::<Result<Vec<_>, _>>()?;
+    assert_eq!(fixture.did, native.did);
+    assert_eq!(native.signing_domain, "did:me:v1:core");
+    assert_eq!(envelopes.len(), native.cores.len());
+    let binding = URL_SAFE_NO_PAD
+        .decode(&native.genesis_binding_cbor)
+        .map_err(|_| FixtureError::Shape)?;
+    let first = envelopes.first().ok_or(FixtureError::Shape)?;
+    let decoded =
+        codec_cbor::decode_dag_cbor(&first.core_cbor).map_err(|_| FixtureError::Envelope)?;
+    assert_eq!(
+        genesis_binding_from_core(&decoded).map_err(|_| FixtureError::Envelope)?,
+        binding
+    );
+    for (envelope, signed) in envelopes.iter().zip(&native.cores) {
+        let cbor = URL_SAFE_NO_PAD
+            .decode(&signed.cbor)
+            .map_err(|_| FixtureError::Shape)?;
+        assert_eq!(envelope.core_cbor, cbor);
+        assert_eq!(envelope.cid, signed.cid);
+        let signing_input = core_signature_input(&cbor).map_err(|_| FixtureError::Envelope)?;
+        assert_eq!(
+            signing_input,
+            [b"did:me:v1:core\0".as_slice(), &cbor].concat()
+        );
+    }
     let genesis_history = envelopes.get(..1).ok_or(FixtureError::Shape)?;
     let genesis = verify_core_history(&fixture.did, genesis_history)?;
     let before = genesis.mandate_policy()?;
