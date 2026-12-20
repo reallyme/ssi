@@ -9,6 +9,8 @@ use base64::{
     engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
 };
 use buffa::Message;
+use didme::proto::meid::did::v1::CoreEnvelope as SdkCoreEnvelope;
+use didme::{core_signing_input, verify_did};
 use reallyme_did_core::{
     CoreHistoryError, CoreHistoryErrorReason, core_signature_input, genesis_binding_from_core,
     verify_core_history,
@@ -54,6 +56,8 @@ enum FixtureError {
     #[error("transport vector contains an invalid protobuf envelope")]
     Envelope,
     #[error(transparent)]
+    Sdk(#[from] didme::Error),
+    #[error(transparent)]
     Verify(#[from] CoreHistoryError),
 }
 
@@ -70,16 +74,32 @@ fn shared_v1_wire_rotates_and_closes_authenticated_mandate_roles() -> Result<(),
         .map_err(|_| FixtureError::Read)?;
     let native: NativeCoreVector =
         serde_json::from_slice(&native_data).map_err(|_| FixtureError::Shape)?;
-    let envelopes = fixture
+    let (envelopes, sdk_envelopes): (Vec<_>, Vec<_>) = fixture
         .envelopes
         .iter()
         .map(|entry| {
             let bytes = STANDARD
                 .decode(&entry.wire)
                 .map_err(|_| FixtureError::Envelope)?;
-            CoreEnvelope::decode_from_slice(&bytes).map_err(|_| FixtureError::Envelope)
+            let envelope =
+                CoreEnvelope::decode_from_slice(&bytes).map_err(|_| FixtureError::Envelope)?;
+            let relayed = envelope
+                .try_encode_to_vec()
+                .map_err(|_| FixtureError::Envelope)?;
+            assert_eq!(relayed, bytes);
+            let sdk_envelope =
+                SdkCoreEnvelope::decode_from_slice(&relayed).map_err(|_| FixtureError::Envelope)?;
+            assert_eq!(
+                sdk_envelope
+                    .try_encode_to_vec()
+                    .map_err(|_| FixtureError::Envelope)?,
+                bytes
+            );
+            Ok((envelope, sdk_envelope))
         })
-        .collect::<Result<Vec<_>, _>>()?;
+        .collect::<Result<Vec<_>, FixtureError>>()?
+        .into_iter()
+        .unzip();
     assert_eq!(fixture.did, native.did);
     assert_eq!(native.signing_domain, "did:me:v1:core");
     assert_eq!(envelopes.len(), native.cores.len());
@@ -104,6 +124,7 @@ fn shared_v1_wire_rotates_and_closes_authenticated_mandate_roles() -> Result<(),
             signing_input,
             [b"did:me:v1:core\0".as_slice(), &cbor].concat()
         );
+        assert_eq!(core_signing_input(&cbor)?.as_slice(), signing_input);
     }
     let genesis_history = envelopes.get(..1).ok_or(FixtureError::Shape)?;
     let genesis = verify_core_history(&fixture.did, genesis_history)?;
@@ -117,6 +138,13 @@ fn shared_v1_wire_rotates_and_closes_authenticated_mandate_roles() -> Result<(),
     let terminal = verify_core_history(&fixture.did, &envelopes)?;
     assert!(terminal.is_terminal());
     assert!(terminal.mandate_policy().is_err());
+    let sdk_terminal = verify_did(
+        fixture.did.parse()?,
+        &sdk_envelopes,
+        Some(rotated.envelope().cid.as_ref()),
+    )?;
+    assert!(sdk_terminal.is_deactivated());
+    assert_eq!(sdk_terminal.cid(), Some(terminal.envelope().cid.as_ref()));
 
     let mut invalid = envelopes.clone();
     invalid

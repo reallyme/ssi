@@ -198,7 +198,10 @@ fn ssi_preserves_co_parent_and_sparse_status_transport() {
     };
     let bytes = chain.encode_to_vec();
     let ssi = MandateChain::decode_from_slice(&bytes).unwrap();
-    let relayed = SdkChain::decode_from_slice(&ssi.encode_to_vec()).unwrap();
+    let wire = ssi.encode_to_vec();
+    assert_eq!(wire, bytes);
+    let relayed = SdkChain::decode_from_slice(&wire).unwrap();
+    assert_eq!(relayed.encode_to_vec(), bytes);
     assert_eq!(relayed, chain);
 }
 
@@ -267,9 +270,10 @@ fn ssi_authenticates_sdk_issuer_and_mandate_bytes_then_fences_withdrawal() {
 
     let bytes = STANDARD.decode(vector.wire).unwrap();
     let transported = MandateChain::decode_from_slice(&bytes).unwrap();
-    let chain = SdkChain::decode_from_slice(&transported.encode_to_vec()).unwrap();
-    let verified_bytes = SdkChain::decode_from_slice(&bytes).unwrap();
-    assert_eq!(chain, verified_bytes);
+    let relayed = transported.encode_to_vec();
+    assert_eq!(relayed, bytes);
+    let chain = SdkChain::decode_from_slice(&relayed).unwrap();
+    assert_eq!(chain.encode_to_vec(), bytes);
 
     let assurance = [Assurance::PostQuantum];
     let invocation = [MandateAlgorithm::MlDsa87];

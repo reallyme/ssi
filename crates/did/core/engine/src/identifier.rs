@@ -204,7 +204,7 @@ pub fn derive_identifier_payload(
     input.extend_from_slice(GENESIS_DOMAIN_TAG);
     input.push(0);
     input.extend_from_slice(binding_cbor);
-    Ok(digest_sha2_512(&input).into_bytes())
+    Ok(*digest_sha2_512(&input).as_bytes())
 }
 
 /// Derive a self-controlled DID with empty key relationships and services.

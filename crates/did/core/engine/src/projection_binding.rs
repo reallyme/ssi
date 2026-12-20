@@ -57,7 +57,7 @@ pub fn projection_binding_hash(binding: &ProjectionBinding<'_>) -> Result<[u8; 3
     let encoded = Zeroizing::new(
         encode_dag_cbor(&projection_value_to_cbor(&projected)?).map_err(|_| encoding_error())?,
     );
-    Ok(sha2_256_digest(encoded.as_slice()).into_bytes())
+    Ok(*sha2_256_digest(encoded.as_slice()).as_bytes())
 }
 
 fn projection_to_proto(binding: &ProjectionBinding<'_>) -> LegacyDidProjectionBinding {
