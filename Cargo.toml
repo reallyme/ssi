@@ -85,7 +85,7 @@ publish = false
 [workspace.dependencies]
 buffa = { package = "reallyme-buffa", version = "^0.1.3", features = ["json", "zeroize"] }
 buffa-types = { package = "reallyme-buffa-types", version = "^0.1.3", features = ["json"] }
-email_address = { version = "^0.2.10", default-features = false }
+email_address = { version = "^0.3.0", default-features = false }
 asn1-rs = "^0.7.2"
 brotli = "^9.1.5"
 percent-encoding = "^2.3.2"
