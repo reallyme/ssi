@@ -69,11 +69,13 @@ test("invalid versions fail closed", () => {
 test("malformed registry responses fail closed", () => {
   for (const body of [null, {}, { crate: null }, { crate: { max_stable_version: 4 } }]) {
     assert.throws(
-      () => publishedVersionFromResponse(body),
+      () => publishedVersionFromResponse(body, "reallyme-ssi"),
       (error) => error instanceof SemverGateError && error.code === "invalid-registry-response",
     );
   }
-  assert.deepEqual(publishedVersionFromResponse({ crate: { max_stable_version: "0.3.4" } }), {
+  assert.deepEqual(publishedVersionFromResponse({
+    crate: { id: "reallyme-ssi", name: "reallyme-ssi", max_stable_version: "0.3.4" },
+  }, "reallyme-ssi"), {
     major: 0,
     minor: 3,
     patch: 4,
@@ -91,7 +93,7 @@ test("transient transport and HTTP errors retry before reading the published ver
       if (requests === 3) {
         return new Response(null, { status: 429, headers: { "Retry-After": "7" } });
       }
-      return Response.json({ crate: { max_stable_version: "0.8.2" } });
+      return Response.json({ crate: { id: "reallyme-ssi", name: "reallyme-ssi", max_stable_version: "0.8.2" } });
     },
     pause: async (delay) => delays.push(delay),
   });
@@ -149,4 +151,45 @@ test("malformed successful responses fail without retrying", async () => {
     }),
     (error) => error instanceof SemverGateError && error.code === "invalid-registry-response",
   );
+});
+
+test("metadata for another crate cannot change the compatibility decision", async () => {
+  for (const [id, name] of [["other", "reallyme-ssi"], ["reallyme-ssi", "other"], [null, null]]) {
+    await assert.rejects(fetchPublishedVersion("reallyme-ssi", {
+      request: async (_url, options) => {
+        assert.equal(options.redirect, "error");
+        return Response.json({ crate: { id, name, max_stable_version: "0.1.0" } });
+      },
+      pause: async () => assert.fail("a mismatched package must not retry"),
+    }), { name: "SemverGateError", code: "invalid-registry-response" });
+  }
+});
+
+test("the registry byte limit spans chunks and cancels an oversized body", async () => {
+  const metadata = Buffer.from('{"crate":{"id":"reallyme-ssi","name":"reallyme-ssi","max_stable_version":"0.9.4"}}');
+  const padding = Buffer.alloc(4 * 1024 * 1024 - metadata.length, 0x20);
+  let cancelled = false;
+  const request = (oversized) => async () => new Response(new ReadableStream({
+    start(controller) {
+      controller.enqueue(padding);
+      controller.enqueue(metadata);
+      if (oversized) controller.enqueue(Uint8Array.of(0x20));
+      else controller.close();
+    },
+    cancel() { cancelled = true; },
+  }));
+  assert.deepEqual(await fetchPublishedVersion("reallyme-ssi", { request: request(false) }),
+    { major: 0, minor: 9, patch: 4 });
+  await assert.rejects(fetchPublishedVersion("reallyme-ssi", { request: request(true) }),
+    { name: "SemverGateError", code: "invalid-registry-response" });
+  assert.equal(cancelled, true);
+});
+
+test("invalid UTF-8 cannot be silently replaced inside registry metadata", async () => {
+  const payload = Buffer.concat([
+    Buffer.from('{"crate":{"id":"reallyme-ssi","name":"reallyme-ssi","max_stable_version":"0.9.4"},"extra":"'),
+    Buffer.from([0xff]), Buffer.from('"}'),
+  ]);
+  await assert.rejects(fetchPublishedVersion("reallyme-ssi", { request: async () => new Response(payload) }),
+    { name: "SemverGateError", code: "invalid-registry-response" });
 });

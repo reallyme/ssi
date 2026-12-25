@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u;
 const REGISTRY_URL = "https://crates.io/api/v1/crates/";
+const MAX_REGISTRY_BYTES = 4 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 15_000;
 const RETRY_DELAYS_MS = [1_000, 2_000, 4_000];
 const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
@@ -62,17 +63,38 @@ export function requiresApiCompatibilityCheck(planned, published) {
   );
 }
 
-export function publishedVersionFromResponse(body) {
+export function publishedVersionFromResponse(body, name) {
   if (
     typeof body !== "object" ||
     body === null ||
     typeof body.crate !== "object" ||
     body.crate === null ||
+    typeof name !== "string" || !name ||
+    body.crate.id !== name || body.crate.name !== name ||
     typeof body.crate.max_stable_version !== "string"
   ) {
     throw new SemverGateError("invalid-registry-response");
   }
   return parseVersion(body.crate.max_stable_version);
+}
+
+// This metadata decides whether the compatibility check can be skipped.
+// Limit decompressed bytes even for chunked responses without Content-Length.
+// Leaving the async iterator on failure cancels the remaining download.
+async function registryDocument(response) {
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let remaining = MAX_REGISTRY_BYTES;
+  let text = "";
+  try {
+    for await (const chunk of response.body) {
+      if (chunk.byteLength > remaining) throw new SemverGateError("invalid-registry-response");
+      remaining -= chunk.byteLength;
+      text += decoder.decode(chunk, { stream: true });
+    }
+    return JSON.parse(text + decoder.decode());
+  } catch {
+    throw new SemverGateError("invalid-registry-response");
+  }
 }
 
 function registryRetryDelay(response, fallback) {
@@ -91,19 +113,14 @@ export async function fetchPublishedVersion(name, { request = fetch, pause = sle
     try {
       response = await request(url, {
         headers: { "User-Agent": "reallyme-ssi-release-semver-check" },
+        redirect: "error",
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch {
       // Transport errors use the same retry budget as transient HTTP failures.
     }
-    if (response?.ok) {
-      let body;
-      try {
-        body = await response.json();
-      } catch {
-        throw new SemverGateError("invalid-registry-response");
-      }
-      return publishedVersionFromResponse(body);
+    if (response?.status === 200) {
+      return publishedVersionFromResponse(await registryDocument(response), name);
     }
     // Release the response stream before retrying or returning an HTTP error.
     await response?.body?.cancel().catch(() => {});
