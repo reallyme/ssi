@@ -15,9 +15,8 @@ pub mod canonical;
 pub mod error;
 /// Commitment bounds shared by policy evaluation and cryptographic processing.
 /// Policy can reject oversized disclosures before a provider is selected.
-pub mod limits {
-    include!("issue/generated/section_01_symbols_api.rs");
-}
+#[path = "issue/generated/section_01_symbols_api.rs"]
+pub mod limits;
 /// Public committed-credential envelopes, proofs, and private subject material.
 pub mod model;
 

@@ -81,26 +81,5 @@ impl From<PolicyProjectionError> for IdentityCoreErrorReason {
 }
 
 #[cfg(test)]
-mod record_tests {
-    use super::*;
-
-    #[test]
-    fn record_failures_keep_their_boundary_reason() {
-        assert_eq!(
-            IdentityCoreErrorReason::from(PolicyProjectionError::InvalidRecord),
-            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_INPUT
-        );
-        assert_eq!(
-            IdentityCoreErrorReason::from(PolicyProjectionError::InvalidLabel),
-            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_INPUT
-        );
-        assert_eq!(
-            IdentityCoreErrorReason::from(PolicyProjectionError::InvalidOperand),
-            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_INPUT
-        );
-        assert_eq!(
-            IdentityCoreErrorReason::from(PolicyProjectionError::ResourceLimit),
-            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_RESOURCE_LIMIT_EXCEEDED
-        );
-    }
-}
+#[path = "error_record_tests.rs"]
+mod record_tests;

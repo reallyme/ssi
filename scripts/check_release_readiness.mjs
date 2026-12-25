@@ -454,21 +454,6 @@ const generatedRustPrefixes = [
   "crates/keys/src/generated",
 ];
 
-shared.assertRustSourcePolicy({
-  roots: ["."],
-  generatedPrefixes: generatedRustPrefixes,
-  baselinePath: null,
-  productionTargetLines: 500,
-  productionHardLines: 500,
-  testTargetLines: 800,
-  testHardLines: 800,
-  moduleHardLines: 100,
-  forbidWildcardImports: true,
-  forbidInlineTests: true,
-  forbidSubstantiveFacades: true,
-  forbidPanickingProductionCode: true,
-  forbidDynamicErrorSurfaces: true,
-});
 // Rust is the only source lane owned by this repository. Platform SDK source is
 // validated in the repository that owns each SDK.
 // Shared generated and vendored files retain their owner's exact headers.
@@ -477,34 +462,6 @@ const standardPackageHeaders = new Map([
   [".github/workflows/ci.yml", "generated"],
   [".github/workflows/cla.yaml", "vendored"],
 ]);
-shared.assertSpdxHeaders({
-  exclusions: [
-    ...Array.from(standardPackageHeaders, ([path, reason]) => ({ path, reason })),
-    ...generatedRustPrefixes.map((path) => ({ path, reason: "generated" })),
-    {
-      path: "crates/credential/vc/ietf-sd-jwt/tests/demos.rs",
-      reason: "third-party",
-    },
-    {
-      path: "crates/credential/vc/ietf-sd-jwt/tests/utils/fixtures.rs",
-      reason: "third-party",
-    },
-    {
-      path: "crates/credential/vc/ietf-sd-jwt/tests/utils/mod.rs",
-      reason: "third-party",
-    },
-    { path: "vectors/ietf-sd-jwt", reason: "third-party" },
-    {
-      path: "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt",
-      reason: "third-party",
-    },
-  ],
-  requireExclusionsMatched: true,
-  requireExclusionReasons: true,
-  copyright:
-    "SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved",
-  license: "SPDX-License-Identifier: MIT OR Apache-2.0",
-});
 
 const requiredPackageIncludeEntries = [
   '"/src/**/*.rs"',
@@ -1882,6 +1839,53 @@ shared.assertRustReleasePolicy({
     return { ...rustVerification, package: name, job: "msrv", step: `Test ${name} at its declared MSRV` };
   }),
   dependencyReview: { ...rustVerification, job: "dependency-review", step: "Dependency policy" },
+});
+
+// Resolve generated-source exclusions only after the inexpensive manifest,
+// workflow and package checks. Both gates require verified regeneration.
+shared.assertSpdxHeaders({
+  exclusions: [
+    ...Array.from(standardPackageHeaders, ([path, reason]) => ({ path, reason })),
+    ...generatedRustPrefixes.map((path) => ({ path, reason: "generated" })),
+    {
+      path: "crates/credential/vc/ietf-sd-jwt/tests/demos.rs",
+      reason: "third-party",
+    },
+    {
+      path: "crates/credential/vc/ietf-sd-jwt/tests/utils/fixtures.rs",
+      reason: "third-party",
+    },
+    {
+      path: "crates/credential/vc/ietf-sd-jwt/tests/utils/mod.rs",
+      reason: "third-party",
+    },
+    { path: "vectors/ietf-sd-jwt", reason: "third-party" },
+    {
+      path: "crates/envelopes/sd_jwt/tests/vectors/ietf-sd-jwt",
+      reason: "third-party",
+    },
+  ],
+  requireExclusionsMatched: true,
+  requireExclusionReasons: true,
+  copyright:
+    "SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved",
+  license: "SPDX-License-Identifier: MIT OR Apache-2.0",
+});
+
+shared.assertRustSourcePolicy({
+  roots: ["."],
+  generatedPrefixes: generatedRustPrefixes,
+  baselinePath: null,
+  productionTargetLines: 500,
+  productionHardLines: 500,
+  testTargetLines: 800,
+  testHardLines: 800,
+  moduleHardLines: 100,
+  forbidWildcardImports: true,
+  forbidInlineTests: true,
+  forbidSubstantiveFacades: true,
+  forbidPanickingProductionCode: true,
+  forbidDynamicErrorSurfaces: true,
 });
 
 console.log("release readiness checks passed");

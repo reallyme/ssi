@@ -11,6 +11,7 @@ use reallyme_cose::{
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
+use crate::cbor::fixture_encoding::cbor_value_to_bytes;
 use crate::{
     build_mso_mdoc, decode_issuer_signed_item, decode_mdoc_issuer_signed_cbor,
     encode_mdoc_issuer_signed_cbor, validate_x5chain_issuer_auth_with_profile,
@@ -305,7 +306,7 @@ fn p256_device_auth_uses_es256_and_rejects_esp256_with_the_same_key() {
     key.as_map_mut()
         .unwrap()
         .push((Value::Integer((-4).into()), Value::Bytes(vec![0; 32])));
-    let key_with_private_parameter = crate::cbor::cbor_value_to_bytes(&key).unwrap();
+    let key_with_private_parameter = cbor_value_to_bytes(&key).unwrap();
     input.device_key_cose_key_cbor = &key_with_private_parameter;
     assert_eq!(
         (validate_device_auth(&input))
@@ -381,7 +382,7 @@ fn p384_and_p521_device_auth_use_exact_iso_registrations() {
             })
             .unwrap();
         *key_algorithm = Value::Integer(registration.identifier().into());
-        let key = crate::cbor::cbor_value_to_bytes(&key).unwrap();
+        let key = cbor_value_to_bytes(&key).unwrap();
         assert!(!device_public_key_from_cose_key_cbor(&key)
             .unwrap()
             .is_empty());
@@ -550,7 +551,7 @@ fn extended_payload(
         }
     }
     entries.extend(extra);
-    let inner = Zeroizing::new(crate::cbor::cbor_value_to_bytes(&value).unwrap());
+    let inner = Zeroizing::new(cbor_value_to_bytes(&value).unwrap());
     Zeroizing::new(crate::cbor::encode_tagged_cbor_bytes(&inner).unwrap())
 }
 

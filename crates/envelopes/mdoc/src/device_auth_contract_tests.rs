@@ -13,6 +13,7 @@ use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityC
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use super::{build_device_authentication_cbor, DeviceAuthenticationInput};
+use crate::cbor::fixture_encoding::cbor_value_to_bytes;
 use crate::{
     verify_exact_device_authentication, MdocDeviceAuthenticationEvidence,
     MdocDeviceAuthenticationProfile, MdocDeviceAuthenticationVerificationInput, MdocEnvelopeError,
@@ -257,7 +258,7 @@ fn explicit_iso_api_preserves_signature_curves_and_provider_policy() {
             })
             .unwrap();
         *algorithm = ciborium::value::Value::Integer(registration.identifier().into());
-        let encoded = crate::cbor::cbor_value_to_bytes(&key).unwrap();
+        let encoded = cbor_value_to_bytes(&key).unwrap();
         let signature = CoseDeviceAuthSigner {
             alg: backend,
             private_key: &private,
@@ -295,7 +296,7 @@ fn explicit_iso_api_preserves_signature_curves_and_provider_policy() {
                 .as_integer()
                 .is_some_and(|label| i128::from(label) == 3)
         });
-        input.device_key_cose_key_cbor = crate::cbor::cbor_value_to_bytes(&key).unwrap().into();
+        input.device_key_cose_key_cbor = cbor_value_to_bytes(&key).unwrap().into();
         assert_eq!(verify_exact_device_authentication(&input), Ok(()));
 
         // A mathematically compatible modern registration is still a
@@ -314,7 +315,7 @@ fn explicit_iso_api_preserves_signature_curves_and_provider_policy() {
                 .into(),
             ),
         ));
-        input.device_key_cose_key_cbor = crate::cbor::cbor_value_to_bytes(&key).unwrap().into();
+        input.device_key_cose_key_cbor = cbor_value_to_bytes(&key).unwrap().into();
         assert_eq!(
             (verify_exact_device_authentication(&input))
                 .err()

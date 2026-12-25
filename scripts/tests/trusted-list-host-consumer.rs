@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(test)]
+
 #[cfg(feature = "xmlsec-ffi")]
 use identity_credential_trust_api::TrustedListPolicyErrorReason;
 #[cfg(feature = "xmlsec-ffi")]

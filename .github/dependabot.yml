@@ -10,6 +10,7 @@ updates:
     directories:
       - "/"
       - "/fuzz"
+      - "/scripts/architecture/generator"
       - "/scripts/architecture/inspector"
     schedule:
       interval: weekly

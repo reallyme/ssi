@@ -39,6 +39,7 @@ test("unrecognized rules and noncanonical locations cannot suppress policy findi
 
 test("malformed facts are rejected without reflecting source text", () => {
   for (const text of [
+    String.raw`{"rust":[{"path":"\ud800"}]}`,
     "private-marker", '{"__proto__":{}}', '{"rust":null}', '{"rust":[null]}',
     '{"manifests":[{"dependencies":[{"workspace":1}]}]}', '{"rust":[{"observations":[{}]}]}',
   ]) assert.throws(() => decodeFacts(Buffer.from(text)), invalid);

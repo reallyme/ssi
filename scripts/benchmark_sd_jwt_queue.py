@@ -35,6 +35,11 @@ VERIFIERS = ("envelope", "credential")
 SCHEDULERS = ("retry", "queue")
 TEST = "benchmark_isolated_scheduler"
 SCRIPT = Path(__file__).resolve()
+MAX_RECORD_BYTES = 1024 * 1024
+MEASUREMENT_FIELDS = {
+    "case", "scheduler", "samples", "p50_us", "p95_us", "p99_us",
+    "rss_peak_bytes", "linear_start_bytes", "linear_peak_bytes",
+}
 
 
 def output_of(command: list[str], env: dict[str, str] | None = None) -> str:
@@ -42,19 +47,45 @@ def output_of(command: list[str], env: dict[str, str] | None = None) -> str:
         command, env=env, text=True, capture_output=True, check=False, timeout=180
     )
     if result.returncode != 0:
-        raise RuntimeError(f"{command[0]} exited {result.returncode}\n{result.stdout}{result.stderr}")
+        # A failed verifier can echo a signed fixture. Keep both streams private.
+        raise RuntimeError(f"benchmark subprocess exited {result.returncode}")
     return result.stdout
 
 
+def _unique_members(pairs: list[tuple[str, object]]) -> dict:
+    record = {}
+    for name, value in pairs:
+        if name in record:
+            raise ValueError("duplicate benchmark field")
+        record[name] = value
+    return record
+
+
 def read_record(output: str, marker: str) -> dict:
-    records = [
-        json.loads(line.split(marker, 1)[1])
-        for line in output.splitlines()
-        if marker in line
-    ]
-    if len(records) != 1 or not isinstance(records[0], dict):
-        raise ValueError(f"expected one {marker.strip()} record\n{output}")
-    return records[0]
+    # The test harness may prefix the marker with the current test name.
+    # Do not propagate output or decoder exceptions into the CI log.
+    lines = (line.partition(marker)[2] for line in output.splitlines() if marker in line)
+    payload = next(lines, None)
+    if payload is None or next(lines, None) is not None or len(payload.encode()) > MAX_RECORD_BYTES:
+        raise ValueError("expected one bounded benchmark record")
+    try:
+        record = json.loads(payload, object_pairs_hook=_unique_members)
+    except (ValueError, RecursionError):
+        raise ValueError("invalid benchmark record") from None
+    if not isinstance(record, dict):
+        raise ValueError("expected a benchmark object")
+    return record
+
+
+def _positive_integer(value: object) -> bool:
+    # Python booleans are integers but never legitimate byte or sample counts.
+    return type(value) is int and 0 < value < 2**64
+
+
+def _positive_time(value: object) -> bool:
+    return _positive_integer(value) or (
+        type(value) is float and math.isfinite(value) and value > 0
+    )
 
 
 def worker(args: list[str]) -> None:
@@ -112,21 +143,23 @@ def container(args: argparse.Namespace, scratch: Path, runtime: str, verifier: s
 
 
 def validate_measurement(result: dict, runtime: str, case: str, scheduler: str) -> None:
+    # Only reviewed scalar fields may be copied into the public report.
+    if result.keys() != MEASUREMENT_FIELDS:
+        raise ValueError("unexpected benchmark fields")
     if result.get("case") != case or result.get("scheduler") != scheduler:
         raise ValueError("benchmark result does not match requested case and scheduler")
     times = [result.get(key) for key in ("p50_us", "p95_us", "p99_us")]
-    if any(not isinstance(value, (int, float)) or not math.isfinite(value)
-           or value <= 0 for value in times) or times != sorted(times):
-        raise ValueError(f"invalid latency percentiles: {times}")
-    if result.get("samples") != 2048:
+    if not all(map(_positive_time, times)) or times != sorted(times):
+        raise ValueError("invalid latency percentiles")
+    if type(result["samples"]) is not int or result["samples"] != 2048:
         raise ValueError("expected 2048 latency samples")
     rss = result.get("rss_peak_bytes")
-    if not isinstance(rss, int) or rss <= 0:
+    if not _positive_integer(rss):
         raise ValueError("Linux did not report a positive process RSS peak")
     start = result.get("linear_start_bytes")
     peak = result.get("linear_peak_bytes")
     if runtime == "wasm":
-        if not isinstance(start, int) or not isinstance(peak, int) or not 0 < start <= peak:
+        if not _positive_integer(start) or not _positive_integer(peak) or start > peak:
             raise ValueError("Wasm linear memory was not measured")
     elif start is not None or peak is not None:
         raise ValueError("unexpected linear memory figures in native runner")
@@ -147,7 +180,8 @@ def run(args: argparse.Namespace, scratch: Path) -> dict:
             output = container(args, scratch, "native", verifier, case, "fixture")
             fixture = read_record(output, "SD_JWT_FIXTURE ")
             compact = fixture.get("compact")
-            if (fixture.get("case") != case or not isinstance(compact, str)
+            if (fixture.keys() != {"case", "compact"} or fixture.get("case") != case
+                    or not isinstance(compact, str)
                     or compact.count("~") != count + 1):
                 raise ValueError(f"invalid signed fixture for {verifier} {case}")
             final_segment = compact.rsplit("~", 1)[-1]

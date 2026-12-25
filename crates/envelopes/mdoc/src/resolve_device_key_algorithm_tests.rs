@@ -5,7 +5,7 @@
 #![allow(clippy::unwrap_used)]
 
 use super::resolve_device_key_algorithm;
-use crate::cbor::cbor_value_to_bytes;
+use crate::cbor::fixture_encoding::cbor_value_to_bytes;
 use crate::{MdocEnvelopeError, MdocInvalidInputReason};
 use ciborium::value::Value;
 use reallyme_cose::{cose_key_from_public_bytes, cose_key_to_vec, Algorithm};

@@ -83,22 +83,5 @@ impl From<RevocationRecordError> for IdentityCoreErrorReason {
 }
 
 #[cfg(test)]
-mod record_tests {
-    use super::*;
-
-    #[test]
-    fn record_failures_keep_their_boundary_reason() {
-        assert_eq!(
-            IdentityCoreErrorReason::from(RevocationRecordError::InvalidRecord),
-            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_CREDENTIAL_STATUS_INVALID_EVIDENCE
-        );
-        assert_eq!(
-            IdentityCoreErrorReason::from(RevocationRecordError::InvalidLabel),
-            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_INPUT
-        );
-        assert_eq!(
-            IdentityCoreErrorReason::from(RevocationRecordError::MissingOcspPolicy),
-            IdentityCoreErrorReason::IDENTITY_CORE_ERROR_REASON_INVALID_INPUT
-        );
-    }
-}
+#[path = "error_record_tests.rs"]
+mod record_tests;

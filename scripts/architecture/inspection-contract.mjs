@@ -48,7 +48,7 @@ function scalar(field, value, depth) {
       if (typeof value !== "boolean") invalid();
       break;
     case "TYPE_STRING":
-      if (typeof value !== "string") invalid();
+      if (typeof value !== "string" || !value.isWellFormed()) invalid();
       break;
     default:
       invalid();
