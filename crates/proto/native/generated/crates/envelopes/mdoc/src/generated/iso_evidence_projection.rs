@@ -15,48 +15,48 @@ struct Evidence {
 }
 
 impl ReportValue for Evidence {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
-        let mut object = LegacyJsonObject::default();
+    fn project(self) -> Result<JsonValue, EvidenceError> {
+        let mut object = JsonObject::default();
         object
             .members
             .try_reserve_exact(7)
             .map_err(|_| EvidenceError::Encoding)?;
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("schema".to_owned())
                 .with_value(self.schema.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("producer".to_owned())
                 .with_value(self.producer.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("mdoc_element_carrier".to_owned())
                 .with_value(self.mdoc_element_carrier.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("iso23220_relationship".to_owned())
                 .with_value(self.iso23220_relationship.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("claim_registries".to_owned())
                 .with_value(self.claim_registries.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("protocol_models".to_owned())
                 .with_value(self.protocol_models.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("protobuf_api".to_owned())
                 .with_value(self.protobuf_api.project()?),
         );
-        Ok(LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
+        Ok(JsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
     }
 }
 
@@ -66,23 +66,23 @@ struct Producer {
 }
 
 impl ReportValue for Producer {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
-        let mut object = LegacyJsonObject::default();
+    fn project(self) -> Result<JsonValue, EvidenceError> {
+        let mut object = JsonObject::default();
         object
             .members
             .try_reserve_exact(2)
             .map_err(|_| EvidenceError::Encoding)?;
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("repository".to_owned())
                 .with_value(self.repository.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("artifact".to_owned())
                 .with_value(self.artifact.project()?),
         );
-        Ok(LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
+        Ok(JsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
     }
 }
 
@@ -103,78 +103,78 @@ struct MdocElementCarrier {
 }
 
 impl ReportValue for MdocElementCarrier {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
-        let mut object = LegacyJsonObject::default();
+    fn project(self) -> Result<JsonValue, EvidenceError> {
+        let mut object = JsonObject::default();
         object
             .members
             .try_reserve_exact(13)
             .map_err(|_| EvidenceError::Encoding)?;
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("rust_type".to_owned())
                 .with_value(self.rust_type.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("namespace_field".to_owned())
                 .with_value(self.namespace_field.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("identifier_field".to_owned())
                 .with_value(self.identifier_field.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("value_field".to_owned())
                 .with_value(self.value_field.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("value_encoding".to_owned())
                 .with_value(self.value_encoding.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("namespace_semantics".to_owned())
                 .with_value(self.namespace_semantics.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("schema_validation".to_owned())
                 .with_value(self.schema_validation.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("max_elements".to_owned())
                 .with_value(self.max_elements.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("max_namespaces".to_owned())
                 .with_value(self.max_namespaces.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("max_elements_per_namespace".to_owned())
                 .with_value(self.max_elements_per_namespace.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("max_cbor_input_bytes".to_owned())
                 .with_value(self.max_cbor_input_bytes.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("max_element_value_bytes".to_owned())
                 .with_value(self.max_element_value_bytes.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("max_total_element_value_bytes".to_owned())
                 .with_value(self.max_total_element_value_bytes.project()?),
         );
-        Ok(LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
+        Ok(JsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
     }
 }
 
@@ -188,43 +188,43 @@ struct Iso23220RelationshipEvidence {
 }
 
 impl ReportValue for Iso23220RelationshipEvidence {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
-        let mut object = LegacyJsonObject::default();
+    fn project(self) -> Result<JsonValue, EvidenceError> {
+        let mut object = JsonObject::default();
         object
             .members
             .try_reserve_exact(6)
             .map_err(|_| EvidenceError::Encoding)?;
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("namespace".to_owned())
                 .with_value(self.namespace.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("rust_type".to_owned())
                 .with_value(self.rust_type.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("identifiers".to_owned())
                 .with_value(self.identifiers.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("encoding".to_owned())
                 .with_value(self.encoding.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("validation_scope".to_owned())
                 .with_value(self.validation_scope.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("rejected_equivalence".to_owned())
                 .with_value(self.rejected_equivalence.project()?),
         );
-        Ok(LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
+        Ok(JsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
     }
 }
 
@@ -234,23 +234,23 @@ struct RegistryEvidence {
 }
 
 impl ReportValue for RegistryEvidence {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
-        let mut object = LegacyJsonObject::default();
+    fn project(self) -> Result<JsonValue, EvidenceError> {
+        let mut object = JsonObject::default();
         object
             .members
             .try_reserve_exact(2)
             .map_err(|_| EvidenceError::Encoding)?;
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("claimset_id".to_owned())
                 .with_value(self.claimset_id.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("claims".to_owned())
                 .with_value(self.claims.project()?),
         );
-        Ok(LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
+        Ok(JsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
     }
 }
 
@@ -261,28 +261,28 @@ struct ClaimEvidence {
 }
 
 impl ReportValue for ClaimEvidence {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
-        let mut object = LegacyJsonObject::default();
+    fn project(self) -> Result<JsonValue, EvidenceError> {
+        let mut object = JsonObject::default();
         object
             .members
             .try_reserve_exact(3)
             .map_err(|_| EvidenceError::Encoding)?;
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("identifier".to_owned())
                 .with_value(self.identifier.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("semantic_type".to_owned())
                 .with_value(self.semantic_type.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("commitment_encoding".to_owned())
                 .with_value(self.commitment_encoding.project()?),
         );
-        Ok(LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
+        Ok(JsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
     }
 }
 
@@ -295,38 +295,38 @@ struct ProtocolModelEvidence {
 }
 
 impl ReportValue for ProtocolModelEvidence {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
-        let mut object = LegacyJsonObject::default();
+    fn project(self) -> Result<JsonValue, EvidenceError> {
+        let mut object = JsonObject::default();
         object
             .members
             .try_reserve_exact(5)
             .map_err(|_| EvidenceError::Encoding)?;
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("iso_object".to_owned())
                 .with_value(self.iso_object.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("rust_type".to_owned())
                 .with_value(self.rust_type.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("implemented_fields".to_owned())
                 .with_value(self.implemented_fields.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("unsupported_fields".to_owned())
                 .with_value(self.unsupported_fields.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("representation".to_owned())
                 .with_value(self.representation.project()?),
         );
-        Ok(LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
+        Ok(JsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
     }
 }
 
@@ -338,33 +338,33 @@ struct ProtobufApiEvidence {
 }
 
 impl ReportValue for ProtobufApiEvidence {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
-        let mut object = LegacyJsonObject::default();
+    fn project(self) -> Result<JsonValue, EvidenceError> {
+        let mut object = JsonObject::default();
         object
             .members
             .try_reserve_exact(4)
             .map_err(|_| EvidenceError::Encoding)?;
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("message".to_owned())
                 .with_value(self.message.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("fields".to_owned())
                 .with_value(self.fields.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("iso_payload_semantics".to_owned())
                 .with_value(self.iso_payload_semantics.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("size_limit".to_owned())
                 .with_value(self.size_limit.project()?),
         );
-        Ok(LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
+        Ok(JsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
     }
 }
 
@@ -376,33 +376,33 @@ struct ProtobufSizeLimitEvidence {
 }
 
 impl ReportValue for ProtobufSizeLimitEvidence {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
-        let mut object = LegacyJsonObject::default();
+    fn project(self) -> Result<JsonValue, EvidenceError> {
+        let mut object = JsonObject::default();
         object
             .members
             .try_reserve_exact(4)
             .map_err(|_| EvidenceError::Encoding)?;
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("generated_model".to_owned())
                 .with_value(self.generated_model.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("production_codec".to_owned())
                 .with_value(self.production_codec.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("max_message_bytes".to_owned())
                 .with_value(self.max_message_bytes.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("max_device_response_bytes".to_owned())
                 .with_value(self.max_device_response_bytes.project()?),
         );
-        Ok(LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
+        Ok(JsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
     }
 }
 
@@ -414,32 +414,32 @@ struct ProtobufFieldEvidence {
 }
 
 impl ReportValue for ProtobufFieldEvidence {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
-        let mut object = LegacyJsonObject::default();
+    fn project(self) -> Result<JsonValue, EvidenceError> {
+        let mut object = JsonObject::default();
         object
             .members
             .try_reserve_exact(4)
             .map_err(|_| EvidenceError::Encoding)?;
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("name".to_owned())
                 .with_value(self.name.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("number".to_owned())
                 .with_value(self.number.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("wire_type".to_owned())
                 .with_value(self.wire_type.project()?),
         );
         object.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("cardinality".to_owned())
                 .with_value(self.cardinality.project()?),
         );
-        Ok(LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
+        Ok(JsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
     }
 }

@@ -8,7 +8,7 @@
     reason = "allocation tracking is enabled explicitly in the benchmark build"
 )]
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 #[cfg(sd_jwt_benchmark_allocations)]
 use stats_alloc::{Region, StatsAlloc, INSTRUMENTED_SYSTEM};
 #[cfg(sd_jwt_benchmark_allocations)]
@@ -65,7 +65,7 @@ fn benchmark_signed_disclosure_schedulers() {
             create_object_property_disclosure(
                 salt,
                 "branch",
-                LegacyJsonValue::from_json_value(&claim),
+                serde_json::from_value::<JsonValue>(claim.clone()).expect("valid JSON fixture"),
             )
         });
         next = Some(digest);
@@ -88,13 +88,17 @@ fn benchmark_signed_disclosure_schedulers() {
             let value = json!([branch, slot]);
             let leaf = if branch == 0 && slot == 0 {
                 disclosure_with_digest_prefix(b'A', |salt| {
-                    create_array_element_disclosure(salt, LegacyJsonValue::from_json_value(&value))
+                    create_array_element_disclosure(
+                        salt,
+                        serde_json::from_value::<JsonValue>(value.clone())
+                            .expect("valid JSON fixture"),
+                    )
                 })
                 .0
             } else {
                 create_array_element_disclosure(
                     FIXTURE_SALT,
-                    LegacyJsonValue::from_json_value(&value),
+                    serde_json::from_value::<JsonValue>(value.clone()).expect("valid JSON fixture"),
                 )
                 .expect("encode benchmark leaf")
             };
@@ -107,7 +111,7 @@ fn benchmark_signed_disclosure_schedulers() {
                 create_object_property_disclosure(
                     salt,
                     &name,
-                    LegacyJsonValue::from_json_value(&json!(slots)),
+                    serde_json::from_value::<JsonValue>(json!(slots)).expect("valid JSON fixture"),
                 )
             })
             .0

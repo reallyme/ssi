@@ -28,9 +28,7 @@ fn sd_jwt_vp_with_binding_rejects_stale_kb_jwt() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(serde_json::json!(42)).unwrap(),
     );
 
     let mut rng = OsSaltRng;
@@ -126,9 +124,7 @@ fn issue_age_credential(
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(age),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(serde_json::json!(age)).unwrap(),
     );
     let mut rng = OsSaltRng;
     issue_credential(

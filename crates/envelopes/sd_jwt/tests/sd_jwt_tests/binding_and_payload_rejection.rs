@@ -195,11 +195,11 @@ fn process_sd_jwt_payload_rejects_unmatched_disclosure() {
     let disclosure = create_object_property_disclosure(
         "MDEyMzQ1Njc4OWFiY2RlZg",
         "name",
-        LegacyJsonValue::from_json_value(&json!("value")),
+        claim_fixture(json!("value")),
     )
     .expect("valid disclosure must encode");
     let err = process_sd_jwt_payload(
-        LegacyJsonValue::from_json_value(&json!({"iss": "issuer", "_sd_alg": "sha-256"})),
+        claim_fixture(json!({"iss": "issuer", "_sd_alg": "sha-256"})),
         &[disclosure.encoded().to_owned()],
         SdJwtProcessingPolicy::default(),
     )
@@ -214,7 +214,7 @@ fn process_sd_jwt_payload_rejects_unmatched_disclosure() {
 #[test]
 fn process_sd_jwt_payload_rejects_duplicate_digests() {
     let err = process_sd_jwt_payload(
-        LegacyJsonValue::from_json_value(&json!({"_sd": ["same", "same"], "_sd_alg": "sha-256"})),
+        claim_fixture(json!({"_sd": ["same", "same"], "_sd_alg": "sha-256"})),
         &[],
         SdJwtProcessingPolicy::default(),
     )
@@ -228,7 +228,7 @@ fn process_sd_jwt_payload_rejects_duplicate_digests() {
 #[test]
 fn process_sd_jwt_payload_rejects_malicious_depth() {
     let err = process_sd_jwt_payload(
-        LegacyJsonValue::from_json_value(&json!({"nested": {"nested": {"nested": true}}})),
+        claim_fixture(json!({"nested": {"nested": {"nested": true}}})),
         &[],
         SdJwtProcessingPolicy {
             max_depth: 1,

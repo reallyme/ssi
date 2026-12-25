@@ -124,13 +124,13 @@ option (native_module) = {
     name: "decode_guarded_json"
     documentation: "Decode a bounded JSON document into a wiping protobuf tree. Reject duplicate decoded names before projecting any values."
     argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
-    result: { name: "Result" parameter: { name: "LegacyJsonValue" } parameter: { name: "JsonBoundaryError" } }
+    result: { name: "Result" parameter: { name: "JsonValue" } parameter: { name: "JsonBoundaryError" } }
   }
   operation: {
     name: "decode_ordered_document"
     documentation: "Decode bounded, duplicate-free DID document JSON with sorted object members for structural comparison. Preserve array order."
     argument: { name: "bytes" value: { borrowed: true slice: true parameter: { name: "u8" } } }
-    result: { name: "Result" parameter: { name: "LegacyJsonValue" } parameter: { name: "JsonBoundaryError" } }
+    result: { name: "Result" parameter: { name: "JsonValue" } parameter: { name: "JsonBoundaryError" } }
   }
 };
 

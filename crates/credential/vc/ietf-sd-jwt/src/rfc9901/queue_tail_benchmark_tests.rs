@@ -4,7 +4,7 @@
 
 #![allow(clippy::expect_used)]
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::hint::black_box;
 #[cfg(not(target_arch = "wasm32"))]
@@ -262,7 +262,8 @@ fn signed_fixture(issuer: &Issuer, holder: Option<&Issuer>, case: Case) -> Strin
                     create_object_property_disclosure(
                         salt,
                         "branch",
-                        LegacyJsonValue::from_json_value(&claim),
+                        serde_json::from_value::<JsonValue>(claim.clone())
+                            .expect("valid JSON fixture"),
                     )
                 });
                 next = Some(digest);
@@ -297,14 +298,16 @@ fn signed_fixture(issuer: &Issuer, holder: Option<&Issuer>, case: Case) -> Strin
                         disclosure_with_digest_prefix(b'A', |salt| {
                             create_array_element_disclosure(
                                 salt,
-                                LegacyJsonValue::from_json_value(&value),
+                                serde_json::from_value::<JsonValue>(value.clone())
+                                    .expect("valid JSON fixture"),
                             )
                         })
                         .0
                     } else {
                         create_array_element_disclosure(
                             FIXTURE_SALT,
-                            LegacyJsonValue::from_json_value(&value),
+                            serde_json::from_value::<JsonValue>(value.clone())
+                                .expect("valid JSON fixture"),
                         )
                         .expect("benchmark leaf")
                     };
@@ -317,7 +320,8 @@ fn signed_fixture(issuer: &Issuer, holder: Option<&Issuer>, case: Case) -> Strin
                         create_object_property_disclosure(
                             salt,
                             &name,
-                            LegacyJsonValue::from_json_value(&json!(slots)),
+                            serde_json::from_value::<JsonValue>(json!(slots))
+                                .expect("valid JSON fixture"),
                         )
                     })
                     .0

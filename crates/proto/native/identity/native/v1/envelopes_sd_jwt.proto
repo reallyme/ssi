@@ -49,7 +49,7 @@ option (native_module) = {
   operation: {
     name: "validate_sd_jwt_vc_type_claims"
     documentation: "Check the type claims in an SD-JWT VC payload without asserting authenticity.\n Only the verified credential accessors may supply types for wallet matching."
-    argument: { name: "payload" value: { borrowed: true name: "LegacyJsonValue" } }
+    argument: { name: "payload" value: { borrowed: true name: "JsonValue" } }
     result: { name: "Result" parameter: { tuple: true } parameter: { name: "SdJwtEnvelopeError" } }
   }
 };
@@ -61,14 +61,14 @@ option (native_module) = {
     documentation: "Creates an RFC 9901 disclosure for an object property."
     argument: { name: "salt" value: { borrowed: true name: "str" } }
     argument: { name: "claim_name" value: { borrowed: true name: "str" } }
-    argument: { name: "claim_value" value: { name: "LegacyJsonValue" } }
+    argument: { name: "claim_value" value: { name: "JsonValue" } }
     result: { name: "Result" parameter: { name: "Disclosure" } parameter: { name: "SdJwtEnvelopeError" } }
   }
   operation: {
     name: "create_array_element_disclosure"
     documentation: "Creates an RFC 9901 disclosure for an array element."
     argument: { name: "salt" value: { borrowed: true name: "str" } }
-    argument: { name: "claim_value" value: { name: "LegacyJsonValue" } }
+    argument: { name: "claim_value" value: { name: "JsonValue" } }
     result: { name: "Result" parameter: { name: "Disclosure" } parameter: { name: "SdJwtEnvelopeError" } }
   }
   operation: {
@@ -122,10 +122,10 @@ option (native_module) = {
   operation: {
     name: "process_sd_jwt_payload"
     documentation: "Resolve an issuer payload against up to [`crate::MAX_SD_JWT_DISCLOSURES`] disclosures.\n\n The owned payload is zeroized before returning because it can carry\n plaintext claims that the caller has handed over to this function."
-    argument: { name: "payload" value: { name: "LegacyJsonValue" } }
+    argument: { name: "payload" value: { name: "JsonValue" } }
     argument: { name: "encoded_disclosures" value: { borrowed: true slice: true parameter: { name: "String" } } }
     argument: { name: "policy" value: { name: "SdJwtProcessingPolicy" } }
-    result: { name: "Result" parameter: { name: "LegacyJsonValue" } parameter: { name: "SdJwtEnvelopeError" } }
+    result: { name: "Result" parameter: { name: "JsonValue" } parameter: { name: "SdJwtEnvelopeError" } }
   }
 };
 
@@ -144,7 +144,7 @@ option (native_module) = {
   operation: {
     name: "select_sd_jwt_disclosures"
     documentation: "Select the minimal disclosure closure needed for the requested claim paths.\n\n Parent disclosures are retained automatically when a requested nested claim\n is reachable only through that parent. Decoys remain undisclosed. The input\n payload must be the authenticated issuer JWT payload; this function owns\n structural, digest, depth, node-count, and duplicate validation for the\n disclosure graph itself."
-    argument: { name: "issuer_payload" value: { borrowed: true name: "LegacyJsonValue" } }
+    argument: { name: "issuer_payload" value: { borrowed: true name: "JsonValue" } }
     argument: { name: "encoded_disclosures" value: { borrowed: true slice: true parameter: { name: "String" } } }
     argument: { name: "requested_paths" value: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "SdJwtClaimPathComponent" } } } }
     argument: { name: "policy" value: { name: "SdJwtProcessingPolicy" } }
@@ -153,7 +153,7 @@ option (native_module) = {
   operation: {
     name: "select_sd_jwt_disclosures_exact_scope"
     documentation: "Select disclosures only when their newly revealed cleartext projection is\n covered by the requested paths.\n\n A parent disclosure needed for a nested path can also expose cleartext\n siblings. Those siblings are rejected rather than silently included in a\n wallet presentation whose consent covered only the nested path.\n Claims already cleartext in the issuer-signed payload are mandatory content\n and remain subject to the caller's credential and consent policy."
-    argument: { name: "issuer_payload" value: { borrowed: true name: "LegacyJsonValue" } }
+    argument: { name: "issuer_payload" value: { borrowed: true name: "JsonValue" } }
     argument: { name: "encoded_disclosures" value: { borrowed: true slice: true parameter: { name: "String" } } }
     argument: { name: "requested_paths" value: { borrowed: true slice: true parameter: { name: "Vec" parameter: { name: "SdJwtClaimPathComponent" } } } }
     argument: { name: "policy" value: { name: "SdJwtProcessingPolicy" } }
@@ -235,7 +235,7 @@ option (native_module) = {
     documentation: "A directly digest-authenticated disclosure in the verified SD-JWT."
     lifetime: "a"
     member: { name: "path" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" slice: true parameter: { name: "StoredPathStep" } } }
-    member: { name: "value" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "LegacyJsonValue" } }
+    member: { name: "value" visibility: NATIVE_VISIBILITY_PRIVATE value: { borrowed: true borrow_lifetime: "a" name: "JsonValue" } }
   }
   model: {
     name: "ResolvedSdJwtPayload"
@@ -282,8 +282,8 @@ option (native_module) = {
     documentation: "Claim shape encoded by an RFC 9901 disclosure."
     capability: "PartialEq"
     non_exhaustive: true
-    variant: { name: "ObjectProperty" documentation: "Disclosure of a named object property." member: { name: "claim_name" documentation: "Object member name revealed by this disclosure." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } } member: { name: "claim_value" documentation: "JSON value revealed by this disclosure." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } } }
-    variant: { name: "ArrayElement" documentation: "Disclosure of one array element." member: { name: "claim_value" documentation: "JSON value revealed by this disclosure." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } } }
+    variant: { name: "ObjectProperty" documentation: "Disclosure of a named object property." member: { name: "claim_name" documentation: "Object member name revealed by this disclosure." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } } member: { name: "claim_value" documentation: "JSON value revealed by this disclosure." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JsonValue" } } }
+    variant: { name: "ArrayElement" documentation: "Disclosure of one array element." member: { name: "claim_value" documentation: "JSON value revealed by this disclosure." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JsonValue" } } }
   }
   model: {
     name: "Disclosure"
@@ -460,7 +460,7 @@ option (native_module) = {
     name: "IssuedSdJwt"
     documentation: "Issuance result containing the signed JWT, disclosures, and compact form."
     capability: "PartialEq"
-    member: { name: "issuer_payload" documentation: "Claims written to the issuer-signed JWT before serialization." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "LegacyJsonValue" } }
+    member: { name: "issuer_payload" documentation: "Claims written to the issuer-signed JWT before serialization." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "JsonValue" } }
     member: { name: "issuer_signed_jwt" documentation: "Compact issuer-signed JWT whose signature authenticates the SD-JWT payload." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
     member: { name: "disclosures" documentation: "Encoded disclosures carried by this SD-JWT value." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "String" } } }
     member: { name: "records" documentation: "Disclosure metadata produced during issuance." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "Vec" parameter: { name: "DisclosureRecord" } } }
@@ -526,12 +526,12 @@ option (native_module) = {
     documentation: "Verified issuer payload, resolved claims, and optional holder binding."
     capability: "PartialEq"
     member: { name: "issuer_signed_jwt" documentation: "Compact issuer-signed JWT whose signature authenticates the SD-JWT payload." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
-    member: { name: "issuer_payload" documentation: "Authenticated claims decoded from the issuer-signed JWT." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } }
-    member: { name: "resolved_payload" documentation: "Claims reconstructed after applying every validated disclosure." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } }
+    member: { name: "issuer_payload" documentation: "Authenticated claims decoded from the issuer-signed JWT." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JsonValue" } }
+    member: { name: "resolved_payload" documentation: "Claims reconstructed after applying every validated disclosure." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JsonValue" } }
     member: { name: "disclosure_paths" documentation: "Exact locations of the digest-authenticated disclosures in that payload." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "AuthenticatedDisclosurePaths" } }
     member: { name: "disclosures" documentation: "Encoded disclosures carried by this SD-JWT value." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "String" } } }
     member: { name: "key_binding_jwt" documentation: "Compact key-binding JWT that binds the presentation to its audience and nonce." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "String" } } }
-    member: { name: "key_binding_payload" documentation: "Optional key binding payload." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "LegacyJsonValue" } } }
+    member: { name: "key_binding_payload" documentation: "Optional key binding payload." visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Option" parameter: { name: "JsonValue" } } }
   }
 };
 
@@ -546,8 +546,8 @@ option (native_module) = {
     name: "VerifiedSdJwtCredential"
     documentation: "A holder-bound credential whose issuer signature, disclosures, claims, and\nwallet-held key binding have all been validated."
     member: { name: "issuer_signed_jwt" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
-    member: { name: "issuer_payload" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } }
-    member: { name: "resolved_payload" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } }
+    member: { name: "issuer_payload" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JsonValue" } }
+    member: { name: "resolved_payload" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JsonValue" } }
     member: { name: "disclosure_paths" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "AuthenticatedDisclosurePaths" } }
     member: { name: "disclosures" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "String" } } }
     member: { name: "holder_binding" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "ValidatedSdJwtHolderBinding" } }
@@ -565,7 +565,7 @@ option (native_module) = {
     must_use: true
     receiver: true
     borrow_receiver: true
-    result: { borrowed: true borrow_lifetime: "a" name: "LegacyJsonValue" }
+    result: { borrowed: true borrow_lifetime: "a" name: "JsonValue" }
   }
 };
 
@@ -749,7 +749,7 @@ option (native_module) = {
   operation: {
     name: "issue_sd_jwt_with_signer"
     documentation: "Issues an SD-JWT using a signing provider that retains custody of the key.\n\n The issuer's public JWK supplies the algorithm and key identifier. JOSE\n verifies the provider signature against that JWK before returning a token.\n The signer receives the JOSE signing input and returns a signature in the\n crypto backend format (DER for P-256). The consumed claims are wiped on\n success or failure. Use [`SecureRandomSaltSource`] for credential issuance.\n\n # Errors\n\n Returns [`SdJwtEnvelopeError`] for invalid claims or policy, unavailable\n entropy, signing failures, or compact encoding limits."
-    argument: { name: "claims" value: { name: "LegacyJsonValue" } }
+    argument: { name: "claims" value: { name: "JsonValue" } }
     argument: { name: "issuer_jwk" value: { borrowed: true name: "Jwk" } }
     argument: { name: "signer" value: { borrowed: true dynamic: true name: "Signer" } }
     argument: { name: "policy" value: { borrowed: true name: "SdJwtIssuancePolicy" } }
@@ -794,7 +794,7 @@ option (native_module) = {
     must_use: true
     receiver: true
     borrow_receiver: true
-    result: { name: "Option" parameter: { borrowed: true name: "LegacyJsonValue" } }
+    result: { name: "Option" parameter: { borrowed: true name: "JsonValue" } }
   }
 };
 
@@ -857,7 +857,7 @@ option (native_module) = {
     must_use: true
     receiver: true
     borrow_receiver: true
-    result: { borrowed: true name: "LegacyJsonValue" }
+    result: { borrowed: true name: "JsonValue" }
   }
   operation: {
     name: "resolved_payload"
@@ -867,7 +867,7 @@ option (native_module) = {
     must_use: true
     receiver: true
     borrow_receiver: true
-    result: { borrowed: true name: "LegacyJsonValue" }
+    result: { borrowed: true name: "JsonValue" }
   }
   operation: {
     name: "disclosures"
@@ -895,7 +895,7 @@ option (native_module) = {
     must_use: true
     receiver: true
     borrow_receiver: true
-    result: { name: "Option" parameter: { borrowed: true name: "LegacyJsonValue" } }
+    result: { name: "Option" parameter: { borrowed: true name: "JsonValue" } }
   }
 };
 
@@ -927,7 +927,7 @@ option (native_module) = {
     must_use: true
     receiver: true
     borrow_receiver: true
-    result: { borrowed: true name: "LegacyJsonValue" }
+    result: { borrowed: true name: "JsonValue" }
   }
   operation: {
     name: "resolved_payload"
@@ -937,7 +937,7 @@ option (native_module) = {
     must_use: true
     receiver: true
     borrow_receiver: true
-    result: { borrowed: true name: "LegacyJsonValue" }
+    result: { borrowed: true name: "JsonValue" }
   }
   operation: {
     name: "disclosures"
@@ -1300,7 +1300,7 @@ option (native_module) = {
       documentation: "Verifies the authenticated status claim at `now_unix` and fails closed on an unknown status."
       receiver: true
       borrow_receiver: true
-      argument: { name: "status" value: { borrowed: true name: "LegacyJsonValue" } }
+      argument: { name: "status" value: { borrowed: true name: "JsonValue" } }
       argument: { name: "now_unix" value: { name: "u64" } }
       result: { name: "Result" parameter: { tuple: true } parameter: { name: "SdJwtEnvelopeError" } }
     }

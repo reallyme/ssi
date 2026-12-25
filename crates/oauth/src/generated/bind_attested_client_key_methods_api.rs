@@ -6,7 +6,7 @@
 impl AttestedClientKey {
     /// Returns the validated public JWK carried by the attestation `cnf` claim.
     #[must_use]
-    pub fn public_jwk(&self) -> &LegacyJsonValue {
+    pub fn public_jwk(&self) -> &JsonValue {
         Self::public_jwk_impl(self)
     }
 }

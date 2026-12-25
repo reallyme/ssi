@@ -9,7 +9,7 @@ pub struct IssuerInformationEntry<'a> {
     /// Profile-defined format label.
     pub format: &'a str,
     /// Profile-defined JSON data member.
-    pub data: &'a LegacyJsonValue,
+    pub data: &'a JsonValue,
 }
 
 /// Stable, privacy-safe failure reason for issuer-information validation.

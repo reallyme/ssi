@@ -58,7 +58,7 @@ fn issue_sd_jwt_vc_media_types_require_vct() {
         let mut salts = DeterministicSaltSource::new();
         let error = issue_sd_jwt(
             SdJwtIssuanceInput {
-                claims: LegacyJsonValue::from_json_value(&json!({
+                claims: claim_fixture(json!({
                     "iss": "https://example.com/issuer",
                     "given_name": "Max",
                 })),

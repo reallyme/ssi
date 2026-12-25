@@ -6,7 +6,7 @@
 /// Inputs for creating an issuer-signed SD-JWT.
 pub struct SdJwtIssuanceInput<'a> {
     /// Claims transformed according to `policy` before signing.
-    pub claims: reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue,
+    pub claims: reallyme_ssi_proto::generated::json::JsonValue,
     /// Issuer public JWK whose parameters identify the signing key.
     pub issuer_jwk: &'a Jwk,
     /// Issuer private-key bytes used only to create the issuer signature.

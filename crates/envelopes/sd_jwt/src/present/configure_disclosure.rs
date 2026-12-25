@@ -17,8 +17,8 @@ use crate::{
 use super::{
     encode_signed_jwt_with_signer_and_header_options, is_non_selectively_disclosable_claim,
     issue_with, pointer_child_path, DecoyPolicy, GuardedDigest, IssuanceSelection,
-    IssuanceSettings, IssuedSdJwt, JsonOwner, Jwk, LegacyJsonObject, LegacyJsonValue,
-    SdJwtEnvelopeError, SdJwtIssuerType, SdJwtSaltSource, Signer,
+    IssuanceSettings, IssuedSdJwt, JsonObject, JsonOwner, JsonValue, Jwk, SdJwtEnvelopeError,
+    SdJwtIssuerType, SdJwtSaltSource, Signer,
 };
 
 const MAX_CLAIMS_INPUT_BYTES: u64 = 1_048_576;
@@ -216,13 +216,13 @@ fn admit_path(path: &str, mode: Mode) -> Result<(), SdJwtEnvelopeError> {
 }
 
 fn project_object(
-    object: &LegacyJsonObject,
+    object: &JsonObject,
     input_path: &str,
     output_path: &str,
     root: bool,
     projection: &mut Projection<'_>,
 ) -> Result<JsonOwner, SdJwtEnvelopeError> {
-    let mut result = JsonOwner::new(LegacyJsonValue::from(LegacyJsonObject::default()));
+    let mut result = JsonOwner::new(JsonValue::from(JsonObject::default()));
     let output = result
         .as_object_mut()
         .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
@@ -242,7 +242,7 @@ fn project_object(
 }
 
 fn project_array(
-    array: &[LegacyJsonValue],
+    array: &[JsonValue],
     input_path: &str,
     output_path: &str,
     projection: &mut Projection<'_>,
@@ -251,7 +251,7 @@ fn project_array(
     children
         .try_reserve_exact(array.len())
         .map_err(|_| SdJwtEnvelopeError::InputTooLarge)?;
-    let mut result = JsonOwner::new(LegacyJsonValue::from(children));
+    let mut result = JsonOwner::new(JsonValue::from(children));
     let output = result
         .as_array_mut()
         .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
@@ -266,7 +266,7 @@ fn project_array(
 }
 
 fn project_node(
-    node: &LegacyJsonValue,
+    node: &JsonValue,
     input_path: &str,
     output_path: &str,
     projection: &mut Projection<'_>,
@@ -296,8 +296,8 @@ fn project_node(
         }
         _ => return Err(SdJwtEnvelopeError::DisclosurePathNotFound),
     };
-    if branch.as_object().is_some_and(LegacyJsonObject::is_empty)
-        || branch.as_array().is_some_and(<[LegacyJsonValue]>::is_empty)
+    if branch.as_object().is_some_and(JsonObject::is_empty)
+        || branch.as_array().is_some_and(<[JsonValue]>::is_empty)
     {
         return Ok(None);
     }

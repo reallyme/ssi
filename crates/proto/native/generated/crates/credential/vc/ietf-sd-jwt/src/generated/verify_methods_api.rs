@@ -6,7 +6,7 @@
 impl VerifiedIetfSdJwtVc {
     /// Borrow the authenticated issuer payload.
     #[must_use]
-    pub const fn payload(&self) -> &LegacyJsonValue {
+    pub const fn payload(&self) -> &JsonValue {
         Self::payload_impl(self)
     }
 }
@@ -14,7 +14,7 @@ impl VerifiedIetfSdJwtVc {
 impl VerifiedIetfSdJwtVc {
     /// Borrow claims reconstructed from authenticated disclosures.
     #[must_use]
-    pub const fn disclosed_claims(&self) -> &BTreeMap<String, LegacyJsonValue> {
+    pub const fn disclosed_claims(&self) -> &BTreeMap<String, JsonValue> {
         Self::disclosed_claims_impl(self)
     }
 }

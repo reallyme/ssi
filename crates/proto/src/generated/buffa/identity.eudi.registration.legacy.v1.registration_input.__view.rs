@@ -2090,7 +2090,7 @@ pub struct RegistrationV15RawCredentialView<'a> {
     pub format: &'a str,
     /// Field 2: `meta`
     pub meta: ::buffa::MessageFieldView<
-        crate::generated::legacy_json::__buffa::view::LegacyJsonObjectView<'a>,
+        crate::generated::json::__buffa::view::JsonObjectView<'a>,
     >,
     /// Field 3: `claims`
     pub claims: ::buffa::sensitive::RepeatedView<
@@ -2113,7 +2113,7 @@ impl<'a> ::buffa::sensitive::Zeroize for RegistrationV15RawCredentialView<'a> {
             T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
         >() {}
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonObjectView<'a>,
+            crate::generated::json::__buffa::view::JsonObjectView<'a>,
         >();
         __requires_view_wipe_owner::<
             super::super::__buffa::view::RegistrationV15RawClaimView<'a>,
@@ -2180,11 +2180,11 @@ impl<'a> ::buffa::MessageView<'a> for RegistrationV15RawCredentialView<'a> {
                     ::core::option::Option::None => {
                         ctx.register_element_memory(
                             ::core::mem::size_of::<
-                                crate::generated::legacy_json::__buffa::view::LegacyJsonObjectView,
+                                crate::generated::json::__buffa::view::JsonObjectView,
                             >(),
                         )?;
                         view.meta = ::buffa::MessageFieldView::set(
-                            <crate::generated::legacy_json::__buffa::view::LegacyJsonObjectView as ::buffa::MessageView>::decode_view_ctx(
+                            <crate::generated::json::__buffa::view::JsonObjectView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -2248,8 +2248,8 @@ impl<'a> ::buffa::MessageView<'a> for RegistrationV15RawCredentialView<'a> {
         __owned.meta = match self.meta.as_option() {
             ::core::option::Option::Some(v) => {
                 ::buffa::MessageField::<
-                    crate::generated::legacy_json::LegacyJsonObject,
-                    ::buffa::Inline<crate::generated::legacy_json::LegacyJsonObject>,
+                    crate::generated::json::JsonObject,
+                    ::buffa::Inline<crate::generated::json::JsonObject>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             ::core::option::Option::None => ::buffa::MessageField::none(),
@@ -6675,7 +6675,7 @@ pub struct RegistrationV16RawCredentialV16View<'a> {
     pub format: &'a str,
     /// Field 2: `meta`
     pub meta: ::buffa::MessageFieldView<
-        crate::generated::legacy_json::__buffa::view::LegacyJsonObjectView<'a>,
+        crate::generated::json::__buffa::view::JsonObjectView<'a>,
     >,
     /// Field 3: `claims`
     pub claims: ::buffa::sensitive::RepeatedView<
@@ -6698,7 +6698,7 @@ impl<'a> ::buffa::sensitive::Zeroize for RegistrationV16RawCredentialV16View<'a>
             T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
         >() {}
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonObjectView<'a>,
+            crate::generated::json::__buffa::view::JsonObjectView<'a>,
         >();
         __requires_view_wipe_owner::<
             super::super::__buffa::view::RegistrationV16RawClaimV16View<'a>,
@@ -6765,11 +6765,11 @@ impl<'a> ::buffa::MessageView<'a> for RegistrationV16RawCredentialV16View<'a> {
                     ::core::option::Option::None => {
                         ctx.register_element_memory(
                             ::core::mem::size_of::<
-                                crate::generated::legacy_json::__buffa::view::LegacyJsonObjectView,
+                                crate::generated::json::__buffa::view::JsonObjectView,
                             >(),
                         )?;
                         view.meta = ::buffa::MessageFieldView::set(
-                            <crate::generated::legacy_json::__buffa::view::LegacyJsonObjectView as ::buffa::MessageView>::decode_view_ctx(
+                            <crate::generated::json::__buffa::view::JsonObjectView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -6833,8 +6833,8 @@ impl<'a> ::buffa::MessageView<'a> for RegistrationV16RawCredentialV16View<'a> {
         __owned.meta = match self.meta.as_option() {
             ::core::option::Option::Some(v) => {
                 ::buffa::MessageField::<
-                    crate::generated::legacy_json::LegacyJsonObject,
-                    ::buffa::Inline<crate::generated::legacy_json::LegacyJsonObject>,
+                    crate::generated::json::JsonObject,
+                    ::buffa::Inline<crate::generated::json::JsonObject>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             ::core::option::Option::None => ::buffa::MessageField::none(),
@@ -6917,7 +6917,7 @@ pub struct RegistrationV16RawClaimV16View<'a> {
     /// Field 1: `path`
     pub path: ::buffa::sensitive::RepeatedView<
         'a,
-        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+        crate::generated::json::__buffa::view::JsonValueView<'a>,
     >,
 }
 impl<'a> ::core::fmt::Debug for RegistrationV16RawClaimV16View<'a> {
@@ -6933,7 +6933,7 @@ impl<'a> ::buffa::sensitive::Zeroize for RegistrationV16RawClaimV16View<'a> {
             T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
         >() {}
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+            crate::generated::json::__buffa::view::JsonValueView<'a>,
         >();
         ::buffa::sensitive::Zeroize::zeroize(&mut self.path);
     }
@@ -6983,12 +6983,12 @@ impl<'a> ::buffa::MessageView<'a> for RegistrationV16RawClaimV16View<'a> {
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 ctx.register_element_memory(
                     ::core::mem::size_of::<
-                        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView,
+                        crate::generated::json::__buffa::view::JsonValueView,
                     >(),
                 )?;
                 view.path
                     .push(
-                        <crate::generated::legacy_json::__buffa::view::LegacyJsonValueView as ::buffa::MessageView>::decode_view_ctx(
+                        <crate::generated::json::__buffa::view::JsonValueView as ::buffa::MessageView>::decode_view_ctx(
                             sub,
                             __sub_ctx,
                         )?,
@@ -8232,7 +8232,7 @@ pub struct RegistryKeysJwksDocumentView<'a> {
     /// Field 1: `keys`
     pub keys: ::buffa::sensitive::RepeatedView<
         'a,
-        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+        crate::generated::json::__buffa::view::JsonValueView<'a>,
     >,
 }
 impl<'a> ::core::fmt::Debug for RegistryKeysJwksDocumentView<'a> {
@@ -8248,7 +8248,7 @@ impl<'a> ::buffa::sensitive::Zeroize for RegistryKeysJwksDocumentView<'a> {
             T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
         >() {}
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+            crate::generated::json::__buffa::view::JsonValueView<'a>,
         >();
         ::buffa::sensitive::Zeroize::zeroize(&mut self.keys);
     }
@@ -8298,12 +8298,12 @@ impl<'a> ::buffa::MessageView<'a> for RegistryKeysJwksDocumentView<'a> {
                 let sub = ::buffa::types::borrow_bytes(&mut cur)?;
                 ctx.register_element_memory(
                     ::core::mem::size_of::<
-                        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView,
+                        crate::generated::json::__buffa::view::JsonValueView,
                     >(),
                 )?;
                 view.keys
                     .push(
-                        <crate::generated::legacy_json::__buffa::view::LegacyJsonValueView as ::buffa::MessageView>::decode_view_ctx(
+                        <crate::generated::json::__buffa::view::JsonValueView as ::buffa::MessageView>::decode_view_ctx(
                             sub,
                             __sub_ctx,
                         )?,
@@ -10044,27 +10044,27 @@ pub struct CertificateClaimsRawWrprcView<'a> {
     pub registry_uri: &'a str,
     /// Field 8: `srv_description`
     pub srv_description: ::buffa::MessageFieldView<
-        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+        crate::generated::json::__buffa::view::JsonValueView<'a>,
     >,
     /// Field 9: `entitlements`
     pub entitlements: ::buffa::MessageFieldView<
-        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+        crate::generated::json::__buffa::view::JsonValueView<'a>,
     >,
     /// Field 10: `privacy_policy`
     pub privacy_policy: ::buffa::MessageFieldView<
-        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+        crate::generated::json::__buffa::view::JsonValueView<'a>,
     >,
     /// Field 11: `info_uri`
     pub info_uri: ::buffa::MessageFieldView<
-        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+        crate::generated::json::__buffa::view::JsonValueView<'a>,
     >,
     /// Field 12: `support_uri`
     pub support_uri: ::buffa::MessageFieldView<
-        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+        crate::generated::json::__buffa::view::JsonValueView<'a>,
     >,
     /// Field 13: `supervisory_authority`
     pub supervisory_authority: ::buffa::MessageFieldView<
-        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+        crate::generated::json::__buffa::view::JsonValueView<'a>,
     >,
     /// Field 14: `policy_id`
     pub policy_id: ::buffa::sensitive::RepeatedView<'a, &'a str>,
@@ -10080,7 +10080,7 @@ pub struct CertificateClaimsRawWrprcView<'a> {
     >,
     /// Field 19: `purpose`
     pub purpose: ::buffa::MessageFieldView<
-        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+        crate::generated::json::__buffa::view::JsonValueView<'a>,
     >,
     /// Field 20: `intended_use_id`
     pub intended_use_id: ::core::option::Option<&'a str>,
@@ -10091,7 +10091,7 @@ pub struct CertificateClaimsRawWrprcView<'a> {
     >,
     /// Field 22: `provides_attestations`
     pub provides_attestations: ::buffa::MessageFieldView<
-        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+        crate::generated::json::__buffa::view::JsonValueView<'a>,
     >,
     /// Field 23: `intermediary`
     pub intermediary: ::buffa::MessageFieldView<
@@ -10138,34 +10138,34 @@ impl<'a> ::buffa::sensitive::Zeroize for CertificateClaimsRawWrprcView<'a> {
             T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
         >() {}
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+            crate::generated::json::__buffa::view::JsonValueView<'a>,
         >();
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+            crate::generated::json::__buffa::view::JsonValueView<'a>,
         >();
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+            crate::generated::json::__buffa::view::JsonValueView<'a>,
         >();
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+            crate::generated::json::__buffa::view::JsonValueView<'a>,
         >();
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+            crate::generated::json::__buffa::view::JsonValueView<'a>,
         >();
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+            crate::generated::json::__buffa::view::JsonValueView<'a>,
         >();
         __requires_view_wipe_owner::<
             super::super::__buffa::view::CertificateClaimsRawStatusView<'a>,
         >();
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+            crate::generated::json::__buffa::view::JsonValueView<'a>,
         >();
         __requires_view_wipe_owner::<
             super::super::__buffa::view::CertificateClaimsRawWrprcCredentialView<'a>,
         >();
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+            crate::generated::json::__buffa::view::JsonValueView<'a>,
         >();
         __requires_view_wipe_owner::<
             super::super::__buffa::view::CertificateClaimsRawIntermediaryView<'a>,
@@ -10304,11 +10304,11 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
                     ::core::option::Option::None => {
                         ctx.register_element_memory(
                             ::core::mem::size_of::<
-                                crate::generated::legacy_json::__buffa::view::LegacyJsonValueView,
+                                crate::generated::json::__buffa::view::JsonValueView,
                             >(),
                         )?;
                         view.srv_description = ::buffa::MessageFieldView::set(
-                            <crate::generated::legacy_json::__buffa::view::LegacyJsonValueView as ::buffa::MessageView>::decode_view_ctx(
+                            <crate::generated::json::__buffa::view::JsonValueView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -10330,11 +10330,11 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
                     ::core::option::Option::None => {
                         ctx.register_element_memory(
                             ::core::mem::size_of::<
-                                crate::generated::legacy_json::__buffa::view::LegacyJsonValueView,
+                                crate::generated::json::__buffa::view::JsonValueView,
                             >(),
                         )?;
                         view.entitlements = ::buffa::MessageFieldView::set(
-                            <crate::generated::legacy_json::__buffa::view::LegacyJsonValueView as ::buffa::MessageView>::decode_view_ctx(
+                            <crate::generated::json::__buffa::view::JsonValueView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -10356,11 +10356,11 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
                     ::core::option::Option::None => {
                         ctx.register_element_memory(
                             ::core::mem::size_of::<
-                                crate::generated::legacy_json::__buffa::view::LegacyJsonValueView,
+                                crate::generated::json::__buffa::view::JsonValueView,
                             >(),
                         )?;
                         view.privacy_policy = ::buffa::MessageFieldView::set(
-                            <crate::generated::legacy_json::__buffa::view::LegacyJsonValueView as ::buffa::MessageView>::decode_view_ctx(
+                            <crate::generated::json::__buffa::view::JsonValueView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -10382,11 +10382,11 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
                     ::core::option::Option::None => {
                         ctx.register_element_memory(
                             ::core::mem::size_of::<
-                                crate::generated::legacy_json::__buffa::view::LegacyJsonValueView,
+                                crate::generated::json::__buffa::view::JsonValueView,
                             >(),
                         )?;
                         view.info_uri = ::buffa::MessageFieldView::set(
-                            <crate::generated::legacy_json::__buffa::view::LegacyJsonValueView as ::buffa::MessageView>::decode_view_ctx(
+                            <crate::generated::json::__buffa::view::JsonValueView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -10408,11 +10408,11 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
                     ::core::option::Option::None => {
                         ctx.register_element_memory(
                             ::core::mem::size_of::<
-                                crate::generated::legacy_json::__buffa::view::LegacyJsonValueView,
+                                crate::generated::json::__buffa::view::JsonValueView,
                             >(),
                         )?;
                         view.support_uri = ::buffa::MessageFieldView::set(
-                            <crate::generated::legacy_json::__buffa::view::LegacyJsonValueView as ::buffa::MessageView>::decode_view_ctx(
+                            <crate::generated::json::__buffa::view::JsonValueView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -10434,11 +10434,11 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
                     ::core::option::Option::None => {
                         ctx.register_element_memory(
                             ::core::mem::size_of::<
-                                crate::generated::legacy_json::__buffa::view::LegacyJsonValueView,
+                                crate::generated::json::__buffa::view::JsonValueView,
                             >(),
                         )?;
                         view.supervisory_authority = ::buffa::MessageFieldView::set(
-                            <crate::generated::legacy_json::__buffa::view::LegacyJsonValueView as ::buffa::MessageView>::decode_view_ctx(
+                            <crate::generated::json::__buffa::view::JsonValueView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -10507,11 +10507,11 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
                     ::core::option::Option::None => {
                         ctx.register_element_memory(
                             ::core::mem::size_of::<
-                                crate::generated::legacy_json::__buffa::view::LegacyJsonValueView,
+                                crate::generated::json::__buffa::view::JsonValueView,
                             >(),
                         )?;
                         view.purpose = ::buffa::MessageFieldView::set(
-                            <crate::generated::legacy_json::__buffa::view::LegacyJsonValueView as ::buffa::MessageView>::decode_view_ctx(
+                            <crate::generated::json::__buffa::view::JsonValueView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -10542,11 +10542,11 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
                     ::core::option::Option::None => {
                         ctx.register_element_memory(
                             ::core::mem::size_of::<
-                                crate::generated::legacy_json::__buffa::view::LegacyJsonValueView,
+                                crate::generated::json::__buffa::view::JsonValueView,
                             >(),
                         )?;
                         view.provides_attestations = ::buffa::MessageFieldView::set(
-                            <crate::generated::legacy_json::__buffa::view::LegacyJsonValueView as ::buffa::MessageView>::decode_view_ctx(
+                            <crate::generated::json::__buffa::view::JsonValueView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -10700,8 +10700,8 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
         __owned.srv_description = match self.srv_description.as_option() {
             ::core::option::Option::Some(v) => {
                 ::buffa::MessageField::<
-                    crate::generated::legacy_json::LegacyJsonValue,
-                    ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                    crate::generated::json::JsonValue,
+                    ::buffa::Inline<crate::generated::json::JsonValue>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             ::core::option::Option::None => ::buffa::MessageField::none(),
@@ -10709,8 +10709,8 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
         __owned.entitlements = match self.entitlements.as_option() {
             ::core::option::Option::Some(v) => {
                 ::buffa::MessageField::<
-                    crate::generated::legacy_json::LegacyJsonValue,
-                    ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                    crate::generated::json::JsonValue,
+                    ::buffa::Inline<crate::generated::json::JsonValue>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             ::core::option::Option::None => ::buffa::MessageField::none(),
@@ -10718,8 +10718,8 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
         __owned.privacy_policy = match self.privacy_policy.as_option() {
             ::core::option::Option::Some(v) => {
                 ::buffa::MessageField::<
-                    crate::generated::legacy_json::LegacyJsonValue,
-                    ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                    crate::generated::json::JsonValue,
+                    ::buffa::Inline<crate::generated::json::JsonValue>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             ::core::option::Option::None => ::buffa::MessageField::none(),
@@ -10727,8 +10727,8 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
         __owned.info_uri = match self.info_uri.as_option() {
             ::core::option::Option::Some(v) => {
                 ::buffa::MessageField::<
-                    crate::generated::legacy_json::LegacyJsonValue,
-                    ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                    crate::generated::json::JsonValue,
+                    ::buffa::Inline<crate::generated::json::JsonValue>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             ::core::option::Option::None => ::buffa::MessageField::none(),
@@ -10736,8 +10736,8 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
         __owned.support_uri = match self.support_uri.as_option() {
             ::core::option::Option::Some(v) => {
                 ::buffa::MessageField::<
-                    crate::generated::legacy_json::LegacyJsonValue,
-                    ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                    crate::generated::json::JsonValue,
+                    ::buffa::Inline<crate::generated::json::JsonValue>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             ::core::option::Option::None => ::buffa::MessageField::none(),
@@ -10745,8 +10745,8 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
         __owned.supervisory_authority = match self.supervisory_authority.as_option() {
             ::core::option::Option::Some(v) => {
                 ::buffa::MessageField::<
-                    crate::generated::legacy_json::LegacyJsonValue,
-                    ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                    crate::generated::json::JsonValue,
+                    ::buffa::Inline<crate::generated::json::JsonValue>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             ::core::option::Option::None => ::buffa::MessageField::none(),
@@ -10775,8 +10775,8 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
         __owned.purpose = match self.purpose.as_option() {
             ::core::option::Option::Some(v) => {
                 ::buffa::MessageField::<
-                    crate::generated::legacy_json::LegacyJsonValue,
-                    ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                    crate::generated::json::JsonValue,
+                    ::buffa::Inline<crate::generated::json::JsonValue>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             ::core::option::Option::None => ::buffa::MessageField::none(),
@@ -10795,8 +10795,8 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcView<'a> {
         __owned.provides_attestations = match self.provides_attestations.as_option() {
             ::core::option::Option::Some(v) => {
                 ::buffa::MessageField::<
-                    crate::generated::legacy_json::LegacyJsonValue,
-                    ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                    crate::generated::json::JsonValue,
+                    ::buffa::Inline<crate::generated::json::JsonValue>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             ::core::option::Option::None => ::buffa::MessageField::none(),
@@ -11447,7 +11447,7 @@ pub struct CertificateClaimsRawWrprcCredentialView<'a> {
     pub format: &'a str,
     /// Field 2: `meta`
     pub meta: ::buffa::MessageFieldView<
-        crate::generated::legacy_json::__buffa::view::LegacyJsonObjectView<'a>,
+        crate::generated::json::__buffa::view::JsonObjectView<'a>,
     >,
     /// Field 3: `claims`
     pub claims: ::buffa::sensitive::RepeatedView<
@@ -11470,7 +11470,7 @@ impl<'a> ::buffa::sensitive::Zeroize for CertificateClaimsRawWrprcCredentialView
             T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
         >() {}
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonObjectView<'a>,
+            crate::generated::json::__buffa::view::JsonObjectView<'a>,
         >();
         __requires_view_wipe_owner::<
             super::super::__buffa::view::CertificateClaimsRawWrprcClaimView<'a>,
@@ -11538,11 +11538,11 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcCredentialView<'a
                     ::core::option::Option::None => {
                         ctx.register_element_memory(
                             ::core::mem::size_of::<
-                                crate::generated::legacy_json::__buffa::view::LegacyJsonObjectView,
+                                crate::generated::json::__buffa::view::JsonObjectView,
                             >(),
                         )?;
                         view.meta = ::buffa::MessageFieldView::set(
-                            <crate::generated::legacy_json::__buffa::view::LegacyJsonObjectView as ::buffa::MessageView>::decode_view_ctx(
+                            <crate::generated::json::__buffa::view::JsonObjectView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -11606,8 +11606,8 @@ impl<'a> ::buffa::MessageView<'a> for CertificateClaimsRawWrprcCredentialView<'a
         __owned.meta = match self.meta.as_option() {
             ::core::option::Option::Some(v) => {
                 ::buffa::MessageField::<
-                    crate::generated::legacy_json::LegacyJsonObject,
-                    ::buffa::Inline<crate::generated::legacy_json::LegacyJsonObject>,
+                    crate::generated::json::JsonObject,
+                    ::buffa::Inline<crate::generated::json::JsonObject>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             ::core::option::Option::None => ::buffa::MessageField::none(),

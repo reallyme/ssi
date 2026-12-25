@@ -17,10 +17,10 @@ fn service_json_to_proto_and_back() {
     let svc = Service {
         id: "svc1".into(),
         service_type: "LinkedDomains".into(),
-        service_endpoint:
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                &json!({"origins": ["https://example.com"]}),
-            ),
+        service_endpoint: serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            json!({"origins": ["https://example.com"]}),
+        )
+        .unwrap(),
     };
 
     let proto = service_to_proto(&svc).unwrap();
@@ -36,26 +36,28 @@ fn service_endpoint_integers_round_trip_exactly() {
     let svc = Service {
         id: "svc-int".into(),
         service_type: "LinkedDomains".into(),
-        service_endpoint:
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!({
+        service_endpoint: serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            json!({
                 "priority": 1,
                 "negative": -7,
                 "max_exact": 9_007_199_254_740_991_u64,
                 "ratio": 0.5
-            })),
+            }),
+        )
+        .unwrap(),
     };
 
     let back = service_from_proto(&service_to_proto(&svc).unwrap()).unwrap();
 
     assert_eq!(
-        back.service_endpoint.to_json_value(),
-        svc.service_endpoint.to_json_value()
+        serde_json::to_value(&back.service_endpoint).unwrap(),
+        serde_json::to_value(&svc.service_endpoint).unwrap()
     );
     assert!(
-        back.service_endpoint.to_json_value()["priority"].is_i64()
-            || back.service_endpoint.to_json_value()["priority"].is_u64()
+        serde_json::to_value(&back.service_endpoint).unwrap()["priority"].is_i64()
+            || serde_json::to_value(&back.service_endpoint).unwrap()["priority"].is_u64()
     );
-    assert!(back.service_endpoint.to_json_value()["ratio"].is_f64());
+    assert!(serde_json::to_value(&back.service_endpoint).unwrap()["ratio"].is_f64());
 }
 
 #[test]
@@ -68,10 +70,10 @@ fn service_endpoint_rejects_integers_beyond_exact_double_range() {
         let svc = Service {
             id: "svc-big".into(),
             service_type: "LinkedDomains".into(),
-            service_endpoint:
-                reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                    &endpoint,
-                ),
+            service_endpoint: serde_json::from_value::<
+                reallyme_ssi_proto::generated::json::JsonValue,
+            >(endpoint.clone())
+            .unwrap(),
         };
 
         assert_eq!(
@@ -86,16 +88,19 @@ fn service_nesting_bound_applies_to_both_projections() {
     let mut service = Service {
         id: "svc-depth".into(),
         service_type: "LinkedDomains".into(),
-        service_endpoint:
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
-                -0.0
-            )),
+        service_endpoint: serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            json!(-0.0),
+        )
+        .unwrap(),
     };
     for _ in 0..32 {
-        service.service_endpoint =
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                &serde_json::Value::Array(vec![service.service_endpoint.to_json_value()]),
-            );
+        service.service_endpoint = serde_json::from_value::<
+            reallyme_ssi_proto::generated::json::JsonValue,
+        >(serde_json::Value::Array(vec![serde_json::to_value(
+            &service.service_endpoint,
+        )
+        .unwrap()]))
+        .unwrap();
     }
     let mut wire = service_to_proto(&service).unwrap();
     let back = service_from_proto(&wire).unwrap();
@@ -103,12 +108,19 @@ fn service_nesting_bound_applies_to_both_projections() {
     for _ in 0..32 {
         number = number.as_array().unwrap().first().unwrap();
     }
-    assert!(number.to_json_value().as_f64().unwrap().is_sign_negative());
+    assert!(serde_json::to_value(number)
+        .unwrap()
+        .as_f64()
+        .unwrap()
+        .is_sign_negative());
 
-    service.service_endpoint =
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::Value::Array(vec![service.service_endpoint.to_json_value()]),
-        );
+    service.service_endpoint = serde_json::from_value::<
+        reallyme_ssi_proto::generated::json::JsonValue,
+    >(serde_json::Value::Array(vec![serde_json::to_value(
+        &service.service_endpoint,
+    )
+    .unwrap()]))
+    .unwrap();
     assert_eq!(
         service_to_proto(&service).unwrap_err(),
         DidProtoCodecError::InvalidServiceEndpoint

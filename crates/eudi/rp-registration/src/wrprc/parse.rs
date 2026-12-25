@@ -22,7 +22,7 @@ use crate::{
     ArtifactDigest, BoundedText, CredentialRequest, RegistrationError, RegistrationErrorReason,
     WrpEntitlement,
 };
-use reallyme_ssi_proto::generated::legacy_json::__buffa::oneof::legacy_json_value::Kind;
+use reallyme_ssi_proto::generated::json::__buffa::oneof::json_value::Kind;
 
 const MAX_WRPRC_VALIDITY_SECONDS: u64 = 31_622_400;
 const MAX_REGISTERED_TEXTS: usize = 128;

@@ -16,9 +16,8 @@ use reallyme_mdoc::{
     MAX_MDOC_CBOR_INPUT_BYTES, MAX_MDOC_ELEMENTS_PER_NAMESPACE, MAX_MDOC_ELEMENT_VALUE_BYTES,
     MAX_MDOC_ISSUER_ELEMENTS, MAX_MDOC_NAMESPACES, MAX_MDOC_TOTAL_ELEMENT_VALUE_BYTES,
 };
-use reallyme_ssi_proto::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind, LegacyJsonArray, LegacyJsonMember, LegacyJsonObject,
-    LegacyJsonValue,
+use reallyme_ssi_proto::generated::json::{
+    __buffa::oneof::json_value::Kind, JsonArray, JsonMember, JsonObject, JsonValue,
 };
 use reallyme_ssi_proto::generated::proto::identity::presentation::v1::MdocPresentation;
 use reallyme_ssi_proto_codec::presentation::{
@@ -38,37 +37,37 @@ enum EvidenceError {
 // guarded graph as other SSI documents so zero limits remain JSON numbers
 // and empty lists are represented even when every element is optional.
 trait ReportValue {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError>;
+    fn project(self) -> Result<JsonValue, EvidenceError>;
 }
 
 impl ReportValue for String {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
-        Ok(LegacyJsonValue::default().with_kind(Kind::StringValue(self.into())))
+    fn project(self) -> Result<JsonValue, EvidenceError> {
+        Ok(JsonValue::default().with_kind(Kind::StringValue(self.into())))
     }
 }
 
 impl ReportValue for &str {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
+    fn project(self) -> Result<JsonValue, EvidenceError> {
         self.to_owned().project()
     }
 }
 
 impl ReportValue for usize {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
+    fn project(self) -> Result<JsonValue, EvidenceError> {
         let number = u64::try_from(self).map_err(|_| EvidenceError::Encoding)?;
-        Ok(LegacyJsonValue::default().with_kind(Kind::UnsignedValue(number)))
+        Ok(JsonValue::default().with_kind(Kind::UnsignedValue(number)))
     }
 }
 
 impl ReportValue for u32 {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
-        Ok(LegacyJsonValue::default().with_kind(Kind::UnsignedValue(u64::from(self))))
+    fn project(self) -> Result<JsonValue, EvidenceError> {
+        Ok(JsonValue::default().with_kind(Kind::UnsignedValue(u64::from(self))))
     }
 }
 
 impl<T: ReportValue> ReportValue for Vec<T> {
-    fn project(self) -> Result<LegacyJsonValue, EvidenceError> {
-        let mut array = LegacyJsonArray::default();
+    fn project(self) -> Result<JsonValue, EvidenceError> {
+        let mut array = JsonArray::default();
         array
             .values
             .try_reserve_exact(self.len())
@@ -76,7 +75,7 @@ impl<T: ReportValue> ReportValue for Vec<T> {
         for item in self {
             array.values.push(item.project()?);
         }
-        Ok(LegacyJsonValue::default().with_kind(Kind::ArrayValue(Box::new(array))))
+        Ok(JsonValue::default().with_kind(Kind::ArrayValue(Box::new(array))))
     }
 }
 

@@ -49,18 +49,21 @@ existing Rust aliases. Buf runs the matching local code and packaging plugins.
 The committed bindings require no protobuf build script. SSI owns message
 schemas. Service and SDK generators consuming these schemas remain external.
 
-Legacy adapters with an arbitrary JSON-value boundary share the guarded
-`identity.json.legacy.v1` value graph. Separate signed, unsigned, and floating
-number variants preserve existing JSON numeric semantics, including integers
-beyond double precision. Generated containers own partial arrays and objects;
-the syntax adapter preserves JSON semantics without defining protocol records.
+Use `generated::json::JsonValue` for open fields such as issuer-defined claims,
+DID service endpoints and JWK extensions. Use a protocol message when the
+field structure is known. The schema lives in `identity/json/v1/value.proto`.
 
-The borrowed Serde bridge decodes an existing guarded value graph directly
-into schema-backed compatibility records. It borrows strings and container
-members without a JSON reserialization or an ordinary owned JSON map. Integer,
-floating-point, null, and tuple-length admission match the legacy JSON API.
-Duplicate detection remains mandatory at verification boundaries; the generic
-graph preserves the legacy last-member-wins lookup for compatibility callers.
+Decode untrusted JSON from its original bytes with Codec before projecting
+the result into SSI. An intermediate map can hide duplicate names. Codec
+retains number text. SSI distinguishes signed and unsigned 64-bit integers
+from finite binary64 values and rejects overflowing integer tokens during
+projection. Preserve the original signed bytes for signature verification.
+
+Protobuf callers can construct states that JSON cannot express. Validate
+caller-built values with `is_well_formed` and the protocol's resource limits
+before use. Missing oneofs, false null markers, non-finite values and duplicate
+members fail serialization. Name-based lookups return no value for ambiguous
+names. The Serde bridge borrows strings and members from guarded storage.
 
 | Previous implementation | Protection in this release | Verification |
 | --- | --- | --- |

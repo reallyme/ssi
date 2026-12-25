@@ -6,7 +6,7 @@
 impl VerifiedRfc9901 {
     /// Borrow the authenticated issuer payload.
     #[must_use]
-    pub const fn payload(&self) -> &LegacyJsonValue {
+    pub const fn payload(&self) -> &JsonValue {
         Self::payload_impl(self)
     }
 }
@@ -14,7 +14,7 @@ impl VerifiedRfc9901 {
 impl VerifiedRfc9901 {
     /// Borrow the payload reconstructed from authenticated disclosures.
     #[must_use]
-    pub const fn resolved_payload(&self) -> &LegacyJsonValue {
+    pub const fn resolved_payload(&self) -> &JsonValue {
         Self::resolved_payload_impl(self)
     }
 }
@@ -22,7 +22,7 @@ impl VerifiedRfc9901 {
 impl VerifiedRfc9901 {
     /// Borrow accepted disclosure arrays in serialization order.
     #[must_use]
-    pub fn provided_disclosures(&self) -> &[LegacyJsonValue] {
+    pub fn provided_disclosures(&self) -> &[JsonValue] {
         Self::provided_disclosures_impl(self)
     }
 }

@@ -41,7 +41,7 @@ fn list_subordinates_impl(
         .with_container_entries(MAX_LISTED_ENTITIES);
     let decoded = reallyme_codec::json::decode(body.as_slice(), Some(&limits))
         .map_err(|_| OauthError::new(Reason::InvalidMetadata))?;
-    let guarded = reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::try_from(&decoded)
+    let guarded = reallyme_ssi_proto::generated::json::JsonValue::try_from(&decoded)
         .map_err(|_| OauthError::new(Reason::InvalidMetadata))?;
     let values = guarded
         .as_array()

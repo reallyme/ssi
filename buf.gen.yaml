@@ -358,6 +358,7 @@ plugins:
       - exclude_package=.identity.status.legacy.v1
       - exclude_package=.identity.oauth.legacy.v1
       - exclude_package=.identity.json.legacy.v1
+      - exclude_package=.identity.json.v1
       - exclude_package=.identity.trust.jades.legacy.v1
       - exclude_package=.identity.credential.legacy.v1
       - exclude_package=.identity.credential.mdoc.legacy.v1
@@ -392,6 +393,7 @@ plugins:
       - exclude_package=.identity.status.legacy.v1
       - exclude_package=.identity.oauth.legacy.v1
       - exclude_package=.identity.json.legacy.v1
+      - exclude_package=.identity.json.v1
       - exclude_package=.identity.trust.jades.legacy.v1
       - exclude_package=.identity.credential.legacy.v1
       - exclude_package=.identity.credential.mdoc.legacy.v1

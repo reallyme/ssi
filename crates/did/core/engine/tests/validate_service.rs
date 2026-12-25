@@ -44,11 +44,13 @@ fn messaging_doc(pre_keys: &[&str], key_agreement: &[&str]) -> DIDDocument {
     doc.service.push(Service {
         id: "#messaging".into(),
         service_type: "MessagingService".into(),
-        service_endpoint:
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!({
+        service_endpoint: serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            json!({
                 "uri": "https://relay.example.com/inbox/7f3a",
                 "preKeys": pre_keys,
-            })),
+            }),
+        )
+        .unwrap(),
     });
     doc
 }
@@ -68,10 +70,10 @@ fn valid_service_passes() {
     doc.service.push(Service {
         id: "#svc".into(),
         service_type: "ExampleService".into(),
-        service_endpoint:
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
-                "https://example.com"
-            )),
+        service_endpoint: serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            json!("https://example.com"),
+        )
+        .unwrap(),
     });
 
     let res = validate_services(&doc);
@@ -85,19 +87,19 @@ fn duplicate_service_ids_fail() {
     doc.service.push(Service {
         id: "#dup".into(),
         service_type: "A".into(),
-        service_endpoint:
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
-                "https://a.example"
-            )),
+        service_endpoint: serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            json!("https://a.example"),
+        )
+        .unwrap(),
     });
 
     doc.service.push(Service {
         id: "#dup".into(),
         service_type: "B".into(),
-        service_endpoint:
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
-                "https://b.example"
-            )),
+        service_endpoint: serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            json!("https://b.example"),
+        )
+        .unwrap(),
     });
 
     let res = validate_services(&doc);
@@ -112,10 +114,10 @@ fn missing_service_type_fails() {
     doc.service.push(Service {
         id: "#svc".into(),
         service_type: "".into(),
-        service_endpoint:
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
-                "https://example.com"
-            )),
+        service_endpoint: serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            json!("https://example.com"),
+        )
+        .unwrap(),
     });
 
     let res = validate_services(&doc);
@@ -130,10 +132,10 @@ fn missing_service_endpoint_fails() {
     doc.service.push(Service {
         id: "#svc".into(),
         service_type: "X".into(),
-        service_endpoint:
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                &serde_json::Value::Null,
-            ),
+        service_endpoint: serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::Value::Null,
+        )
+        .unwrap(),
     });
 
     let res = validate_services(&doc);
@@ -148,7 +150,10 @@ fn invalid_service_endpoint_type_fails() {
     doc.service.push(Service {
         id: "#svc".into(),
         service_type: "X".into(),
-        service_endpoint: reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(42)),
+        service_endpoint: serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            json!(42),
+        )
+        .unwrap(),
     });
 
     let res = validate_services(&doc);
@@ -163,20 +168,19 @@ fn array_and_object_service_endpoints_are_allowed() {
     doc.service.push(Service {
         id: "#obj".into(),
         service_type: "ObjSvc".into(),
-        service_endpoint:
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                &json!({ "url": "https://example.com" }),
-            ),
+        service_endpoint: serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            json!({ "url": "https://example.com" }),
+        )
+        .unwrap(),
     });
 
     doc.service.push(Service {
         id: "#arr".into(),
         service_type: "ArrSvc".into(),
-        service_endpoint:
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!([
-                "https://a.example",
-                "https://b.example"
-            ])),
+        service_endpoint: serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            json!(["https://a.example", "https://b.example"]),
+        )
+        .unwrap(),
     });
 
     let res = validate_services(&doc);
@@ -265,10 +269,10 @@ fn messaging_service_rejects_non_object_endpoint() {
     doc.service.push(Service {
         id: "#messaging".into(),
         service_type: "MessagingService".into(),
-        service_endpoint:
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!(
-                "https://relay.example.com/inbox/7f3a"
-            )),
+        service_endpoint: serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            json!("https://relay.example.com/inbox/7f3a"),
+        )
+        .unwrap(),
     });
 
     let res = validate_services(&doc);

@@ -301,7 +301,7 @@ const adapters = {
   "ProtectedJwk": ["DomainReference", "ProtectedJwk"],
   "IetfSdJwtTokenStatusListReference": ["DomainReference", "IetfSdJwtTokenStatusListReference"],
   "MeProfileMerkleBinding": ["DomainReference", "MeProfileMerkleBinding"],
-  "LegacyClaimObject": ["DomainReference", "reallyme_ssi_proto::generated::legacy_json::LegacyJsonObject"],
+  "LegacyClaimObject": ["DomainReference", "reallyme_ssi_proto::generated::json::JsonObject"],
   "IetfSdJwtHashAlgorithm": ["DomainReference", "IetfSdJwtHashAlgorithm"],
   "IetfSdJwtJwtType": ["DomainReference", "IetfSdJwtJwtType"],
   "SdJwtDisclosure": ["DomainReference", "SdJwtDisclosure"],
@@ -464,8 +464,8 @@ function memberType(owner, field, alternative = false) {
       return "BTreeMap<String, String>";
     }
     if (ref === ".identity.delivery.siop.legacy.v1.LegacySiopSubjectJwk") type = "Option<SiopSubjectJwk>";
-    else if (ref === ".identity.json.legacy.v1.LegacyJsonValue") {
-      type = "reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue";
+    else if (ref === ".identity.json.v1.JsonValue") {
+      type = "reallyme_ssi_proto::generated::json::JsonValue";
     }
     else if (ref === ".identity.credential.mdoc.legacy.v1.MdocDeviceDocument") type = "MdocDeviceDocument";
     else if (ref === "." + existing.Header) type = "Header";

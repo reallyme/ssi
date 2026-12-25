@@ -160,10 +160,14 @@ fn signs_generated_status_list_reference_and_rejects_an_open_claim_override() {
 
     let mut public_override = IetfSdJwtIssueInput::new("did:example:issuer");
     public_override.public_claims.members.push(
-        LegacyJsonMember::default().with_name("status").with_value(
-            LegacyJsonValue::from_json_value(
-                signed_payload.get("status").expect("signed status claim"),
-            ),
+        JsonMember::default().with_name("status").with_value(
+            serde_json::from_value::<JsonValue>(
+                signed_payload
+                    .get("status")
+                    .expect("signed status claim")
+                    .clone(),
+            )
+            .unwrap(),
         ),
     );
     assert!(matches!(
@@ -200,14 +204,14 @@ fn verify_accepts_valid_issued_sd_jwt_and_restores_claims() {
         verified
             .disclosed_claims()
             .get("email")
-            .and_then(LegacyJsonValue::as_str),
+            .and_then(JsonValue::as_str),
         Some("alice@example.com")
     );
     assert_eq!(
         verified
             .disclosed_claims()
             .get("country")
-            .and_then(LegacyJsonValue::as_str),
+            .and_then(JsonValue::as_str),
         Some("NL")
     );
 }
@@ -219,9 +223,9 @@ fn verifies_more_than_one_hundred_selective_disclosures() {
     let mut input = IetfSdJwtIssueInput::new("did:me:issuer:large-disclosure-set");
     for index in 0_u16..128 {
         input.selective_claims.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name(format!("claim_{index:03}"))
-                .with_value(LegacyJsonValue::from_json_value(&json!(u64::from(index)))),
+                .with_value(serde_json::from_value::<JsonValue>(json!(u64::from(index))).unwrap()),
         );
     }
 
@@ -238,7 +242,7 @@ fn verifies_more_than_one_hundred_selective_disclosures() {
         verified
             .disclosed_claims()
             .get("claim_127")
-            .and_then(LegacyJsonValue::as_u64),
+            .and_then(JsonValue::as_u64),
         Some(127)
     );
 }
@@ -337,7 +341,7 @@ fn verify_accepts_compact_without_disclosures() {
         verified
             .disclosed_claims()
             .get("scope")
-            .and_then(LegacyJsonValue::as_str),
+            .and_then(JsonValue::as_str),
         Some("openid")
     );
 }
@@ -427,9 +431,9 @@ fn issue_rejects_oversized_and_excessively_nested_input() {
     }
     let mut nested_input = IetfSdJwtIssueInput::new("did:me:issuer:bounded");
     nested_input.selective_claims.members.push(
-        LegacyJsonMember::default()
+        JsonMember::default()
             .with_name("malicious")
-            .with_value(LegacyJsonValue::from_json_value(&nested)),
+            .with_value(serde_json::from_value::<JsonValue>(nested.clone()).unwrap()),
     );
     assert!(
         ((issue_ietf_sd_jwt_vc(&nested_input, &issuer_jwk, &issuer_priv))
@@ -454,17 +458,17 @@ fn me_profile_binding_redacts_diagnostics_and_supports_explicit_cleanup() {
 #[path = "support/claims.rs"]
 mod claim_fixture;
 
-use reallyme_ssi_proto::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind, LegacyJsonMember, LegacyJsonObject, LegacyJsonValue,
+use reallyme_ssi_proto::generated::json::{
+    __buffa::oneof::json_value::Kind, JsonMember, JsonObject, JsonValue,
 };
 
 #[test]
 fn malformed_generated_claims_are_rejected_before_signing() {
     let (public, private) = generate_keypair(Algorithm::Ed25519).unwrap();
     let jwk = issuer_jwk_from_public_key(&public);
-    let member = LegacyJsonMember::default()
+    let member = JsonMember::default()
         .with_name("private")
-        .with_value(LegacyJsonValue::from_json_value(&json!(true)));
+        .with_value(serde_json::from_value::<JsonValue>(json!(true)).unwrap());
     let mut input = IetfSdJwtIssueInput::new("did:me:issuer");
     input.public_claims.members.push(member.clone());
     input.public_claims.members.push(member.clone());
@@ -472,20 +476,20 @@ fn malformed_generated_claims_are_rejected_before_signing() {
         issue_ietf_sd_jwt_vc(&input, &jwk, &private),
         Err(IetfSdJwtVcError::DuplicateClaimKey)
     ));
-    let duplicate = LegacyJsonObject::default().with_members(vec![member.clone(), member]);
+    let duplicate = JsonObject::default().with_members(vec![member.clone(), member]);
     for invalid in [
-        LegacyJsonMember::default().with_name("absent"),
-        LegacyJsonMember::default()
+        JsonMember::default().with_name("absent"),
+        JsonMember::default()
             .with_name("unset")
-            .with_value(LegacyJsonValue::default()),
-        LegacyJsonMember::default()
+            .with_value(JsonValue::default()),
+        JsonMember::default()
             .with_name("nan")
-            .with_value(LegacyJsonValue::default().with_kind(Kind::RealValue(f64::NAN))),
-        LegacyJsonMember::default().with_name("nested").with_value(
-            LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(duplicate))),
-        ),
+            .with_value(JsonValue::default().with_kind(Kind::RealValue(f64::NAN))),
+        JsonMember::default()
+            .with_name("nested")
+            .with_value(JsonValue::default().with_kind(Kind::ObjectValue(Box::new(duplicate)))),
     ] {
-        input.public_claims = LegacyJsonObject::default().with_members(vec![invalid]);
+        input.public_claims = JsonObject::default().with_members(vec![invalid]);
         assert!(matches!(
             issue_ietf_sd_jwt_vc(&input, &jwk, &private),
             Err(IetfSdJwtVcError::InvalidInput)

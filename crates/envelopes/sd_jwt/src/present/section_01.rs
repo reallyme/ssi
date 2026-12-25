@@ -15,8 +15,8 @@ use reallyme_jose::jwt::{
     JwtError, JwtHeaderEncodeOptions,
 };
 use reallyme_jose::Signer;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonObject;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonObject;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::disclose::{
@@ -192,7 +192,7 @@ fn issue_sd_jwt_impl(
 }
 
 fn issue_sd_jwt_with_signer_impl(
-    claims: LegacyJsonValue,
+    claims: JsonValue,
     issuer_jwk: &Jwk,
     signer: &dyn Signer,
     policy: &SdJwtIssuancePolicy,
@@ -272,7 +272,7 @@ impl IssuanceSelection<'_> {
 // explicit stack and charge children before scheduling them so that even a
 // maliciously wide message cannot expand the stack beyond the node budget.
 pub(crate) fn validate_claim_graph(
-    root: &LegacyJsonValue,
+    root: &JsonValue,
     malformed: SdJwtEnvelopeError,
 ) -> Result<(), SdJwtEnvelopeError> {
     let mut pending = vec![(root, 0usize)];
@@ -316,10 +316,10 @@ pub(crate) fn validate_claim_graph(
 }
 
 fn issue_with(
-    claims: &LegacyJsonValue,
+    claims: &JsonValue,
     policy: IssuanceSettings<'_>,
     salt_source: &mut impl SdJwtSaltSource,
-    sign: impl FnOnce(&LegacyJsonValue, &JwtHeaderEncodeOptions) -> Result<String, JwtError>,
+    sign: impl FnOnce(&JsonValue, &JwtHeaderEncodeOptions) -> Result<String, JwtError>,
 ) -> Result<IssuedSdJwt, SdJwtEnvelopeError> {
     validate_claim_graph(claims, SdJwtEnvelopeError::InvalidIssuanceInput)?;
     if !claims.is_object() {

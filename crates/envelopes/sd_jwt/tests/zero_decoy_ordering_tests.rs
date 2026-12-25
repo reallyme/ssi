@@ -7,7 +7,7 @@
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
 use reallyme_crypto::jwk::{ed25519_public_key_to_jwk, Jwk, JwkOptions};
 use reallyme_crypto::{core::Algorithm, dispatch::generate_keypair};
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use serde_json::{json, Value};
 
 fn issuer() -> (Jwk, zeroize::Zeroizing<Vec<u8>>) {
@@ -91,7 +91,7 @@ fn zero_decoys_preserve_sorted_digest_arrays_at_every_disclosure_level() {
     let (jwk, private) = issuer();
     let issued = issue_sd_jwt(
         SdJwtIssuanceInput {
-            claims: LegacyJsonValue::from_json_value(&claims()),
+            claims: serde_json::from_value::<JsonValue>(claims()).expect("valid JSON fixture"),
             issuer_jwk: &jwk,
             issuer_private_key: &private,
             policy: SdJwtIssuancePolicy {

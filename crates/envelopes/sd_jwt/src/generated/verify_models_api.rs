@@ -9,9 +9,9 @@ pub struct VerifiedSdJwt {
     /// Compact issuer-signed JWT whose signature authenticates the SD-JWT payload.
     issuer_signed_jwt: String,
     /// Authenticated claims decoded from the issuer-signed JWT.
-    issuer_payload: LegacyJsonValue,
+    issuer_payload: JsonValue,
     /// Claims reconstructed after applying every validated disclosure.
-    resolved_payload: LegacyJsonValue,
+    resolved_payload: JsonValue,
     /// Exact locations of the digest-authenticated disclosures in that payload.
     disclosure_paths: AuthenticatedDisclosurePaths,
     /// Encoded disclosures carried by this SD-JWT value.
@@ -19,5 +19,5 @@ pub struct VerifiedSdJwt {
     /// Compact key-binding JWT that binds the presentation to its audience and nonce.
     key_binding_jwt: Option<String>,
     /// Optional key binding payload.
-    key_binding_payload: Option<LegacyJsonValue>,
+    key_binding_payload: Option<JsonValue>,
 }

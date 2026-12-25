@@ -227,7 +227,7 @@ for (const [path, projection] of [
   ["crates/delivery/siop/verifier/src/subject_binding.rs", "reallyme_jose::jwk::thumbprint_sha256"],
   ["crates/oauth/src/dpop.rs", "reallyme_jose::jwk::thumbprint_sha256(&members)"],
   ["crates/oauth/src/dpop.rs", "reallyme_jose::jwk::JwkThumbprintMembers"],
-  ["crates/oauth/src/dpop.rs", "jwk: &LegacyJsonValue"],
+  ["crates/oauth/src/dpop.rs", "jwk: &JsonValue"],
 ]) {
   requireText(path, projection);
   rejectPattern(path, /\bjson!\s*\(/u, "hand-built JSON object");

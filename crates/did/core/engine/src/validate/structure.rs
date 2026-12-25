@@ -345,7 +345,12 @@ fn validate_did_me_structure_impl(doc: &DIDDocument) -> StructureValidationResul
             ));
         }
 
-        if matches!(s.service_endpoint.kind, None | Some(reallyme_ssi_proto::generated::legacy_json::__buffa::oneof::legacy_json_value::Kind::NullValue(_))) {
+        if matches!(
+            s.service_endpoint.kind,
+            None | Some(
+                reallyme_ssi_proto::generated::json::__buffa::oneof::json_value::Kind::NullValue(_)
+            )
+        ) {
             errors.push(indexed_issue(
                 DidValidationCode::ServiceInvalid,
                 DidValidationLocation::Service,

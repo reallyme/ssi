@@ -16,12 +16,12 @@ pub fn update_policy_to_cbor(
 ///  - Arrays: preserve order, recurse
 ///  - Objects: keys explicitly sorted before insertion into the output map
 ///  - Primitives: unchanged
-pub fn normalize_json_value(v: &LegacyJsonValue) -> Result<LegacyJsonValue, DidCoreError> {
+pub fn normalize_json_value(v: &JsonValue) -> Result<JsonValue, DidCoreError> {
     normalize_json_value_impl(v)
 }
 
 /// Convert a JSON value into the restricted CBOR value profile used by DID services.
-pub fn json_to_cbor_value(value: &LegacyJsonValue) -> Result<CborValue, DidCoreError> {
+pub fn json_to_cbor_value(value: &JsonValue) -> Result<CborValue, DidCoreError> {
     json_to_cbor_value_impl(value)
 }
 
@@ -31,6 +31,6 @@ pub fn json_to_cbor_value(value: &LegacyJsonValue) -> Result<CborValue, DidCoreE
 ///
 ///  Returns an error when Codec exposes a CBOR value outside the deliberately
 ///  bounded DID canonical-state profile.
-pub fn cbor_to_json_value(value: &CborValue) -> Result<LegacyJsonValue, DidCoreError> {
+pub fn cbor_to_json_value(value: &CborValue) -> Result<JsonValue, DidCoreError> {
     cbor_to_json_value_impl(value)
 }

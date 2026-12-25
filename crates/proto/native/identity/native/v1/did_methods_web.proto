@@ -98,7 +98,7 @@ option (native_module) = {
   model: {
     name: "DidWebDocument"
     documentation: "Validated did:web JSON document with deterministic drop cleanup."
-    member: { name: "value" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } }
+    member: { name: "value" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JsonValue" } }
     member: { name: "encoded" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } }
   }
 };
@@ -345,7 +345,7 @@ option (native_module) = {
     must_use: true
     receiver: true
     borrow_receiver: true
-    result: { borrowed: true name: "LegacyJsonValue" }
+    result: { borrowed: true name: "JsonValue" }
   }
   operation: {
     name: "id"

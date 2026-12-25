@@ -6,7 +6,7 @@
 impl DidWebDocument {
     /// Borrow the validated JSON value.
     #[must_use]
-    pub fn as_json(&self) -> &LegacyJsonValue {
+    pub fn as_json(&self) -> &JsonValue {
         Self::as_json_impl(self)
     }
 }

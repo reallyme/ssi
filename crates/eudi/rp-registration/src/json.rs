@@ -4,11 +4,11 @@
 
 use buffa::json::GuardedJsonMessage;
 use reallyme_codec::json::{decode, CodecErrorReason as CodecReason, CodecJsonLimits};
-use reallyme_ssi_proto::generated::legacy_json::__buffa::oneof::legacy_json_value::Kind;
-pub(crate) use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue as StrictValue;
+use reallyme_ssi_proto::generated::json::__buffa::oneof::json_value::Kind;
+pub(crate) use reallyme_ssi_proto::generated::json::JsonValue as StrictValue;
 use reallyme_ssi_proto::{
     generated::{
-        legacy_json::{LegacyJsonArray, LegacyJsonMember, LegacyJsonObject},
+        json::{JsonArray, JsonMember, JsonObject},
         legacy_registration::{LegacyServiceReferenceIdentifier, ServiceRegistrationStatus},
     },
     GuardedJsonString,
@@ -179,11 +179,11 @@ fn invalid_projection() -> RegistrationError {
     RegistrationError::from_reason(RegistrationErrorReason::SerializationFailed)
 }
 
-pub(crate) fn record(size: usize) -> Result<LegacyJsonObject, RegistrationError> {
+pub(crate) fn record(size: usize) -> Result<JsonObject, RegistrationError> {
     if size > MAX_JSON_MEMBERS {
         return Err(resource_limit());
     }
-    let mut object = LegacyJsonObject::default();
+    let mut object = JsonObject::default();
     object
         .members
         .try_reserve_exact(size)
@@ -191,15 +191,15 @@ pub(crate) fn record(size: usize) -> Result<LegacyJsonObject, RegistrationError>
     Ok(object)
 }
 
-pub(crate) fn append(object: &mut LegacyJsonObject, name: &str, value: StrictValue) {
+pub(crate) fn append(object: &mut JsonObject, name: &str, value: StrictValue) {
     object.members.push(
-        LegacyJsonMember::default()
+        JsonMember::default()
             .with_name(name.to_owned())
             .with_value(value),
     );
 }
 
-pub(crate) fn complete(object: LegacyJsonObject) -> StrictValue {
+pub(crate) fn complete(object: JsonObject) -> StrictValue {
     StrictValue::default().with_kind(Kind::ObjectValue(Box::new(object)))
 }
 
@@ -241,7 +241,7 @@ impl<T: RegistrationProjection> RegistrationProjection for Vec<T> {
         if self.len() > MAX_JSON_ITEMS {
             return Err(resource_limit());
         }
-        let mut array = LegacyJsonArray::default();
+        let mut array = JsonArray::default();
         array
             .values
             .try_reserve_exact(self.len())

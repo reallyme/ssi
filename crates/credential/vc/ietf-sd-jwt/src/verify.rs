@@ -9,7 +9,7 @@ use envelopes_jwk::Jwk;
 use envelopes_jwt::jwt::{
     decode_verify_jwt_signature_only_with_header_validation, JwtHeaderValidationOptions,
 };
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::error::IetfSdJwtVcError;
@@ -28,11 +28,11 @@ include!("generated/verify_models_api.rs");
 include!("generated/verify_methods_api.rs");
 
 impl VerifiedIetfSdJwtVc {
-    const fn payload_impl(&self) -> &LegacyJsonValue {
+    const fn payload_impl(&self) -> &JsonValue {
         &self.payload
     }
 
-    const fn disclosed_claims_impl(&self) -> &BTreeMap<String, LegacyJsonValue> {
+    const fn disclosed_claims_impl(&self) -> &BTreeMap<String, JsonValue> {
         &self.disclosed_claims
     }
 
@@ -202,7 +202,7 @@ fn verify_issuer_signed_jwt(
     issuer_jwk: &Jwk,
     issuer_public_key: &[u8],
 ) -> Result<crate::guard_json::JsonValueOwner, IetfSdJwtVcError> {
-    let guarded: reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue =
+    let guarded: reallyme_ssi_proto::generated::json::JsonValue =
         decode_verify_jwt_signature_only_with_header_validation(
             jwt,
             issuer_jwk,

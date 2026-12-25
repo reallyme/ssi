@@ -5,14 +5,14 @@
 use reallyme_codec::json::{decode, CodecJsonLimits};
 
 use super::{
-    ExportedKeySet, ExportedPrivateKey, KeySetError, Kind, LegacyJsonObject, LegacyJsonValue,
+    ExportedKeySet, ExportedPrivateKey, JsonObject, JsonValue, KeySetError, Kind,
     MAX_DOCUMENT_BYTES, MAX_EXPORTED_KEY_ENTRIES, MAX_EXPORTED_PRIVATE_KEY_BYTES,
     MAX_EXPORTED_PUBLIC_KEY_BYTES, MAX_VERIFICATION_METHOD_ID_BYTES, PRIVATE_MEMBER, PUBLIC_MEMBER,
 };
 
 const INVALID: KeySetError = KeySetError::InvalidPortableKeySetEncoding;
 
-fn object(value: &LegacyJsonValue) -> Result<&LegacyJsonObject, KeySetError> {
+fn object(value: &JsonValue) -> Result<&JsonObject, KeySetError> {
     match value.kind.as_ref() {
         Some(Kind::ObjectValue(object)) => Ok(object),
         _ => Err(INVALID),
@@ -36,7 +36,7 @@ pub(super) fn decode_key_set(input: &str) -> Result<ExportedKeySet, KeySetError>
         .with_nodes(size(nodes)?)
         .with_work_bytes(1_073_741_824);
     let decoded = decode(input.as_bytes(), Some(&limits)).map_err(|_| INVALID)?;
-    let document = LegacyJsonValue::try_from(&decoded).map_err(|_| INVALID)?;
+    let document = JsonValue::try_from(&decoded).map_err(|_| INVALID)?;
     let fields = object(&document)?;
     if fields.members.len() != 2 {
         return Err(INVALID);

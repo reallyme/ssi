@@ -19,7 +19,7 @@
 ///  required to construct selective-disclosure presentations.
 pub fn issue_credential<R: SaltRng>(
     input: IssueInput,
-    claims: &BTreeMap<String, LegacyJsonValue>,
+    claims: &BTreeMap<String, JsonValue>,
     issuer_crypto_alg: CryptoAlg,
     issuer_private_key: &[u8],
     rng: &mut R,
@@ -33,7 +33,7 @@ pub fn issue_credential<R: SaltRng>(
 ///  to hold private key bytes.
 pub fn issue_credential_with_signer<R: SaltRng>(
     input: IssueInput,
-    claims: &BTreeMap<String, LegacyJsonValue>,
+    claims: &BTreeMap<String, JsonValue>,
     signer: &dyn Signer,
     rng: &mut R,
 ) -> Result<IssueResult, VcError> {

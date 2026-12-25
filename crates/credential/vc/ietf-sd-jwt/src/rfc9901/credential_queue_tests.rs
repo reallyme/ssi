@@ -12,7 +12,7 @@ mod queue_benchmark_tests;
 mod queue_tail_benchmark_tests;
 
 use core::cell::Cell;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 
 use crypto_core::Algorithm;
 use crypto_dispatch::generate_keypair;
@@ -123,7 +123,11 @@ impl Issuer {
         match expected {
             Ok(expected) => {
                 let public = public.expect("public verification");
-                assert_eq!(&public.resolved_payload().to_json_value(), expected);
+                assert_eq!(
+                    &serde_json::to_value(public.resolved_payload())
+                        .expect("serializable JSON fixture"),
+                    expected
+                );
                 for verified in [
                     retries.expect("retry verification"),
                     queued.expect("queue verification"),
@@ -176,14 +180,16 @@ fn digest_queue_matches_first_typed_error_for_competing_signed_branches() {
             create_object_property_disclosure(
                 salt,
                 "malformed",
-                LegacyJsonValue::from_json_value(&json!({"_sd_alg": "sha-256"})),
+                serde_json::from_value::<JsonValue>(json!({"_sd_alg": "sha-256"}))
+                    .expect("valid JSON fixture"),
             )
         });
         let (parent, parent_digest) = disclosure_with_digest_prefix(parent_prefix, |salt| {
             create_object_property_disclosure(
                 salt,
                 "parent",
-                LegacyJsonValue::from_json_value(&json!({"_sd": [child_digest]})),
+                serde_json::from_value::<JsonValue>(json!({"_sd": [child_digest]}))
+                    .expect("valid JSON fixture"),
             )
         });
         let (duplicate, duplicate_digest) =
@@ -191,7 +197,8 @@ fn digest_queue_matches_first_typed_error_for_competing_signed_branches() {
                 create_object_property_disclosure(
                     salt,
                     "duplicate",
-                    LegacyJsonValue::from_json_value(&json!({"items": [{"...": decoy}]})),
+                    serde_json::from_value::<JsonValue>(json!({"items": [{"...": decoy}]}))
+                        .expect("valid JSON fixture"),
                 )
             });
         let jwt =
@@ -227,13 +234,17 @@ fn digest_queue_measures_wide_work_at_the_disclosure_cap() {
             let disclosure = if branch == 0 && slot == 0 {
                 // Force a second pass regardless of the wire order.
                 disclosure_with_digest_prefix(b'A', |salt| {
-                    create_array_element_disclosure(salt, LegacyJsonValue::from_json_value(&claim))
+                    create_array_element_disclosure(
+                        salt,
+                        serde_json::from_value::<JsonValue>(claim.clone())
+                            .expect("valid JSON fixture"),
+                    )
                 })
                 .0
             } else {
                 create_array_element_disclosure(
                     FIXTURE_SALT,
-                    LegacyJsonValue::from_json_value(&claim),
+                    serde_json::from_value::<JsonValue>(claim.clone()).expect("valid JSON fixture"),
                 )
                 .expect("encode leaf")
             };
@@ -247,7 +258,7 @@ fn digest_queue_measures_wide_work_at_the_disclosure_cap() {
                 create_object_property_disclosure(
                     salt,
                     &name,
-                    LegacyJsonValue::from_json_value(&json!(slots)),
+                    serde_json::from_value::<JsonValue>(json!(slots)).expect("valid JSON fixture"),
                 )
             })
             .0
@@ -301,7 +312,7 @@ fn digest_queue_measures_reverse_digest_chain_in_both_wire_orders() {
             create_object_property_disclosure(
                 salt,
                 "branch",
-                LegacyJsonValue::from_json_value(&claim),
+                serde_json::from_value::<JsonValue>(claim.clone()).expect("valid JSON fixture"),
             )
         });
         expected = if next_digest.is_none() {
@@ -329,8 +340,12 @@ fn digest_queue_measures_reverse_digest_chain_in_both_wire_orders() {
 }
 
 fn object(name: &str, value: Value) -> Disclosure {
-    create_object_property_disclosure(FIXTURE_SALT, name, LegacyJsonValue::from_json_value(&value))
-        .expect("encode object disclosure")
+    create_object_property_disclosure(
+        FIXTURE_SALT,
+        name,
+        serde_json::from_value::<JsonValue>(value.clone()).expect("valid JSON fixture"),
+    )
+    .expect("encode object disclosure")
 }
 
 fn hash(disclosure: &Disclosure) -> String {

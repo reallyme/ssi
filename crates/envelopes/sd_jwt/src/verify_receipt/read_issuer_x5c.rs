@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_codec::{base64url::base64url_to_bytes, jcs::canonicalize_json_text};
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use zeroize::Zeroizing;
 
 use crate::SdJwtEnvelopeError;
@@ -55,7 +55,7 @@ fn parse_sd_jwt_issuer_x5c_impl(compact: &str) -> Result<Vec<Vec<u8>>, SdJwtEnve
     }
     let encoded_chain = object
         .get("x5c")
-        .and_then(LegacyJsonValue::as_array)
+        .and_then(JsonValue::as_array)
         .ok_or(SdJwtEnvelopeError::InvalidIssuerJwt)?;
     if encoded_chain.is_empty() || encoded_chain.len() > MAX_X5C_CERTIFICATES {
         return Err(SdJwtEnvelopeError::InvalidIssuerJwt);

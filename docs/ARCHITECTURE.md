@@ -186,9 +186,15 @@ signing inputs. The adapters validate those inputs with protocol-specific
 limits and preserve original bytes wherever verification depends on them.
 Bounded open-ended claims and extension values retain the types and semantics
 of their originating format.
-did:jwk, did:web, EBSI document admission, and ION initial-state admission decode
-through the generated guarded JSON graph before constructing their compatibility
-JSON views. The domain owner starts before document or key validation, so failed
+Open JSON fields share `identity.json.v1.JsonValue`. Codec validates the
+original bytes before projection. The projection rejects duplicate member
+names and integers outside the signed or unsigned 64-bit range. Explicit null
+is distinct from an unset protobuf oneof. A lookup on an ambiguous name
+returns no value, so callers must validate a constructed graph before relying
+on the absence of a field.
+
+did:jwk, did:web, EBSI document admission, and ION initial-state admission
+decode through guarded JSON values. The domain owner starts before document or key validation, so failed
 validation clears identifying object keys and values. Exact source bytes remain
 the input to DID identifiers, document forwarding, and canonicalization checks.
 
@@ -260,12 +266,9 @@ retaining optional-list presence and existing grant-label admission. Metadata
 validation and deployment address policy remain in the OAuth adapter. The
 client-attestation, SIOP, and web delivery header projections are generated.
 DPoP headers and client-attestation key-binding claims also use generated
-records. Their existing public JWK DOM boundary is adapted through a generated
-guarded JSON-value graph: integer variants preserve full-width values, and
-the public DOM retains its configured map ordering. Nested arrays, object
-names, and replaced duplicate values stay wipe-owned during partial decoding.
-The generic JSON syntax adapter defines no OAuth member names; those contracts
-live in the protobuf schemas. Attested key validation starts with its wiping
+records. JWK extensions retain full-width integers and member order in
+`JsonValue`. Guarded containers own nested arrays and object names during
+partial decoding. The OAuth schemas define the protocol member names. Attested key validation starts with its wiping
 owner installed, including when a key or thumbprint is rejected.
 JAdES header members, certificate lists, and digest references also decode
 under generated owners. A structural profile check retains parameter limits,

@@ -9,7 +9,7 @@ impl<'a> AuthenticatedSdJwtDisclosure<'a> {
     ///  The value uses the same representation as the processed payload, with
     ///  numbers represented as signed or unsigned 64-bit integers or binary64.
     #[must_use]
-    pub const fn value(&self) -> &'a LegacyJsonValue {
+    pub const fn value(&self) -> &'a JsonValue {
         Self::value_impl(self)
     }
 }

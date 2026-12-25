@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use zeroize::Zeroize;
 
-pub(crate) fn zeroize_json_value(value: &mut LegacyJsonValue) {
+pub(crate) fn zeroize_json_value(value: &mut JsonValue) {
     value.zeroize();
 }
 
@@ -17,13 +17,13 @@ pub(crate) fn zeroize_strings(values: &mut Vec<String>) {
 }
 
 /// Keeps the generated claim tree guarded while extracting selected children.
-pub(crate) struct JsonOwner(LegacyJsonValue);
+pub(crate) struct JsonOwner(JsonValue);
 
 impl JsonOwner {
-    pub(crate) fn new(value: LegacyJsonValue) -> Self {
+    pub(crate) fn new(value: JsonValue) -> Self {
         Self(value)
     }
-    pub(crate) fn take(&mut self) -> LegacyJsonValue {
+    pub(crate) fn take(&mut self) -> JsonValue {
         core::mem::take(&mut self.0)
     }
     pub(crate) fn decode(
@@ -32,9 +32,9 @@ impl JsonOwner {
     ) -> Result<Self, reallyme_codec::json::CodecErrorReason> {
         let decoded =
             reallyme_codec::json::decode(input, limits).map_err(|error| error.reason())?;
-        LegacyJsonValue::try_from(&decoded).map(Self::from_generated)
+        JsonValue::try_from(&decoded).map(Self::from_generated)
     }
-    pub(crate) fn from_generated(guarded: LegacyJsonValue) -> Self {
+    pub(crate) fn from_generated(guarded: JsonValue) -> Self {
         Self(guarded)
     }
     pub(crate) fn parse(input: &[u8]) -> Result<Self, crate::SdJwtEnvelopeError> {
@@ -42,7 +42,7 @@ impl JsonOwner {
     }
 }
 impl core::ops::Deref for JsonOwner {
-    type Target = LegacyJsonValue;
+    type Target = JsonValue;
     fn deref(&self) -> &Self::Target {
         &self.0
     }

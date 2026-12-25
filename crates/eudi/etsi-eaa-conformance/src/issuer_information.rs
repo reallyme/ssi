@@ -8,7 +8,7 @@
 //! remain the caller's responsibility. This module only validates the
 //! authenticated JSON value against the Part 3 registrar-dataset contract.
 
-use reallyme_ssi_proto::generated::legacy_json::{LegacyJsonObject, LegacyJsonValue};
+use reallyme_ssi_proto::generated::json::{JsonObject, JsonValue};
 use url::Url;
 
 const REGISTRAR_DATASET_FORMAT: &str = "registrar_dataset";
@@ -157,7 +157,7 @@ fn validate_issuer_information_for(
     })
 }
 
-fn validate_registrar_dataset(data: &LegacyJsonValue) -> Result<u16, IssuerInformationError> {
+fn validate_registrar_dataset(data: &JsonValue) -> Result<u16, IssuerInformationError> {
     let object = data.as_object().ok_or_else(|| {
         IssuerInformationError::new(IssuerInformationErrorReason::InvalidRegistrarDataset)
     })?;
@@ -178,7 +178,7 @@ fn validate_registrar_dataset(data: &LegacyJsonValue) -> Result<u16, IssuerInfor
     validate_provided_attestations(required_member(object, "providesAttestations")?)
 }
 
-fn validate_identifier(value: &LegacyJsonValue) -> Result<(), IssuerInformationError> {
+fn validate_identifier(value: &JsonValue) -> Result<(), IssuerInformationError> {
     let identifier = value.as_object().ok_or_else(|| {
         IssuerInformationError::new(IssuerInformationErrorReason::InvalidIdentifier)
     })?;
@@ -199,7 +199,7 @@ fn validate_identifier(value: &LegacyJsonValue) -> Result<(), IssuerInformationE
         .map_err(|_| IssuerInformationError::new(IssuerInformationErrorReason::InvalidIdentifier))
 }
 
-fn validate_service_descriptions(value: &LegacyJsonValue) -> Result<(), IssuerInformationError> {
+fn validate_service_descriptions(value: &JsonValue) -> Result<(), IssuerInformationError> {
     let descriptions = value.as_array().ok_or_else(|| {
         IssuerInformationError::new(IssuerInformationErrorReason::InvalidServiceDescription)
     })?;
@@ -239,7 +239,7 @@ fn validate_service_descriptions(value: &LegacyJsonValue) -> Result<(), IssuerIn
     Ok(())
 }
 
-fn validate_registry_uri(value: &LegacyJsonValue) -> Result<(), IssuerInformationError> {
+fn validate_registry_uri(value: &JsonValue) -> Result<(), IssuerInformationError> {
     let uri = value.as_str().ok_or_else(|| {
         IssuerInformationError::new(IssuerInformationErrorReason::InvalidRegistryUri)
     })?;
@@ -247,7 +247,7 @@ fn validate_registry_uri(value: &LegacyJsonValue) -> Result<(), IssuerInformatio
         .map_err(|_| IssuerInformationError::new(IssuerInformationErrorReason::InvalidRegistryUri))
 }
 
-fn validate_provided_attestations(value: &LegacyJsonValue) -> Result<u16, IssuerInformationError> {
+fn validate_provided_attestations(value: &JsonValue) -> Result<u16, IssuerInformationError> {
     let attestations = value.as_array().ok_or_else(|| {
         IssuerInformationError::new(IssuerInformationErrorReason::InvalidProvidedAttestation)
     })?;
@@ -283,22 +283,22 @@ fn validate_provided_attestations(value: &LegacyJsonValue) -> Result<u16, Issuer
 }
 
 fn required_member<'a>(
-    object: &'a LegacyJsonObject,
+    object: &'a JsonObject,
     name: &str,
-) -> Result<&'a LegacyJsonValue, IssuerInformationError> {
+) -> Result<&'a JsonValue, IssuerInformationError> {
     object.get(name).ok_or_else(|| {
         IssuerInformationError::new(IssuerInformationErrorReason::InvalidRegistrarDataset)
     })
 }
 
 fn string_member<'a>(
-    object: &'a LegacyJsonObject,
+    object: &'a JsonObject,
     name: &str,
     reason: IssuerInformationErrorReason,
 ) -> Result<&'a str, IssuerInformationError> {
     object
         .get(name)
-        .and_then(LegacyJsonValue::as_str)
+        .and_then(JsonValue::as_str)
         .ok_or_else(|| IssuerInformationError::new(reason))
 }
 

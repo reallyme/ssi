@@ -7,9 +7,8 @@
 use core::fmt;
 
 use ciborium::value::Value as CborValue;
-use reallyme_ssi_proto::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind, LegacyJsonArray, LegacyJsonMember, LegacyJsonObject,
-    LegacyJsonValue,
+use reallyme_ssi_proto::generated::json::{
+    __buffa::oneof::json_value::Kind, JsonArray, JsonMember, JsonObject, JsonValue,
 };
 use std::collections::BTreeSet;
 use zeroize::{Zeroize, ZeroizeOnDrop};
@@ -21,7 +20,7 @@ include!("generated/data_element_models_api.rs");
 include!("generated/data_element_methods_api.rs");
 
 impl MdocDataElementJson {
-    const fn as_value_impl(&self) -> &LegacyJsonValue {
+    const fn as_value_impl(&self) -> &JsonValue {
         &self.0
     }
 }
@@ -55,7 +54,7 @@ fn decode_mdoc_data_element_json_impl(
     cbor_to_json(&value).map(MdocDataElementJson)
 }
 
-fn cbor_to_json(value: &CborValue) -> Result<LegacyJsonValue, MdocEnvelopeError> {
+fn cbor_to_json(value: &CborValue) -> Result<JsonValue, MdocEnvelopeError> {
     let kind = match value {
         CborValue::Null => Kind::NullValue(true),
         CborValue::Bool(value) => Kind::BooleanValue(*value),
@@ -73,14 +72,14 @@ fn cbor_to_json(value: &CborValue) -> Result<LegacyJsonValue, MdocEnvelopeError>
             Kind::StringValue(reallyme_codec::base64url::bytes_to_base64url(value).into())
         }
         CborValue::Array(values) => {
-            let mut array = LegacyJsonArray::default();
+            let mut array = JsonArray::default();
             for value in values {
                 array.values.push(cbor_to_json(value)?);
             }
             Kind::ArrayValue(Box::new(array))
         }
         CborValue::Map(entries) => {
-            let mut object = LegacyJsonObject::default();
+            let mut object = JsonObject::default();
             let mut names = BTreeSet::new();
             for (key, value) in entries {
                 let CborValue::Text(key) = key else {
@@ -90,7 +89,7 @@ fn cbor_to_json(value: &CborValue) -> Result<LegacyJsonValue, MdocEnvelopeError>
                     return Err(projection_error());
                 }
                 object.members.push(
-                    LegacyJsonMember::default()
+                    JsonMember::default()
                         .with_name(key.clone())
                         .with_value(cbor_to_json(value)?),
                 );
@@ -102,7 +101,7 @@ fn cbor_to_json(value: &CborValue) -> Result<LegacyJsonValue, MdocEnvelopeError>
     };
     // Every accumulated child is a generated wiping owner. A later unsupported
     // map key or value cannot release earlier identifying content unprotected.
-    Ok(LegacyJsonValue::default().with_kind(kind))
+    Ok(JsonValue::default().with_kind(kind))
 }
 
 const fn projection_error() -> MdocEnvelopeError {

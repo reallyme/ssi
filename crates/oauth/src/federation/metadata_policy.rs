@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use reallyme_ssi_proto::generated::legacy_json::{LegacyJsonObject, LegacyJsonValue as Value};
+use reallyme_ssi_proto::generated::json::{JsonObject, JsonValue as Value};
 use reallyme_ssi_proto::generated::proto::identity::trust::federation::v1::{
     AppliedFederationMetadataPolicy, ApplyFederationMetadataPolicy,
 };
@@ -191,10 +191,7 @@ fn nonempty_name(name: &str) -> PolicyResult<()> {
     Ok(())
 }
 
-fn apply_overrides(
-    metadata: &mut LegacyJsonObject,
-    overrides: &LegacyJsonObject,
-) -> PolicyResult<()> {
+fn apply_overrides(metadata: &mut JsonObject, overrides: &JsonObject) -> PolicyResult<()> {
     for (role, parameters) in overrides.entries() {
         let Some(entity) = metadata.get_mut(role) else {
             continue;
@@ -208,7 +205,7 @@ fn apply_overrides(
 }
 
 fn apply_resolved_policy(
-    metadata: &mut LegacyJsonObject,
+    metadata: &mut JsonObject,
     policy: ResolvedPolicy<'_>,
 ) -> PolicyResult<()> {
     for (role, parameters) in policy {
@@ -230,7 +227,7 @@ fn is_scope(role: &str, name: &str) -> bool {
     matches!(role, "openid_relying_party" | "oauth_client") && name == "scope"
 }
 
-fn put_parameter(parameters: &mut LegacyJsonObject, name: &str, value: Value) -> PolicyResult<()> {
+fn put_parameter(parameters: &mut JsonObject, name: &str, value: Value) -> PolicyResult<()> {
     let value = Json(value);
     if let Some(old) = parameters.get_mut(name) {
         *old = value.take();
@@ -243,7 +240,7 @@ fn put_parameter(parameters: &mut LegacyJsonObject, name: &str, value: Value) ->
     Ok(())
 }
 
-fn nonempty_object(value: &Value) -> PolicyResult<&LegacyJsonObject> {
+fn nonempty_object(value: &Value) -> PolicyResult<&JsonObject> {
     let members = object(value)?;
     if members.is_empty() {
         return Err(Reason::InvalidDocument.into());
@@ -251,13 +248,13 @@ fn nonempty_object(value: &Value) -> PolicyResult<&LegacyJsonObject> {
     Ok(members)
 }
 
-fn object(value: &Value) -> PolicyResult<&LegacyJsonObject> {
+fn object(value: &Value) -> PolicyResult<&JsonObject> {
     value
         .as_object()
         .ok_or_else(|| Reason::InvalidDocument.into())
 }
 
-fn object_mut(value: &mut Value) -> PolicyResult<&mut LegacyJsonObject> {
+fn object_mut(value: &mut Value) -> PolicyResult<&mut JsonObject> {
     value
         .as_object_mut()
         .ok_or_else(|| Reason::InvalidDocument.into())
@@ -269,9 +266,8 @@ impl Json {
     pub(super) fn decode(bytes: &[u8]) -> PolicyResult<Self> {
         let decoded =
             reallyme_codec::json::decode(bytes, None).map_err(|_| Reason::InvalidDocument)?;
-        let guarded =
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::try_from(&decoded)
-                .map_err(|_| Reason::InvalidDocument)?;
+        let guarded = reallyme_ssi_proto::generated::json::JsonValue::try_from(&decoded)
+            .map_err(|_| Reason::InvalidDocument)?;
         Ok(Self(guarded))
     }
 

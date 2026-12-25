@@ -72,7 +72,7 @@ pub struct DisclosureRecord {
 #[derive(PartialEq)]
 pub struct IssuedSdJwt {
     /// Claims written to the issuer-signed JWT before serialization.
-    pub issuer_payload: LegacyJsonValue,
+    pub issuer_payload: JsonValue,
     /// Compact issuer-signed JWT whose signature authenticates the SD-JWT payload.
     pub issuer_signed_jwt: String,
     /// Encoded disclosures carried by this SD-JWT value.

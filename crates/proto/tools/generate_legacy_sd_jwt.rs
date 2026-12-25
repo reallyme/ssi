@@ -82,7 +82,7 @@ pub(super) fn configure(
         )
         .field_attribute(
             format!("{CREDENTIAL_PACKAGE}.LegacySdJwtDisclosure.value"),
-            "#[serde(deserialize_with = \"crate::legacy_json_value::deserialize_required\")]",
+            "#[serde(deserialize_with = \"crate::json_value::deserialize_required\")]",
         )
         .message_attribute(
             format!("{CREDENTIAL_PACKAGE}.LegacyDisclosureRecord"),

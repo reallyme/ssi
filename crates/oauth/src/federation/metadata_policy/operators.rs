@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use reallyme_ssi_proto::generated::legacy_json::{LegacyJsonObject, LegacyJsonValue as Value};
+use reallyme_ssi_proto::generated::json::{JsonObject, JsonValue as Value};
 use zeroize::Zeroizing;
 
 use super::{Json, PolicyResult, Reason, MAX_POLICY_MEMBERS};
@@ -26,7 +26,7 @@ impl<'a> Operators<'a> {
         )
     }
 
-    pub(super) fn parse(document: &'a LegacyJsonObject, scope: bool) -> PolicyResult<Self> {
+    pub(super) fn parse(document: &'a JsonObject, scope: bool) -> PolicyResult<Self> {
         let mut result = Self::default();
         for (name, value) in document.entries() {
             match name.as_str() {

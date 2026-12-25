@@ -40,8 +40,8 @@ function fieldType(field, scope, definitions, depth = 0) {
       break;
     case "TYPE_MESSAGE": {
       const message = definitions.get(field.typeName);
-      if (field.typeName === ".identity.json.legacy.v1.LegacyJsonValue") type = "StrictValue";
-      else if (field.typeName === ".identity.json.legacy.v1.LegacyJsonObject") type = "BTreeMap<GuardedJsonString, StrictValue>";
+      if (field.typeName === ".identity.json.v1.JsonValue") type = "StrictValue";
+      else if (field.typeName === ".identity.json.v1.JsonObject") type = "BTreeMap<GuardedJsonString, StrictValue>";
       else if (field.typeName === prefix + "LegacyServiceReferenceIdentifier") type = "reallyme_ssi_proto::generated::legacy_registration::LegacyServiceReferenceIdentifier";
       else if (message && option(message, "transparent")) {
         requireSchema(message.field.length === 1 && message.field[0].label === "LABEL_REPEATED");

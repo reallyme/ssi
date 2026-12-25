@@ -23,7 +23,7 @@ pub struct Rfc9901IssueInput {
     /// Optional holder key written to the issuer-signed `cnf` claim.
     pub confirmation_jwk: Option<ProtectedJwk>,
     /// Claims transformed before the issuer payload is signed.
-    pub user_claims: reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue,
+    pub user_claims: reallyme_ssi_proto::generated::json::JsonValue,
     /// Disclosure selection strategy.
     pub strategy: SelectiveDisclosureStrategy,
     /// Canonical JSON paths used when `strategy` is `JsonPaths`.

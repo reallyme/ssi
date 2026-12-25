@@ -11,9 +11,7 @@ fn issued_credential_fails_verification_if_tampered() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "email".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!("alice@example.com"),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(serde_json::json!("alice@example.com")).unwrap(),
     );
 
     let mut res = issue_credential(
@@ -51,9 +49,7 @@ fn issued_credential_debug_is_privacy_safe_and_owned_material_can_be_zeroized() 
     let mut claims = BTreeMap::new();
     claims.insert(
         "email".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!("alice@example.com"),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(serde_json::json!("alice@example.com")).unwrap(),
     );
 
     let mut res = issue_credential(
@@ -94,9 +90,7 @@ fn issuance_rejects_empty_validity_window() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(serde_json::json!(42)).unwrap(),
     );
     let mut input = base_input();
     input.valid_until = input.valid_from;
@@ -125,9 +119,7 @@ fn issuance_builds_verifiable_trees_for_non_power_of_two_claim_counts() {
         for index in 0..claim_count {
             claims.insert(
                 format!("claim{index}"),
-                reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                    &serde_json::json!(index),
-                ),
+                serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(serde_json::json!(index)).unwrap(),
             );
         }
 

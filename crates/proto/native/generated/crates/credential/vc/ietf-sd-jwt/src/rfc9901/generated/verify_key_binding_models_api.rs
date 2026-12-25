@@ -6,10 +6,10 @@
 /// Verified issuer payload, resolved claims, and accepted disclosures.
 pub struct VerifiedRfc9901 {
     /// Issuer-signed payload exactly as authenticated.
-    payload: LegacyJsonValue,
+    payload: JsonValue,
     /// Payload with every provided disclosure applied and SD-JWT structural
     /// members removed.
-    resolved_payload: LegacyJsonValue,
+    resolved_payload: JsonValue,
     /// Accepted disclosure arrays in original serialization order.
-    provided_disclosures: Vec<LegacyJsonValue>,
+    provided_disclosures: Vec<JsonValue>,
 }

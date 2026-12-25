@@ -93,7 +93,7 @@ pub struct Service {
     /// DID service type.
     pub service_type: String,
     /// Service endpoint value preserved as JSON.
-    pub service_endpoint: LegacyJsonValue,
+    pub service_endpoint: JsonValue,
 }
 
 /// did:me update policy projected into the DID document.

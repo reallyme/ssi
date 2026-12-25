@@ -60,12 +60,13 @@ fn canonical_json_keys_are_sorted_with_insertion_ordered_maps() {
     input.insert("z".to_owned(), serde_json::json!(1));
     input.insert("a".to_owned(), serde_json::json!(2));
     let normalized = normalize_json_value(
-        &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::Value::Object(input),
-        ),
+        &serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::Value::Object(input),
+        )
+        .unwrap(),
     )
     .unwrap();
-    let rendered = normalized.to_json_value();
+    let rendered = serde_json::to_value(&normalized).unwrap();
     let keys = rendered
         .as_object()
         .unwrap()

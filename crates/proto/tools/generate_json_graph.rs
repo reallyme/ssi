@@ -16,16 +16,16 @@ use buffa_descriptor::generated::descriptor::{
 };
 use core::fmt::Write;
 
-const PACKAGE: &str = "identity.json.legacy.v1";
+const PACKAGE: &str = "identity.json.v1";
 
 pub(super) fn project(
     files: &FileDescriptorSet,
     source: &mut String,
 ) -> Result<(), GenerationError> {
-    let value = "LegacyJsonValue";
-    let array = "LegacyJsonArray";
-    let object = "LegacyJsonObject";
-    let member = "LegacyJsonMember";
+    let value = "JsonValue";
+    let array = "JsonArray";
+    let object = "JsonObject";
+    let member = "JsonMember";
     let root = message(files, PACKAGE, value)?;
     let [choice] = root.oneof_decl.as_slice() else {
         return Err(Invalid);
@@ -66,9 +66,7 @@ pub(super) fn project(
             return Err(Invalid);
         }
     }
-    let invalid = "invalid guarded JSON object";
-    let mut export = String::new();
-    let mut import = String::new();
+    let invalid = "invalid guarded JSON value";
     let mut encode = String::new();
     let mut decode = String::new();
     let mut borrow = String::new();
@@ -102,46 +100,11 @@ pub(super) fn project(
             chars.next().ok_or(Invalid)?.to_ascii_uppercase(),
             chars.as_str()
         );
-        // External maps have only one numeric variant. Test unsigned first,
-        // then signed, so nonnegative integers never transit through double.
-        let (pattern, projection) = match ty {
-            Type::TYPE_BOOL if tag == 1 => ("Null", "Value::Null"),
-            Type::TYPE_BOOL => ("Bool(x)", "Value::Bool(*x)"),
-            Type::TYPE_INT64 | Type::TYPE_UINT64 => ("Number(n)", "Value::Number((*x).into())"),
-            Type::TYPE_DOUBLE => (
-                "Number(n)",
-                "serde_json::Number::from_f64(*x).map_or(Value::Null,Value::Number)",
-            ),
-            Type::TYPE_STRING => ("String(x)", "Value::String(x.as_str().to_owned())"),
-            Type::TYPE_MESSAGE if child == Some(array) => (
-                "Array(items)",
-                "Value::Array(x.values.iter().map(Self::to_json_value).collect())",
-            ),
-            Type::TYPE_MESSAGE if child == Some(object) => ("Object(items)", "export_object(x)"),
-            _ => return Err(Invalid),
-        };
-        if tag == 1 {
-            writeln!(export, "None|Some({arm}(_))=>{projection},").map_err(|_| WriteFailure)?;
-        } else {
-            writeln!(export, "Some({arm}(x))=>{projection},").map_err(|_| WriteFailure)?;
-        }
-        let input=match ty {
-            Type::TYPE_BOOL if tag==1=>"true",
-            Type::TYPE_BOOL=>"*x",
-            Type::TYPE_STRING=>"x.clone().into()",
-            Type::TYPE_MESSAGE if child==Some(array)=>"Box::new(LegacyJsonArray::default().with_values(items.iter().map(Self::from_json_value).collect::<Vec<_>>()))",
-            Type::TYPE_MESSAGE if child==Some(object)=>"Box::new(LegacyJsonObject::default().with_members(items.iter().map(|(key,item)|LegacyJsonMember::default().with_name(key.clone()).with_value(Self::from_json_value(item))).collect::<Vec<_>>()))",
-            Type::TYPE_DOUBLE|Type::TYPE_INT64|Type::TYPE_UINT64=>"",
-            _=>return Err(Invalid),
-        };
-        if !input.is_empty() {
-            writeln!(import, "Value::{pattern}=>{arm}({input}),").map_err(|_| WriteFailure)?;
-        }
         let scalar = match ty {
             Type::TYPE_BOOL if tag == 1 => {
-                writeln!(encode, "None|Some({arm}(_))=>s.serialize_unit(),")
+                writeln!(encode, "Some({arm}(true))=>s.serialize_unit(),None|Some({arm}(false))=>Err(serde::ser::Error::custom({invalid:?})),")
                     .map_err(|_| WriteFailure)?;
-                writeln!(borrow, "None|Some({arm}(_))=>v.visit_unit(),")
+                writeln!(borrow, "Some({arm}(true))=>v.visit_unit(),None|Some({arm}(false))=>Err(serde_json::Error::custom({invalid:?})),")
                     .map_err(|_| WriteFailure)?;
                 writeln!(decode,"fn visit_unit<E:de::Error>(self)->Result<Self::Value,E>{{Ok({value}::default().with_kind({arm}(true)))}}").map_err(|_|WriteFailure)?;
                 continue;
@@ -149,7 +112,13 @@ pub(super) fn project(
             Type::TYPE_BOOL => "bool",
             Type::TYPE_INT64 => "i64",
             Type::TYPE_UINT64 => "u64",
-            Type::TYPE_DOUBLE => "f64",
+            Type::TYPE_DOUBLE => {
+                // JSON has no representation for non-finite values. Substituting
+                // null would silently change a claim before signing it.
+                writeln!(encode,"Some({arm}(x)) if !x.is_finite()=>Err(serde::ser::Error::custom({invalid:?})),").map_err(|_|WriteFailure)?;
+                writeln!(borrow,"Some({arm}(x)) if !x.is_finite()=>Err(serde_json::Error::custom({invalid:?})),").map_err(|_|WriteFailure)?;
+                "f64"
+            }
             Type::TYPE_STRING => {
                 writeln!(encode, "Some({arm}(x))=>s.serialize_str(x.as_ref()),")
                     .map_err(|_| WriteFailure)?;
@@ -189,7 +158,7 @@ pub(super) fn project(
         writeln!(encode, "Some({arm}(x))=>s.serialize_{scalar}(*x),").map_err(|_| WriteFailure)?;
         writeln!(borrow, "Some({arm}(x))=>v.visit_{scalar}(*x),").map_err(|_| WriteFailure)?;
         let guard = if ty == Type::TYPE_DOUBLE {
-            "if !x.is_finite(){return self.visit_unit();}"
+            "if !x.is_finite(){return Err(E::custom(\"non-finite JSON number\"));}"
         } else {
             ""
         };
@@ -199,33 +168,10 @@ pub(super) fn project(
     let bad_enum = "invalid JSON enum";
     writeln!(source,r#"
     mod graph {{
-        use crate::generated::legacy_json::{{__buffa::oneof::legacy_json_value::Kind,{value},{array},{member},{object}}};
+        use crate::generated::json::{{__buffa::oneof::json_value::Kind,{value},{array},{member},{object}}};
         use crate::GuardedJsonString;
         use serde::{{de::{{self,Visitor,Error as _}},Deserialize,Deserializer,Serialize,Serializer}};
 
-        use serde_json::Value;
-        // Select the final borrowed entry before copying into a compatibility
-        // map. Untrusted input is checked for duplicates by the JSON visitor.
-        fn export_object(object:&{object})->Value{{
-            let mut last:std::collections::BTreeMap<&str,&{value}>=object.entries().map(|(k,v)|(k.as_str(),v)).collect();
-            object.keys().filter_map(|key|last.remove(key.as_str()).map(|v|(key.as_str().to_owned(),v.to_json_value()))).collect()
-        }}
-        impl {value} {{
-            /// Copy an existing JSON value into guarded protobuf storage.
-            #[must_use]
-            pub fn from_json_value(value:&Value)->Self{{
-                let kind=match value{{
-                    {import}
-                    Value::Number(n)=>n.as_u64().map(Kind::UnsignedValue)
-                        .or_else(||n.as_i64().map(Kind::SignedValue))
-                        .or_else(||n.as_f64().map(Kind::RealValue)).unwrap_or(Kind::NullValue(true)),
-                }};
-                Self::default().with_kind(kind)
-            }}
-            /// Return an owned compatibility copy. Its caller must wipe identifying data.
-            #[must_use]
-            pub fn to_json_value(&self)->Value{{match &self.kind{{{export}}}}}
-        }}
         impl {value} {{
             /// Return the selected boolean without coercing numbers or strings.
             pub fn as_bool(&self)->Option<bool>{{
@@ -285,12 +231,15 @@ pub(super) fn project(
             }}
             /// Borrow the same member that an immutable lookup selects.
             pub fn get_mut(&mut self,name:&str)->Option<&mut {value}>{{
-                self.members.iter_mut().rev().find(|m|m.name.as_str()==name)?.value.as_option_mut()
+                let index=self.unique_index(name)?;
+                self.members.get_mut(index)?.value.as_option_mut()
             }}
-            /// Replace a member in place or append it, preserving the other names' order.
+            /// Replace or append a member. An ambiguous name leaves the object unchanged.
             pub fn insert(&mut self,name:String,value:{value})->Option<{value}>{{
                 let key=GuardedJsonString::from(name);
-                if let Some(m)=self.members.iter_mut().rev().find(|m|m.name==key){{
+                if self.contains_key(key.as_str()){{
+                    let index=self.unique_index(key.as_str())?;
+                    let m=self.members.get_mut(index)?;
                     let old=m.value.take();
                     m.value=buffa::MessageField::some(value);
                     return old;
@@ -300,7 +249,7 @@ pub(super) fn project(
             }}
             /// Remove a validated member and wipe the discarded name.
             pub fn remove(&mut self,name:&str)->Option<{value}>{{
-                let index=self.members.iter().rposition(|m|m.name.as_str()==name)?;
+                let index=self.unique_index(name)?;
                 let mut removed=None;
                 let entries=core::mem::take(&mut self.members);
                 for (i,mut m) in entries.into_iter().enumerate(){{
@@ -338,7 +287,11 @@ pub(super) fn project(
             type Error=serde_json::Error;
             fn deserialize_any<V:Visitor<'de>>(self,v:V)->Result<V::Value,Self::Error>{{match &self.kind{{{borrow}}}}}
             fn deserialize_option<V:Visitor<'de>>(self,v:V)->Result<V::Value,Self::Error>{{
-                if matches!(&self.kind,None|Some(Kind::NullValue(_))){{v.visit_none()}}else{{v.visit_some(self)}}
+                match &self.kind {{
+                    Some(Kind::NullValue(true))=>v.visit_none(),
+                    None|Some(Kind::NullValue(false))=>Err(serde_json::Error::custom({invalid:?})),
+                    _=>v.visit_some(self),
+                }}
             }}
             fn deserialize_newtype_struct<V:Visitor<'de>>(self,_:&'static str,v:V)->Result<V::Value,Self::Error>{{v.visit_newtype_struct(self)}}
             fn deserialize_enum<V:Visitor<'de>>(self,name:&'static str,variants:&'static [&'static str],v:V)->Result<V::Value,Self::Error>{{

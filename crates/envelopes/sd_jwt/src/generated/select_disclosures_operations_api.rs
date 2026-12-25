@@ -11,7 +11,7 @@
 ///  structural, digest, depth, node-count, and duplicate validation for the
 ///  disclosure graph itself.
 pub fn select_sd_jwt_disclosures(
-    issuer_payload: &LegacyJsonValue,
+    issuer_payload: &JsonValue,
     encoded_disclosures: &[String],
     requested_paths: &[Vec<SdJwtClaimPathComponent>],
     policy: SdJwtProcessingPolicy,
@@ -28,7 +28,7 @@ pub fn select_sd_jwt_disclosures(
 ///  Claims already cleartext in the issuer-signed payload are mandatory content
 ///  and remain subject to the caller's credential and consent policy.
 pub fn select_sd_jwt_disclosures_exact_scope(
-    issuer_payload: &LegacyJsonValue,
+    issuer_payload: &JsonValue,
     encoded_disclosures: &[String],
     requested_paths: &[Vec<SdJwtClaimPathComponent>],
     policy: SdJwtProcessingPolicy,

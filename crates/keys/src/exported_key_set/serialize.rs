@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{
-    ExportedKeySet, KeySetError, Kind, LegacyJsonMember, LegacyJsonObject, LegacyJsonValue,
-    MAX_EXPORTED_KEY_ENTRIES, MAX_EXPORTED_PRIVATE_KEY_BYTES, MAX_EXPORTED_PUBLIC_KEY_BYTES,
+    ExportedKeySet, JsonMember, JsonObject, JsonValue, KeySetError, Kind, MAX_EXPORTED_KEY_ENTRIES,
+    MAX_EXPORTED_PRIVATE_KEY_BYTES, MAX_EXPORTED_PUBLIC_KEY_BYTES,
     MAX_VERIFICATION_METHOD_ID_BYTES, PRIVATE_MEMBER, PUBLIC_MEMBER,
 };
 
@@ -12,9 +12,9 @@ use super::{
 // separately checks the exact document size before allocating output.
 const MAX_EXPORTED_KEY_SET_JSON_BYTES: usize = 64 * 1_024 * 1_024;
 
-pub(super) fn project(exported: &ExportedKeySet) -> Result<LegacyJsonValue, KeySetError> {
+pub(super) fn project(exported: &ExportedKeySet) -> Result<JsonValue, KeySetError> {
     exported_json_capacity(exported)?;
-    let mut root = LegacyJsonObject::default();
+    let mut root = JsonObject::default();
     root.members
         .try_reserve_exact(2)
         .map_err(|_| KeySetError::SerializationFailed)?;
@@ -32,7 +32,7 @@ pub(super) fn project(exported: &ExportedKeySet) -> Result<LegacyJsonValue, KeyS
             .iter()
             .map(|(id, key)| (id.as_str(), key.as_str())),
     )?);
-    Ok(LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(root))))
+    Ok(JsonValue::default().with_kind(Kind::ObjectValue(Box::new(root))))
 }
 
 // Both maps are required even when empty. Retain the source BTreeMap's
@@ -40,21 +40,21 @@ pub(super) fn project(exported: &ExportedKeySet) -> Result<LegacyJsonValue, KeyS
 fn project_map<'a>(
     name: &str,
     entries: impl ExactSizeIterator<Item = (&'a str, &'a str)>,
-) -> Result<LegacyJsonMember, KeySetError> {
-    let mut map = LegacyJsonObject::default();
+) -> Result<JsonMember, KeySetError> {
+    let mut map = JsonObject::default();
     map.members
         .try_reserve_exact(entries.len())
         .map_err(|_| KeySetError::SerializationFailed)?;
     for (id, key) in entries {
-        let value = LegacyJsonValue::default().with_kind(Kind::StringValue(key.to_owned().into()));
+        let value = JsonValue::default().with_kind(Kind::StringValue(key.to_owned().into()));
         map.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name(id.to_owned())
                 .with_value(value),
         );
     }
-    let value = LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(map)));
-    Ok(LegacyJsonMember::default()
+    let value = JsonValue::default().with_kind(Kind::ObjectValue(Box::new(map)));
+    Ok(JsonMember::default()
         .with_name(name.to_owned())
         .with_value(value))
 }

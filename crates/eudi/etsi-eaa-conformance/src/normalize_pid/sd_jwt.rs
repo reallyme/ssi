@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_sd_jwt::VerifiedSdJwt;
-use reallyme_ssi_proto::generated::legacy_json::{LegacyJsonObject, LegacyJsonValue};
+use reallyme_ssi_proto::generated::json::{JsonObject, JsonValue};
 
 use super::{
     address, attribute, birth_place, calendar_date, country, nationalities, normalized,
@@ -24,10 +24,10 @@ fn normalize_sd_jwt_pid_impl(credential: &VerifiedSdJwt) -> Result<NormalizedNat
 }
 
 pub(super) fn project_sd_jwt_pid(
-    issuer: &LegacyJsonValue,
-    resolved: &LegacyJsonValue,
+    issuer: &JsonValue,
+    resolved: &JsonValue,
 ) -> Result<NormalizedNaturalPersonPid> {
-    if issuer.get("vct").and_then(LegacyJsonValue::as_str) != Some(EU_PID_SD_JWT_VCT) {
+    if issuer.get("vct").and_then(JsonValue::as_str) != Some(EU_PID_SD_JWT_VCT) {
         return Err(ConformanceError::InvalidSdJwtProfile);
     }
     if !resolved.is_object()
@@ -58,7 +58,7 @@ pub(super) fn project_sd_jwt_pid(
 
 // PID claim locations are fixed object paths. No array selectors or
 // user-provided pointer escapes are part of this profile.
-fn claim_at<'a>(root: &'a LegacyJsonValue, path: &'static str) -> Option<&'a LegacyJsonValue> {
+fn claim_at<'a>(root: &'a JsonValue, path: &'static str) -> Option<&'a JsonValue> {
     path.strip_prefix('/')?
         .split('/')
         .try_fold(root, |node, name| node.get(name))
@@ -66,14 +66,14 @@ fn claim_at<'a>(root: &'a LegacyJsonValue, path: &'static str) -> Option<&'a Leg
 
 fn has_only_unresolved_disclosures(
     kind: Kind,
-    original: Option<&LegacyJsonValue>,
-    resolved: &LegacyJsonValue,
+    original: Option<&JsonValue>,
+    resolved: &JsonValue,
 ) -> bool {
     match (
         kind,
-        original.and_then(LegacyJsonValue::as_array),
+        original.and_then(JsonValue::as_array),
         resolved.as_array(),
-        original.and_then(LegacyJsonValue::as_object),
+        original.and_then(JsonValue::as_object),
         resolved.as_object(),
     ) {
         (Kind::Nationalities, Some(before), Some(after), _, _) => {
@@ -88,11 +88,7 @@ fn has_only_unresolved_disclosures(
     }
 }
 
-fn source_of(
-    kind: Kind,
-    original: Option<&LegacyJsonValue>,
-    current: &LegacyJsonValue,
-) -> PidAttributeSource {
+fn source_of(kind: Kind, original: Option<&JsonValue>, current: &JsonValue) -> PidAttributeSource {
     use PidAttributeSource as Source;
 
     let Some(original) = original else {
@@ -130,7 +126,7 @@ fn source_of(
     }
 }
 
-fn project_value(kind: Kind, value: &LegacyJsonValue) -> Result<PidValue> {
+fn project_value(kind: Kind, value: &JsonValue) -> Result<PidValue> {
     match kind {
         Kind::Text => text(value.as_str().ok_or(INVALID)?),
         Kind::Address => address(value.as_str().ok_or(INVALID)?),
@@ -160,7 +156,7 @@ fn project_value(kind: Kind, value: &LegacyJsonValue) -> Result<PidValue> {
     }
 }
 
-fn project_birth_place(value: &LegacyJsonObject) -> Result<PidValue> {
+fn project_birth_place(value: &JsonObject) -> Result<PidValue> {
     let field = |key| {
         value
             .get(key)

@@ -6,7 +6,7 @@
 impl MdocDataElementJson {
     /// Borrow the projected JSON value for DCQL evaluation.
     #[must_use]
-    pub const fn as_value(&self) -> &LegacyJsonValue {
+    pub const fn as_value(&self) -> &JsonValue {
         Self::as_value_impl(self)
     }
 }

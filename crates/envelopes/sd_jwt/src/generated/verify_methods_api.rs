@@ -22,7 +22,7 @@ impl VerifiedSdJwt {
 impl VerifiedSdJwt {
     /// Borrow the authenticated issuer payload.
     #[must_use]
-    pub const fn issuer_payload(&self) -> &LegacyJsonValue {
+    pub const fn issuer_payload(&self) -> &JsonValue {
         Self::issuer_payload_impl(self)
     }
 }
@@ -30,7 +30,7 @@ impl VerifiedSdJwt {
 impl VerifiedSdJwt {
     /// Borrow the disclosure-resolved payload.
     #[must_use]
-    pub const fn resolved_payload(&self) -> &LegacyJsonValue {
+    pub const fn resolved_payload(&self) -> &JsonValue {
         Self::resolved_payload_impl(self)
     }
 }
@@ -54,7 +54,7 @@ impl VerifiedSdJwt {
 impl VerifiedSdJwt {
     /// Borrow the authenticated key-binding payload, when present.
     #[must_use]
-    pub const fn key_binding_payload(&self) -> Option<&LegacyJsonValue> {
+    pub const fn key_binding_payload(&self) -> Option<&JsonValue> {
         Self::key_binding_payload_impl(self)
     }
 }

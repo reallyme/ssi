@@ -8,9 +8,7 @@ use envelopes_jwt::jwt::{encode_signed_jwt_with_header_options, JwtHeaderEncodeO
 use identity_presentation_vp_core::model::SdJwtVcPresentation;
 use reallyme_credential::committed::model::SubjectPrivateBundle;
 use reallyme_crypto::sha2::digest as sha2_256_digest;
-use reallyme_ssi_proto::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind, LegacyJsonArray, LegacyJsonValue,
-};
+use reallyme_ssi_proto::generated::json::{__buffa::oneof::json_value::Kind, JsonArray, JsonValue};
 use reallyme_ssi_proto::generated::proto::identity::credential::v1::ClaimOpeningView;
 use zeroize::Zeroizing;
 
@@ -123,14 +121,12 @@ pub(crate) fn canonical_disclosure_set_hash(
     {
         return Err(SdJwtVpError::DisclosureSetMismatch);
     }
-    let mut values = LegacyJsonArray::default();
+    let mut values = JsonArray::default();
     values.values = ordered
         .into_iter()
-        .map(|value| {
-            LegacyJsonValue::default().with_kind(Kind::StringValue(value.to_owned().into()))
-        })
+        .map(|value| JsonValue::default().with_kind(Kind::StringValue(value.to_owned().into())))
         .collect();
-    let generated = LegacyJsonValue::default().with_kind(Kind::ArrayValue(Box::new(values)));
+    let generated = JsonValue::default().with_kind(Kind::ArrayValue(Box::new(values)));
     let encoded = identity_core_primitives::encode_json::encode_guarded_json(&generated)
         .map_err(|_| SdJwtVpError::Serialization)?;
     Ok(sha2_256_digest(&encoded))

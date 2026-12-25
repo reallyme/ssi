@@ -62,7 +62,10 @@ fn public_disclosure_record_preserves_json_value_semantics_and_bytes() {
         let wire: LegacySdJwtDisclosure = serde_json::from_str(&received).unwrap();
         let disclosure = SdJwtDisclosure::try_from(&wire).unwrap();
         let expected_value: serde_json::Value = serde_json::from_str(json).unwrap();
-        assert_eq!(disclosure.value.to_json_value(), expected_value);
+        assert_eq!(
+            serde_json::to_value(&disclosure.value).unwrap(),
+            expected_value
+        );
         // Re-encoding through a map may reorder the original disclosure members.
         assert_eq!(
             serde_json::to_string(&LegacySdJwtDisclosure::from(&disclosure)).unwrap(),

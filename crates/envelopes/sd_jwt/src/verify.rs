@@ -8,7 +8,7 @@ use reallyme_crypto::jwk::Jwk;
 use reallyme_jose::jwt::{
     decode_verify_jwt_signature_only_with_header_validation, JwtHeaderValidationOptions,
 };
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::authenticated_disclosures::{
@@ -78,11 +78,11 @@ impl VerifiedSdJwt {
         &self.issuer_signed_jwt
     }
 
-    const fn issuer_payload_impl(&self) -> &LegacyJsonValue {
+    const fn issuer_payload_impl(&self) -> &JsonValue {
         &self.issuer_payload
     }
 
-    const fn resolved_payload_impl(&self) -> &LegacyJsonValue {
+    const fn resolved_payload_impl(&self) -> &JsonValue {
         &self.resolved_payload
     }
 
@@ -100,7 +100,7 @@ impl VerifiedSdJwt {
         self.key_binding_jwt.as_deref()
     }
 
-    const fn key_binding_payload_impl(&self) -> Option<&LegacyJsonValue> {
+    const fn key_binding_payload_impl(&self) -> Option<&JsonValue> {
         self.key_binding_payload.as_ref()
     }
 }
@@ -160,7 +160,7 @@ fn verify_sd_jwt_with(
     issuer_public_key: &[u8],
     options: &SdJwtVerificationOptions<'_>,
     resolve: impl FnOnce(
-        &LegacyJsonValue,
+        &JsonValue,
         &[String],
         SdJwtProcessingPolicy,
     ) -> Result<ResolvedSdJwtPayload, SdJwtEnvelopeError>,
@@ -288,7 +288,7 @@ fn issuer_typ_requires_vct(compact_jwt: &str) -> Result<bool, SdJwtEnvelopeError
     })?;
     let header = JsonOwner::parse(&inspected.protected_header_json)
         .map_err(|_| SdJwtEnvelopeError::InvalidIssuerJwt)?;
-    let Some(media_type) = header.get("typ").and_then(LegacyJsonValue::as_str) else {
+    let Some(media_type) = header.get("typ").and_then(JsonValue::as_str) else {
         return Ok(false);
     };
     const APPLICATION_PREFIX: &str = "application/";

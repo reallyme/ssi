@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -297,7 +297,7 @@ fn object_property_disclosure_round_trips_and_matches_digest_vector() {
         disclosure.kind(),
         &DisclosureKind::ObjectProperty {
             claim_name: "test_null".to_owned(),
-            claim_value: LegacyJsonValue::from_json_value(&Value::Null),
+            claim_value: claim_fixture(Value::Null),
         }
     );
     assert_eq!(
@@ -312,7 +312,7 @@ fn disclosure_creation_uses_canonical_json_and_hashes_encoded_form() {
     let disclosure = create_object_property_disclosure(
         "MDEyMzQ1Njc4OWFiY2RlZg",
         "name",
-        LegacyJsonValue::from_json_value(&json!({"a": 1})),
+        claim_fixture(json!({"a": 1})),
     )
     .expect("valid object disclosure must encode");
     let decoded_json = base64url_to_bytes(disclosure.encoded()).expect("encoded disclosure");
@@ -332,7 +332,7 @@ fn disclosure_creation_uses_canonical_json_and_hashes_encoded_form() {
 fn array_element_disclosure_round_trips() {
     let disclosure = create_array_element_disclosure(
         "MDEyMzQ1Njc4OWFiY2RlZg",
-        LegacyJsonValue::from_json_value(&json!(["nested", true])),
+        claim_fixture(json!(["nested", true])),
     )
     .expect("valid disclosure");
     let decoded = decode_disclosure(disclosure.encoded()).expect("created disclosure must decode");
@@ -340,7 +340,7 @@ fn array_element_disclosure_round_trips() {
     assert_eq!(
         decoded.kind(),
         &DisclosureKind::ArrayElement {
-            claim_value: LegacyJsonValue::from_json_value(&json!(["nested", true])),
+            claim_value: claim_fixture(json!(["nested", true])),
         }
     );
 }
@@ -479,13 +479,13 @@ fn process_sd_jwt_payload_resolves_recursive_owf_vector() {
     let parsed = parse_sd_jwt_compact(&compact).expect("presentation compact must parse");
 
     let resolved = process_sd_jwt_payload(
-        LegacyJsonValue::from_json_value(&payload),
+        claim_fixture(payload.clone()),
         &parsed.disclosures,
         SdJwtProcessingPolicy::default(),
     )
     .expect("OWF recursive presentation must resolve");
 
-    assert_eq!(resolved.to_json_value(), expected);
+    assert_eq!(serde_json::to_value(&resolved).expect("serializable JSON fixture"), expected);
 }
 
 #[test]
@@ -521,7 +521,7 @@ fn process_sd_jwt_payload_resolves_each_local_owf_presentation_vector() {
             _ => panic!("{}: unsupported compact form", case_dir.display()),
         };
         let resolved = process_sd_jwt_payload(
-            LegacyJsonValue::from_json_value(&payload),
+            claim_fixture(payload.clone()),
             &disclosures,
             SdJwtProcessingPolicy::default(),
         )
@@ -533,7 +533,7 @@ fn process_sd_jwt_payload_resolves_each_local_owf_presentation_vector() {
         });
 
         assert_eq!(
-            resolved.to_json_value(),
+            serde_json::to_value(&resolved).expect("serializable JSON fixture"),
             expected,
             "{} mismatch",
             case_dir.display()
@@ -582,7 +582,7 @@ fn rfc9901_vectors_decode_payloads_and_resolve_full_issuance() {
         );
 
         let resolved = process_sd_jwt_payload(
-            LegacyJsonValue::from_json_value(&decoded_payload),
+            claim_fixture(decoded_payload.clone()),
             &parsed.disclosures,
             SdJwtProcessingPolicy::default(),
         )
@@ -594,7 +594,7 @@ fn rfc9901_vectors_decode_payloads_and_resolve_full_issuance() {
         });
 
         assert_eq!(
-            resolved.to_json_value(),
+            serde_json::to_value(&resolved).expect("serializable JSON fixture"),
             expected_full_user_payload(&vector),
             "{} resolved issuance payload mismatch",
             vector_path.display()
@@ -634,13 +634,13 @@ fn jws_json_serialization_vectors_parse_and_process() {
                 expected_verified.clone()
             };
             let resolved = process_sd_jwt_payload(
-                LegacyJsonValue::from_json_value(&payload),
+                claim_fixture(payload.clone()),
                 entry.disclosures(),
                 SdJwtProcessingPolicy::default(),
             )
             .unwrap_or_else(|err| panic!("{case_name}: process JSON serialization: {err}"));
             assert_eq!(
-                resolved.to_json_value(),
+                serde_json::to_value(&resolved).expect("serializable JSON fixture"),
                 expected_resolved,
                 "{case_name}: resolved payload"
             );

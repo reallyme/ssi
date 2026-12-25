@@ -60,7 +60,7 @@ const WALLET_PACKAGE: &str = ".identity.delivery.web.legacy.v1";
 const SIOP_PACKAGE: &str = ".identity.delivery.siop.legacy.v1";
 const STATUS_PACKAGE: &str = ".identity.status.legacy.v1";
 const OAUTH_PACKAGE: &str = ".identity.oauth.legacy.v1";
-const JSON_PACKAGE: &str = ".identity.json.legacy.v1";
+const JSON_PACKAGE: &str = ".identity.json.v1";
 const JADES_PACKAGE: &str = ".identity.trust.jades.legacy.v1";
 const PROJECTION_PACKAGE: &str = ".identity.did.projection.legacy.v1";
 const REGISTRATION_PACKAGE: &str = ".identity.eudi.registration.legacy.v1";
@@ -110,7 +110,7 @@ fn main() -> Result<(), GenerationError> {
     // preserve explicit nulls, and represent integers as JSON numbers.
     let config = buffa_build::Config::new()
         .descriptor_set(&descriptor)
-        .extern_path(JSON_PACKAGE, "crate::generated::legacy_json")
+        .extern_path(JSON_PACKAGE, "crate::generated::json")
         .extern_path(".identity.presentation.legacy.v1", "crate::generated::proto::identity::presentation::legacy::v1")
         .extern_path(".reallyme.crypto.v1", "::reallyme_crypto_proto::generated::proto::reallyme::crypto::v1")
         .extern_path(".identity.credential.v1", "crate::generated::proto::identity::credential::v1")
@@ -242,7 +242,7 @@ fn main() -> Result<(), GenerationError> {
     // records resolve its owner through one neutral, canonical module.
     buffa_build::Config::new()
         .descriptor_set(&descriptor)
-        .files(&["identity/json/legacy/v1/value.proto"])
+        .files(&["identity/json/v1/value.proto"])
         .out_dir(&output)
         .preserve_unknown_fields(false)
         .generate_json(false)

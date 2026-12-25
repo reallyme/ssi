@@ -22,7 +22,7 @@ pub struct IssueCredentialRequest {
     /// Credential status information covered by the issuer commitment.
     pub status: CredentialStatus,
     /// Claim values indexed by registry claim identifier.
-    pub claims: BTreeMap<String, LegacyJsonValue>,
+    pub claims: BTreeMap<String, JsonValue>,
     /// QEAA compliance evidence, when supplied or required by the profile.
     pub qeaa: Option<QeaaCompliance>,
 }

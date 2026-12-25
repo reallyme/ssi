@@ -38,7 +38,7 @@ pub fn issue_sd_jwt(
 ///  Returns [`SdJwtEnvelopeError`] for invalid claims or policy, unavailable
 ///  entropy, signing failures, or compact encoding limits.
 pub fn issue_sd_jwt_with_signer(
-    claims: LegacyJsonValue,
+    claims: JsonValue,
     issuer_jwk: &Jwk,
     signer: &dyn Signer,
     policy: &SdJwtIssuancePolicy,

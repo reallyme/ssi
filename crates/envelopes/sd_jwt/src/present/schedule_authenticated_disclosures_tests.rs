@@ -25,7 +25,7 @@ use std::collections::{BinaryHeap, HashMap, HashSet};
     test,
     any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
 ))]
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 
 use crate::SdJwtEnvelopeError;
 
@@ -105,7 +105,7 @@ fn visit_ready<Q>(
     any(feature = "native", all(target_arch = "wasm32", feature = "wasm"))
 ))]
 pub(crate) fn resolve_sd_jwt_payload_queued(
-    payload: &LegacyJsonValue,
+    payload: &JsonValue,
     encoded_disclosures: &[String],
     policy: SdJwtProcessingPolicy,
 ) -> Result<super::ResolvedSdJwtPayload, SdJwtEnvelopeError> {

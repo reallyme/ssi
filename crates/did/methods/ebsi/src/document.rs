@@ -6,9 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use reallyme_ssi_proto::generated::legacy_json::{
-    legacy_json_value::Kind, LegacyJsonObject, LegacyJsonValue,
-};
+use reallyme_ssi_proto::generated::json::{json_value::Kind, JsonObject, JsonValue};
 use url::Url;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -46,7 +44,7 @@ include!("generated/document_methods_api.rs");
 
 impl DidEbsiDocument {
     fn id_impl(&self) -> Option<&str> {
-        self.value.get("id").and_then(LegacyJsonValue::as_str)
+        self.value.get("id").and_then(JsonValue::as_str)
     }
 
     fn as_bytes_impl(&self) -> &[u8] {
@@ -68,14 +66,14 @@ impl DidEbsiDocument {
                 .is_none_or(|values| values.is_empty())
     }
 
-    pub(crate) fn verification_method(&self, identifier: &str) -> Option<&LegacyJsonObject> {
+    pub(crate) fn verification_method(&self, identifier: &str) -> Option<&JsonObject> {
         self.value
             .get("verificationMethod")
-            .and_then(LegacyJsonValue::as_array)
+            .and_then(JsonValue::as_array)
             .and_then(|values| {
                 values.iter().find_map(|value| {
                     value.as_object().filter(|method| {
-                        method.get("id").and_then(LegacyJsonValue::as_str) == Some(identifier)
+                        method.get("id").and_then(JsonValue::as_str) == Some(identifier)
                     })
                 })
             })
@@ -142,7 +140,7 @@ fn parse_and_validate_did_ebsi_document_for_state_impl(
 }
 
 fn validate_shape_limits(
-    value: &LegacyJsonValue,
+    value: &JsonValue,
     limits: DidEbsiDocumentLimits,
 ) -> Result<(), DidEbsiError> {
     let mut stack = vec![(value, 1usize)];
@@ -178,13 +176,13 @@ fn validate_shape_limits(
 
 fn validate_document(
     requested_did: &str,
-    value: &LegacyJsonValue,
+    value: &JsonValue,
     state: DidEbsiDocumentState,
 ) -> Result<(), DidEbsiError> {
     let object = value
         .as_object()
         .ok_or(DidEbsiError::new(DidEbsiErrorReason::InvalidDocument))?;
-    if object.get("id").and_then(LegacyJsonValue::as_str) != Some(requested_did) {
+    if object.get("id").and_then(JsonValue::as_str) != Some(requested_did) {
         return Err(DidEbsiError::new(
             DidEbsiErrorReason::DocumentIdentifierMismatch,
         ));
@@ -212,7 +210,7 @@ fn validate_document(
     }
 }
 
-fn validate_also_known_as(object: &LegacyJsonObject) -> Result<(), DidEbsiError> {
+fn validate_also_known_as(object: &JsonObject) -> Result<(), DidEbsiError> {
     let Some(values) = object.get("alsoKnownAs") else {
         return Ok(());
     };
@@ -233,14 +231,14 @@ fn validate_also_known_as(object: &LegacyJsonObject) -> Result<(), DidEbsiError>
     Ok(())
 }
 
-fn validate_context(object: &LegacyJsonObject) -> Result<(), DidEbsiError> {
+fn validate_context(object: &JsonObject) -> Result<(), DidEbsiError> {
     let valid = match object.get("@context").and_then(|v| v.kind.as_ref()) {
         Some(Kind::StringValue(value)) => context_is_supported(value),
         Some(Kind::ArrayValue(array)) => {
             let values = &array.values;
             values
                 .first()
-                .and_then(LegacyJsonValue::as_str)
+                .and_then(JsonValue::as_str)
                 .is_some_and(context_is_supported)
                 && values
                     .iter()
@@ -261,7 +259,7 @@ fn context_is_supported(value: &str) -> bool {
 }
 
 fn validate_controllers(
-    object: &LegacyJsonObject,
+    object: &JsonObject,
     state: DidEbsiDocumentState,
 ) -> Result<BTreeSet<&str>, DidEbsiError> {
     let mut controllers = BTreeSet::new();
@@ -296,7 +294,7 @@ fn valid_controller(value: &str) -> bool {
 
 fn validate_verification_methods<'a>(
     requested_did: &str,
-    object: &'a LegacyJsonObject,
+    object: &'a JsonObject,
     controllers: &BTreeSet<&str>,
 ) -> Result<BTreeMap<&'a str, EbsiJwkPurposes>, DidEbsiError> {
     let values = match object
@@ -324,7 +322,7 @@ fn validate_verification_methods<'a>(
 fn validate_verification_method<'a>(
     requested_did: &str,
     controllers: &BTreeSet<&str>,
-    method: &'a LegacyJsonObject,
+    method: &'a JsonObject,
 ) -> Result<(&'a str, EbsiJwkPurposes), DidEbsiError> {
     let identifier = required_string(method, "id")?;
     validate_absolute_did_url(identifier)?;
@@ -332,7 +330,7 @@ fn validate_verification_method<'a>(
     if !valid_local_verification_method_id(identifier, requested_did)
         || !valid_controller(controller)
         || (controller != requested_did && !controllers.contains(controller))
-        || method.get("type").and_then(LegacyJsonValue::as_str) != Some("JsonWebKey2020")
+        || method.get("type").and_then(JsonValue::as_str) != Some("JsonWebKey2020")
     {
         return Err(DidEbsiError::new(DidEbsiErrorReason::InvalidDocument));
     }
@@ -343,7 +341,7 @@ fn validate_verification_method<'a>(
 
 fn validate_relationships<'a>(
     requested_did: &str,
-    object: &'a LegacyJsonObject,
+    object: &'a JsonObject,
     controllers: &BTreeSet<&str>,
     methods: &mut BTreeMap<&'a str, EbsiJwkPurposes>,
     state: DidEbsiDocumentState,
@@ -406,33 +404,31 @@ fn valid_local_verification_method_id(value: &str, did: &str) -> bool {
         .is_some_and(|fragment| !fragment.is_empty())
 }
 
-fn controller_values(value: &LegacyJsonValue) -> Option<Vec<&str>> {
+fn controller_values(value: &JsonValue) -> Option<Vec<&str>> {
     match value.get("controller")?.kind.as_ref() {
         Some(Kind::StringValue(controller)) => Some(vec![controller.as_str()]),
-        Some(Kind::ArrayValue(values)) => {
-            values.values.iter().map(LegacyJsonValue::as_str).collect()
-        }
+        Some(Kind::ArrayValue(values)) => values.values.iter().map(JsonValue::as_str).collect(),
         _ => None,
     }
 }
 
-fn relationship_identifiers<'a>(value: &'a LegacyJsonValue, name: &str) -> Option<Vec<&'a str>> {
+fn relationship_identifiers<'a>(value: &'a JsonValue, name: &str) -> Option<Vec<&'a str>> {
     value
         .get(name)?
         .as_array()?
         .iter()
         .map(|entry| match entry.kind.as_ref() {
             Some(Kind::StringValue(identifier)) => Some(identifier.as_str()),
-            Some(Kind::ObjectValue(method)) => method.get("id").and_then(LegacyJsonValue::as_str),
+            Some(Kind::ObjectValue(method)) => method.get("id").and_then(JsonValue::as_str),
             _ => None,
         })
         .collect()
 }
 
-fn required_string<'a>(object: &'a LegacyJsonObject, name: &str) -> Result<&'a str, DidEbsiError> {
+fn required_string<'a>(object: &'a JsonObject, name: &str) -> Result<&'a str, DidEbsiError> {
     object
         .get(name)
-        .and_then(LegacyJsonValue::as_str)
+        .and_then(JsonValue::as_str)
         .filter(|value| !value.is_empty())
         .ok_or(DidEbsiError::new(DidEbsiErrorReason::InvalidDocument))
 }

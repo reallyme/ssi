@@ -12,7 +12,7 @@ impl DecoyPolicy {
 
 impl Rfc9901IssueInput {
     /// Creates issuance input using top-level disclosure and no decoys.
-    pub fn new(issuer: impl Into<String>, user_claims: LegacyJsonValue) -> Self {
+    pub fn new(issuer: impl Into<String>, user_claims: JsonValue) -> Self {
         Self::new_impl(issuer, user_claims)
     }
 }

@@ -18,20 +18,20 @@ option (native_module) = {
   operation: {
     name: "normalize_json_value"
     documentation: "Canonicalize JSON values for deterministic encoding.\n\n Rules:\n - Arrays: preserve order, recurse\n - Objects: keys explicitly sorted before insertion into the output map\n - Primitives: unchanged"
-    argument: { name: "v" value: { borrowed: true name: "LegacyJsonValue" } }
-    result: { name: "Result" parameter: { name: "LegacyJsonValue" } parameter: { name: "DidCoreError" } }
+    argument: { name: "v" value: { borrowed: true name: "JsonValue" } }
+    result: { name: "Result" parameter: { name: "JsonValue" } parameter: { name: "DidCoreError" } }
   }
   operation: {
     name: "json_to_cbor_value"
     documentation: "Convert a JSON value into the restricted CBOR value profile used by DID services."
-    argument: { name: "value" value: { borrowed: true name: "LegacyJsonValue" } }
+    argument: { name: "value" value: { borrowed: true name: "JsonValue" } }
     result: { name: "Result" parameter: { name: "CborValue" } parameter: { name: "DidCoreError" } }
   }
   operation: {
     name: "cbor_to_json_value"
     documentation: "Convert a canonical CBOR value back into its JSON DID Document projection.\n\n # Errors\n\n Returns an error when Codec exposes a CBOR value outside the deliberately\n bounded DID canonical-state profile."
     argument: { name: "value" value: { borrowed: true name: "CborValue" } }
-    result: { name: "Result" parameter: { name: "LegacyJsonValue" } parameter: { name: "DidCoreError" } }
+    result: { name: "Result" parameter: { name: "JsonValue" } parameter: { name: "DidCoreError" } }
   }
 };
 

@@ -133,7 +133,7 @@ pub(super) fn configure(mut config: buffa_build::Config) -> buffa_build::Config 
     );
     config = config.field_attribute(
         format!("{PACKAGE}.LegacyService.service_endpoint"),
-        "#[serde(deserialize_with = \"crate::legacy_json_value::deserialize_required\")]",
+        "#[serde(deserialize_with = \"crate::json_value::deserialize_required\")]",
     );
     config = config.message_attribute(
         format!("{PACKAGE}.LegacyUpdatePolicy"),

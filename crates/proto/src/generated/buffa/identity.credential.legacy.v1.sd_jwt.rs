@@ -1829,10 +1829,10 @@ pub struct LegacySdJwtDisclosure {
     /// Field 2: `key`
     pub key: crate::GuardedJsonString,
     /// Field 3: `value`
-    #[serde(deserialize_with = "crate::legacy_json_value::deserialize_required")]
+    #[serde(deserialize_with = "crate::json_value::deserialize_required")]
     pub value: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonValue,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+        crate::generated::json::JsonValue,
+        ::buffa::Inline<crate::generated::json::JsonValue>,
     >,
 }
 impl ::core::fmt::Debug for LegacySdJwtDisclosure {
@@ -1881,8 +1881,8 @@ impl LegacySdJwtDisclosure {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonValue,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                crate::generated::json::JsonValue,
+                ::buffa::Inline<crate::generated::json::JsonValue>,
             >,
         >,
     ) -> Self {
@@ -1897,7 +1897,7 @@ const _: fn() = || {
     >() {}
     __requires_wipe_owner::<crate::GuardedJsonString>();
     __requires_wipe_owner::<crate::GuardedJsonString>();
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonValue>();
+    __requires_wipe_owner::<crate::generated::json::JsonValue>();
 };
 impl ::buffa::sensitive::Zeroize for LegacySdJwtDisclosure {
     fn zeroize(&mut self) {

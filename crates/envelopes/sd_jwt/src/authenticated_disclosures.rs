@@ -5,7 +5,7 @@
 use core::fmt;
 use std::sync::Arc;
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::sensitive::JsonOwner;
@@ -30,7 +30,7 @@ impl<'a> AuthenticatedSdJwtDisclosure<'a> {
         self.path.iter().map(StoredPathStep::component)
     }
 
-    const fn value_impl(&self) -> &'a LegacyJsonValue {
+    const fn value_impl(&self) -> &'a JsonValue {
         self.value
     }
 }
@@ -75,7 +75,7 @@ pub(crate) struct AuthenticatedDisclosurePaths {
 impl AuthenticatedDisclosurePaths {
     pub(crate) fn iter<'a>(
         &'a self,
-        root: &'a LegacyJsonValue,
+        root: &'a JsonValue,
     ) -> impl Iterator<Item = AuthenticatedSdJwtDisclosure<'a>> + 'a {
         self.paths.iter().filter_map(move |path| {
             // The resolver records each path while inserting the corresponding

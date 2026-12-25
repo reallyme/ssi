@@ -7,7 +7,7 @@
 use core::fmt;
 use std::collections::HashMap;
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::sensitive::zeroize_json_value;
@@ -114,7 +114,7 @@ struct PathMapper<'a> {
 include!("generated/select_disclosures_operations_api.rs");
 
 fn select_sd_jwt_disclosures_impl(
-    issuer_payload: &LegacyJsonValue,
+    issuer_payload: &JsonValue,
     encoded_disclosures: &[String],
     requested_paths: &[Vec<SdJwtClaimPathComponent>],
     policy: SdJwtProcessingPolicy,
@@ -129,7 +129,7 @@ fn select_sd_jwt_disclosures_impl(
 }
 
 fn select_sd_jwt_disclosures_exact_scope_impl(
-    issuer_payload: &LegacyJsonValue,
+    issuer_payload: &JsonValue,
     encoded_disclosures: &[String],
     requested_paths: &[Vec<SdJwtClaimPathComponent>],
     policy: SdJwtProcessingPolicy,
@@ -144,7 +144,7 @@ fn select_sd_jwt_disclosures_exact_scope_impl(
 }
 
 fn select_disclosures(
-    issuer_payload: &LegacyJsonValue,
+    issuer_payload: &JsonValue,
     encoded_disclosures: &[String],
     requested_paths: &[Vec<SdJwtClaimPathComponent>],
     policy: SdJwtProcessingPolicy,
@@ -244,9 +244,7 @@ fn select_disclosures(
     })
 }
 
-fn resolve_hash_algorithm(
-    payload: &LegacyJsonValue,
-) -> Result<SdJwtHashAlgorithm, SdJwtEnvelopeError> {
+fn resolve_hash_algorithm(payload: &JsonValue) -> Result<SdJwtHashAlgorithm, SdJwtEnvelopeError> {
     match payload.get(SD_ALG_CLAIM_NAME) {
         Some(value) => SdJwtHashAlgorithm::parse(
             value
@@ -274,7 +272,7 @@ impl PathMapper<'_> {
 
     fn map_value(
         &mut self,
-        value: &LegacyJsonValue,
+        value: &JsonValue,
         depth: usize,
         within_selected_disclosure: bool,
     ) -> Result<(), SdJwtEnvelopeError> {
@@ -454,7 +452,7 @@ fn resolved_path_matches_request(
             })
 }
 
-fn array_disclosure_digest(value: &LegacyJsonValue) -> Result<Option<&str>, SdJwtEnvelopeError> {
+fn array_disclosure_digest(value: &JsonValue) -> Result<Option<&str>, SdJwtEnvelopeError> {
     let Some(object) = value.as_object() else {
         return Ok(None);
     };

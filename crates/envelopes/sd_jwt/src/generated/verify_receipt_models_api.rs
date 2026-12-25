@@ -12,8 +12,8 @@ pub struct ValidatedSdJwtHolderBinding {
 /// wallet-held key binding have all been validated.
 pub struct VerifiedSdJwtCredential {
     issuer_signed_jwt: String,
-    issuer_payload: LegacyJsonValue,
-    resolved_payload: LegacyJsonValue,
+    issuer_payload: JsonValue,
+    resolved_payload: JsonValue,
     disclosure_paths: AuthenticatedDisclosurePaths,
     disclosures: Vec<String>,
     holder_binding: ValidatedSdJwtHolderBinding,

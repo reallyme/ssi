@@ -4,7 +4,7 @@
 
 use core::fmt;
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonObject;
+use reallyme_ssi_proto::generated::json::JsonObject;
 use reallyme_ssi_proto::generated::proto::identity::credential::v1::{
     MeProfileClaims, MeProfileMerkleBinding as WireMerkleBinding,
 };
@@ -59,7 +59,7 @@ impl MeProfileMerkleBinding {
 include!("generated/me_profile_operations_api.rs");
 
 fn insert_me_profile_merkle_binding_impl(
-    payload: &mut LegacyJsonObject,
+    payload: &mut JsonObject,
     binding: &MeProfileMerkleBinding,
 ) -> Result<(), IetfSdJwtVcError> {
     if payload.contains_key(ME_PROFILE_EXTENSION_CLAIM) {
@@ -90,7 +90,7 @@ fn insert_me_profile_merkle_binding_impl(
 }
 
 fn extract_me_profile_merkle_binding_impl(
-    payload: &LegacyJsonObject,
+    payload: &JsonObject,
 ) -> Result<Option<MeProfileMerkleBinding>, IetfSdJwtVcError> {
     let Some(value) = payload.get(ME_PROFILE_EXTENSION_CLAIM) else {
         return Ok(None);
@@ -115,7 +115,7 @@ fn extract_me_profile_merkle_binding_impl(
 }
 
 fn verify_me_profile_merkle_binding_impl(
-    payload: &LegacyJsonObject,
+    payload: &JsonObject,
     expected_merkle_root: &[u8],
     expected_commitment_alg: &str,
 ) -> Result<MeProfileMerkleBinding, IetfSdJwtVcError> {

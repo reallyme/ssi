@@ -8,8 +8,8 @@
 
 use reallyme_ssi_core::encode_json::encode_guarded_json;
 use reallyme_ssi_core::validate_json::JsonBoundaryErrorReason;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use reallyme_ssi_proto::generated::legacy_credential::JwkThumbprintProjection;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 
 #[test]
 fn generated_thumbprint_record_retains_its_exact_json() {
@@ -32,7 +32,7 @@ fn limit_counts_encoded_utf8_and_escape_bytes_before_a_second_pass() {
         encode_guarded_json_text, encode_guarded_json_with_limit,
     };
 
-    let value = &LegacyJsonValue::from_json_value(&serde_json::json!("é\n"));
+    let value = &serde_json::from_value::<JsonValue>(serde_json::json!("é\n")).unwrap();
     let expected = "\"é\\n\"";
     let limit = expected.len();
     let bytes = encode_guarded_json_with_limit(value, limit).unwrap();

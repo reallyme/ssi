@@ -40,7 +40,7 @@ use reallyme_ssi_proto::generated::legacy_credential::{
     SdJwtConfirmation, SdJwtVcRegisteredClaims, SdJwtVcStatusClaim, SdJwtVcTokenStatusListReference,
 };
 use reallyme_ssi_proto::generated::{
-    legacy_json::{legacy_json_value::Kind, LegacyJsonArray, LegacyJsonValue},
+    json::{json_value::Kind, JsonArray, JsonValue},
     proto::identity::credential::{disclosure::v1::SdJwtDigestClaims, v1::PublicJwkAdmission},
 };
 use thiserror::Error;
@@ -164,10 +164,10 @@ fn sign_credential(
     const MAX_FIXTURE_BYTES: usize = 65_536;
     let values = ["MDEyMzQ1Njc4OWFiY2RlZg", "given_name", "Synthetic"]
         .into_iter()
-        .map(|text| LegacyJsonValue::default().with_kind(Kind::StringValue(text.into())))
+        .map(|text| JsonValue::default().with_kind(Kind::StringValue(text.into())))
         .collect::<Vec<_>>();
-    let disclosure_array = LegacyJsonArray::default().with_values(values);
-    let disclosure_bytes = LegacyJsonValue::default()
+    let disclosure_array = JsonArray::default().with_values(values);
+    let disclosure_bytes = JsonValue::default()
         .with_kind(Kind::ArrayValue(Box::new(disclosure_array)))
         .guarded_json_bytes(MAX_FIXTURE_BYTES)
         .map_err(|_| FixtureError::Credential)?;
@@ -207,14 +207,14 @@ fn sign_credential(
         digests: vec![digest.into()].into(),
         algorithm: None,
     };
-    let mut payload = reallyme_ssi_proto::generated::legacy_json::LegacyJsonObject::default();
+    let mut payload = reallyme_ssi_proto::generated::json::JsonObject::default();
     for encoded in [
         registered.guarded_json_bytes(MAX_FIXTURE_BYTES),
         digests.guarded_json_bytes(MAX_FIXTURE_BYTES),
     ] {
         let bytes = encoded.map_err(|_| FixtureError::Credential)?;
         let mut projection = buffa::DecodeOptions::new()
-            .decode_json_from_slice::<LegacyJsonValue>(&bytes)
+            .decode_json_from_slice::<JsonValue>(&bytes)
             .map_err(|_| FixtureError::Credential)?;
         let Some(Kind::ObjectValue(object)) = projection.kind.as_mut() else {
             return Err(FixtureError::Credential);
@@ -226,7 +226,7 @@ fn sign_credential(
             payload.members.push(member);
         }
     }
-    let claims = LegacyJsonValue::default()
+    let claims = JsonValue::default()
         .with_kind(Kind::ObjectValue(Box::new(payload)))
         .guarded_json_bytes(MAX_FIXTURE_BYTES)
         .map_err(|_| FixtureError::Credential)?;

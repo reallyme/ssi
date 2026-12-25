@@ -810,7 +810,7 @@ option (native_module) = {
     capability: "Copy"
     lifetime: "a"
     member: { name: "format" documentation: "Profile-defined format label." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "str" } }
-    member: { name: "data" documentation: "Profile-defined JSON data member." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "LegacyJsonValue" } }
+    member: { name: "data" documentation: "Profile-defined JSON data member." visibility: NATIVE_VISIBILITY_PUBLIC value: { borrowed: true borrow_lifetime: "a" name: "JsonValue" } }
   }
   model: {
     name: "IssuerInformationErrorReason"

@@ -35,15 +35,17 @@ fn accepts_required_registrar_dataset_and_optional_registration_certificate() {
     let entries = [
         IssuerInformationEntry {
             format: "registrar_dataset",
-            data: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                &dataset,
-            ),
+            data: &serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+                dataset.clone(),
+            )
+            .expect("valid JSON fixture"),
         },
         IssuerInformationEntry {
             format: "registration_cert",
-            data: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                &certificate,
-            ),
+            data: &serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+                certificate.clone(),
+            )
+            .expect("valid JSON fixture"),
         },
     ];
 
@@ -63,15 +65,17 @@ fn accepts_empty_registered_attestation_collection_and_unknown_extension() {
     let entries = [
         IssuerInformationEntry {
             format: "future_profile_information",
-            data: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                &extension,
-            ),
+            data: &serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+                extension.clone(),
+            )
+            .expect("valid JSON fixture"),
         },
         IssuerInformationEntry {
             format: "registrar_dataset",
-            data: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                &dataset,
-            ),
+            data: &serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+                dataset.clone(),
+            )
+            .expect("valid JSON fixture"),
         },
     ];
 
@@ -86,9 +90,10 @@ fn rejects_missing_registrar_dataset_with_stable_reason() {
     let certificate = json!("opaque-profile-defined-registration-certificate");
     let entries = [IssuerInformationEntry {
         format: "registration_cert",
-        data: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &certificate,
-        ),
+        data: &serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            certificate.clone(),
+        )
+        .expect("valid JSON fixture"),
     }];
 
     let error = validate_issuer_information(&entries).expect_err("dataset is mandatory");
@@ -104,9 +109,10 @@ fn eu_profile_requires_a_registration_certificate_and_accepts_it_without_a_datas
     let certificate = json!("opaque-profile-defined-registration-certificate");
     let summary = validate_eu_issuer_information(&[IssuerInformationEntry {
         format: "registration_cert",
-        data: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &certificate,
-        ),
+        data: &serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            certificate.clone(),
+        )
+        .expect("valid JSON fixture"),
     }])
     .expect("the EU profile permits a registration certificate without a registrar dataset");
     assert_eq!(summary.registrar_dataset_count(), 0);
@@ -115,9 +121,10 @@ fn eu_profile_requires_a_registration_certificate_and_accepts_it_without_a_datas
     let dataset = registrar_dataset();
     assert!(validate_eu_issuer_information(&[IssuerInformationEntry {
         format: "registrar_dataset",
-        data: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &dataset
-        ),
+        data: &serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            dataset.clone()
+        )
+        .expect("valid JSON fixture"),
     }])
     .is_err());
 }
@@ -127,7 +134,10 @@ fn rejects_empty_or_incomplete_registrar_dataset() {
     let empty = json!({});
     let empty_error = validate_issuer_information(&[IssuerInformationEntry {
         format: "registrar_dataset",
-        data: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&empty),
+        data: &serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            empty.clone(),
+        )
+        .expect("valid JSON fixture"),
     }])
     .expect_err("dataset must be non-empty");
     assert_eq!(
@@ -142,9 +152,10 @@ fn rejects_empty_or_incomplete_registrar_dataset() {
         .remove("registryURI");
     let missing_error = validate_issuer_information(&[IssuerInformationEntry {
         format: "registrar_dataset",
-        data: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &incomplete,
-        ),
+        data: &serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            incomplete.clone(),
+        )
+        .expect("valid JSON fixture"),
     }])
     .expect_err("all four members are mandatory");
     assert_eq!(
@@ -183,9 +194,10 @@ fn rejects_malformed_identifier_description_uri_and_attestation() {
         dataset[member] = invalid_value;
         let error = validate_issuer_information(&[IssuerInformationEntry {
             format: "registrar_dataset",
-            data: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                &dataset,
-            ),
+            data: &serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+                dataset.clone(),
+            )
+            .expect("valid JSON fixture"),
         }])
         .expect_err("malformed member must fail closed");
         assert_eq!(error.reason(), expected_reason);
@@ -199,15 +211,17 @@ fn accepts_multiple_registrar_datasets_without_inventing_uniqueness() {
     let entries = [
         IssuerInformationEntry {
             format: "registrar_dataset",
-            data: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                &first,
-            ),
+            data: &serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+                first.clone(),
+            )
+            .expect("valid JSON fixture"),
         },
         IssuerInformationEntry {
             format: "registrar_dataset",
-            data: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                &second,
-            ),
+            data: &serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+                second.clone(),
+            )
+            .expect("valid JSON fixture"),
         },
     ];
 

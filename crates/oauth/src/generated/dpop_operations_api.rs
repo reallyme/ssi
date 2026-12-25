@@ -5,6 +5,6 @@
 
 /// Computes the RFC 7638 JWK SHA-256 thumbprint (base64url, no padding) used as
 ///  the DPoP `jkt` confirmation value.
-pub fn jwk_thumbprint(jwk: &LegacyJsonValue) -> OauthResult<String> {
+pub fn jwk_thumbprint(jwk: &JsonValue) -> OauthResult<String> {
     jwk_thumbprint_impl(jwk)
 }

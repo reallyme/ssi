@@ -114,7 +114,7 @@ option (native_module) = {
     name: "MdocDataElementJson"
     documentation: "A JSON-compatible mdoc data element whose identity data is wiped on drop."
     non_exhaustive: true
-    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } }
+    member: { visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JsonValue" } }
   }
 };
 
@@ -496,7 +496,7 @@ option (native_module) = {
     must_use: true
     receiver: true
     borrow_receiver: true
-    result: { borrowed: true name: "LegacyJsonValue" }
+    result: { borrowed: true name: "JsonValue" }
   }
 };
 

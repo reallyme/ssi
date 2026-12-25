@@ -15,7 +15,7 @@ use reallyme_crypto::core::Algorithm;
 use reallyme_crypto::dispatch::generate_keypair;
 use reallyme_crypto::jwk::{ed25519_public_key_to_jwk, Jwk, JwkOptions};
 use reallyme_jose::jwt::{encode_signed_jwt_with_header_options, JwtHeaderEncodeOptions};
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use serde_json::{json, Map, Value};
 use zeroize::Zeroizing;
 
@@ -89,20 +89,28 @@ impl Issuer {
         );
         assert_eq!(queued, retry);
         assert_eq!(
-            retry.map(|verified| verified.resolved_payload().to_json_value()),
+            retry.map(|verified| serde_json::to_value(verified.resolved_payload())
+                .expect("serializable JSON fixture")),
             expected
         );
     }
 }
 
 fn object(name: &str, claim: Value) -> Disclosure {
-    create_object_property_disclosure(FIXTURE_SALT, name, LegacyJsonValue::from_json_value(&claim))
-        .expect("object disclosure")
+    create_object_property_disclosure(
+        FIXTURE_SALT,
+        name,
+        serde_json::from_value::<JsonValue>(claim.clone()).expect("valid JSON fixture"),
+    )
+    .expect("object disclosure")
 }
 
 fn array_element(claim: Value) -> Disclosure {
-    create_array_element_disclosure(FIXTURE_SALT, LegacyJsonValue::from_json_value(&claim))
-        .expect("array disclosure")
+    create_array_element_disclosure(
+        FIXTURE_SALT,
+        serde_json::from_value::<JsonValue>(claim.clone()).expect("valid JSON fixture"),
+    )
+    .expect("array disclosure")
 }
 
 fn digest(disclosure: &Disclosure) -> String {

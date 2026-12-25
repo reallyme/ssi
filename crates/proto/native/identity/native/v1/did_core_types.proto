@@ -81,7 +81,7 @@ option (native_module) = {
     capability: "PartialEq"
     member: { name: "id" documentation: "Service fragment identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
     member: { name: "service_type" documentation: "DID service type." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "String" } }
-    member: { name: "service_endpoint" documentation: "Service endpoint value preserved as JSON." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "LegacyJsonValue" } }
+    member: { name: "service_endpoint" documentation: "Service endpoint value preserved as JSON." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "JsonValue" } }
   }
   model: {
     name: "UpdatePolicy"

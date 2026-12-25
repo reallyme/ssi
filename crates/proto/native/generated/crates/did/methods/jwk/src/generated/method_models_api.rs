@@ -39,5 +39,5 @@ pub struct DidJwkError {
 #[derive(Clone, PartialEq)]
 pub struct DidJwkIdentifier {
     /// Public JWK carried by the identifier.
-    pub jwk: LegacyJsonValue,
+    pub jwk: JsonValue,
 }

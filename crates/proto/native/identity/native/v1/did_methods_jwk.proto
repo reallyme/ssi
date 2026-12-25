@@ -12,7 +12,7 @@ option (native_module) = {
   operation: {
     name: "generate_did_jwk"
     documentation: "Generate a did:jwk identifier from a public JWK value."
-    argument: { name: "jwk" value: { borrowed: true name: "LegacyJsonValue" } }
+    argument: { name: "jwk" value: { borrowed: true name: "JsonValue" } }
     result: { name: "Result" parameter: { name: "String" } parameter: { name: "DidJwkError" } }
   }
   operation: {
@@ -42,7 +42,7 @@ option (native_module) = {
   operation: {
     name: "validate_public_jwk"
     documentation: "Validate that a JSON value is an asymmetric public JWK accepted by this\n method implementation.\n\n This is also used by DID-document validators so embedded `publicKeyJwk`\n values receive the same private-material, required-member, and metadata\n checks as a `did:jwk` method-specific identifier."
-    argument: { name: "jwk" value: { borrowed: true name: "LegacyJsonValue" } }
+    argument: { name: "jwk" value: { borrowed: true name: "JsonValue" } }
     result: { name: "Result" parameter: { tuple: true } parameter: { name: "DidJwkError" } }
   }
 };
@@ -84,7 +84,7 @@ option (native_module) = {
     documentation: "Decoded did:jwk identifier.\n\nEach clone owns and clears its own JSON keys, values and key material.\nDiagnostics redact the complete identifying document."
     capability: "Clone"
     capability: "PartialEq"
-    member: { name: "jwk" documentation: "Public JWK carried by the identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "LegacyJsonValue" } }
+    member: { name: "jwk" documentation: "Public JWK carried by the identifier." visibility: NATIVE_VISIBILITY_PUBLIC value: { name: "JsonValue" } }
   }
 };
 

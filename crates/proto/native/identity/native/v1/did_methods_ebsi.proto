@@ -130,7 +130,7 @@ option (native_module) = {
   model: {
     name: "DidEbsiDocument"
     documentation: "Validated EBSI legal-entity DID document with deterministic cleanup."
-    member: { name: "value" visibility: NATIVE_VISIBILITY_CRATE value: { name: "LegacyJsonValue" } }
+    member: { name: "value" visibility: NATIVE_VISIBILITY_CRATE value: { name: "JsonValue" } }
     member: { name: "encoded" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "Vec" parameter: { name: "u8" } } }
   }
 };

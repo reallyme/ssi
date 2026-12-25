@@ -5,7 +5,11 @@
 - Update Buffa to 0.1.6, Codec to 0.5.2, Crypto and COSE to 0.6.1,
   and JOSE to 0.10.1. Use release-readiness 0.10.0.
 - SD-JWT issuance, disclosure processing, status verification and payload
-  accessors use generated `LegacyJsonValue` graphs. Build object members
+  accessors use `reallyme_ssi_proto::generated::json::JsonValue`. The same
+  type represents open JWK, DID and OAuth fields. Regenerate bindings from
+  `identity/json/v1/value.proto`. The owned `from_json_value` and
+  `to_json_value` conversions have been removed. Decode original input bytes
+  through Codec and use `JsonValue::try_from(&decoded)`. Build object members
   with unique names and set one value per member. Decoding rejects duplicate
   names. Preserve the original signed bytes for signature verification.
 - Use Buffa's bounded, wiping JSON output and checked packed-field decoding.

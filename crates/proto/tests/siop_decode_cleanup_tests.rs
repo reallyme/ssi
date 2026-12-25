@@ -10,13 +10,13 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
+use reallyme_ssi_proto::generated::json::JsonValue;
 use reallyme_ssi_proto::generated::legacy_credential::{
     LegacySdJwtArtifact, LegacySdJwtDisclosure,
 };
 use reallyme_ssi_proto::generated::legacy_jades::{
     LegacyJadesProtectedHeader, LegacyTypedCertificateHeader,
 };
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use reallyme_ssi_proto::generated::legacy_oauth::{
     LegacyAdditionalAuthorizationParameters, LegacyAttestationClientAuthentication,
     LegacyAttestationPopClaims, LegacyAuthorizationServerMetadata,
@@ -270,7 +270,7 @@ fn earlier_claims_and_partial_audiences_wipe_on_decode_failure() {
     let decoder = value::MapDeserializer::<_, value::Error>::new(fields.into_iter());
     // Both decoded keys and the first value must wipe. The duplicate
     // value must never be requested from the input.
-    assert!(LegacyJsonValue::deserialize(decoder).is_err());
+    assert!(JsonValue::deserialize(decoder).is_err());
     assert_eq!(REGISTERED.load(Relaxed), 3);
     assert_eq!(RELEASED.load(Relaxed), 3);
     assert_eq!(WIPED.load(Relaxed), 3);

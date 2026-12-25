@@ -7,7 +7,7 @@
 use buffa::Message;
 use reallyme_codec::cbor::general::{encode, validate_exact, Limits, MapEntry, Profile, ValueRef};
 use reallyme_mdoc::IssuerSignedItemBytes;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use serde_json::{json, Value};
 use zeroize::Zeroizing;
 
@@ -59,8 +59,8 @@ fn normalizes_rulebook_pid_aliases_across_sd_jwt_and_mdoc() {
         "sex": 9,
     });
     let sd_jwt = project_sd_jwt_pid(
-        &LegacyJsonValue::from_json_value(&sd_claims),
-        &LegacyJsonValue::from_json_value(&sd_claims),
+        &serde_json::from_value::<JsonValue>(sd_claims.clone()).expect("valid JSON fixture"),
+        &serde_json::from_value::<JsonValue>(sd_claims.clone()).expect("valid JSON fixture"),
     )
     .expect("SD-JWT PID projection");
     let place = [
@@ -117,8 +117,8 @@ fn normalizes_only_disclosed_pid_and_keeps_partial_source_and_time_precision() {
         "date_of_expiry": "2030-08-01",
     });
     let sd_jwt = project_sd_jwt_pid(
-        &LegacyJsonValue::from_json_value(&issuer),
-        &LegacyJsonValue::from_json_value(&presented),
+        &serde_json::from_value::<JsonValue>(issuer.clone()).expect("valid JSON fixture"),
+        &serde_json::from_value::<JsonValue>(presented.clone()).expect("valid JSON fixture"),
     )
     .expect("partially disclosed PID");
     assert_eq!(
@@ -155,8 +155,10 @@ fn rejects_invalid_pid_formats_date_encodings_and_duplicate_elements() {
     let different_type = json!({"vct": "urn:example:other"});
     assert_eq!(
         project_sd_jwt_pid(
-            &LegacyJsonValue::from_json_value(&different_type),
-            &LegacyJsonValue::from_json_value(&different_type)
+            &serde_json::from_value::<JsonValue>(different_type.clone())
+                .expect("valid JSON fixture"),
+            &serde_json::from_value::<JsonValue>(different_type.clone())
+                .expect("valid JSON fixture")
         ),
         Err(ConformanceError::InvalidSdJwtProfile)
     );
@@ -169,8 +171,8 @@ fn rejects_invalid_pid_formats_date_encodings_and_duplicate_elements() {
     ] {
         assert_eq!(
             project_sd_jwt_pid(
-                &LegacyJsonValue::from_json_value(&claims),
-                &LegacyJsonValue::from_json_value(&claims)
+                &serde_json::from_value::<JsonValue>(claims.clone()).expect("valid JSON fixture"),
+                &serde_json::from_value::<JsonValue>(claims.clone()).expect("valid JSON fixture")
             ),
             Err(ConformanceError::InvalidPidClaimEncoding)
         );
@@ -204,8 +206,8 @@ fn rejects_invalid_pid_formats_date_encodings_and_duplicate_elements() {
 fn normalized_pid_round_trips_binary_and_protojson_without_exposing_debug_values() {
     let source: Value = json!({"vct": EU_PID_SD_JWT_VCT,"family_name":"A private surname","picture":"","date_of_issuance":"2015-07-01"});
     let definition = project_sd_jwt_pid(
-        &LegacyJsonValue::from_json_value(&source),
-        &LegacyJsonValue::from_json_value(&source),
+        &serde_json::from_value::<JsonValue>(source.clone()).expect("valid JSON fixture"),
+        &serde_json::from_value::<JsonValue>(source.clone()).expect("valid JSON fixture"),
     )
     .expect("normalized credential");
     let wire = Zeroizing::new(
@@ -321,7 +323,7 @@ fn normalizes_pid_from_authenticated_mdoc_and_sd_jwt_receipts() {
         .into(),
     );
     let issued = issue_sd_jwt(SdJwtIssuanceInput {
-        claims: reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&json!({"iss":"https://issuer.example", "vct": EU_PID_SD_JWT_VCT, "given_name": MANDATORY_NAME})),
+        claims: serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(json!({"iss":"https://issuer.example", "vct": EU_PID_SD_JWT_VCT, "given_name": MANDATORY_NAME})).expect("valid JSON fixture"),
         issuer_jwk: &jwk,
         issuer_private_key: &issuer_secret,
         policy: SdJwtIssuancePolicy::default(),
@@ -343,8 +345,8 @@ fn normalizes_pid_from_authenticated_mdoc_and_sd_jwt_receipts() {
 fn preserves_omitted_birth_year_and_formatted_address_line_breaks() {
     let sd_claims = json!({"vct": EU_PID_SD_JWT_VCT, "birthdate":"0000-02-29", "address":{"formatted":"18 Example Road\r\nDelft"}});
     let pid = project_sd_jwt_pid(
-        &LegacyJsonValue::from_json_value(&sd_claims),
-        &LegacyJsonValue::from_json_value(&sd_claims),
+        &serde_json::from_value::<JsonValue>(sd_claims.clone()).expect("valid JSON fixture"),
+        &serde_json::from_value::<JsonValue>(sd_claims.clone()).expect("valid JSON fixture"),
     )
     .expect("partial birth date and multi-line address");
     assert!(

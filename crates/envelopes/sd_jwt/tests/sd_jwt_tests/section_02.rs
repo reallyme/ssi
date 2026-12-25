@@ -40,7 +40,7 @@ fn verify_sd_jwt_validates_key_binding_jwt() {
     let disclosure = create_object_property_disclosure(
         "MDEyMzQ1Njc4OWFiY2RlZg",
         "given_name",
-        LegacyJsonValue::from_json_value(&json!("Max")),
+        claim_fixture(json!("Max")),
     )
     .expect("disclosure");
     let digest =
@@ -183,7 +183,7 @@ fn verify_sd_jwt_validates_key_binding_jwt() {
     assert_eq!(
         verified
             .key_binding_payload()
-            .map(LegacyJsonValue::to_json_value)
+            .map(serde_json::to_value).transpose().expect("serializable JSON fixture")
             .as_ref(),
         Some(&kb_payload)
     );
@@ -453,7 +453,7 @@ fn build_key_binding_jwt_builds_verifiable_kb_jwt() {
     let disclosure = create_object_property_disclosure(
         "MDEyMzQ1Njc4OWFiY2RlZg",
         "given_name",
-        LegacyJsonValue::from_json_value(&json!("Max")),
+        claim_fixture(json!("Max")),
     )
     .expect("disclosure");
     let digest =
@@ -513,7 +513,7 @@ fn build_key_binding_jwt_builds_verifiable_kb_jwt() {
     assert_eq!(verified.key_binding_jwt(), Some(kb_jwt.as_str()));
     let payload = verified
         .key_binding_payload()
-        .and_then(LegacyJsonValue::as_object)
+        .and_then(JsonValue::as_object)
         .expect("verified KB-JWT payload is an object");
     assert_eq!(
         payload
@@ -526,7 +526,7 @@ fn build_key_binding_jwt_builds_verifiable_kb_jwt() {
         verified
             .key_binding_payload()
             .and_then(|payload| payload.get("nonce"))
-            .and_then(LegacyJsonValue::as_str),
+            .and_then(JsonValue::as_str),
         Some("nonce-123")
     );
 

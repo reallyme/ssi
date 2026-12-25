@@ -11,7 +11,7 @@ pub struct DpopHeader {
     /// JOSE signing algorithm.
     pub alg: String,
     /// Public JWK for the proof key.
-    pub jwk: reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue,
+    pub jwk: reallyme_ssi_proto::generated::json::JsonValue,
 }
 
 /// DPoP proof claims.

@@ -2,12 +2,12 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Borrowed schema decoding retains legacy JSON admission without owned maps.
+//! Borrowed schema decoding preserves JSON types without owned maps.
 
 #![cfg(feature = "generated")]
 #![allow(clippy::unwrap_used)]
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize, PartialEq)]
@@ -28,7 +28,7 @@ enum Choice {
 
 fn compare<T: serde::de::DeserializeOwned + PartialEq + core::fmt::Debug>(input: &[u8]) {
     let native: serde_json::Value = serde_json::from_slice(input).unwrap();
-    let guarded: LegacyJsonValue = serde_json::from_slice(input).unwrap();
+    let guarded: JsonValue = serde_json::from_slice(input).unwrap();
     let expected = T::deserialize(&native);
     let actual = T::deserialize(&guarded);
     assert_eq!(actual.is_ok(), expected.is_ok());
@@ -75,7 +75,7 @@ fn borrowed_schema_bridge_preserves_numbers_null_and_container_consumption() {
         compare::<Choice>(input);
     }
     let input = br#"{"text":"borrowed","maybe":null,"numbers":[0,18446744073709551615]}"#;
-    let guarded: LegacyJsonValue = serde_json::from_slice(input).unwrap();
+    let guarded: JsonValue = serde_json::from_slice(input).unwrap();
     let decoded = Record::deserialize(&guarded).unwrap();
     assert_eq!(decoded.text, "borrowed");
     assert_eq!(decoded.maybe, None);
@@ -89,24 +89,24 @@ fn borrowed_schema_bridge_preserves_numbers_null_and_container_consumption() {
         r#"{"value":1,"\u0076alue":2}"#,
         r#"[{"nested":{"a":1,"a":2}}]"#,
     ] {
-        assert!(serde_json::from_str::<LegacyJsonValue>(duplicate).is_err());
+        assert!(serde_json::from_str::<JsonValue>(duplicate).is_err());
     }
     compare::<std::collections::BTreeMap<String, u32>>(br#"{"value":1,"other":2}"#);
-    let float: LegacyJsonValue = serde_json::from_str("1.0").unwrap();
+    let float: JsonValue = serde_json::from_str("1.0").unwrap();
     assert_eq!(float.as_u64(), None);
 }
 
 mod codec_projection {
-    use super::LegacyJsonValue;
+    use super::JsonValue;
     use reallyme_codec_proto::generated::proto::reallyme::codec::v1::{
         codec_json_value::Kind, CodecErrorReason as Reason, CodecJsonArray, CodecJsonDecodeResult,
         CodecJsonMember, CodecJsonObject, CodecJsonValue,
     };
 
-    fn project(kind: Kind) -> Result<LegacyJsonValue, Reason> {
+    fn project(kind: Kind) -> Result<JsonValue, Reason> {
         let decoded =
             CodecJsonDecodeResult::default().with_value(CodecJsonValue::default().with_kind(kind));
-        LegacyJsonValue::try_from(&decoded)
+        JsonValue::try_from(&decoded)
     }
 
     #[test]
@@ -114,12 +114,14 @@ mod codec_projection {
         let number = |text: &str| project(Kind::NumberText(text.to_owned().into())).unwrap();
         assert_eq!(number("18446744073709551615").as_u64(), Some(u64::MAX));
         assert_eq!(
-            number("-9223372036854775808").to_json_value().as_i64(),
+            serde_json::to_value(number("-9223372036854775808"))
+                .unwrap()
+                .as_i64(),
             Some(i64::MIN)
         );
         assert_eq!(number("1.0").as_u64(), None);
-        assert!(number("-0")
-            .to_json_value()
+        assert!(serde_json::to_value(number("-0"))
+            .unwrap()
             .as_f64()
             .unwrap()
             .is_sign_negative());
@@ -131,8 +133,27 @@ mod codec_projection {
     }
 
     #[test]
+    fn integer_overflow_never_falls_back_to_a_rounded_identifier() {
+        for text in ["18446744073709551616", "-9223372036854775809"] {
+            assert!(project(Kind::NumberText(text.to_owned().into())).is_err());
+        }
+    }
+
+    #[test]
+    fn oversized_containers_are_rejected_before_projecting_children() {
+        let mut array = CodecJsonArray::default();
+        for _ in 0..=65_536 {
+            array.values.push(CodecJsonValue::default());
+        }
+        assert!(matches!(
+            project(Kind::ArrayValue(Box::new(array))),
+            Err(Reason::CODEC_ERROR_REASON_CANONICAL_JSON_ENTRY_LIMIT)
+        ));
+    }
+
+    #[test]
     fn missing_fields_and_duplicate_members_are_not_projected() {
-        assert!(LegacyJsonValue::try_from(&CodecJsonDecodeResult::default()).is_err());
+        assert!(JsonValue::try_from(&CodecJsonDecodeResult::default()).is_err());
         let mut object = CodecJsonObject::default();
         object
             .members
@@ -173,22 +194,60 @@ mod codec_projection {
 
 #[test]
 fn constructed_objects_cannot_serialize_missing_or_ambiguous_members() {
-    use reallyme_ssi_proto::generated::legacy_json::{
-        legacy_json_value::Kind, LegacyJsonMember, LegacyJsonObject,
-    };
+    use reallyme_ssi_proto::generated::json::{json_value::Kind, JsonMember, JsonObject};
     for missing in [true, false] {
-        let mut object = LegacyJsonObject::default();
-        let entry = LegacyJsonMember::default().with_name("claim");
+        let mut object = JsonObject::default();
+        let entry = JsonMember::default().with_name("claim");
         if missing {
             object.members.push(entry);
         } else {
-            let value = LegacyJsonValue::default().with_kind(Kind::NullValue(true));
+            let value = JsonValue::default().with_kind(Kind::NullValue(true));
             let member = entry.with_value(value);
             object.members.push(member.clone());
             object.members.push(member);
         }
-        let value = LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object)));
+        let value = JsonValue::default().with_kind(Kind::ObjectValue(Box::new(object)));
         assert!(serde_json::to_vec(&value).is_err());
         assert!(std::collections::BTreeMap::<String, Option<bool>>::deserialize(&value).is_err());
     }
+}
+
+#[test]
+fn malformed_scalars_cannot_be_coerced_to_null() {
+    use reallyme_ssi_proto::generated::json::json_value::Kind;
+    for value in [
+        JsonValue::default(),
+        JsonValue::default().with_kind(Kind::NullValue(false)),
+        JsonValue::default().with_kind(Kind::RealValue(f64::NAN)),
+        JsonValue::default().with_kind(Kind::RealValue(f64::INFINITY)),
+        JsonValue::default().with_kind(Kind::RealValue(f64::NEG_INFINITY)),
+    ] {
+        assert!(serde_json::to_vec(&value).is_err());
+        assert!(Option::<f64>::deserialize(&value).is_err());
+        assert!(JsonValue::deserialize(&value).is_err());
+    }
+    let null = JsonValue::default().with_kind(Kind::NullValue(true));
+    assert_eq!(serde_json::to_vec(&null).unwrap(), b"null");
+    assert_eq!(Option::<f64>::deserialize(&null).unwrap(), None);
+}
+
+#[test]
+fn ambiguous_names_cannot_be_read_or_modified_by_key() {
+    use reallyme_ssi_proto::generated::json::{JsonMember, JsonObject};
+    let mut object = JsonObject::default();
+    for text in ["first", "second"] {
+        object.members.push(
+            JsonMember::default()
+                .with_name("id")
+                .with_value(JsonValue::from(text.to_owned())),
+        );
+    }
+    let original = object.clone();
+    assert!(object.get("id").is_none());
+    assert!(object.get_mut("id").is_none());
+    assert!(object.remove("id").is_none());
+    assert!(object
+        .insert("id".to_owned(), JsonValue::from("third".to_owned()))
+        .is_none());
+    assert_eq!(object, original);
 }

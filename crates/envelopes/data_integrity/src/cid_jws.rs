@@ -34,20 +34,20 @@ struct Suite {
 
 impl Suite {
     fn protected_header(&self) -> Result<reallyme_ssi_proto::GuardedBytes, Error> {
-        use reallyme_ssi_proto::generated::legacy_json::{
-            legacy_json_value::Kind, LegacyJsonMember, LegacyJsonObject, LegacyJsonValue,
+        use reallyme_ssi_proto::generated::json::{
+            json_value::Kind, JsonMember, JsonObject, JsonValue,
         };
         // The CID suites extend the ES256-only attestation profile. Keep
         // admission closed to the suite selected by the caller.
         let algorithm =
-            LegacyJsonValue::default().with_kind(Kind::StringValue(self.algorithm_label.into()));
-        let mut header = LegacyJsonObject::default();
+            JsonValue::default().with_kind(Kind::StringValue(self.algorithm_label.into()));
+        let mut header = JsonObject::default();
         header.members.push(
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name("alg".to_owned())
                 .with_value(algorithm),
         );
-        let value = LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(header)));
+        let value = JsonValue::default().with_kind(Kind::ObjectValue(Box::new(header)));
         identity_core_primitives::encode_json::encode_guarded_json_with_limit(&value, 256)
             .map_err(|_| Error::InvalidInput)
     }

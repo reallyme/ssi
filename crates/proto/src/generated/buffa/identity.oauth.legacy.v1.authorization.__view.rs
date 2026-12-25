@@ -2053,7 +2053,7 @@ pub struct LegacyDpopHeaderView<'a> {
     pub alg: &'a str,
     /// Field 3: `jwk`
     pub jwk: ::buffa::MessageFieldView<
-        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+        crate::generated::json::__buffa::view::JsonValueView<'a>,
     >,
 }
 impl<'a> ::core::fmt::Debug for LegacyDpopHeaderView<'a> {
@@ -2071,7 +2071,7 @@ impl<'a> ::buffa::sensitive::Zeroize for LegacyDpopHeaderView<'a> {
             T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
         >() {}
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+            crate::generated::json::__buffa::view::JsonValueView<'a>,
         >();
         ::buffa::sensitive::reset_copy(&mut self.typ);
         ::buffa::sensitive::reset_copy(&mut self.alg);
@@ -2142,11 +2142,11 @@ impl<'a> ::buffa::MessageView<'a> for LegacyDpopHeaderView<'a> {
                     ::core::option::Option::None => {
                         ctx.register_element_memory(
                             ::core::mem::size_of::<
-                                crate::generated::legacy_json::__buffa::view::LegacyJsonValueView,
+                                crate::generated::json::__buffa::view::JsonValueView,
                             >(),
                         )?;
                         view.jwk = ::buffa::MessageFieldView::set(
-                            <crate::generated::legacy_json::__buffa::view::LegacyJsonValueView as ::buffa::MessageView>::decode_view_ctx(
+                            <crate::generated::json::__buffa::view::JsonValueView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -2187,8 +2187,8 @@ impl<'a> ::buffa::MessageView<'a> for LegacyDpopHeaderView<'a> {
         __owned.jwk = match self.jwk.as_option() {
             ::core::option::Option::Some(v) => {
                 ::buffa::MessageField::<
-                    crate::generated::legacy_json::LegacyJsonValue,
-                    ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                    crate::generated::json::JsonValue,
+                    ::buffa::Inline<crate::generated::json::JsonValue>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             ::core::option::Option::None => ::buffa::MessageField::none(),
@@ -2448,7 +2448,7 @@ impl<'a> ::buffa::MessageName for LegacyClientAttestationBindingClaimsView<'a> {
 pub struct LegacyClientAttestationConfirmationView<'a> {
     /// Field 1: `jwk`
     pub jwk: ::buffa::MessageFieldView<
-        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+        crate::generated::json::__buffa::view::JsonValueView<'a>,
     >,
     #[doc(hidden)]
     pub __buffa_phantom: ::core::marker::PhantomData<&'a ()>,
@@ -2466,7 +2466,7 @@ impl<'a> ::buffa::sensitive::Zeroize for LegacyClientAttestationConfirmationView
             T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
         >() {}
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+            crate::generated::json::__buffa::view::JsonValueView<'a>,
         >();
         ::buffa::sensitive::Zeroize::zeroize(&mut self.jwk);
     }
@@ -2522,11 +2522,11 @@ impl<'a> ::buffa::MessageView<'a> for LegacyClientAttestationConfirmationView<'a
                     ::core::option::Option::None => {
                         ctx.register_element_memory(
                             ::core::mem::size_of::<
-                                crate::generated::legacy_json::__buffa::view::LegacyJsonValueView,
+                                crate::generated::json::__buffa::view::JsonValueView,
                             >(),
                         )?;
                         view.jwk = ::buffa::MessageFieldView::set(
-                            <crate::generated::legacy_json::__buffa::view::LegacyJsonValueView as ::buffa::MessageView>::decode_view_ctx(
+                            <crate::generated::json::__buffa::view::JsonValueView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -2567,8 +2567,8 @@ impl<'a> ::buffa::MessageView<'a> for LegacyClientAttestationConfirmationView<'a
         __owned.jwk = match self.jwk.as_option() {
             ::core::option::Option::Some(v) => {
                 ::buffa::MessageField::<
-                    crate::generated::legacy_json::LegacyJsonValue,
-                    ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                    crate::generated::json::JsonValue,
+                    ::buffa::Inline<crate::generated::json::JsonValue>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             ::core::option::Option::None => ::buffa::MessageField::none(),

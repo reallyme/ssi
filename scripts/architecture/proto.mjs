@@ -96,7 +96,12 @@ export function protoFindings(index, repositoryFiles, policy) {
       findings.push({ rule: "schema-coverage", path, symbol: path, reason: "missing-descriptor" });
       continue;
     }
-    packages.add(file.package);
+    // Options customize other messages at generation time. A file defining
+    // only descriptor options contributes no runtime Rust module.
+    const optionsOnly = file.extension?.length && !file.messageType?.length &&
+      !file.enumType?.length && !file.service?.length &&
+      file.extension.every(({ extendee }) => /^\.google\.protobuf\.[A-Za-z]+Options$/u.test(extendee));
+    if (!optionsOnly) packages.add(file.package);
     if (file.service?.length) findings.push({ rule: "schema-ownership", path, symbol: file.package, reason: "service-in-neutral-schema" });
   }
   for (const name of packages) {

@@ -185,15 +185,11 @@ fn sd_jwt_vp_verifies_successfully() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(serde_json::json!(42)).unwrap(),
     );
     claims.insert(
         "country".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!("US"),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(serde_json::json!("US")).unwrap(),
     );
 
     let mut rng = OsSaltRng;
@@ -444,9 +440,7 @@ fn sd_jwt_vp_fails_if_claim_value_tampered() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(serde_json::json!(42)).unwrap(),
     );
 
     let mut rng = OsSaltRng;
@@ -502,15 +496,11 @@ fn sd_jwt_vp_rejects_unbounded_or_inconsistent_merkle_disclosures() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(serde_json::json!(42)).unwrap(),
     );
     claims.insert(
         "country".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!("US"),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(serde_json::json!("US")).unwrap(),
     );
     let mut rng = OsSaltRng;
     let mut issued = issue_credential(
@@ -618,9 +608,7 @@ fn sd_jwt_vp_fails_if_sd_jwt_is_expired() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(serde_json::json!(42)).unwrap(),
     );
 
     let mut rng = OsSaltRng;

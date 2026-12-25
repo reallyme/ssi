@@ -62,9 +62,10 @@ fn signed_encoding_separates_identical_openings_and_legacy_withholds_values() {
             input,
             &BTreeMap::from([(
                 "example".to_owned(),
-                reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                    &serde_json::json!({"t":"boolean", "v":true}),
-                ),
+                serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+                    serde_json::json!({"t":"boolean", "v":true}),
+                )
+                .unwrap(),
             )]),
             CryptoAlgorithm::Ed25519,
             &private_key,

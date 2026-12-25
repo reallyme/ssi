@@ -120,7 +120,8 @@ fn did_json_and_key_temporaries_wipe_on_success_and_validation_failure() {
         bytes_to_base64url(&serde_json::to_vec(&value).unwrap())
     );
     let value =
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&value);
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(value.clone())
+            .unwrap();
     assert_eq!(
         releases(|| assert_eq!(generate_did_jwk(&value).unwrap(), expected)),
         0

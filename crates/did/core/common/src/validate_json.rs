@@ -5,7 +5,7 @@
 //! Validate untrusted JSON before a last-member-wins value parser can erase ambiguity.
 
 use reallyme_codec::json::{decode, CodecJsonLimits};
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use thiserror::Error;
 
 const MAX_BYTES: u64 = 1_048_576;
@@ -35,13 +35,13 @@ fn validate_json_impl(bytes: &[u8]) -> Result<(), JsonBoundaryError> {
         .map_err(|_| JsonBoundaryError::invalid_document())
 }
 
-fn decode_guarded_json_impl(bytes: &[u8]) -> Result<LegacyJsonValue, JsonBoundaryError> {
+fn decode_guarded_json_impl(bytes: &[u8]) -> Result<JsonValue, JsonBoundaryError> {
     let decoded =
         decode(bytes, Some(&limits())).map_err(|_| JsonBoundaryError::invalid_document())?;
-    LegacyJsonValue::try_from(&decoded).map_err(|_| JsonBoundaryError::invalid_document())
+    JsonValue::try_from(&decoded).map_err(|_| JsonBoundaryError::invalid_document())
 }
 
-fn decode_ordered_document_impl(bytes: &[u8]) -> Result<LegacyJsonValue, JsonBoundaryError> {
+fn decode_ordered_document_impl(bytes: &[u8]) -> Result<JsonValue, JsonBoundaryError> {
     let mut document = decode_guarded_json(bytes)?;
     sort_document(&mut document)?;
     Ok(document)
@@ -49,8 +49,8 @@ fn decode_ordered_document_impl(bytes: &[u8]) -> Result<LegacyJsonValue, JsonBou
 
 // Only traverse trees bounded by Codec. Move members between wiping owners
 // through sorted references so object equality is independent of input order.
-fn sort_document(value: &mut LegacyJsonValue) -> Result<(), JsonBoundaryError> {
-    use reallyme_ssi_proto::generated::legacy_json::legacy_json_value::Kind;
+fn sort_document(value: &mut JsonValue) -> Result<(), JsonBoundaryError> {
+    use reallyme_ssi_proto::generated::json::json_value::Kind;
     match value.kind.as_mut() {
         Some(Kind::ArrayValue(array)) => {
             for child in &mut array.values {

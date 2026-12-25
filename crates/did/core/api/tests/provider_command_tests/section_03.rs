@@ -346,9 +346,7 @@ fn provider_update_rejects_malformed_patch_before_result_validation() {
                 id: "#invalid-null-endpoint".into(),
                 service_type: "LinkedDomains".into(),
                 service_endpoint:
-                    reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                        &serde_json::Value::Null,
-                    ),
+                    serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(serde_json::Value::Null).unwrap(),
             }]),
             also_known_as: None,
             hardware_bound: None,

@@ -75,9 +75,10 @@ fn root_facade_issues_typed_credential_without_parallel_json_transport() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "family_name".to_owned(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!("Doe"),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!("Doe"),
+        )
+        .unwrap(),
     );
 
     let request = IssueCredentialRequest {

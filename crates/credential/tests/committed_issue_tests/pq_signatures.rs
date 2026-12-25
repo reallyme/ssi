@@ -68,9 +68,10 @@ fn committed_post_quantum_issuance_verifies_each_parameter_set() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!(42),
+        )
+        .unwrap(),
     );
 
     for (key_algorithm, algorithm) in SUITES {
@@ -173,9 +174,10 @@ fn committed_post_quantum_issuance_rejects_a_foreign_signing_key() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!(42),
+        )
+        .unwrap(),
     );
 
     for (key_algorithm, algorithm) in [

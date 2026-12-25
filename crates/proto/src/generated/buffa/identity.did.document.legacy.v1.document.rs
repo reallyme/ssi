@@ -1372,10 +1372,10 @@ pub struct LegacyService {
     #[serde(rename = "type")]
     pub service_type: crate::GuardedJsonString,
     /// Field 3: `service_endpoint`
-    #[serde(deserialize_with = "crate::legacy_json_value::deserialize_required")]
+    #[serde(deserialize_with = "crate::json_value::deserialize_required")]
     pub service_endpoint: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonValue,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+        crate::generated::json::JsonValue,
+        ::buffa::Inline<crate::generated::json::JsonValue>,
     >,
 }
 impl ::core::fmt::Debug for LegacyService {
@@ -1424,8 +1424,8 @@ impl LegacyService {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonValue,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                crate::generated::json::JsonValue,
+                ::buffa::Inline<crate::generated::json::JsonValue>,
             >,
         >,
     ) -> Self {
@@ -1440,7 +1440,7 @@ const _: fn() = || {
     >() {}
     __requires_wipe_owner::<crate::GuardedJsonString>();
     __requires_wipe_owner::<crate::GuardedJsonString>();
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonValue>();
+    __requires_wipe_owner::<crate::generated::json::JsonValue>();
 };
 impl ::buffa::sensitive::Zeroize for LegacyService {
     fn zeroize(&mut self) {

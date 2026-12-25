@@ -11,7 +11,7 @@ struct AcceptCredentialStatus;
 impl reallyme_sd_jwt::SdJwtCredentialStatusVerifier for AcceptCredentialStatus {
     fn verify_status(
         &self,
-        status: &LegacyJsonValue,
+        status: &JsonValue,
         _now_unix: u64,
     ) -> Result<(), SdJwtEnvelopeError> {
         if status.get("status_list").is_some() {
@@ -46,7 +46,7 @@ fn credential_status_claim_requires_an_injected_verifier() {
     let mut salts = DeterministicSaltSource::new();
     let issued = issue_sd_jwt(
         SdJwtIssuanceInput {
-            claims: LegacyJsonValue::from_json_value(&json!({
+            claims: claim_fixture(json!({
                 "iss": RECEIPT_ISSUER,
                 "vct": RECEIPT_VCT,
                 "iat": RECEIPT_NOW,
@@ -140,7 +140,7 @@ fn issue_credential_with_disclosure_policy(
     let mut salt_source = DeterministicSaltSource::new();
     issue_sd_jwt(
         SdJwtIssuanceInput {
-            claims: LegacyJsonValue::from_json_value(&Value::Object(claims)),
+            claims: claim_fixture(Value::Object(claims)),
             issuer_jwk: &issuer.jwk,
             issuer_private_key: &issuer.private,
             policy: SdJwtIssuancePolicy {
@@ -236,9 +236,8 @@ fn receipt_verifier_authenticates_disclosures_claims_and_holder_binding() {
     .expect("valid receipt");
 
     assert_eq!(
-        receipt
-            .resolved_payload()
-            .to_json_value()
+        serde_json::to_value(receipt
+            .resolved_payload()).expect("serializable JSON fixture")
             .get("given_name")
             .and_then(Value::as_str),
         Some("ALICE")
@@ -289,9 +288,8 @@ fn stored_credential_verifier_accepts_old_but_unexpired_credentials() {
     )
     .expect("old unexpired credential remains presentable");
     assert_eq!(
-        verified
-            .resolved_payload()
-            .to_json_value()
+        serde_json::to_value(verified
+            .resolved_payload()).expect("serializable JSON fixture")
             .get("given_name")
             .and_then(Value::as_str),
         Some("ALICE")

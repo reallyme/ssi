@@ -7,7 +7,7 @@
 #![cfg(not(target_arch = "wasm32"))]
 #![allow(unsafe_code, clippy::unwrap_used)]
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::{
@@ -190,7 +190,7 @@ fn verification_keeps_wiping_owners_through_rejection_and_success() {
     let disclosure = create_object_property_disclosure(
         SALT,
         "claim",
-        LegacyJsonValue::from_json_value(&serde_json::json!(MARKER)),
+        serde_json::from_value::<JsonValue>(serde_json::json!(MARKER)).unwrap(),
     )
     .unwrap();
     let encoded = disclosure.encoded().to_owned();
@@ -200,7 +200,7 @@ fn verification_keeps_wiping_owners_through_rejection_and_success() {
     assert_eq!(
         releases(|| {
             result = process_sd_jwt_payload(
-                LegacyJsonValue::from_json_value(&payload),
+                serde_json::from_value::<JsonValue>(payload.clone()).unwrap(),
                 std::slice::from_ref(&encoded),
                 SdJwtProcessingPolicy::default(),
             )
@@ -218,7 +218,7 @@ fn verification_keeps_wiping_owners_through_rejection_and_success() {
     let disclosure = create_object_property_disclosure(
         SALT,
         MARKER,
-        LegacyJsonValue::from_json_value(&serde_json::json!(MARKER)),
+        serde_json::from_value::<JsonValue>(serde_json::json!(MARKER)).unwrap(),
     )
     .unwrap();
     let digest = digest_disclosure(disclosure.encoded(), SdJwtHashAlgorithm::Sha256).unwrap();
@@ -257,7 +257,7 @@ fn verification_keeps_wiping_owners_through_rejection_and_success() {
                 result = create_object_property_disclosure(
                     salt,
                     name,
-                    LegacyJsonValue::from_json_value(&value),
+                    serde_json::from_value::<JsonValue>(value.clone()).unwrap(),
                 )
                 .err();
             }),
@@ -269,9 +269,11 @@ fn verification_keeps_wiping_owners_through_rejection_and_success() {
         let value = serde_json::json!([MARKER, MARKER.repeat(64)]);
         assert_eq!(
             releases(|| {
-                result =
-                    create_array_element_disclosure(salt, LegacyJsonValue::from_json_value(&value))
-                        .err();
+                result = create_array_element_disclosure(
+                    salt,
+                    serde_json::from_value::<JsonValue>(value.clone()).unwrap(),
+                )
+                .err();
             }),
             0
         );
@@ -294,7 +296,8 @@ fn verification_keeps_wiping_owners_through_rejection_and_success() {
         }
     }
     let input = SdJwtIssuanceInput {
-        claims: LegacyJsonValue::from_json_value(&serde_json::json!({"a":MARKER,"b":MARKER})),
+        claims: serde_json::from_value::<JsonValue>(serde_json::json!({"a":MARKER,"b":MARKER}))
+            .unwrap(),
         issuer_jwk: &jwk,
         issuer_private_key: &private,
         policy: SdJwtIssuancePolicy {

@@ -6,7 +6,7 @@ syntax = "proto3";
 
 package identity.did.document.legacy.v1;
 
-import "identity/json/legacy/v1/value.proto";
+import "identity/json/v1/value.proto";
 
 option java_multiple_files = true;
 option java_package = "me.really.identity.did.document.legacy.v1";
@@ -54,7 +54,7 @@ message LegacyVerificationMethod {
 message LegacyService {
   string id = 1 [debug_redact = true];
   string service_type = 2 [debug_redact = true];
-  identity.json.legacy.v1.LegacyJsonValue service_endpoint = 3 [debug_redact = true];
+  identity.json.v1.JsonValue service_endpoint = 3 [debug_redact = true];
 }
 
 message LegacyUpdatePolicy {

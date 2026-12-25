@@ -5,7 +5,7 @@
 
 /// Inserts a validated Me Profile Merkle binding without replacing an existing claim.
 pub fn insert_me_profile_merkle_binding(
-    payload: &mut LegacyJsonObject,
+    payload: &mut JsonObject,
     binding: &MeProfileMerkleBinding,
 ) -> Result<(), IetfSdJwtVcError> {
     insert_me_profile_merkle_binding_impl(payload, binding)
@@ -13,7 +13,7 @@ pub fn insert_me_profile_merkle_binding(
 
 /// Extracts and validates a Me Profile Merkle binding from an authenticated payload.
 pub fn extract_me_profile_merkle_binding(
-    payload: &LegacyJsonObject,
+    payload: &JsonObject,
 ) -> Result<Option<MeProfileMerkleBinding>, IetfSdJwtVcError> {
     extract_me_profile_merkle_binding_impl(payload)
 }
@@ -25,7 +25,7 @@ pub fn extract_me_profile_merkle_binding(
 ///  check before accepting Merkle openings or ZK proofs derived from the
 ///  credential's committed claim set.
 pub fn verify_me_profile_merkle_binding(
-    payload: &LegacyJsonObject,
+    payload: &JsonObject,
     expected_merkle_root: &[u8],
     expected_commitment_alg: &str,
 ) -> Result<MeProfileMerkleBinding, IetfSdJwtVcError> {

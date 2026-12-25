@@ -13,5 +13,5 @@ pub struct SdJwtDisclosure {
     /// Object-property name authenticated by this disclosure.
     pub key: String,
     /// JSON value revealed by the disclosure.
-    pub value: LegacyJsonValue,
+    pub value: JsonValue,
 }

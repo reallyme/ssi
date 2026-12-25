@@ -4,7 +4,7 @@
 
 //! Pure did:web DID-document parsing and validation.
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::error::{DidWebError, DidWebErrorReason, DidWebJsonLdError};
@@ -30,12 +30,12 @@ include!("generated/document_providers_api.rs");
 include!("generated/document_methods_api.rs");
 
 impl DidWebDocument {
-    fn as_json_impl(&self) -> &LegacyJsonValue {
+    fn as_json_impl(&self) -> &JsonValue {
         &self.value
     }
 
     fn id_impl(&self) -> Option<&str> {
-        self.value.get("id").and_then(LegacyJsonValue::as_str)
+        self.value.get("id").and_then(JsonValue::as_str)
     }
 
     fn as_bytes_impl(&self) -> &[u8] {

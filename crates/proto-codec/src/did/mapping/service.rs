@@ -5,9 +5,8 @@
 use buffa::MessageField;
 use buffa_types::sensitive::{__buffa::oneof::value::Kind, ListValue, Value};
 use reallyme_did_types::Service as JsonService;
-use reallyme_ssi_proto::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind as JsonKind, LegacyJsonArray, LegacyJsonMember,
-    LegacyJsonObject, LegacyJsonValue,
+use reallyme_ssi_proto::generated::json::{
+    __buffa::oneof::json_value::Kind as JsonKind, JsonArray, JsonMember, JsonObject, JsonValue,
 };
 use reallyme_ssi_proto::generated::proto::meid::did::v1::Service as PbService;
 use zeroize::Zeroizing;
@@ -52,7 +51,7 @@ fn service_from_proto_impl(p: &PbService) -> Result<JsonService, DidProtoCodecEr
         .as_option()
         .map(|value| endpoint_projection(value, MAX_ENDPOINT_DEPTH))
         .transpose()?
-        .unwrap_or_else(|| LegacyJsonValue::default().with_kind(JsonKind::NullValue(true)));
+        .unwrap_or_else(|| JsonValue::default().with_kind(JsonKind::NullValue(true)));
     Ok(JsonService {
         id: p.id.as_ref().to_owned(),
         service_type: p.r#type.as_ref().to_owned(),
@@ -63,7 +62,7 @@ fn service_from_proto_impl(p: &PbService) -> Result<JsonService, DidProtoCodecEr
 // Populate nested values directly inside the service's cleanup owner. A later
 // unsupported number can fail without releasing any earlier strings or keys.
 fn json_value_to_proto(
-    value: &LegacyJsonValue,
+    value: &JsonValue,
     output: &mut Value,
     remaining: u8,
 ) -> Result<(), DidProtoCodecError> {
@@ -132,10 +131,7 @@ fn json_value_to_proto(
 
 // Keep the entire partial projection guarded until all nested numeric values
 // have passed validation. No ordinary JSON strings are allocated on rejection.
-fn endpoint_projection(
-    value: &Value,
-    remaining: u8,
-) -> Result<LegacyJsonValue, DidProtoCodecError> {
+fn endpoint_projection(value: &Value, remaining: u8) -> Result<JsonValue, DidProtoCodecError> {
     let invalid = DidProtoCodecError::InvalidServiceEndpoint;
     let kind = match value.kind.as_ref() {
         Some(Kind::NullValue(_)) | None => JsonKind::NullValue(true),
@@ -151,7 +147,7 @@ fn endpoint_projection(
             for value in &list.values {
                 values.push(endpoint_projection(value, child_depth)?);
             }
-            JsonKind::ArrayValue(Box::new(LegacyJsonArray::default().with_values(values)))
+            JsonKind::ArrayValue(Box::new(JsonArray::default().with_values(values)))
         }
         Some(Kind::StructValue(object)) => {
             let child_depth = remaining.checked_sub(1).ok_or(invalid)?;
@@ -161,16 +157,16 @@ fn endpoint_projection(
                 .map_err(|_| invalid)?;
             for (key, item) in &object.fields {
                 members.push(
-                    LegacyJsonMember::default()
+                    JsonMember::default()
                         .with_name(key.as_ref())
                         .with_value(endpoint_projection(item, child_depth)?),
                 );
             }
             members.sort_unstable_by(|a, b| a.name.as_str().cmp(b.name.as_str()));
-            JsonKind::ObjectValue(Box::new(LegacyJsonObject::default().with_members(members)))
+            JsonKind::ObjectValue(Box::new(JsonObject::default().with_members(members)))
         }
     };
-    Ok(LegacyJsonValue::default().with_kind(kind))
+    Ok(JsonValue::default().with_kind(kind))
 }
 
 /// Convert a protobuf double into a JSON number, restoring integer form for

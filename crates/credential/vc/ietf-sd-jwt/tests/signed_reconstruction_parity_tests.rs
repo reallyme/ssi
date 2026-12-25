@@ -19,7 +19,7 @@ use reallyme_sd_jwt::{
     SdJwtVerificationOptions, MAX_SD_JWT_DISCLOSURES, MAX_SD_JWT_PROCESSING_DEPTH,
     MAX_SD_JWT_PROCESSING_NODES,
 };
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use serde_json::{json, Map, Value};
 use zeroize::Zeroizing;
 
@@ -114,7 +114,8 @@ fn assert_credential(
     );
     match expected {
         Ok(expected) => assert_eq!(
-            &verified.expect(case).resolved_payload().to_json_value(),
+            &serde_json::to_value(verified.expect(case).resolved_payload())
+                .expect("serializable JSON fixture"),
             expected,
             "{case}: credential claims"
         ),
@@ -141,7 +142,8 @@ fn assert_envelope(
     let verified = verify_sd_jwt(&compact(artifact), &issuer.jwk, &issuer.public, &options);
     match expected {
         Ok(expected) => assert_eq!(
-            &verified.expect(case).resolved_payload().to_json_value(),
+            &serde_json::to_value(verified.expect(case).resolved_payload())
+                .expect("serializable JSON fixture"),
             expected,
             "{case}: envelope claims"
         ),
@@ -188,9 +190,11 @@ fn disclosed_depth(issuer: &Issuer, depth: usize, slot_depth: usize) -> (SdJwtAr
     let subtree_depth = depth.checked_sub(slot_depth).expect("leaf lies in slot");
     let outer_containers = slot_depth.checked_sub(2).expect("slot lies in an array");
     let disclosed = wrap_mixed(json!("leaf"), subtree_depth);
-    let disclosure =
-        create_array_element_disclosure(SALT, LegacyJsonValue::from_json_value(&disclosed))
-            .expect("encode depth disclosure");
+    let disclosure = create_array_element_disclosure(
+        SALT,
+        serde_json::from_value::<JsonValue>(disclosed.clone()).expect("valid JSON fixture"),
+    )
+    .expect("encode depth disclosure");
     let before = wrap_mixed(json!([{"...": digest(&disclosure)}]), outer_containers);
     let after = wrap_mixed(json!([disclosed]), outer_containers);
     let mut artifact = issuer.sign(claims(json!({"branch": before})));
@@ -350,9 +354,11 @@ fn signed_node_budget_accumulates_issuer_and_revealed_subtrees() {
     const DISCLOSED_LEAVES: usize = 64;
     let issuer = Issuer::new();
     let revealed = Value::Array(vec![Value::Bool(true); DISCLOSED_LEAVES]);
-    let disclosure =
-        create_array_element_disclosure(SALT, LegacyJsonValue::from_json_value(&revealed))
-            .expect("encode node disclosure");
+    let disclosure = create_array_element_disclosure(
+        SALT,
+        serde_json::from_value::<JsonValue>(revealed.clone()).expect("valid JSON fixture"),
+    )
+    .expect("encode node disclosure");
     let fixed_nodes = PAYLOAD_BASE_NODES
         .checked_add(SLOT_NODES)
         .and_then(|count| count.checked_add(above(DISCLOSED_LEAVES)))
@@ -408,8 +414,11 @@ fn signed_disclosure_count_distinguishes_presentation_limit_from_commitment_coun
     let issuer = Issuer::new();
     let disclosures: Vec<_> = (0..above(MAX_SD_JWT_DISCLOSURES))
         .map(|value| {
-            create_array_element_disclosure(SALT, LegacyJsonValue::from_json_value(&json!(value)))
-                .expect("encode slot")
+            create_array_element_disclosure(
+                SALT,
+                serde_json::from_value::<JsonValue>(json!(value)).expect("valid JSON fixture"),
+            )
+            .expect("encode slot")
         })
         .collect();
     let placeholders: Vec<_> = disclosures
@@ -475,23 +484,26 @@ fn signed_sibling_branches_reject_duplicate_commitments_before_leaf_disclosure()
     let object_leaf = create_object_property_disclosure(
         SALT,
         "leaf",
-        LegacyJsonValue::from_json_value(&json!(7)),
+        serde_json::from_value::<JsonValue>(json!(7)).expect("valid JSON fixture"),
     )
     .expect("encode object leaf");
-    let array_leaf =
-        create_array_element_disclosure(SALT, LegacyJsonValue::from_json_value(&json!(7)))
-            .expect("encode array leaf");
+    let array_leaf = create_array_element_disclosure(
+        SALT,
+        serde_json::from_value::<JsonValue>(json!(7)).expect("valid JSON fixture"),
+    )
+    .expect("encode array leaf");
     let object_digest = digest(&object_leaf);
     let left_tree = json!({"_sd": [object_digest]});
     let left = create_object_property_disclosure(
         SALT,
         "left",
-        LegacyJsonValue::from_json_value(&left_tree),
+        serde_json::from_value::<JsonValue>(left_tree.clone()).expect("valid JSON fixture"),
     )
     .expect("encode left");
     let distinct_right = create_array_element_disclosure(
         SALT,
-        LegacyJsonValue::from_json_value(&json!([{"...": digest(&array_leaf)}])),
+        serde_json::from_value::<JsonValue>(json!([{"...": digest(&array_leaf)}]))
+            .expect("valid JSON fixture"),
     )
     .expect("encode right with an independent commitment");
     let mut control = issuer.sign(claims(json!({
@@ -520,9 +532,11 @@ fn signed_sibling_branches_reject_duplicate_commitments_before_leaf_disclosure()
     );
 
     let right_tree = json!([{"...": object_digest}]);
-    let right =
-        create_array_element_disclosure(SALT, LegacyJsonValue::from_json_value(&right_tree))
-            .expect("encode right");
+    let right = create_array_element_disclosure(
+        SALT,
+        serde_json::from_value::<JsonValue>(right_tree.clone()).expect("valid JSON fixture"),
+    )
+    .expect("encode right");
     let issuer_duplicate = issuer.sign(claims(json!({"left": left_tree, "right": [right_tree]})));
     assert_sibling_duplicate("two issuer-visible siblings", &issuer, &issuer_duplicate);
 

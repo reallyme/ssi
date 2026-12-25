@@ -4,13 +4,11 @@
 
 //! Shape validation and borrowed lookup on the generated JSON graph.
 
-use crate::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind, LegacyJsonObject, LegacyJsonValue,
-};
+use crate::generated::json::{__buffa::oneof::json_value::Kind, JsonObject, JsonValue};
 
-include!("generated/legacy_json_deserializer_methods_api.rs");
+include!("generated/json_deserializer_methods_api.rs");
 
-impl LegacyJsonValue {
+impl JsonValue {
     fn is_well_formed_impl(&self, max_depth: u8, max_nodes: usize) -> bool {
         // A protobuf caller can construct states a JSON parser never emits.
         // Limit recursion independently of any caller-supplied resource budget.
@@ -67,7 +65,7 @@ impl LegacyJsonValue {
         self.as_object()?.get(name)
     }
 
-    fn as_object_impl(&self) -> Option<&LegacyJsonObject> {
+    fn as_object_impl(&self) -> Option<&JsonObject> {
         match self.kind.as_ref()? {
             Kind::ObjectValue(object) => Some(object),
             _ => None,
@@ -97,12 +95,25 @@ impl LegacyJsonValue {
     }
 }
 
-impl LegacyJsonObject {
-    fn get_impl(&self, name: &str) -> Option<&LegacyJsonValue> {
-        self.members
+impl JsonObject {
+    // Protobuf callers can bypass the JSON visitor. Never let two callers
+    // select different values for the same name in an ambiguous object.
+    pub(crate) fn unique_index(&self, name: &str) -> Option<usize> {
+        let mut matches = self
+            .members
             .iter()
-            .rev()
-            .find(|member| member.name.as_str() == name)?
+            .enumerate()
+            .filter(|(_, member)| member.name.as_str() == name);
+        let (index, _) = matches.next()?;
+        if matches.next().is_some() {
+            return None;
+        }
+        Some(index)
+    }
+
+    fn get_impl(&self, name: &str) -> Option<&JsonValue> {
+        self.members
+            .get(self.unique_index(name)?)?
             .value
             .as_option()
     }

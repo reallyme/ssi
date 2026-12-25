@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_codec::json::{decode, CodecErrorReason as CodecReason, CodecJsonLimits};
-pub(super) use reallyme_ssi_proto::generated::legacy_json::__buffa::oneof::legacy_json_value::Kind;
-pub(super) use reallyme_ssi_proto::generated::legacy_json::LegacyJsonObject as StrictObject;
-pub(super) use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue as StrictValue;
+pub(super) use reallyme_ssi_proto::generated::json::__buffa::oneof::json_value::Kind;
+pub(super) use reallyme_ssi_proto::generated::json::JsonObject as StrictObject;
+pub(super) use reallyme_ssi_proto::generated::json::JsonValue as StrictValue;
 
 use super::{CatalogueError, CatalogueErrorReason};
 

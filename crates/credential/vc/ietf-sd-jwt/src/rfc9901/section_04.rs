@@ -2,9 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use reallyme_ssi_proto::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind as JsonKind, LegacyJsonArray, LegacyJsonMember,
-    LegacyJsonObject, LegacyJsonValue,
+use reallyme_ssi_proto::generated::json::{
+    __buffa::oneof::json_value::Kind as JsonKind, JsonArray, JsonMember,
+    JsonObject, JsonValue,
 };
 
 const DECOY_ENTROPY_BYTES: usize = 32;
@@ -100,11 +100,11 @@ impl Rfc9901SaltRng for Rfc9901DeterministicSaltRng {
 }
 
 fn transform_value(
-    value: &LegacyJsonValue,
+    value: &JsonValue,
     path: &str,
     ctx: &mut TransformCtx,
     is_root: bool,
-) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
+) -> Result<JsonValue, IetfSdJwtVcError> {
     match (value.as_object(), value.as_array()) {
         (Some(map), _) => transform_object(map, path, ctx, is_root),
         (_, Some(arr)) => transform_array(arr, path, ctx),
@@ -113,12 +113,12 @@ fn transform_value(
 }
 
 fn transform_object(
-    map: &LegacyJsonObject,
+    map: &JsonObject,
     path: &str,
     ctx: &mut TransformCtx,
     is_root: bool,
-) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
-    let mut out = LegacyJsonObject::default();
+) -> Result<JsonValue, IetfSdJwtVcError> {
+    let mut out = JsonObject::default();
     let mut sd_digests = Zeroizing::new(Vec::<String>::new());
 
     for (k, v) in map.entries() {
@@ -129,7 +129,7 @@ fn transform_object(
             // Registered SD-JWT VC claims stay verbatim in the issuer payload;
             // neither the claim nor any nested member becomes disclosable.
             out.members.push(
-                LegacyJsonMember::default()
+                JsonMember::default()
                     .with_name(k.clone())
                     .with_value(v.clone()),
             );
@@ -160,7 +160,7 @@ fn transform_object(
             });
         } else {
             out.members.push(
-                LegacyJsonMember::default()
+                JsonMember::default()
                     .with_name(k.clone())
                     .with_value(transformed_child),
             );
@@ -185,18 +185,18 @@ fn transform_object(
             out.members.push(core::mem::take(member));
         }
     }
-    Ok(LegacyJsonValue::default().with_kind(JsonKind::ObjectValue(Box::new(out))))
+    Ok(JsonValue::default().with_kind(JsonKind::ObjectValue(Box::new(out))))
 }
 
 fn transform_array(
-    arr: &[LegacyJsonValue],
+    arr: &[JsonValue],
     path: &str,
     ctx: &mut TransformCtx,
-) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
+) -> Result<JsonValue, IetfSdJwtVcError> {
     arr.len()
         .checked_add(usize::from(ctx.array_decoys))
         .ok_or(IetfSdJwtVcError::InvalidInput)?;
-    let mut out = LegacyJsonArray::default();
+    let mut out = JsonArray::default();
 
     for (idx, v) in arr.iter().enumerate() {
         let child_path = array_path(path, idx)?;
@@ -236,10 +236,10 @@ fn transform_array(
         out.values.push(carry);
     }
 
-    Ok(LegacyJsonValue::default().with_kind(JsonKind::ArrayValue(Box::new(out))))
+    Ok(JsonValue::default().with_kind(JsonKind::ArrayValue(Box::new(out))))
 }
 
-fn array_digest(digest: String) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
+fn array_digest(digest: String) -> Result<JsonValue, IetfSdJwtVcError> {
     let placeholder = reallyme_ssi_proto::generated::legacy_credential::SdJwtArrayDigest {
         digest: digest.into(),
     };
@@ -302,7 +302,7 @@ fn should_disclose(
 fn encode_object_disclosure(
     rng: &mut dyn Rfc9901SaltRng,
     key: &str,
-    value: &LegacyJsonValue,
+    value: &JsonValue,
 ) -> Result<String, IetfSdJwtVcError> {
     let salt = Zeroizing::new(bytes_to_base64url(&rng.random_bytes(16)?));
     let bytes = crate::disclosure_json::encode(&salt, Some(key), value.clone())?;
@@ -311,7 +311,7 @@ fn encode_object_disclosure(
 
 fn encode_array_disclosure(
     rng: &mut dyn Rfc9901SaltRng,
-    value: &LegacyJsonValue,
+    value: &JsonValue,
 ) -> Result<String, IetfSdJwtVcError> {
     let salt = Zeroizing::new(bytes_to_base64url(&rng.random_bytes(16)?));
     let bytes = crate::disclosure_json::encode(&salt, None, value.clone())?;

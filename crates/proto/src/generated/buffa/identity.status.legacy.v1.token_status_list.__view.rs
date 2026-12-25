@@ -762,7 +762,7 @@ pub struct BitstringVcJwtCredentialView<'a> {
     pub valid_until: &'a str,
     /// Field 7: `credential_subject`
     pub credential_subject: ::buffa::MessageFieldView<
-        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+        crate::generated::json::__buffa::view::JsonValueView<'a>,
     >,
     /// Field 8: `credential_status`
     pub credential_status: ::buffa::MessageFieldView<
@@ -789,7 +789,7 @@ impl<'a> ::buffa::sensitive::Zeroize for BitstringVcJwtCredentialView<'a> {
             T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
         >() {}
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+            crate::generated::json::__buffa::view::JsonValueView<'a>,
         >();
         __requires_view_wipe_owner::<
             super::super::__buffa::view::BitstringVcJwtStatusEntryView<'a>,
@@ -884,11 +884,11 @@ impl<'a> ::buffa::MessageView<'a> for BitstringVcJwtCredentialView<'a> {
                     ::core::option::Option::None => {
                         ctx.register_element_memory(
                             ::core::mem::size_of::<
-                                crate::generated::legacy_json::__buffa::view::LegacyJsonValueView,
+                                crate::generated::json::__buffa::view::JsonValueView,
                             >(),
                         )?;
                         view.credential_subject = ::buffa::MessageFieldView::set(
-                            <crate::generated::legacy_json::__buffa::view::LegacyJsonValueView as ::buffa::MessageView>::decode_view_ctx(
+                            <crate::generated::json::__buffa::view::JsonValueView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -1006,8 +1006,8 @@ impl<'a> ::buffa::MessageView<'a> for BitstringVcJwtCredentialView<'a> {
         __owned.credential_subject = match self.credential_subject.as_option() {
             ::core::option::Option::Some(v) => {
                 ::buffa::MessageField::<
-                    crate::generated::legacy_json::LegacyJsonValue,
-                    ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                    crate::generated::json::JsonValue,
+                    ::buffa::Inline<crate::generated::json::JsonValue>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             ::core::option::Option::None => ::buffa::MessageField::none(),

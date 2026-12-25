@@ -52,7 +52,7 @@ fn object_disclosure(name: &str, value: Value) -> (String, String) {
     let disclosure = create_object_property_disclosure(
         REGRESSION_SALT,
         name,
-        LegacyJsonValue::from_json_value(&value),
+        claim_fixture(value.clone()),
     )
     .expect("disclosure");
     let digest =
@@ -297,7 +297,7 @@ fn issuance_keeps_registered_claims_in_the_issuer_payload() {
         let mut salts = DeterministicSaltSource::new();
         let issued = issue_sd_jwt(
             SdJwtIssuanceInput {
-                claims: LegacyJsonValue::from_json_value(&claims),
+                claims: claim_fixture(claims.clone()),
                 issuer_jwk: &issuer.jwk,
                 issuer_private_key: &issuer.private,
                 policy: SdJwtIssuancePolicy {
@@ -310,7 +310,7 @@ fn issuance_keeps_registered_claims_in_the_issuer_payload() {
         .expect("issuance succeeds");
         for name in ["iss", "vct", "aka_vcts", "exp", "nbf", "cnf", "status"] {
             assert_eq!(
-                issued.issuer_payload.to_json_value().get(name),
+                serde_json::to_value(&issued.issuer_payload).expect("serializable JSON fixture").get(name),
                 claims.get(name),
                 "{name} must stay verbatim in the issuer payload"
             );
@@ -334,7 +334,7 @@ fn issuance_rejects_explicit_paths_into_registered_claims() {
         let mut salts = DeterministicSaltSource::new();
         let error = issue_sd_jwt(
             SdJwtIssuanceInput {
-                claims: LegacyJsonValue::from_json_value(&json!({
+                claims: claim_fixture(json!({
                     "iss": "https://issuer.example",
                     "vct": "https://issuer.example/credentials/example",
                     "aka_vcts": ["urn:example:other"],
@@ -373,7 +373,7 @@ fn processing_rejects_top_level_disclosure_of_registered_claims() {
     ] {
         let (encoded, digest) = object_disclosure(name, json!("value"));
         let error = process_sd_jwt_payload(
-            LegacyJsonValue::from_json_value(&json!({"_sd": [digest], "_sd_alg": "sha-256"})),
+            claim_fixture(json!({"_sd": [digest], "_sd_alg": "sha-256"})),
             &[encoded],
             SdJwtProcessingPolicy::default(),
         )
@@ -386,13 +386,13 @@ fn processing_rejects_top_level_disclosure_of_registered_claims() {
 
     let (encoded, digest) = object_disclosure("exp", json!("nested value"));
     let resolved = process_sd_jwt_payload(
-        LegacyJsonValue::from_json_value(&json!({"passport": {"_sd": [digest]}})),
+        claim_fixture(json!({"passport": {"_sd": [digest]}})),
         &[encoded],
         SdJwtProcessingPolicy::default(),
     )
     .expect("nested members with registered names are ordinary claims");
     assert_eq!(
-        resolved.to_json_value(),
+        serde_json::to_value(&resolved).expect("serializable JSON fixture"),
         json!({"passport": {"exp": "nested value"}})
     );
 }
@@ -414,14 +414,14 @@ fn verify_sd_jwt_rejects_stripped_disclosable_confirmation_key() {
 fn processing_rejects_disclosure_kind_mismatch_and_misplaced_reserved_members() {
     let element = create_array_element_disclosure(
         REGRESSION_SALT,
-        LegacyJsonValue::from_json_value(&json!("DE")),
+        claim_fixture(json!("DE")),
     )
     .expect("element");
     let element_digest =
         digest_disclosure(element.encoded(), SdJwtHashAlgorithm::Sha256).expect("digest");
     assert_eq!(
         (process_sd_jwt_payload(
-            LegacyJsonValue::from_json_value(&json!({"_sd": [element_digest.clone()]})),
+            claim_fixture(json!({"_sd": [element_digest.clone()]})),
             &[element.encoded().to_owned()],
             SdJwtProcessingPolicy::default(),
         )
@@ -434,7 +434,7 @@ fn processing_rejects_disclosure_kind_mismatch_and_misplaced_reserved_members() 
 
     assert_eq!(
         (process_sd_jwt_payload(
-            LegacyJsonValue::from_json_value(&json!({"nationality": {"...": element_digest}})),
+            claim_fixture(json!({"nationality": {"...": element_digest}})),
             &[element.encoded().to_owned()],
             SdJwtProcessingPolicy::default(),
         )
@@ -451,7 +451,7 @@ fn processing_rejects_disclosure_kind_mismatch_and_misplaced_reserved_members() 
     );
     assert_eq!(
         (process_sd_jwt_payload(
-            LegacyJsonValue::from_json_value(&json!({"_sd": [nested_alg_digest]})),
+            claim_fixture(json!({"_sd": [nested_alg_digest]})),
             &[nested_alg],
             SdJwtProcessingPolicy::default(),
         )
@@ -466,7 +466,7 @@ fn processing_rejects_disclosure_kind_mismatch_and_misplaced_reserved_members() 
         object_disclosure("address", json!({"...": "digest", "locality": "Berlin"}));
     assert_eq!(
         (process_sd_jwt_payload(
-            LegacyJsonValue::from_json_value(&json!({"_sd": [misplaced_digest]})),
+            claim_fixture(json!({"_sd": [misplaced_digest]})),
             &[misplaced_placeholder],
             SdJwtProcessingPolicy::default(),
         )
@@ -481,7 +481,7 @@ fn processing_rejects_disclosure_kind_mismatch_and_misplaced_reserved_members() 
         (create_object_property_disclosure(
             REGRESSION_SALT,
             "_sd_alg",
-            LegacyJsonValue::from_json_value(&json!("sha-256"))
+            claim_fixture(json!("sha-256"))
         )
         .err())
         .map(IdentityReason::from),
@@ -498,7 +498,7 @@ fn processing_policy_is_clamped_to_hard_ceilings() {
         deep = json!([deep]);
     }
     let error = process_sd_jwt_payload(
-        LegacyJsonValue::from_json_value(&json!({"deep": deep})),
+        claim_fixture(json!({"deep": deep})),
         &[],
         SdJwtProcessingPolicy {
             max_depth: usize::MAX,
@@ -520,7 +520,7 @@ fn disclosure_selection_bounds_requested_paths_and_components() {
     ];
     assert_eq!(
         (select_sd_jwt_disclosures(
-            &LegacyJsonValue::from_json_value(&json!({})),
+            &claim_fixture(json!({})),
             &[],
             &too_many_paths,
             SdJwtProcessingPolicy::default(),
@@ -538,7 +538,7 @@ fn disclosure_selection_bounds_requested_paths_and_components() {
     ]];
     assert_eq!(
         (select_sd_jwt_disclosures(
-            &LegacyJsonValue::from_json_value(&json!({})),
+            &claim_fixture(json!({})),
             &[],
             &too_deep_path,
             SdJwtProcessingPolicy::default(),
@@ -555,7 +555,7 @@ fn disclosure_selection_bounds_requested_paths_and_components() {
     )]];
     assert_eq!(
         (select_sd_jwt_disclosures(
-            &LegacyJsonValue::from_json_value(&json!({})),
+            &claim_fixture(json!({})),
             &[],
             &oversized_name,
             SdJwtProcessingPolicy::default(),
@@ -638,7 +638,7 @@ fn array_decoys_are_not_pinned_to_the_end_of_the_array() {
     let issuer = gen_ed25519();
     let issued = issue_sd_jwt(
         SdJwtIssuanceInput {
-            claims: LegacyJsonValue::from_json_value(&json!({
+            claims: claim_fixture(json!({
                 "iss": "https://issuer.example",
                 "vct": "https://issuer.example/credentials/example",
                     "aka_vcts": ["urn:example:other"],
@@ -658,7 +658,7 @@ fn array_decoys_are_not_pinned_to_the_end_of_the_array() {
         &mut ZeroEntropySaltSource,
     )
     .expect("issuance succeeds");
-    let payload = issued.issuer_payload.to_json_value();
+    let payload = serde_json::to_value(&issued.issuer_payload).expect("serializable JSON fixture");
     let roles = payload
         .get("roles")
         .and_then(Value::as_array)

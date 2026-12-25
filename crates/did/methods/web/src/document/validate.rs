@@ -6,9 +6,7 @@
 
 use std::collections::BTreeSet;
 
-use reallyme_ssi_proto::generated::legacy_json::{
-    legacy_json_value::Kind, LegacyJsonObject, LegacyJsonValue,
-};
+use reallyme_ssi_proto::generated::json::{json_value::Kind, JsonObject, JsonValue};
 use url::Url;
 
 use super::DidWebDocumentLimits;
@@ -28,7 +26,7 @@ const RELATIONSHIPS: [&str; 5] = [
 ];
 
 pub(super) fn validate_shape_limits(
-    value: &LegacyJsonValue,
+    value: &JsonValue,
     limits: DidWebDocumentLimits,
 ) -> Result<(), DidWebError> {
     let mut stack = vec![(value, 1usize)];
@@ -64,7 +62,7 @@ pub(super) fn validate_shape_limits(
 
 pub(super) fn validate_document(
     requested: &DidWebIdentifier,
-    value: &LegacyJsonValue,
+    value: &JsonValue,
 ) -> Result<(), DidWebError> {
     let object = value
         .as_object()
@@ -102,7 +100,7 @@ pub(super) fn validate_document(
     Ok(())
 }
 
-fn validate_context(object: &LegacyJsonObject) -> Result<(), DidWebError> {
+fn validate_context(object: &JsonObject) -> Result<(), DidWebError> {
     let Some(context) = object.get("@context") else {
         return Ok(());
     };
@@ -110,7 +108,7 @@ fn validate_context(object: &LegacyJsonObject) -> Result<(), DidWebError> {
         Some(Kind::StringValue(value)) => value.as_str() == DID_CORE_CONTEXT,
         Some(Kind::ArrayValue(array)) => {
             let values = &array.values;
-            values.first().and_then(LegacyJsonValue::as_str) == Some(DID_CORE_CONTEXT)
+            values.first().and_then(JsonValue::as_str) == Some(DID_CORE_CONTEXT)
                 && values
                     .iter()
                     .skip(1)
@@ -124,7 +122,7 @@ fn validate_context(object: &LegacyJsonObject) -> Result<(), DidWebError> {
     Ok(())
 }
 
-fn validate_controllers(value: Option<&LegacyJsonValue>) -> Result<(), DidWebError> {
+fn validate_controllers(value: Option<&JsonValue>) -> Result<(), DidWebError> {
     let Some(value) = value else {
         return Ok(());
     };
@@ -150,7 +148,7 @@ fn validate_controllers(value: Option<&LegacyJsonValue>) -> Result<(), DidWebErr
     }
 }
 
-fn validate_also_known_as(value: Option<&LegacyJsonValue>) -> Result<(), DidWebError> {
+fn validate_also_known_as(value: Option<&JsonValue>) -> Result<(), DidWebError> {
     let Some(value) = value else {
         return Ok(());
     };
@@ -174,7 +172,7 @@ fn validate_also_known_as(value: Option<&LegacyJsonValue>) -> Result<(), DidWebE
 
 fn validate_verification_method(
     did: &str,
-    value: &LegacyJsonValue,
+    value: &JsonValue,
     method_ids: &mut BTreeSet<String>,
 ) -> Result<(), DidWebError> {
     let object = value.as_object().ok_or(DidWebError::new(
@@ -210,7 +208,7 @@ fn validate_verification_method(
 
 include!("validate/key_material.rs");
 
-fn validate_relationship_set(value: Option<&LegacyJsonValue>) -> Result<(), DidWebError> {
+fn validate_relationship_set(value: Option<&JsonValue>) -> Result<(), DidWebError> {
     let Some(value) = value else {
         return Ok(());
     };
@@ -244,7 +242,7 @@ fn validate_relationship_set(value: Option<&LegacyJsonValue>) -> Result<(), DidW
 
 fn validate_relationship_embedded(
     did: &str,
-    value: Option<&LegacyJsonValue>,
+    value: Option<&JsonValue>,
     method_ids: &mut BTreeSet<String>,
 ) -> Result<(), DidWebError> {
     let Some(value) = value else {
@@ -263,7 +261,7 @@ fn validate_relationship_embedded(
 
 fn validate_relationship_references(
     did: &str,
-    value: Option<&LegacyJsonValue>,
+    value: Option<&JsonValue>,
     method_ids: &BTreeSet<String>,
 ) -> Result<(), DidWebError> {
     let Some(value) = value else {
@@ -272,7 +270,7 @@ fn validate_relationship_references(
     let entries = value.as_array().ok_or(DidWebError::new(
         DidWebErrorReason::UnresolvedRelationshipReference,
     ))?;
-    for reference in entries.iter().filter_map(LegacyJsonValue::as_str) {
+    for reference in entries.iter().filter_map(JsonValue::as_str) {
         validate_absolute_did_url(reference, true)?;
         if !did_url_belongs_to(reference, did) || !method_ids.contains(reference) {
             return Err(DidWebError::new(
@@ -285,7 +283,7 @@ fn validate_relationship_references(
 
 fn validate_services(
     did: &str,
-    value: Option<&LegacyJsonValue>,
+    value: Option<&JsonValue>,
     resource_ids: &mut BTreeSet<String>,
 ) -> Result<(), DidWebError> {
     let Some(value) = value else {
@@ -317,7 +315,7 @@ fn validate_services(
     Ok(())
 }
 
-fn validate_service_types(value: Option<&LegacyJsonValue>) -> Result<(), DidWebError> {
+fn validate_service_types(value: Option<&JsonValue>) -> Result<(), DidWebError> {
     let Some(value) = value else {
         return Err(DidWebError::new(DidWebErrorReason::InvalidService));
     };
@@ -341,7 +339,7 @@ fn validate_service_types(value: Option<&LegacyJsonValue>) -> Result<(), DidWebE
     }
 }
 
-fn validate_service_endpoint(value: Option<&LegacyJsonValue>) -> Result<(), DidWebError> {
+fn validate_service_endpoint(value: Option<&JsonValue>) -> Result<(), DidWebError> {
     let Some(value) = value else {
         return Err(DidWebError::new(DidWebErrorReason::InvalidService));
     };
@@ -388,7 +386,7 @@ fn did_url_belongs_to(url: &str, did: &str) -> bool {
             .is_some_and(|suffix| suffix.starts_with(['/', '?', '#']))
 }
 
-fn validate_all_did_urls(value: &LegacyJsonValue) -> Result<(), DidWebError> {
+fn validate_all_did_urls(value: &JsonValue) -> Result<(), DidWebError> {
     let mut stack = vec![value];
     while let Some(current) = stack.pop() {
         match current.kind.as_ref() {
@@ -406,13 +404,13 @@ fn validate_all_did_urls(value: &LegacyJsonValue) -> Result<(), DidWebError> {
 }
 
 fn required_string<'a>(
-    object: &'a LegacyJsonObject,
+    object: &'a JsonObject,
     key: &str,
     reason: DidWebErrorReason,
 ) -> Result<&'a str, DidWebError> {
     object
         .get(key)
-        .and_then(LegacyJsonValue::as_str)
+        .and_then(JsonValue::as_str)
         .filter(|value| !value.is_empty())
         .ok_or(DidWebError::new(reason))
 }

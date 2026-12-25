@@ -126,7 +126,7 @@ fn empty_credential_status() -> reallyme_credential::committed::model::Credentia
 #[cfg(feature = "ietf-sd-jwt")]
 fn ietf_sd_jwt_input_from_envelope(
     envelope: &reallyme_credential::committed::model::CredentialEnvelope,
-    claims: &BTreeMap<String, LegacyJsonValue>,
+    claims: &BTreeMap<String, JsonValue>,
     cfg: &IetfSdJwtIssuerConfig,
     now_unix: u64,
 ) -> Result<identity_vc_ietf_sd_jwt::IetfSdJwtIssueInput, VcApiError> {
@@ -150,11 +150,11 @@ fn ietf_sd_jwt_input_from_envelope(
     input.jwt_type = cfg.jwt_type;
     input.salt_len = cfg.salt_len;
 
-    use reallyme_ssi_proto::generated::legacy_json::LegacyJsonMember;
+    use reallyme_ssi_proto::generated::json::JsonMember;
     input.selective_claims.members = claims
         .iter()
         .map(|(key, value)| {
-            LegacyJsonMember::default()
+            JsonMember::default()
                 .with_name(key.as_str())
                 .with_value(value.clone())
         })
@@ -355,10 +355,10 @@ fn unix_seconds_to_u64(value: i64) -> Result<u64, VcApiError> {
 
 // This is an ownership boundary, not a second wire contract. Claims must keep
 // their wiping owner when moved out of the public request before issuance.
-struct IssueClaims(BTreeMap<String, LegacyJsonValue>);
+struct IssueClaims(BTreeMap<String, JsonValue>);
 
 impl core::ops::Deref for IssueClaims {
-    type Target = BTreeMap<String, LegacyJsonValue>;
+    type Target = BTreeMap<String, JsonValue>;
     fn deref(&self) -> &Self::Target {
         &self.0
     }

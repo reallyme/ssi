@@ -138,15 +138,17 @@ fn issue_basic_credential_with_real_keys() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!(42),
+        )
+        .unwrap(),
     );
     claims.insert(
         "name".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!("Alice"),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!("Alice"),
+        )
+        .unwrap(),
     );
 
     let input = base_input();
@@ -189,9 +191,10 @@ fn p256_issuance_emits_and_validates_atomic_proof_binding() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!(42),
+        )
+        .unwrap(),
     );
 
     let mut result = issue_credential(
@@ -264,9 +267,10 @@ fn proof_binding_can_be_issued_for_an_existing_signed_envelope() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!(42),
+        )
+        .unwrap(),
     );
     let result = issue_credential(
         p256_input(issuer_public.clone(), holder_public),
@@ -327,9 +331,10 @@ fn proof_binding_canonicalizes_high_s_signer_output_and_rejects_high_s_artifacts
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!(42),
+        )
+        .unwrap(),
     );
     let input = p256_input(issuer_public.clone(), holder_public);
     let verification_key = input.issuer_verification_key.clone();
@@ -535,9 +540,10 @@ fn p256_issuance_rejects_signatures_from_a_different_key() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!(42),
+        )
+        .unwrap(),
     );
 
     assert!(
@@ -556,16 +562,18 @@ fn proof_binding_rejects_cross_credential_transplantation() {
     let mut claims_a = BTreeMap::new();
     claims_a.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!(42),
+        )
+        .unwrap(),
     );
     let mut claims_b = BTreeMap::new();
     claims_b.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(43),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!(43),
+        )
+        .unwrap(),
     );
     let mut rng_a = OsSaltRng;
     let mut rng_b = OsSaltRng;
@@ -609,9 +617,10 @@ fn proof_binding_rejects_an_attacker_controlled_embedded_issuer_key() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!(42),
+        )
+        .unwrap(),
     );
     let mut rng = OsSaltRng;
 
@@ -647,9 +656,10 @@ fn proof_binding_rejects_tampered_root_subject_and_signatures() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!(42),
+        )
+        .unwrap(),
     );
     let result = issue_credential(
         p256_input(issuer_public.clone(), holder_public),

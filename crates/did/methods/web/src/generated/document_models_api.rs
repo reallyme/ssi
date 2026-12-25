@@ -16,6 +16,6 @@ pub struct DidWebDocumentLimits {
 
 /// Validated did:web JSON document with deterministic drop cleanup.
 pub struct DidWebDocument {
-    value: LegacyJsonValue,
+    value: JsonValue,
     encoded: Vec<u8>,
 }

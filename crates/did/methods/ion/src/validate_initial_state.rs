@@ -6,7 +6,7 @@
 
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
 use reallyme_codec::jcs::canonicalize_json_text;
-use reallyme_ssi_proto::generated::legacy_json::{legacy_json_value::Kind, LegacyJsonValue};
+use reallyme_ssi_proto::generated::json::{json_value::Kind, JsonValue};
 use zeroize::Zeroizing;
 
 use crate::{DidIonError, DidIonErrorReason};
@@ -60,11 +60,11 @@ pub(crate) fn validate_initial_state(suffix: &str, encoded: &str) -> Result<(), 
     require_pair(delta)?;
     let delta_hash = suffix_data
         .get("deltaHash")
-        .and_then(LegacyJsonValue::as_str)
+        .and_then(JsonValue::as_str)
         .ok_or_else(invalid)?;
     let recovery = suffix_data
         .get("recoveryCommitment")
-        .and_then(LegacyJsonValue::as_str)
+        .and_then(JsonValue::as_str)
         .ok_or_else(invalid)?;
     validate_multihash(delta_hash)?;
     validate_multihash(recovery)?;
@@ -82,17 +82,13 @@ pub(crate) fn validate_initial_state(suffix: &str, encoded: &str) -> Result<(), 
     if canonical_delta.len() > MAX_DELTA_BYTES {
         return Err(DidIonError::new(DidIonErrorReason::TooLarge));
     }
-    if delta
-        .get("patches")
-        .and_then(LegacyJsonValue::as_array)
-        .is_none()
-    {
+    if delta.get("patches").and_then(JsonValue::as_array).is_none() {
         return Err(invalid());
     }
     validate_multihash(
         delta
             .get("updateCommitment")
-            .and_then(LegacyJsonValue::as_str)
+            .and_then(JsonValue::as_str)
             .ok_or_else(invalid)?,
     )?;
     if hash_encoded(canonical_delta.as_bytes()) != delta_hash {
@@ -101,7 +97,7 @@ pub(crate) fn validate_initial_state(suffix: &str, encoded: &str) -> Result<(), 
     Ok(())
 }
 
-fn canonical_projection(value: &LegacyJsonValue) -> Result<Zeroizing<String>, DidIonError> {
+fn canonical_projection(value: &JsonValue) -> Result<Zeroizing<String>, DidIonError> {
     use identity_core_primitives::encode_json::encode_guarded_json_with_limit;
     let encoded = encode_guarded_json_with_limit(value, MAX_ENCODED_INITIAL_STATE_BYTES)
         .map_err(|_| invalid())?;
@@ -126,7 +122,7 @@ fn invalid() -> DidIonError {
 
 // Only the two fixed members are admitted in each Sidetree commitment.
 // Keep all decoded text in the generated wiping owner, including on failure.
-fn require_pair(value: &LegacyJsonValue) -> Result<(), DidIonError> {
+fn require_pair(value: &JsonValue) -> Result<(), DidIonError> {
     match value.kind.as_ref() {
         Some(Kind::ObjectValue(object)) if object.members.len() == 2 => Ok(()),
         _ => Err(invalid()),

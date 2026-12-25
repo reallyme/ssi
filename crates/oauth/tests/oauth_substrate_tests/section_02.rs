@@ -11,14 +11,13 @@ fn attestation_client_auth_headers_are_draft_names() -> Result<(), OauthError> {
         challenge: Some("challenge".to_owned()),
     }
     .sign(&TestSigner)?;
-    let (_header, claims, _signature): (LegacyJsonValue, LegacyJsonValue, Vec<u8>) =
+    let (_header, claims, _signature): (JsonValue, JsonValue, Vec<u8>) =
         decode_compact_jwt(&pop)?;
-    let claims = claims.to_json_value();
     assert_eq!(
-        claims.get("aud").and_then(Value::as_str),
+        claims.get("aud").and_then(JsonValue::as_str),
         Some("https://as.example")
     );
-    assert_eq!(claims.get("jti").and_then(Value::as_str), Some("pop-1"));
+    assert_eq!(claims.get("jti").and_then(JsonValue::as_str), Some("pop-1"));
     assert!(claims.get("iss").is_none());
     let attestation = client_attestation(test_client_instance_jwk(TestP256Key::Primary))?;
     let auth = AttestationClientAuthentication::new(
@@ -41,7 +40,7 @@ fn compact_jwt_decode_rejects_duplicate_json_members_at_every_depth() -> Result<
     )?;
 
     for jwt in [duplicate_header, duplicate_nested_claim] {
-        let result: Result<(LegacyJsonValue, LegacyJsonValue, Vec<u8>), OauthError> =
+        let result: Result<(JsonValue, JsonValue, Vec<u8>), OauthError> =
             decode_compact_jwt(&jwt);
         assert_eq!(
             result.err().map(|error| error.reason()),
@@ -55,7 +54,7 @@ fn compact_jwt_decode_rejects_duplicate_json_members_at_every_depth() -> Result<
 fn compact_jwt_decode_rejects_noncanonical_base64url() -> Result<(), OauthError> {
     let canonical = compact_jwt_from_raw_json(r#"{"alg":"ES256"}"#, r#"{"sub":"wallet"}"#)?;
     let noncanonical = CompactJwt::new(format!("{}=", canonical.as_str()))?;
-    let result: Result<(LegacyJsonValue, LegacyJsonValue, Vec<u8>), OauthError> =
+    let result: Result<(JsonValue, JsonValue, Vec<u8>), OauthError> =
         decode_compact_jwt(&noncanonical);
 
     assert_eq!(
@@ -74,7 +73,7 @@ fn proof_headers_reject_unprocessed_jose_parameters() -> Result<(), OauthError> 
     let pop_result: Result<
         (
             reallyme_ssi_proto::generated::legacy_oauth::LegacyAttestationPopHeader,
-            LegacyJsonValue,
+            JsonValue,
             Vec<u8>,
         ),
         OauthError,
@@ -642,20 +641,18 @@ fn draft07_pop_explicitly_binds_client_identity_and_preserves_current_profile(
         challenge: Some("challenge".to_owned()),
     };
     let pop = request.sign_for_draft07("wallet-client", &TestSigner)?;
-    let (_, claims, _): (LegacyJsonValue, LegacyJsonValue, Vec<u8>) = decode_compact_jwt(&pop)?;
-    let claims = claims.to_json_value();
+    let (_, claims, _): (JsonValue, JsonValue, Vec<u8>) = decode_compact_jwt(&pop)?;
     assert_eq!(
-        claims.get("iss").and_then(Value::as_str),
+        claims.get("iss").and_then(JsonValue::as_str),
         Some("wallet-client")
     );
     assert_eq!(
-        claims.get("challenge").and_then(Value::as_str),
+        claims.get("challenge").and_then(JsonValue::as_str),
         Some("challenge")
     );
     let current = request.sign(&TestSigner)?;
-    let (_, current_claims, _): (LegacyJsonValue, LegacyJsonValue, Vec<u8>) =
+    let (_, current_claims, _): (JsonValue, JsonValue, Vec<u8>) =
         decode_compact_jwt(&current)?;
-    let current_claims = current_claims.to_json_value();
     assert!(current_claims.get("iss").is_none());
     for invalid in ["", "client\nidentity"] {
         assert_eq!(

@@ -127,28 +127,28 @@ option (native_module) = {
 };
 
 option (native_module) = {
-  name: "legacy_json_deserializer_methods"
+  name: "json_deserializer_methods"
   operation: {
     name: "as_object"
     documentation: "Borrow an object without copying its protected member names or values."
-    owner: "LegacyJsonValue"
+    owner: "JsonValue"
     receiver: true
     borrow_receiver: true
-    result: { name: "Option" parameter: { borrowed: true name: "LegacyJsonObject" } }
+    result: { name: "Option" parameter: { borrowed: true name: "JsonObject" } }
   }
   operation: {
     name: "get"
-    documentation: "Borrow the last matching member. Reject duplicates before security-sensitive use."
-    owner: "LegacyJsonObject"
+    documentation: "Borrow a uniquely named JSON member. Missing or ambiguous names return None."
+    owner: "JsonObject"
     receiver: true
     borrow_receiver: true
     argument: { name: "name" value: { borrowed: true name: "str" } }
-    result: { name: "Option" parameter: { borrowed: true name: "LegacyJsonValue" } }
+    result: { name: "Option" parameter: { borrowed: true name: "JsonValue" } }
   }
   operation: {
     name: "is_well_formed"
     documentation: "Check oneof presence, finite numbers, unambiguous object names and bounded traversal before encoding caller-built values. The maximum supported nesting depth is 64."
-    owner: "LegacyJsonValue"
+    owner: "JsonValue"
     receiver: true
     borrow_receiver: true
     must_use: true
@@ -158,8 +158,8 @@ option (native_module) = {
   }
   operation: {
     name: "get"
-    documentation: "Borrow a JSON object member with the legacy last-member-wins semantics.\n Security boundaries must reject duplicates before trusting the result."
-    owner: "LegacyJsonValue"
+    documentation: "Borrow a uniquely named JSON member. Missing or ambiguous names return None."
+    owner: "JsonValue"
     receiver: true
     borrow_receiver: true
     argument: { name: "name" value: { borrowed: true name: "str" } }
@@ -168,7 +168,7 @@ option (native_module) = {
   operation: {
     name: "as_str"
     documentation: "Borrow a JSON string without creating an unprotected copy."
-    owner: "LegacyJsonValue"
+    owner: "JsonValue"
     receiver: true
     borrow_receiver: true
     result: { name: "Option" parameter: { borrowed: true name: "str" } }
@@ -176,7 +176,7 @@ option (native_module) = {
   operation: {
     name: "as_u64"
     documentation: "Read an integer with the legacy JSON unsigned-integer admission rules.\n Floating-point values, including integral floats, remain distinct."
-    owner: "LegacyJsonValue"
+    owner: "JsonValue"
     receiver: true
     borrow_receiver: true
     result: { name: "Option" parameter: { name: "u64" } }
@@ -184,7 +184,7 @@ option (native_module) = {
   operation: {
     name: "as_array"
     documentation: "Borrow JSON array elements from their generated wiping owners."
-    owner: "LegacyJsonValue"
+    owner: "JsonValue"
     receiver: true
     borrow_receiver: true
     result: { name: "Option" parameter: { borrowed: true slice: true parameter: { name: "Self" } } }

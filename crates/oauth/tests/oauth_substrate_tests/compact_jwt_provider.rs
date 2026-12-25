@@ -5,8 +5,8 @@
 #[test]
 fn compact_jwt_preserves_legacy_signer_input_and_wire_bytes() -> Result<(), OauthError> {
     let token = sign_compact_jwt(
-        &LegacyJsonValue::from_json_value(&json!({"alg":"ES256","typ":"dpop+jwt"})),
-        &LegacyJsonValue::from_json_value(&json!({"sub":"wallet"})),
+        &guarded_key(&json!({"alg":"ES256","typ":"dpop+jwt"})),
+        &guarded_key(&json!({"sub":"wallet"})),
         &TestSigner,
     )?;
     let (signing_input, signature) = token.signing_parts()?;
@@ -23,8 +23,8 @@ fn compact_jwt_preserves_legacy_signer_input_and_wire_bytes() -> Result<(), Oaut
 fn compact_jwt_signing_rejects_mismatched_algorithm_and_oversized_json() {
     let header = json!({"alg": "ES384", "typ": "oauth-client-attestation-pop+jwt"});
     let result = sign_compact_jwt(
-        &LegacyJsonValue::from_json_value(&header),
-        &LegacyJsonValue::from_json_value(&json!({"sub": "wallet"})),
+        &guarded_key(&header),
+        &guarded_key(&json!({"sub": "wallet"})),
         &TestSigner,
     );
     assert_eq!(
@@ -35,8 +35,8 @@ fn compact_jwt_signing_rejects_mismatched_algorithm_and_oversized_json() {
     let header = json!({"alg": "ES256", "typ": "oauth-client-attestation-pop+jwt"});
     let limit = reallyme_openid_oauth::validation::MAX_COMPACT_JWT_BYTES;
     let result = sign_compact_jwt(
-        &LegacyJsonValue::from_json_value(&header),
-        &LegacyJsonValue::from_json_value(&json!({"sub": "x".repeat(limit)})),
+        &guarded_key(&header),
+        &guarded_key(&json!({"sub": "x".repeat(limit)})),
         &TestSigner,
     );
     assert_eq!(

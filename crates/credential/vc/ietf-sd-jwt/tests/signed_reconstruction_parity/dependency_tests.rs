@@ -6,7 +6,7 @@ use reallyme_sd_jwt::{
     create_array_element_disclosure, create_object_property_disclosure, Disclosure,
     SdJwtEnvelopeError, SdJwtProcessingPolicy,
 };
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use serde_json::{json, Value};
 
 use identity_vc_ietf_sd_jwt::{IetfSdJwtVcError, SdJwtArtifact};
@@ -69,7 +69,7 @@ fn signed_long_chain_rejects_descendants_without_their_ancestors() {
 
     let unrelated = create_array_element_disclosure(
         SALT,
-        LegacyJsonValue::from_json_value(&json!("unregistered")),
+        serde_json::from_value::<JsonValue>(json!("unregistered")).expect("valid JSON fixture"),
     )
     .expect("encode extra disclosure");
     artifact.disclosures = encoded_in_order(&chain, PresentationOrder::DescendantFirst, |_| true);
@@ -109,7 +109,7 @@ fn signed_over_depth_chain_stalls_before_reconstruction_when_a_slot_is_unreachab
 
     let unrooted = create_array_element_disclosure(
         SALT,
-        LegacyJsonValue::from_json_value(&json!("unrooted sibling")),
+        serde_json::from_value::<JsonValue>(json!("unrooted sibling")).expect("valid JSON fixture"),
     )
     .expect("encode unrooted disclosure");
     artifact.disclosures.push(unrooted.encoded().to_owned());
@@ -175,16 +175,17 @@ fn signed_chain(issuer: &Issuer, length: usize) -> (SdJwtArtifact, Vec<Disclosur
                 create_object_property_disclosure(
                     salt,
                     "branch",
-                    LegacyJsonValue::from_json_value(
-                        &json!(["before", {"...": child.expect("object link has an array child")}, "after"]),
-                    ),
+                    serde_json::from_value::<JsonValue>(json!(["before", {"...": child.expect("object link has an array child")}, "after"])).expect("valid JSON fixture"),
                 )
             } else {
                 let value = match child {
                     Some(child) => json!({"level": level, "_sd": [child]}),
                     None => json!({"level": level, "marker": "leaf"}),
                 };
-                create_array_element_disclosure(salt, LegacyJsonValue::from_json_value(&value))
+                create_array_element_disclosure(
+                    salt,
+                    serde_json::from_value::<JsonValue>(value.clone()).expect("valid JSON fixture"),
+                )
             }
         });
         child_digest = Some(commitment);

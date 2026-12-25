@@ -7,7 +7,7 @@
 use core::fmt;
 
 use reallyme_codec::base64url::base64url_to_bytes;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use reallyme_ssi_proto::generated::legacy_oauth::LegacyClientAttestationBindingClaims;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -46,7 +46,7 @@ impl ZeroizeOnDrop for AttestedClientKey {}
 include!("generated/bind_attested_client_key_methods_api.rs");
 
 impl AttestedClientKey {
-    fn public_jwk_impl(&self) -> &LegacyJsonValue {
+    fn public_jwk_impl(&self) -> &JsonValue {
         &self.public_jwk
     }
 
@@ -71,7 +71,7 @@ impl AttestedClientKey {
     pub(crate) fn from_client_attestation(client_attestation: &CompactJwt) -> OauthResult<Self> {
         let invalid = OauthError::new(Reason::InvalidClientAttestation);
         let (_header, claims, signature): (
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue,
+            reallyme_ssi_proto::generated::json::JsonValue,
             LegacyClientAttestationBindingClaims,
             Vec<u8>,
         ) = decode_compact_jwt(client_attestation).map_err(|_| invalid)?;
@@ -97,18 +97,18 @@ impl AttestedClientKey {
     }
 }
 
-fn validate_attested_public_jwk(jwk: &LegacyJsonValue) -> OauthResult<String> {
+fn validate_attested_public_jwk(jwk: &JsonValue) -> OauthResult<String> {
     validate_public_signature_jwk(jwk, None, Reason::InvalidClientAttestation)?;
     jwk_thumbprint(jwk).map_err(|_| OauthError::new(Reason::InvalidClientAttestation))
 }
 
 pub(crate) fn validate_public_signature_jwk(
-    jwk: &LegacyJsonValue,
+    jwk: &JsonValue,
     expected_algorithm: Option<&str>,
     failure: Reason,
 ) -> OauthResult<()> {
     let object = jwk.as_object().ok_or(OauthError::new(failure))?;
-    let key_specific_members: &[&str] = match object.get("kty").and_then(LegacyJsonValue::as_str) {
+    let key_specific_members: &[&str] = match object.get("kty").and_then(JsonValue::as_str) {
         Some("EC") => &["crv", "x", "y"],
         Some("OKP") => &["crv", "x"],
         Some("RSA") => &["n", "e"],
@@ -124,7 +124,7 @@ pub(crate) fn validate_public_signature_jwk(
     }) || key_specific_members.iter().any(|member| {
         object
             .get(member)
-            .and_then(LegacyJsonValue::as_str)
+            .and_then(JsonValue::as_str)
             .is_none_or(str::is_empty)
     }) {
         return Err(OauthError::new(failure));
@@ -136,8 +136,7 @@ pub(crate) fn validate_public_signature_jwk(
     }
     if let Some(operations) = object.get("key_ops") {
         let operations = operations.as_array().ok_or(OauthError::new(failure))?;
-        if operations.len() != 1
-            || operations.first().and_then(LegacyJsonValue::as_str) != Some("verify")
+        if operations.len() != 1 || operations.first().and_then(JsonValue::as_str) != Some("verify")
         {
             return Err(OauthError::new(failure));
         }
@@ -155,7 +154,7 @@ pub(crate) fn validate_public_signature_jwk(
     Ok(())
 }
 
-fn public_jwk_permits_algorithm(jwk: &LegacyJsonValue, algorithm: &str) -> bool {
+fn public_jwk_permits_algorithm(jwk: &JsonValue, algorithm: &str) -> bool {
     let Some(object) = jwk.as_object() else {
         return false;
     };
@@ -167,8 +166,8 @@ fn public_jwk_permits_algorithm(jwk: &LegacyJsonValue, algorithm: &str) -> bool 
     }
     matches!(
         (
-            object.get("kty").and_then(LegacyJsonValue::as_str),
-            object.get("crv").and_then(LegacyJsonValue::as_str),
+            object.get("kty").and_then(JsonValue::as_str),
+            object.get("crv").and_then(JsonValue::as_str),
             algorithm,
         ),
         (Some("EC"), Some("P-256"), "ES256")

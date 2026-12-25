@@ -67,7 +67,7 @@ pub struct ServiceInput {
     /// DID service type.
     pub service_type: String,
     /// JSON service endpoint to canonicalize into the core.
-    pub service_endpoint: reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue,
+    pub service_endpoint: reallyme_ssi_proto::generated::json::JsonValue,
 }
 
 /// Domain verification input before binding derivation.

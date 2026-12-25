@@ -134,15 +134,15 @@ export function evidenceReport(descriptors) {
       lines.push(field.name + ": " + (field.label === "LABEL_REPEATED" ? "Vec<" + type + ">" : type) + ",");
     }
     lines.push("}", "", "impl ReportValue for " + name + " {",
-      "fn project(self) -> Result<LegacyJsonValue, EvidenceError> {",
-      "let mut object = LegacyJsonObject::default();",
+      "fn project(self) -> Result<JsonValue, EvidenceError> {",
+      "let mut object = JsonObject::default();",
       "object.members.try_reserve_exact(" + message.field.length + ").map_err(|_| EvidenceError::Encoding)?;");
     for (const field of message.field) {
-      lines.push("object.members.push(LegacyJsonMember::default()",
+      lines.push("object.members.push(JsonMember::default()",
         ".with_name(" + JSON.stringify(field.name) + ".to_owned())",
         ".with_value(self." + field.name + ".project()?));");
     }
-    lines.push("Ok(LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))", "}", "}", "");
+    lines.push("Ok(JsonValue::default().with_kind(Kind::ObjectValue(Box::new(object))))", "}", "}", "");
   }
   const result = spawnSync("rustfmt", ["--edition", "2021", "--emit", "stdout"],
     { input: lines.join("\n"), encoding: "utf8", timeout: 15000 });

@@ -5,7 +5,7 @@
 
 impl DpopHeader {
     /// Creates a DPoP header.
-    pub fn new(alg: String, jwk: LegacyJsonValue) -> OauthResult<Self> {
+    pub fn new(alg: String, jwk: JsonValue) -> OauthResult<Self> {
         Self::new_impl(alg, jwk)
     }
 }

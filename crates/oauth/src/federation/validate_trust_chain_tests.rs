@@ -139,7 +139,8 @@ pub(in crate::federation) fn statement(
         .with_kid(signer.kid.to_owned());
     sign_compact_jwt(
         &header,
-        &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&claims),
+        &serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(claims.clone())
+            .unwrap(),
         signer,
     )
     .unwrap()

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use reallyme_did_types::DIDDocument;
-use reallyme_ssi_proto::generated::legacy_json::__buffa::oneof::legacy_json_value::Kind;
+use reallyme_ssi_proto::generated::json::__buffa::oneof::json_value::Kind;
 
 use identity_core_primitives::algorithm_map::alg_str_to_alg;
 use identity_core_primitives::Algorithm;

@@ -13,8 +13,8 @@ use reallyme_jose::jwt::{
     JwtTemporalValidationPolicy,
 };
 use reallyme_jose::Signer;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use reallyme_ssi_proto::generated::legacy_credential::SdJwtKeyBindingClaims;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 use zeroize::Zeroizing;
 
 use crate::sensitive::JsonOwner;
@@ -166,7 +166,7 @@ pub(crate) fn verify_key_binding_jwt(
     key_binding_jwt: &str,
     options: &KeyBindingVerificationOptions<'_>,
     hash_algorithm: SdJwtHashAlgorithm,
-) -> Result<LegacyJsonValue, SdJwtEnvelopeError> {
+) -> Result<JsonValue, SdJwtEnvelopeError> {
     options.validate()?;
     let temporal_policy = JwtTemporalValidationPolicy::new(
         false,
@@ -195,7 +195,7 @@ pub(crate) fn verify_key_binding_jwt(
 
     let issued_at = payload
         .get("iat")
-        .and_then(LegacyJsonValue::as_u64)
+        .and_then(JsonValue::as_u64)
         .ok_or(SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
     validate_binding_age(issued_at, options.now_unix, options.max_iat_age_seconds)?;
 
@@ -212,11 +212,11 @@ pub(crate) fn verify_key_binding_jwt(
     validate_binding_context(
         object
             .get(SD_HASH_CLAIM_NAME)
-            .and_then(LegacyJsonValue::as_str)
+            .and_then(JsonValue::as_str)
             .map(str::as_bytes),
         object
             .get(NONCE_CLAIM_NAME)
-            .and_then(LegacyJsonValue::as_str)
+            .and_then(JsonValue::as_str)
             .map(str::as_bytes),
         expected_sd_hash.as_bytes(),
         options.expected_nonce.as_bytes(),
@@ -250,7 +250,7 @@ fn validate_binding_context(
 }
 
 pub(crate) fn hash_algorithm_from_payload(
-    issuer_payload: &LegacyJsonValue,
+    issuer_payload: &JsonValue,
 ) -> Result<SdJwtHashAlgorithm, SdJwtEnvelopeError> {
     match issuer_payload.get("_sd_alg") {
         Some(value) => SdJwtHashAlgorithm::parse(
@@ -288,12 +288,12 @@ fn hash_algorithm_from_issuer_jwt(
 }
 
 pub(crate) fn validate_key_binding_confirmation(
-    issuer_payload: &LegacyJsonValue,
+    issuer_payload: &JsonValue,
     options: &KeyBindingVerificationOptions<'_>,
 ) -> Result<(), SdJwtEnvelopeError> {
     let confirmation_jwk = issuer_payload
         .get("cnf")
-        .and_then(LegacyJsonValue::as_object)
+        .and_then(JsonValue::as_object)
         .and_then(|confirmation| confirmation.get("jwk"))
         .ok_or(SdJwtEnvelopeError::InvalidKeyBindingJwt)?;
     let confirmation_jwk =

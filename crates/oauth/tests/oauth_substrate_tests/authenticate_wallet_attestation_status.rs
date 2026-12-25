@@ -13,7 +13,7 @@ use reallyme_openid_oauth::validation::MAX_COMPACT_JWT_BYTES;
 use reallyme_openid_oauth::{
     authenticate_wallet_attestation_status_reference, WalletAttestationStatusVerifier,
 };
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use reallyme_ssi_proto::generated::proto::identity::trust::v1::AuthenticateWalletAttestationStatusReferenceRequest;
 use time::OffsetDateTime;
 use zeroize::Zeroizing;
@@ -83,8 +83,7 @@ impl WalletAttestationStatusVerifier for ProviderVerifier {
         let spki = provider_spki()?;
         let verification_failed = OauthError::new(Reason::VerificationFailed);
         let (input, _) = jwt.signing_parts()?;
-        let (_, _, signature): (LegacyJsonValue, LegacyJsonValue, Vec<u8>) =
-            decode_compact_jwt(jwt)?;
+        let (_, _, signature): (JsonValue, JsonValue, Vec<u8>) = decode_compact_jwt(jwt)?;
         let signature =
             p256_ecdsa_jose_signature_to_der(&signature).map_err(|_| verification_failed)?;
         let public_key = public_key_from_spki_der(&spki).map_err(|_| verification_failed)?;
@@ -150,10 +149,8 @@ fn signed_wia(status: Option<Value>) -> Result<CompactJwt, OauthError> {
         claims["client_status"] = status;
     }
     sign_compact_jwt(
-        &LegacyJsonValue::from_json_value(
-            &json!({"typ": "oauth-client-attestation+jwt", "alg": "ES256"}),
-        ),
-        &LegacyJsonValue::from_json_value(&claims),
+        &super::guarded_key(&json!({"typ": "oauth-client-attestation+jwt", "alg": "ES256"})),
+        &super::guarded_key(&claims),
         &ProviderSigner,
     )
 }

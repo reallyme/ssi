@@ -4,7 +4,7 @@
 
 //! Pure local did:ebsi DID URL dereferencing.
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use reallyme_ssi_proto::GuardedBytes;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -77,9 +77,9 @@ fn dereference_did_ebsi_document_impl(
             .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::InvalidDocument))?;
     let resource = ["verificationMethod", "service"]
         .into_iter()
-        .filter_map(|name| original.get(name).and_then(LegacyJsonValue::as_array))
+        .filter_map(|name| original.get(name).and_then(JsonValue::as_array))
         .flatten()
-        .find(|entry| entry.get("id").and_then(LegacyJsonValue::as_str) == Some(did_url))
+        .find(|entry| entry.get("id").and_then(JsonValue::as_str) == Some(did_url))
         .ok_or(DidEbsiError::new(DidEbsiErrorReason::InvalidDidUrl))?;
     let encoded = identity_core_primitives::encode_json::encode_guarded_json(resource)
         .map_err(|_| DidEbsiError::new(DidEbsiErrorReason::InvalidDocument))?;

@@ -11,8 +11,8 @@
 //! TS 119 475 claim model. Claims without a registered integer key use CBOR
 //! text-string keys, exactly as in the JWT representation.
 
-use reallyme_ssi_proto::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind, LegacyJsonArray, LegacyJsonMember, LegacyJsonObject,
+use reallyme_ssi_proto::generated::json::{
+    __buffa::oneof::json_value::Kind, JsonArray, JsonMember, JsonObject,
 };
 use reallyme_ssi_proto::GuardedJsonString;
 use std::collections::BTreeMap;
@@ -95,17 +95,15 @@ pub(super) fn decode_cwt_claims(payload: &[u8]) -> Result<StrictValue, Registrat
 fn project_object(
     values: BTreeMap<GuardedJsonString, StrictValue>,
 ) -> Result<StrictValue, RegistrationError> {
-    let mut object = LegacyJsonObject::default();
+    let mut object = JsonObject::default();
     object
         .members
         .try_reserve_exact(values.len())
         .map_err(|_| invalid(RegistrationErrorReason::CapacityUnavailable))?;
     for (name, value) in values {
-        object.members.push(
-            LegacyJsonMember::default()
-                .with_name(name)
-                .with_value(value),
-        );
+        object
+            .members
+            .push(JsonMember::default().with_name(name).with_value(value));
     }
     Ok(StrictValue::default().with_kind(Kind::ObjectValue(Box::new(object))))
 }
@@ -182,7 +180,7 @@ fn decode_array(decoder: &mut Decoder<'_>, depth: usize) -> Result<StrictValue, 
         values.push(decode_item(decoder, depth)?);
     }
     Ok(StrictValue::default().with_kind(Kind::ArrayValue(Box::new(
-        LegacyJsonArray::default().with_values(values),
+        JsonArray::default().with_values(values),
     ))))
 }
 

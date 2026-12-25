@@ -30,7 +30,7 @@ impl UnverifiedSdJwtCredentialSelectors {
 impl UnverifiedSdJwtCredentialSelectors {
     /// The optional status object claimed by the payload.
     #[must_use]
-    pub fn status(&self) -> Option<&LegacyJsonValue> {
+    pub fn status(&self) -> Option<&JsonValue> {
         Self::status_impl(self)
     }
 }

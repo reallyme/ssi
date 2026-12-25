@@ -64,13 +64,11 @@ fn guarded_projection_rejects_ambiguity_before_exporting_values(
         assert!(decode_guarded_json(invalid).is_err());
     }
     let tree = decode_guarded_json(b"[18446744073709551615,-9223372036854775808,-0.0]")?;
-    let value = tree.to_json_value();
-    assert_eq!(value.get(0).and_then(|n| n.as_u64()), Some(u64::MAX));
-    assert_eq!(value.get(1).and_then(|n| n.as_i64()), Some(i64::MIN));
-    assert!(value
-        .get(2)
-        .and_then(|n| n.as_f64())
-        .is_some_and(f64::is_sign_negative));
+    use reallyme_ssi_proto::generated::json::json_value::Kind;
+    assert!(matches!(tree.as_array(), Some([first, second, third])
+        if first.as_u64() == Some(u64::MAX)
+        && matches!(second.kind, Some(Kind::SignedValue(i64::MIN)))
+        && third.as_f64().is_some_and(f64::is_sign_negative)));
     Ok(())
 }
 

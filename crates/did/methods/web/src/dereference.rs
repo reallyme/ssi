@@ -4,7 +4,7 @@
 
 //! Pure, local did:web DID URL dereferencing.
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use reallyme_ssi_proto::GuardedBytes;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -94,10 +94,7 @@ fn dereference_did_web_document_impl(
     })
 }
 
-fn find_fragment_resource<'a>(
-    document: &'a LegacyJsonValue,
-    did_url: &str,
-) -> Option<&'a LegacyJsonValue> {
+fn find_fragment_resource<'a>(document: &'a JsonValue, did_url: &str) -> Option<&'a JsonValue> {
     let object = document.as_object()?;
     if let Some(resource) = find_by_id(object.get("verificationMethod"), did_url) {
         return Some(resource);
@@ -110,15 +107,12 @@ fn find_fragment_resource<'a>(
     find_by_id(object.get("service"), did_url)
 }
 
-fn find_by_id<'a>(
-    values: Option<&'a LegacyJsonValue>,
-    did_url: &str,
-) -> Option<&'a LegacyJsonValue> {
+fn find_by_id<'a>(values: Option<&'a JsonValue>, did_url: &str) -> Option<&'a JsonValue> {
     values?.as_array()?.iter().find(|value| {
         value
             .as_object()
             .and_then(|object| object.get("id"))
-            .and_then(LegacyJsonValue::as_str)
+            .and_then(JsonValue::as_str)
             == Some(did_url)
     })
 }

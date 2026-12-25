@@ -46,10 +46,10 @@ fn create_engine_builds_core_cid_and_document() {
         services: vec![ServiceInput {
             id: "#svc".into(),
             service_type: "LinkedDomains".into(),
-            service_endpoint:
-                reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                    &serde_json::json!({"origins": ["https://example.com"]}),
-                ),
+            service_endpoint: serde_json::from_value::<
+                reallyme_ssi_proto::generated::json::JsonValue,
+            >(serde_json::json!({"origins": ["https://example.com"]}))
+            .unwrap(),
         }],
 
         allowed_verification_methods: vec!["#ed25519".into()],

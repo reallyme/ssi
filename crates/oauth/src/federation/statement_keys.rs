@@ -13,7 +13,7 @@ use reallyme_crypto::rsa::{
 };
 use reallyme_jose::api::contract::JoseExternalJwsAlgorithm as Algorithm;
 use reallyme_jose::jws::suites::es256::verify_p256_jose_prehash;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue as Value;
+use reallyme_ssi_proto::generated::json::JsonValue as Value;
 use reallyme_ssi_proto::generated::proto::identity::trust::federation::v1::{
     EntityConfigurationHeader, FederationSigningJwk, FederationSigningJwkSet,
 };

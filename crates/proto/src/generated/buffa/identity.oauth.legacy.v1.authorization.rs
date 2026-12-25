@@ -2248,10 +2248,10 @@ pub struct LegacyDpopHeader {
     /// Field 2: `alg`
     pub alg: crate::GuardedJsonString,
     /// Field 3: `jwk`
-    #[serde(deserialize_with = "crate::legacy_json_value::deserialize_required")]
+    #[serde(deserialize_with = "crate::json_value::deserialize_required")]
     pub jwk: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonValue,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+        crate::generated::json::JsonValue,
+        ::buffa::Inline<crate::generated::json::JsonValue>,
     >,
 }
 impl ::core::fmt::Debug for LegacyDpopHeader {
@@ -2300,8 +2300,8 @@ impl LegacyDpopHeader {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonValue,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                crate::generated::json::JsonValue,
+                ::buffa::Inline<crate::generated::json::JsonValue>,
             >,
         >,
     ) -> Self {
@@ -2316,7 +2316,7 @@ const _: fn() = || {
     >() {}
     __requires_wipe_owner::<crate::GuardedJsonString>();
     __requires_wipe_owner::<crate::GuardedJsonString>();
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonValue>();
+    __requires_wipe_owner::<crate::generated::json::JsonValue>();
 };
 impl ::buffa::sensitive::Zeroize for LegacyDpopHeader {
     fn zeroize(&mut self) {
@@ -2612,10 +2612,10 @@ impl ::buffa::Message for LegacyClientAttestationBindingClaims {
 #[serde(deny_unknown_fields)]
 pub struct LegacyClientAttestationConfirmation {
     /// Field 1: `jwk`
-    #[serde(deserialize_with = "crate::legacy_json_value::deserialize_required")]
+    #[serde(deserialize_with = "crate::json_value::deserialize_required")]
     pub jwk: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonValue,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+        crate::generated::json::JsonValue,
+        ::buffa::Inline<crate::generated::json::JsonValue>,
     >,
 }
 impl ::core::fmt::Debug for LegacyClientAttestationConfirmation {
@@ -2640,8 +2640,8 @@ impl LegacyClientAttestationConfirmation {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonValue,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                crate::generated::json::JsonValue,
+                ::buffa::Inline<crate::generated::json::JsonValue>,
             >,
         >,
     ) -> Self {
@@ -2654,7 +2654,7 @@ const _: fn() = || {
     fn __requires_wipe_owner<
         T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
     >() {}
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonValue>();
+    __requires_wipe_owner::<crate::generated::json::JsonValue>();
 };
 impl ::buffa::sensitive::Zeroize for LegacyClientAttestationConfirmation {
     fn zeroize(&mut self) {

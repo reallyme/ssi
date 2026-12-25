@@ -865,8 +865,8 @@ pub struct BitstringVcJwtCredential {
     pub valid_until: crate::GuardedJsonString,
     /// Field 7: `credential_subject`
     pub credential_subject: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonValue,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+        crate::generated::json::JsonValue,
+        ::buffa::Inline<crate::generated::json::JsonValue>,
     >,
     /// Field 8: `credential_status`
     pub credential_status: ::buffa::MessageField<
@@ -973,8 +973,8 @@ impl BitstringVcJwtCredential {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonValue,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                crate::generated::json::JsonValue,
+                ::buffa::Inline<crate::generated::json::JsonValue>,
             >,
         >,
     ) -> Self {
@@ -1011,7 +1011,7 @@ const _: fn() = || {
     __requires_wipe_owner::<crate::GuardedJsonString>();
     __requires_wipe_owner::<crate::GuardedJsonString>();
     __requires_wipe_owner::<crate::GuardedJsonString>();
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonValue>();
+    __requires_wipe_owner::<crate::generated::json::JsonValue>();
     __requires_wipe_owner::<BitstringVcJwtStatusEntry>();
 };
 impl ::buffa::sensitive::Zeroize for BitstringVcJwtCredential {

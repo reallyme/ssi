@@ -7,11 +7,9 @@ use std::collections::BTreeMap;
 use identity_core_primitives::encode_json::encode_guarded_json_with_limit;
 
 use reallyme_codec::base64url::bytes_to_base64url;
+use reallyme_ssi_proto::generated::json::{__buffa::oneof::json_value::Kind, JsonValue};
 use reallyme_ssi_proto::generated::legacy_credential::{
     CommitmentValueKind, LegacyCommitmentValue,
-};
-use reallyme_ssi_proto::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind, LegacyJsonValue,
 };
 use zeroize::Zeroizing;
 
@@ -28,7 +26,7 @@ fn project(value: &ClaimValue, limit: usize) -> Result<LegacyCommitmentValue, Cl
     // Only closed scalar variants and already projected children reach the
     // writer. All strings are UTF-8 and all map keys are strings.
     let scalar =
-        |kind| buffa::json::encode_guarded_json(&LegacyJsonValue::default().with_kind(kind), limit);
+        |kind| buffa::json::encode_guarded_json(&JsonValue::default().with_kind(kind), limit);
     let string = |value: &str| {
         if value.len() > limit {
             return Err(buffa::json::JsonEncodeError::LimitExceeded);

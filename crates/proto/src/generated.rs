@@ -94,16 +94,15 @@ pub mod legacy_token_status;
 #[path = "generated/buffa/identity.oauth.legacy.v1.mod.rs"]
 pub mod legacy_oauth;
 
-/// Generated guarded JSON values shared by protocol compatibility adapters.
-#[doc(hidden)]
+/// Guarded JSON values for protocol fields whose shape is defined by the issuer or application.
 #[allow(
     missing_docs,
     clippy::arithmetic_side_effects,
     clippy::indexing_slicing
 )]
 #[cfg(feature = "generated")]
-#[path = "generated/buffa/identity.json.legacy.v1.mod.rs"]
-pub mod legacy_json;
+#[path = "generated/buffa/identity.json.v1.mod.rs"]
+pub mod json;
 
 /// Generated guarded ETSI JAdES header projections.
 #[doc(hidden)]

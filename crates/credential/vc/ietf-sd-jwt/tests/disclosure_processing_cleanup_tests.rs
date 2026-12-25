@@ -96,16 +96,16 @@ fn issuance_processing_and_verification_clear_identifying_temporaries() {
     });
     let policy = IetfSdJwtTemporalPolicy::new(1_738_100_100);
     let mut input = IetfSdJwtIssueInput::new("https://issuer.example");
-    use reallyme_ssi_proto::generated::legacy_json::{LegacyJsonMember, LegacyJsonValue};
+    use reallyme_ssi_proto::generated::json::{JsonMember, JsonValue};
     input.public_claims.members.push(
-        LegacyJsonMember::default()
+        JsonMember::default()
             .with_name("public")
-            .with_value(LegacyJsonValue::from_json_value(&json!(MARKER.repeat(64)))),
+            .with_value(serde_json::from_value::<JsonValue>(json!(MARKER.repeat(64))).unwrap()),
     );
     input.selective_claims.members.push(
-        LegacyJsonMember::default()
+        JsonMember::default()
             .with_name("private")
-            .with_value(LegacyJsonValue::from_json_value(&json!({(MARKER): MARKER}))),
+            .with_value(serde_json::from_value::<JsonValue>(json!({(MARKER): MARKER})).unwrap()),
     );
     assert_eq!(
         releases(|| drop(issue_ietf_sd_jwt_vc(&input, &jwk, &private).unwrap())),
@@ -140,7 +140,8 @@ fn issuance_processing_and_verification_clear_identifying_temporaries() {
     let claims = json!({"a": MARKER, "nested": [MARKER, {"inner": MARKER}]});
     let recursive = Rfc9901IssueInput::new(
         "https://issuer.example",
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&claims),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(claims.clone())
+            .unwrap(),
     );
     assert_eq!(
         releases(|| drop(issue_rfc9901_sd_jwt(&recursive, &jwk, &private).unwrap())),
@@ -162,7 +163,10 @@ fn issuance_processing_and_verification_clear_identifying_temporaries() {
     ] {
         let mut input = Rfc9901IssueInput::new(
             "https://issuer.example",
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&claims),
+            serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+                claims.clone(),
+            )
+            .unwrap(),
         );
         input.strategy = SelectiveDisclosureStrategy::JsonPaths;
         input.custom_json_paths = vec![format!("$.missing-{MARKER}")];

@@ -8,7 +8,7 @@ package identity.native.v1;
 import "google/protobuf/descriptor.proto";
 import "identity/credential/v1/credential.proto";
 import "identity/credential/v1/subject_bundle.proto";
-import "identity/json/legacy/v1/value.proto";
+import "identity/json/v1/value.proto";
 import "meid/did/v1/did.proto";
 
 // Only native projections use this module. A domain reference requires an
@@ -829,7 +829,7 @@ message Rfc9901IssueInput {
   // Optional holder key written to the issuer-signed `cnf` claim.
   optional DomainReference confirmation_jwk = 8 [debug_redact = true, (native_adapter) = "ProtectedJwk"];
   // Claims transformed before the issuer payload is signed.
-  identity.json.legacy.v1.LegacyJsonValue user_claims = 9 [debug_redact = true];
+  identity.json.v1.JsonValue user_claims = 9 [debug_redact = true];
   // Disclosure selection strategy.
   DomainReference strategy = 10 [debug_redact = true, (native_adapter) = "SelectiveDisclosureStrategy"];
   // Canonical JSON paths used when `strategy` is `JsonPaths`.
@@ -1066,7 +1066,7 @@ message ServiceInput {
   // DID service type.
   string service_type = 2 [debug_redact = true];
   // JSON service endpoint to canonicalize into the core.
-  identity.json.legacy.v1.LegacyJsonValue service_endpoint = 3 [debug_redact = true];
+  identity.json.v1.JsonValue service_endpoint = 3 [debug_redact = true];
 }
 
 // Domain verification input before binding derivation.
@@ -1242,7 +1242,7 @@ message EnvelopeProfileInput {
 // Inputs for creating an issuer-signed SD-JWT.
 message SdJwtIssuanceInput {
   // Claims transformed according to `policy` before signing.
-  identity.json.legacy.v1.LegacyJsonValue claims = 1 [debug_redact = true];
+  identity.json.v1.JsonValue claims = 1 [debug_redact = true];
   // Issuer public JWK whose parameters identify the signing key.
   DomainReference issuer_jwk = 2 [debug_redact = true, (native_adapter) = "BorrowedJwk"];
   // Issuer private-key bytes used only to create the issuer signature.

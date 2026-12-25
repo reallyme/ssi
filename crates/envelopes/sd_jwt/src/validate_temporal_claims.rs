@@ -4,7 +4,7 @@
 
 //! Verification-time validation of SD-JWT credential temporal claims.
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 
 use crate::SdJwtEnvelopeError;
 
@@ -22,8 +22,8 @@ const EXPIRATION_CLAIM_NAME: &str = "exp";
 /// claims are accepted; present claims must be non-negative integer
 /// NumericDate values.
 pub(crate) fn validate_credential_temporal_claims(
-    issuer_payload: &LegacyJsonValue,
-    resolved_payload: &LegacyJsonValue,
+    issuer_payload: &JsonValue,
+    resolved_payload: &JsonValue,
     now_unix: u64,
     clock_skew_seconds: u64,
     require_exp: bool,
@@ -61,7 +61,7 @@ pub(crate) fn validate_credential_temporal_claims(
     Ok(())
 }
 
-fn numeric_date(value: Option<&LegacyJsonValue>) -> Result<Option<u64>, SdJwtEnvelopeError> {
+fn numeric_date(value: Option<&JsonValue>) -> Result<Option<u64>, SdJwtEnvelopeError> {
     value
         .map(|value| {
             value

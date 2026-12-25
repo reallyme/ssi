@@ -8,9 +8,9 @@
 ///  The owned payload is zeroized before returning because it can carry
 ///  plaintext claims that the caller has handed over to this function.
 pub fn process_sd_jwt_payload(
-    payload: LegacyJsonValue,
+    payload: JsonValue,
     encoded_disclosures: &[String],
     policy: SdJwtProcessingPolicy,
-) -> Result<LegacyJsonValue, SdJwtEnvelopeError> {
+) -> Result<JsonValue, SdJwtEnvelopeError> {
     process_sd_jwt_payload_impl(payload, encoded_disclosures, policy)
 }

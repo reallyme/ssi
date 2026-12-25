@@ -13,7 +13,7 @@
 #[derive(PartialEq)]
 pub struct AttestedClientKey {
     client_id: String,
-    public_jwk: LegacyJsonValue,
+    public_jwk: JsonValue,
     thumbprint: String,
     thumbprint_sha256: [u8; 32],
 }

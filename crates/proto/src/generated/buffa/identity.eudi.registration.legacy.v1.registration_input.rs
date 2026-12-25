@@ -2148,8 +2148,8 @@ pub struct RegistrationV15RawCredential {
     pub format: crate::GuardedJsonString,
     /// Field 2: `meta`
     pub meta: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonObject,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonObject>,
+        crate::generated::json::JsonObject,
+        ::buffa::Inline<crate::generated::json::JsonObject>,
     >,
     /// Field 3: `claims`
     pub claims: ::buffa::sensitive::List<RegistrationV15RawClaim>,
@@ -2189,8 +2189,8 @@ impl RegistrationV15RawCredential {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonObject,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonObject>,
+                crate::generated::json::JsonObject,
+                ::buffa::Inline<crate::generated::json::JsonObject>,
             >,
         >,
     ) -> Self {
@@ -2217,7 +2217,7 @@ const _: fn() = || {
         T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
     >() {}
     __requires_wipe_owner::<crate::GuardedJsonString>();
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonObject>();
+    __requires_wipe_owner::<crate::generated::json::JsonObject>();
     __requires_wipe_owner::<RegistrationV15RawClaim>();
     __requires_wipe_owner::<::buffa::sensitive::List<RegistrationV15RawClaim>>();
 };
@@ -6491,8 +6491,8 @@ pub struct RegistrationV16RawCredentialV16 {
     pub format: crate::GuardedJsonString,
     /// Field 2: `meta`
     pub meta: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonObject,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonObject>,
+        crate::generated::json::JsonObject,
+        ::buffa::Inline<crate::generated::json::JsonObject>,
     >,
     /// Field 3: `claims`
     pub claims: ::buffa::sensitive::List<RegistrationV16RawClaimV16>,
@@ -6532,8 +6532,8 @@ impl RegistrationV16RawCredentialV16 {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonObject,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonObject>,
+                crate::generated::json::JsonObject,
+                ::buffa::Inline<crate::generated::json::JsonObject>,
             >,
         >,
     ) -> Self {
@@ -6560,7 +6560,7 @@ const _: fn() = || {
         T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
     >() {}
     __requires_wipe_owner::<crate::GuardedJsonString>();
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonObject>();
+    __requires_wipe_owner::<crate::generated::json::JsonObject>();
     __requires_wipe_owner::<RegistrationV16RawClaimV16>();
     __requires_wipe_owner::<::buffa::sensitive::List<RegistrationV16RawClaimV16>>();
 };
@@ -6704,7 +6704,7 @@ impl ::buffa::Message for RegistrationV16RawCredentialV16 {
 #[derive(Clone, PartialEq, Default)]
 pub struct RegistrationV16RawClaimV16 {
     /// Field 1: `path`
-    pub path: ::buffa::sensitive::List<crate::generated::legacy_json::LegacyJsonValue>,
+    pub path: ::buffa::sensitive::List<crate::generated::json::JsonValue>,
 }
 impl ::core::fmt::Debug for RegistrationV16RawClaimV16 {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -6727,7 +6727,7 @@ impl RegistrationV16RawClaimV16 {
     pub fn with_path(
         mut self,
         value: impl ::core::convert::Into<
-            ::buffa::sensitive::List<crate::generated::legacy_json::LegacyJsonValue>,
+            ::buffa::sensitive::List<crate::generated::json::JsonValue>,
         >,
     ) -> Self {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.path);
@@ -6739,9 +6739,9 @@ const _: fn() = || {
     fn __requires_wipe_owner<
         T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
     >() {}
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonValue>();
+    __requires_wipe_owner::<crate::generated::json::JsonValue>();
     __requires_wipe_owner::<
-        ::buffa::sensitive::List<crate::generated::legacy_json::LegacyJsonValue>,
+        ::buffa::sensitive::List<crate::generated::json::JsonValue>,
     >();
 };
 impl ::buffa::sensitive::Zeroize for RegistrationV16RawClaimV16 {
@@ -7786,7 +7786,7 @@ impl ::buffa::Message for RegistrationV16RawLawList {
 #[derive(Clone, PartialEq, Default)]
 pub struct RegistryKeysJwksDocument {
     /// Field 1: `keys`
-    pub keys: ::buffa::sensitive::List<crate::generated::legacy_json::LegacyJsonValue>,
+    pub keys: ::buffa::sensitive::List<crate::generated::json::JsonValue>,
 }
 impl ::core::fmt::Debug for RegistryKeysJwksDocument {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
@@ -7809,7 +7809,7 @@ impl RegistryKeysJwksDocument {
     pub fn with_keys(
         mut self,
         value: impl ::core::convert::Into<
-            ::buffa::sensitive::List<crate::generated::legacy_json::LegacyJsonValue>,
+            ::buffa::sensitive::List<crate::generated::json::JsonValue>,
         >,
     ) -> Self {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.keys);
@@ -7821,9 +7821,9 @@ const _: fn() = || {
     fn __requires_wipe_owner<
         T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
     >() {}
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonValue>();
+    __requires_wipe_owner::<crate::generated::json::JsonValue>();
     __requires_wipe_owner::<
-        ::buffa::sensitive::List<crate::generated::legacy_json::LegacyJsonValue>,
+        ::buffa::sensitive::List<crate::generated::json::JsonValue>,
     >();
 };
 impl ::buffa::sensitive::Zeroize for RegistryKeysJwksDocument {
@@ -9461,33 +9461,33 @@ pub struct CertificateClaimsRawWrprc {
     pub registry_uri: crate::GuardedJsonString,
     /// Field 8: `srv_description`
     pub srv_description: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonValue,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+        crate::generated::json::JsonValue,
+        ::buffa::Inline<crate::generated::json::JsonValue>,
     >,
     /// Field 9: `entitlements`
     pub entitlements: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonValue,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+        crate::generated::json::JsonValue,
+        ::buffa::Inline<crate::generated::json::JsonValue>,
     >,
     /// Field 10: `privacy_policy`
     pub privacy_policy: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonValue,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+        crate::generated::json::JsonValue,
+        ::buffa::Inline<crate::generated::json::JsonValue>,
     >,
     /// Field 11: `info_uri`
     pub info_uri: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonValue,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+        crate::generated::json::JsonValue,
+        ::buffa::Inline<crate::generated::json::JsonValue>,
     >,
     /// Field 12: `support_uri`
     pub support_uri: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonValue,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+        crate::generated::json::JsonValue,
+        ::buffa::Inline<crate::generated::json::JsonValue>,
     >,
     /// Field 13: `supervisory_authority`
     pub supervisory_authority: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonValue,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+        crate::generated::json::JsonValue,
+        ::buffa::Inline<crate::generated::json::JsonValue>,
     >,
     /// Field 14: `policy_id`
     pub policy_id: ::buffa::sensitive::List<crate::GuardedJsonString>,
@@ -9504,8 +9504,8 @@ pub struct CertificateClaimsRawWrprc {
     >,
     /// Field 19: `purpose`
     pub purpose: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonValue,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+        crate::generated::json::JsonValue,
+        ::buffa::Inline<crate::generated::json::JsonValue>,
     >,
     /// Field 20: `intended_use_id`
     pub intended_use_id: ::core::option::Option<crate::GuardedJsonString>,
@@ -9513,8 +9513,8 @@ pub struct CertificateClaimsRawWrprc {
     pub credentials: ::buffa::sensitive::List<CertificateClaimsRawWrprcCredential>,
     /// Field 22: `provides_attestations`
     pub provides_attestations: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonValue,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+        crate::generated::json::JsonValue,
+        ::buffa::Inline<crate::generated::json::JsonValue>,
     >,
     /// Field 23: `intermediary`
     pub intermediary: ::buffa::MessageField<
@@ -9649,8 +9649,8 @@ impl CertificateClaimsRawWrprc {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonValue,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                crate::generated::json::JsonValue,
+                ::buffa::Inline<crate::generated::json::JsonValue>,
             >,
         >,
     ) -> Self {
@@ -9665,8 +9665,8 @@ impl CertificateClaimsRawWrprc {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonValue,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                crate::generated::json::JsonValue,
+                ::buffa::Inline<crate::generated::json::JsonValue>,
             >,
         >,
     ) -> Self {
@@ -9681,8 +9681,8 @@ impl CertificateClaimsRawWrprc {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonValue,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                crate::generated::json::JsonValue,
+                ::buffa::Inline<crate::generated::json::JsonValue>,
             >,
         >,
     ) -> Self {
@@ -9697,8 +9697,8 @@ impl CertificateClaimsRawWrprc {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonValue,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                crate::generated::json::JsonValue,
+                ::buffa::Inline<crate::generated::json::JsonValue>,
             >,
         >,
     ) -> Self {
@@ -9713,8 +9713,8 @@ impl CertificateClaimsRawWrprc {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonValue,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                crate::generated::json::JsonValue,
+                ::buffa::Inline<crate::generated::json::JsonValue>,
             >,
         >,
     ) -> Self {
@@ -9729,8 +9729,8 @@ impl CertificateClaimsRawWrprc {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonValue,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                crate::generated::json::JsonValue,
+                ::buffa::Inline<crate::generated::json::JsonValue>,
             >,
         >,
     ) -> Self {
@@ -9801,8 +9801,8 @@ impl CertificateClaimsRawWrprc {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonValue,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                crate::generated::json::JsonValue,
+                ::buffa::Inline<crate::generated::json::JsonValue>,
             >,
         >,
     ) -> Self {
@@ -9841,8 +9841,8 @@ impl CertificateClaimsRawWrprc {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonValue,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                crate::generated::json::JsonValue,
+                ::buffa::Inline<crate::generated::json::JsonValue>,
             >,
         >,
     ) -> Self {
@@ -9894,23 +9894,23 @@ const _: fn() = || {
     __requires_wipe_owner::<crate::GuardedJsonString>();
     __requires_wipe_owner::<crate::GuardedJsonString>();
     __requires_wipe_owner::<crate::GuardedJsonString>();
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonValue>();
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonValue>();
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonValue>();
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonValue>();
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonValue>();
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonValue>();
+    __requires_wipe_owner::<crate::generated::json::JsonValue>();
+    __requires_wipe_owner::<crate::generated::json::JsonValue>();
+    __requires_wipe_owner::<crate::generated::json::JsonValue>();
+    __requires_wipe_owner::<crate::generated::json::JsonValue>();
+    __requires_wipe_owner::<crate::generated::json::JsonValue>();
+    __requires_wipe_owner::<crate::generated::json::JsonValue>();
     __requires_wipe_owner::<crate::GuardedJsonString>();
     __requires_wipe_owner::<::buffa::sensitive::List<crate::GuardedJsonString>>();
     __requires_wipe_owner::<crate::GuardedJsonString>();
     __requires_wipe_owner::<CertificateClaimsRawStatus>();
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonValue>();
+    __requires_wipe_owner::<crate::generated::json::JsonValue>();
     __requires_wipe_owner::<crate::GuardedJsonString>();
     __requires_wipe_owner::<CertificateClaimsRawWrprcCredential>();
     __requires_wipe_owner::<
         ::buffa::sensitive::List<CertificateClaimsRawWrprcCredential>,
     >();
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonValue>();
+    __requires_wipe_owner::<crate::generated::json::JsonValue>();
     __requires_wipe_owner::<CertificateClaimsRawIntermediary>();
     __requires_wipe_owner::<CertificateClaimsRawIntermediary>();
 };
@@ -10812,8 +10812,8 @@ pub struct CertificateClaimsRawWrprcCredential {
     pub format: crate::GuardedJsonString,
     /// Field 2: `meta`
     pub meta: ::buffa::MessageField<
-        crate::generated::legacy_json::LegacyJsonObject,
-        ::buffa::Inline<crate::generated::legacy_json::LegacyJsonObject>,
+        crate::generated::json::JsonObject,
+        ::buffa::Inline<crate::generated::json::JsonObject>,
     >,
     /// Field 3: `claims`
     pub claims: ::buffa::sensitive::List<CertificateClaimsRawWrprcClaim>,
@@ -10853,8 +10853,8 @@ impl CertificateClaimsRawWrprcCredential {
         mut self,
         value: impl ::core::convert::Into<
             ::buffa::MessageField<
-                crate::generated::legacy_json::LegacyJsonObject,
-                ::buffa::Inline<crate::generated::legacy_json::LegacyJsonObject>,
+                crate::generated::json::JsonObject,
+                ::buffa::Inline<crate::generated::json::JsonObject>,
             >,
         >,
     ) -> Self {
@@ -10881,7 +10881,7 @@ const _: fn() = || {
         T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
     >() {}
     __requires_wipe_owner::<crate::GuardedJsonString>();
-    __requires_wipe_owner::<crate::generated::legacy_json::LegacyJsonObject>();
+    __requires_wipe_owner::<crate::generated::json::JsonObject>();
     __requires_wipe_owner::<CertificateClaimsRawWrprcClaim>();
     __requires_wipe_owner::<::buffa::sensitive::List<CertificateClaimsRawWrprcClaim>>();
 };

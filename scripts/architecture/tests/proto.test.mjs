@@ -40,6 +40,25 @@ test("every descriptor package requires generated coverage, including the five p
   }
 });
 
+test("descriptor options need no runtime module but cannot hide runtime types", () => {
+  const options = {
+    name: "example/metadata/v1/options.proto", package: "example.metadata.v1",
+    extension: [{ extendee: ".google.protobuf.FieldOptions" }],
+  };
+  const value = fixture([options]);
+  value.files.pop();
+  assert.deepEqual(check(value), []);
+  for (const extra of [
+    { messageType: [{ name: "Record" }] },
+    { enumType: [{ name: "Kind" }] },
+    { extension: [{ extendee: ".example.Record" }] },
+  ]) {
+    const mixed = fixture([{ ...options, ...extra }]);
+    mixed.files.pop();
+    assert.ok(check(mixed).some(({ reason }) => reason === "missing-generated-package"));
+  }
+});
+
 test("missing descriptor inputs, foreign generated packages, private keys and services fail", () => {
   const value = fixture();
   value.index.ownedFiles.add("missing.proto");

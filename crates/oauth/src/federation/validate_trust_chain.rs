@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use reallyme_jose::api::contract::{JoseJwsInspectRequest, JoseJwsVerifyWithProviderRequest};
 use reallyme_jose::jws::{inspect_compact_jws, verify_compact_jws_with_provider};
-use reallyme_ssi_proto::generated::legacy_json::{LegacyJsonObject, LegacyJsonValue as Value};
+use reallyme_ssi_proto::generated::json::{JsonObject, JsonValue as Value};
 use reallyme_ssi_proto::generated::proto::identity::trust::federation::v1::{
     ApplyFederationMetadataPolicy, EntityConfigurationHeader, FederationSigningJwkSet,
     FederationStatementClaims, ValidateFederationTrustChain, ValidatedFederationTrustChain,
@@ -206,7 +206,7 @@ fn validate_claims(claims: &FederationStatementClaims, wire: &Value, now: f64) -
     Ok(())
 }
 
-fn validate_hints(fields: &LegacyJsonObject, member: &str, subject: &str) -> OauthResult<()> {
+fn validate_hints(fields: &JsonObject, member: &str, subject: &str) -> OauthResult<()> {
     let Some(hints) = fields.get(member) else {
         return Ok(());
     };

@@ -5,7 +5,7 @@
 //! Bounded policies for issuance-time and presentation-time SD-JWT validation.
 
 use reallyme_crypto::jwk::Jwk;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 
 use crate::{SdJwtEnvelopeError, SdJwtProcessingPolicy};
 

@@ -78,7 +78,7 @@ const mapped = {
   Strings: "Vec<String>", Services: "Vec<Service>", DomainVerifications: "Vec<DomainVerification>",
   DidDocument: "DIDDocument", Duration: "Duration", LegacyClaimPath: "ClaimPath",
   LegacyVpPolicy: "VpPolicy", LegacyPredicateOperand: "reallyme_disclosure_policy::PredicateOperand",
-  LegacyJsonObject: "BTreeMap<String, LegacyJsonValue>", LegacyJsonValue: "LegacyJsonValue",
+  JsonObject: "BTreeMap<String, JsonValue>", JsonValue: "JsonValue",
   LegacyPkceChallenge: "Option<PkceChallenge>", LegacyAdditionalAuthorizationParameters: "AdditionalAuthorizationParameters",
   LegacyAttestationClientAuthentication: "Option<AttestationClientAuthentication>",
 };

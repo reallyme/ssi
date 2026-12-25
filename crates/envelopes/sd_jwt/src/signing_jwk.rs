@@ -12,7 +12,7 @@ use zeroize::Zeroizing;
 use crate::SdJwtEnvelopeError;
 
 pub(crate) fn read_confirmation_key(
-    value: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue,
+    value: &reallyme_ssi_proto::generated::json::JsonValue,
     invalid: SdJwtEnvelopeError,
 ) -> Result<ProtectedJwk, SdJwtEnvelopeError> {
     let encoded =

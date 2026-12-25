@@ -3,14 +3,14 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 fn transform_value(
-    value: &LegacyJsonValue,
+    value: &JsonValue,
     path: &str,
     is_root: bool,
     policy: IssuanceSettings<'_>,
     salt_source: &mut impl SdJwtSaltSource,
     records: &mut Vec<DisclosureRecord>,
     matched_paths: &mut BTreeSet<GuardedDigest>,
-) -> Result<LegacyJsonValue, SdJwtEnvelopeError> {
+) -> Result<JsonValue, SdJwtEnvelopeError> {
     match (value.as_object(), value.as_array()) {
         (Some(object), _) => transform_object(
             object,
@@ -29,15 +29,15 @@ fn transform_value(
 }
 
 fn transform_object(
-    object: &LegacyJsonObject,
+    object: &JsonObject,
     path: &str,
     is_root: bool,
     policy: IssuanceSettings<'_>,
     salt_source: &mut impl SdJwtSaltSource,
     records: &mut Vec<DisclosureRecord>,
     matched_paths: &mut BTreeSet<GuardedDigest>,
-) -> Result<LegacyJsonValue, SdJwtEnvelopeError> {
-    let mut owner = JsonOwner::new(LegacyJsonValue::from(LegacyJsonObject::default()));
+) -> Result<JsonValue, SdJwtEnvelopeError> {
+    let mut owner = JsonOwner::new(JsonValue::from(JsonObject::default()));
     let output = owner
         .as_object_mut()
         .ok_or(SdJwtEnvelopeError::InvalidIssuanceInput)?;
@@ -92,17 +92,17 @@ fn transform_object(
         sd_digests.sort();
         output.insert(
             SD_CLAIM_NAME.to_owned(),
-            LegacyJsonValue::from(
+            JsonValue::from(
                 core::mem::take(&mut *sd_digests)
                     .into_iter()
-                    .map(LegacyJsonValue::from)
+                    .map(JsonValue::from)
                     .collect::<Vec<_>>(),
             ),
         );
         if is_root {
             output.insert(
                 SD_ALG_CLAIM_NAME.to_owned(),
-                LegacyJsonValue::from(SdJwtHashAlgorithm::Sha256.name().to_owned()),
+                JsonValue::from(SdJwtHashAlgorithm::Sha256.name().to_owned()),
             );
         }
     }
@@ -111,13 +111,13 @@ fn transform_object(
 }
 
 fn transform_array(
-    array: &[LegacyJsonValue],
+    array: &[JsonValue],
     path: &str,
     policy: IssuanceSettings<'_>,
     salt_source: &mut impl SdJwtSaltSource,
     records: &mut Vec<DisclosureRecord>,
     matched_paths: &mut BTreeSet<GuardedDigest>,
-) -> Result<LegacyJsonValue, SdJwtEnvelopeError> {
+) -> Result<JsonValue, SdJwtEnvelopeError> {
     let capacity = array
         .len()
         .checked_add(usize::from(policy.decoys.array_decoys))
@@ -164,7 +164,7 @@ fn transform_array(
     }
 
     add_array_decoys(policy, salt_source, output)?;
-    Ok(LegacyJsonValue::from(children))
+    Ok(JsonValue::from(children))
 }
 
 fn add_object_decoys(
@@ -182,7 +182,7 @@ fn add_object_decoys(
 fn add_array_decoys(
     policy: IssuanceSettings<'_>,
     salt_source: &mut impl SdJwtSaltSource,
-    output: &mut Vec<LegacyJsonValue>,
+    output: &mut Vec<JsonValue>,
 ) -> Result<(), SdJwtEnvelopeError> {
     for _ in 0..policy.decoys.array_decoys {
         let digest = Zeroizing::new(salt_source.next_decoy_digest()?);
@@ -320,11 +320,11 @@ fn pointer_child_path(parent: &str, token: &str) -> Result<Zeroizing<String>, Sd
     Ok(pointer)
 }
 
-fn array_placeholder(digest: &str) -> LegacyJsonValue {
-    let mut object = LegacyJsonObject::default();
+fn array_placeholder(digest: &str) -> JsonValue {
+    let mut object = JsonObject::default();
     object.insert(
         ARRAY_DIGEST_CLAIM_NAME.to_owned(),
-        LegacyJsonValue::from(digest.to_owned()),
+        JsonValue::from(digest.to_owned()),
     );
-    LegacyJsonValue::from(object)
+    JsonValue::from(object)
 }

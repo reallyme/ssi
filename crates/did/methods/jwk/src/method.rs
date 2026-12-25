@@ -9,7 +9,7 @@ mod protect_identifier;
 mod validate_public_key;
 
 use protect_identifier::{decode_identifier, encode_identifier};
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason;
 use thiserror::Error;
 use validate_public_key::{
@@ -93,7 +93,7 @@ mod proto_error_tests;
 
 include!("generated/method_operations_api.rs");
 
-fn generate_did_jwk_impl(jwk: &LegacyJsonValue) -> Result<String, DidJwkError> {
+fn generate_did_jwk_impl(jwk: &JsonValue) -> Result<String, DidJwkError> {
     validate_public_jwk(jwk)?;
     let json =
         identity_core_primitives::encode_json::encode_guarded_json_with_limit(jwk, MAX_JWK_BYTES)
@@ -142,7 +142,7 @@ fn is_valid_did_jwk_impl(did: &str) -> bool {
     parse_did_jwk(did).is_ok()
 }
 
-fn validate_public_jwk_impl(jwk: &LegacyJsonValue) -> Result<(), DidJwkError> {
+fn validate_public_jwk_impl(jwk: &JsonValue) -> Result<(), DidJwkError> {
     if !jwk.is_well_formed(MAX_JWK_DEPTH, MAX_JWK_NODES) {
         return Err(DidJwkError::new(DidJwkErrorReason::InvalidJson));
     }
@@ -156,7 +156,7 @@ fn validate_public_jwk_impl(jwk: &LegacyJsonValue) -> Result<(), DidJwkError> {
     validate_optional_metadata(object)?;
     let key_type = object
         .get("kty")
-        .and_then(LegacyJsonValue::as_str)
+        .and_then(JsonValue::as_str)
         .ok_or(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk))?;
     match key_type {
         "OKP" => {
@@ -180,15 +180,12 @@ fn validate_public_jwk_impl(jwk: &LegacyJsonValue) -> Result<(), DidJwkError> {
     validate_algorithm_metadata(object, key_type)
 }
 
-fn validate_algorithm_metadata(
-    object: &LegacyJsonValue,
-    key_type: &str,
-) -> Result<(), DidJwkError> {
-    let algorithm = object.get("alg").and_then(LegacyJsonValue::as_str);
+fn validate_algorithm_metadata(object: &JsonValue, key_type: &str) -> Result<(), DidJwkError> {
+    let algorithm = object.get("alg").and_then(JsonValue::as_str);
     if algorithm.is_some_and(|value| value == "none" || value.starts_with("HS")) {
         return Err(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk));
     }
-    let curve = object.get("crv").and_then(LegacyJsonValue::as_str);
+    let curve = object.get("crv").and_then(JsonValue::as_str);
     let algorithm_matches = match (key_type, curve, algorithm) {
         (_, _, None) => true,
         ("OKP", Some("Ed25519" | "Ed448"), Some("EdDSA")) => true,
@@ -207,7 +204,7 @@ fn validate_algorithm_metadata(
     if !algorithm_matches {
         return Err(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk));
     }
-    match object.get("use").and_then(LegacyJsonValue::as_str) {
+    match object.get("use").and_then(JsonValue::as_str) {
         Some("sig")
             if matches!(curve, Some("X25519" | "X448"))
                 || algorithm.is_some_and(|value| {
@@ -228,7 +225,7 @@ fn validate_algorithm_metadata(
     }
 }
 
-fn validate_optional_metadata(object: &LegacyJsonValue) -> Result<(), DidJwkError> {
+fn validate_optional_metadata(object: &JsonValue) -> Result<(), DidJwkError> {
     let use_value = match object.get("use") {
         Some(value) if value.as_str().is_some_and(|text| !text.is_empty()) => value.as_str(),
         Some(_) => return Err(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk)),
@@ -274,9 +271,9 @@ fn validate_optional_metadata(object: &LegacyJsonValue) -> Result<(), DidJwkErro
     Ok(())
 }
 
-fn require_string_members(object: &LegacyJsonValue, members: &[&str]) -> Result<(), DidJwkError> {
+fn require_string_members(object: &JsonValue, members: &[&str]) -> Result<(), DidJwkError> {
     for member in members {
-        match object.get(member).and_then(LegacyJsonValue::as_str) {
+        match object.get(member).and_then(JsonValue::as_str) {
             Some(value) if !value.is_empty() => {}
             _ => return Err(DidJwkError::new(DidJwkErrorReason::InvalidPublicJwk)),
         }

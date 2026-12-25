@@ -6,9 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use reallyme_ssi_proto::generated::legacy_json::{
-    legacy_json_value::Kind, LegacyJsonObject, LegacyJsonValue,
-};
+use reallyme_ssi_proto::generated::json::{json_value::Kind, JsonObject, JsonValue};
 
 use crate::{DidEbsiDocument, DidEbsiError, DidEbsiErrorReason, DidEbsiRegistryOperation};
 
@@ -185,17 +183,15 @@ fn set_change_matches(
     }
 }
 
-fn string_set(value: Option<&LegacyJsonValue>) -> Option<BTreeSet<&str>> {
+fn string_set(value: Option<&JsonValue>) -> Option<BTreeSet<&str>> {
     match value?.kind.as_ref() {
         Some(Kind::StringValue(value)) => Some(BTreeSet::from([value.as_str()])),
-        Some(Kind::ArrayValue(values)) => {
-            values.values.iter().map(LegacyJsonValue::as_str).collect()
-        }
+        Some(Kind::ArrayValue(values)) => values.values.iter().map(JsonValue::as_str).collect(),
         _ => None,
     }
 }
 
-fn method_ids(value: &LegacyJsonValue) -> Option<BTreeSet<&str>> {
+fn method_ids(value: &JsonValue) -> Option<BTreeSet<&str>> {
     value
         .get("verificationMethod")?
         .as_array()?
@@ -235,27 +231,27 @@ fn non_target_methods_equal(
     let before = current
         .value
         .get("verificationMethod")
-        .and_then(LegacyJsonValue::as_array)
+        .and_then(JsonValue::as_array)
         .unwrap_or_default();
     let after = proposed
         .value
         .get("verificationMethod")
-        .and_then(LegacyJsonValue::as_array)
+        .and_then(JsonValue::as_array)
         .unwrap_or_default();
 
     before.iter().all(|method| {
-        let Some(identifier) = method.get("id").and_then(LegacyJsonValue::as_str) else {
+        let Some(identifier) = method.get("id").and_then(JsonValue::as_str) else {
             return false;
         };
         identifier == target
             || after.iter().any(|candidate| {
-                candidate.get("id").and_then(LegacyJsonValue::as_str) == Some(identifier)
+                candidate.get("id").and_then(JsonValue::as_str) == Some(identifier)
                     && candidate == method
             })
     })
 }
 
-fn method_identity_equal(before: &LegacyJsonObject, after: &LegacyJsonObject) -> bool {
+fn method_identity_equal(before: &JsonObject, after: &JsonObject) -> bool {
     ["id", "type", "controller"]
         .iter()
         .all(|name| before.get(name) == after.get(name))
@@ -306,9 +302,7 @@ fn relationships_remove_target(
     })
 }
 
-fn relationship_entries(
-    value: Option<&LegacyJsonValue>,
-) -> Option<BTreeMap<&str, &LegacyJsonValue>> {
+fn relationship_entries(value: Option<&JsonValue>) -> Option<BTreeMap<&str, &JsonValue>> {
     // A relationship can embed a verification method. Preserve that whole
     // object alongside ordinary references when another method is removed.
     let entries = match value {
@@ -320,7 +314,7 @@ fn relationship_entries(
         .map(|entry| {
             let identifier = entry
                 .as_str()
-                .or_else(|| entry.get("id").and_then(LegacyJsonValue::as_str))?;
+                .or_else(|| entry.get("id").and_then(JsonValue::as_str))?;
             Some((identifier, entry))
         })
         .collect()

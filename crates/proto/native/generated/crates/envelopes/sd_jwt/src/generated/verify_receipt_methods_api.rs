@@ -22,7 +22,7 @@ impl VerifiedSdJwtCredential {
 impl VerifiedSdJwtCredential {
     /// Issuer payload after validating all caller-supplied inputs.
     #[must_use]
-    pub const fn issuer_payload(&self) -> &LegacyJsonValue {
+    pub const fn issuer_payload(&self) -> &JsonValue {
         Self::issuer_payload_impl(self)
     }
 }
@@ -30,7 +30,7 @@ impl VerifiedSdJwtCredential {
 impl VerifiedSdJwtCredential {
     /// Returns the payload reconstructed from the validated disclosures.
     #[must_use]
-    pub const fn resolved_payload(&self) -> &LegacyJsonValue {
+    pub const fn resolved_payload(&self) -> &JsonValue {
         Self::resolved_payload_impl(self)
     }
 }

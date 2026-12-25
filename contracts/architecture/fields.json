@@ -2816,13 +2816,13 @@
       "rationale": "Registered external TS11 identifier component, URI, description, or authentic-source identifier."
     },
     {
-      "field": "identity.json.legacy.v1.LegacyJsonMember.name",
+      "field": "identity.json.v1.JsonMember.name",
       "fingerprint": "03e55169a9b6926061ec9d63afec7b9438f5e4340d0a4f7457679c4b3d27c556",
       "semantics": "text",
       "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."
     },
     {
-      "field": "identity.json.legacy.v1.LegacyJsonValue.string_value",
+      "field": "identity.json.v1.JsonValue.string_value",
       "fingerprint": "00b89d04dfbd9dbfd07ed56ca51f6d5a0dec25686497d6a89d11eae807a53ad8",
       "semantics": "text",
       "rationale": "Bounded caller text, identifier, URI, serialized payload, map key/value, or external evidence text; it is not an SSI closed value set."

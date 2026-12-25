@@ -24,7 +24,7 @@ use identity_vc_ietf_sd_jwt::{
     Rfc9901IssueInput, SdJwtArtifact, SelectiveDisclosureStrategy,
     MAX_IETF_SD_JWT_CLOCK_SKEW_SECONDS,
 };
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde_json::{json, Map, Value};
 
@@ -280,7 +280,7 @@ fn rfc9901_verifier_returns_resolved_payload() {
     )
     .expect("verify");
     assert_eq!(
-        verified.resolved_payload().to_json_value(),
+        serde_json::to_value(verified.resolved_payload()).unwrap(),
         json!({
             "iss": "https://issuer.example",
             "address": {"street": "Main St"},
@@ -449,7 +449,7 @@ fn rfc9901_issuance_keeps_registered_claims_fixed_and_plaintext() {
     for name in ["iss", "sub", "iat", "nbf", "exp", "vct", "aka_vcts", "cnf"] {
         let input = Rfc9901IssueInput::new(
             "https://issuer.example",
-            LegacyJsonValue::from_json_value(&json!({name: "override"})),
+            serde_json::from_value::<JsonValue>(json!({name: "override"})).unwrap(),
         );
         assert!(
             ((issue_rfc9901_sd_jwt(&input, &issuer.jwk, &issuer.private))
@@ -461,7 +461,7 @@ fn rfc9901_issuance_keeps_registered_claims_fixed_and_plaintext() {
 
     let reserved = Rfc9901IssueInput::new(
         "https://issuer.example",
-        LegacyJsonValue::from_json_value(&json!({"...": "x"})),
+        serde_json::from_value::<JsonValue>(json!({"...": "x"})).unwrap(),
     );
     assert!(
         ((issue_rfc9901_sd_jwt(&reserved, &issuer.jwk, &issuer.private))
@@ -472,7 +472,8 @@ fn rfc9901_issuance_keeps_registered_claims_fixed_and_plaintext() {
 
     let mut paths = Rfc9901IssueInput::new(
         "https://issuer.example",
-        LegacyJsonValue::from_json_value(&json!({"status": {"status_list": {"idx": 1}}})),
+        serde_json::from_value::<JsonValue>(json!({"status": {"status_list": {"idx": 1}}}))
+            .unwrap(),
     );
     paths.strategy = SelectiveDisclosureStrategy::JsonPaths;
     paths.custom_json_paths = vec!["$.status.status_list".to_owned()];
@@ -486,7 +487,8 @@ fn rfc9901_issuance_keeps_registered_claims_fixed_and_plaintext() {
     let status = json!({"status_list": {"idx": 1, "uri": "https://issuer.example/status"}});
     let mut all_levels = Rfc9901IssueInput::new(
         "https://issuer.example",
-        LegacyJsonValue::from_json_value(&json!({"status": status.clone(), "given_name": "Ada"})),
+        serde_json::from_value::<JsonValue>(json!({"status": status.clone(), "given_name": "Ada"}))
+            .unwrap(),
     );
     all_levels.strategy = SelectiveDisclosureStrategy::AllLevels;
     let artifact = issue_rfc9901_sd_jwt(&all_levels, &issuer.jwk, &issuer.private).expect("issue");
@@ -499,14 +501,15 @@ fn rfc9901_issuance_keeps_registered_claims_fixed_and_plaintext() {
     )
     .expect("verify");
     assert_eq!(
-        verified.payload().to_json_value().get("status"),
+        serde_json::to_value(verified.payload())
+            .unwrap()
+            .get("status"),
         Some(&status)
     );
     assert!(verified.payload().get("given_name").is_none());
     assert_eq!(
-        verified
-            .resolved_payload()
-            .to_json_value()
+        serde_json::to_value(verified.resolved_payload())
+            .unwrap()
             .get("given_name"),
         Some(&json!("Ada"))
     );
@@ -522,7 +525,7 @@ fn rfc9901_array_decoys_are_not_pinned_to_the_end() {
     for seed in 1..=32_u64 {
         let mut input = Rfc9901IssueInput::new(
             "https://issuer.example",
-            LegacyJsonValue::from_json_value(&json!({"roles": ["a", "b", "c"]})),
+            serde_json::from_value::<JsonValue>(json!({"roles": ["a", "b", "c"]})).unwrap(),
         );
         input.strategy = SelectiveDisclosureStrategy::JsonPaths;
         input.decoys = DecoyPolicy {
@@ -574,7 +577,7 @@ fn issuer_owned_aliases_round_trip_through_both_projections() {
     assert!(input.registered_claims().is_err());
     let mut rfc = Rfc9901IssueInput::new(
         "https://issuer.example",
-        LegacyJsonValue::from_json_value(&json!({"name":"test"})),
+        serde_json::from_value::<JsonValue>(json!({"name":"test"})).unwrap(),
     );
     rfc.credential_types = Some(types);
     let artifact = issue_rfc9901_sd_jwt(&rfc, &issuer.jwk, &issuer.private).expect("issue");
@@ -587,11 +590,13 @@ fn issuer_owned_aliases_round_trip_through_both_projections() {
     )
     .expect("verify");
     assert_eq!(
-        verified.payload().to_json_value().get("aka_vcts"),
+        serde_json::to_value(verified.payload())
+            .unwrap()
+            .get("aka_vcts"),
         signed.get("aka_vcts")
     );
     assert_eq!(
-        verified.payload().to_json_value().get("vct"),
+        serde_json::to_value(verified.payload()).unwrap().get("vct"),
         signed.get("vct")
     );
 }

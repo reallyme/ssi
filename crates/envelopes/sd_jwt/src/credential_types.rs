@@ -5,7 +5,7 @@
 //! Registered top-level claims that must stay in the issuer-signed payload.
 
 use crate::{SdJwtEnvelopeError, VerifiedSdJwt, MAX_SD_JWT_EXPECTED_CLAIM_BYTES};
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 pub use reallyme_ssi_proto::generated::proto::identity::credential::disclosure::v1::SdJwtVcTypeClaims;
 
 include!("generated/credential_types_symbols_api.rs");
@@ -33,12 +33,10 @@ fn validate_sd_jwt_vc_types_impl(types: &SdJwtVcTypeClaims) -> Result<(), SdJwtE
     Ok(())
 }
 
-pub(crate) fn project_types(
-    payload: &LegacyJsonValue,
-) -> Result<SdJwtVcTypeClaims, SdJwtEnvelopeError> {
+pub(crate) fn project_types(payload: &JsonValue) -> Result<SdJwtVcTypeClaims, SdJwtEnvelopeError> {
     // Bound each identifier before copying it into the protected field.
     // Missing aliases are permitted, but explicit null and [] are invalid.
-    let identifier = |value: &LegacyJsonValue| {
+    let identifier = |value: &JsonValue| {
         value
             .as_str()
             .filter(|s| valid_identifier(s))
@@ -66,9 +64,7 @@ pub(crate) fn project_types(
     Ok(types)
 }
 
-fn validate_sd_jwt_vc_type_claims_impl(
-    payload: &LegacyJsonValue,
-) -> Result<(), SdJwtEnvelopeError> {
+fn validate_sd_jwt_vc_type_claims_impl(payload: &JsonValue) -> Result<(), SdJwtEnvelopeError> {
     crate::present::validate_claim_graph(payload, SdJwtEnvelopeError::InvalidIssuerJwt)?;
     project_types(payload).map(drop)
 }

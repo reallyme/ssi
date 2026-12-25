@@ -148,7 +148,7 @@ fn validate_issue_input(input: &IetfSdJwtIssueInput) -> Result<(), IetfSdJwtVcEr
 // Validate before cloning or converting the generated graph. Unlike a JSON
 // map the protobuf member sequence preserves duplicate names and absent values.
 fn validate_claim(
-    value: &LegacyJsonValue,
+    value: &JsonValue,
     depth: usize,
     nodes: &mut usize,
 ) -> Result<(), IetfSdJwtVcError> {
@@ -195,7 +195,7 @@ fn validate_claim(
 
 fn build_disclosure<R: SaltRng>(
     key: &str,
-    value: &LegacyJsonValue,
+    value: &JsonValue,
     salt_len: usize,
     rng: &mut R,
 ) -> Result<SdJwtDisclosure, IetfSdJwtVcError> {
@@ -224,7 +224,7 @@ fn fill_nonzero_salt<R: SaltRng>(rng: &mut R, salt: &mut [u8]) -> Result<(), Iet
 }
 
 fn issue_jwt_with_typ(
-    claims: &LegacyJsonValue,
+    claims: &JsonValue,
     jwk: &Jwk,
     private_key: &[u8],
     jwt_type: IetfSdJwtJwtType,
@@ -239,7 +239,7 @@ fn issue_jwt_with_typ(
 }
 
 fn issue_jwt_with_typ_using_signer(
-    claims: &LegacyJsonValue,
+    claims: &JsonValue,
     jwk: &Jwk,
     signer: &dyn Signer,
     jwt_type: IetfSdJwtJwtType,
@@ -266,7 +266,7 @@ fn map_jwt_error(err: envelopes_jwt::jwt::JwtError) -> IetfSdJwtVcError {
 }
 
 pub(crate) fn parse_sd_alg(
-    payload: &LegacyJsonObject,
+    payload: &JsonObject,
 ) -> Result<IetfSdJwtHashAlgorithm, IetfSdJwtVcError> {
     match payload.get("_sd_alg") {
         None => Ok(IetfSdJwtHashAlgorithm::Sha256),

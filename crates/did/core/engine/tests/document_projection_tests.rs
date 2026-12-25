@@ -78,7 +78,9 @@ fn services_project_canonical_endpoint_values() {
     assert_eq!(doc.service.len(), 1);
     assert_eq!(doc.service[0].id, "#svc");
     assert_eq!(doc.service[0].service_type, "LinkedDomains");
-    assert!(doc.service[0].service_endpoint.to_json_value().is_object());
+    assert!(serde_json::to_value(&doc.service[0].service_endpoint)
+        .unwrap()
+        .is_object());
 }
 
 #[test]

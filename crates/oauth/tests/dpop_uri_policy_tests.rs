@@ -329,8 +329,8 @@ fn dpop_validation_rejects_ath_and_cnf_jkt_mismatches() -> Result<(), OauthError
     )
 }
 
-fn guarded_key(
-    value: &serde_json::Value,
-) -> reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue {
-    reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(value)
+#[allow(clippy::expect_used)]
+fn guarded_key(value: &serde_json::Value) -> reallyme_ssi_proto::generated::json::JsonValue {
+    serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(value.clone())
+        .expect("valid JSON fixture")
 }

@@ -15,9 +15,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use codec_base64url::base64url_to_bytes;
-use reallyme_ssi_proto::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind as JsonKind, LegacyJsonArray, LegacyJsonMember,
-    LegacyJsonObject, LegacyJsonValue,
+use reallyme_ssi_proto::generated::json::{
+    __buffa::oneof::json_value::Kind as JsonKind, JsonArray, JsonMember, JsonObject, JsonValue,
 };
 
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
@@ -49,13 +48,8 @@ use resolve_disclosure_dependencies::resolve_disclosure_dependencies;
 
 /// Content of one decoded disclosure.
 pub(crate) enum DisclosureContent {
-    ObjectProperty {
-        name: String,
-        value: LegacyJsonValue,
-    },
-    ArrayElement {
-        value: LegacyJsonValue,
-    },
+    ObjectProperty { name: String, value: JsonValue },
+    ArrayElement { value: JsonValue },
 }
 
 impl Zeroize for DisclosureContent {
@@ -86,17 +80,16 @@ pub(crate) struct DecodedDisclosure {
 
 impl DecodedDisclosure {
     /// Rebuild the disclosure JSON array without re-reading the encoded form.
-    pub(crate) fn to_json_array(&self) -> LegacyJsonValue {
+    pub(crate) fn to_json_array(&self) -> JsonValue {
         match &self.content {
-            DisclosureContent::ObjectProperty { name, value } => LegacyJsonValue::from(vec![
-                LegacyJsonValue::from(self.salt.clone()),
-                LegacyJsonValue::from(name.clone()),
+            DisclosureContent::ObjectProperty { name, value } => JsonValue::from(vec![
+                JsonValue::from(self.salt.clone()),
+                JsonValue::from(name.clone()),
                 value.clone(),
             ]),
-            DisclosureContent::ArrayElement { value } => LegacyJsonValue::from(vec![
-                LegacyJsonValue::from(self.salt.clone()),
-                value.clone(),
-            ]),
+            DisclosureContent::ArrayElement { value } => {
+                JsonValue::from(vec![JsonValue::from(self.salt.clone()), value.clone()])
+            }
         }
     }
 }
@@ -118,7 +111,7 @@ impl ZeroizeOnDrop for DecodedDisclosure {}
 
 /// Resolved payload together with the disclosures that produced it.
 pub(crate) struct ProcessedSdJwt {
-    pub(crate) resolved: LegacyJsonValue,
+    pub(crate) resolved: JsonValue,
     pub(crate) disclosures: Vec<DecodedDisclosure>,
 }
 
@@ -177,7 +170,7 @@ fn next_depth(depth: usize) -> Result<usize, IetfSdJwtVcError> {
 
 /// Validate, match, and resolve disclosures against an issuer payload.
 pub(crate) fn process_sd_jwt_disclosures(
-    payload: &LegacyJsonValue,
+    payload: &JsonValue,
     encoded_disclosures: &[String],
 ) -> Result<ProcessedSdJwt, IetfSdJwtVcError> {
     process_sd_jwt_disclosures_with(payload, encoded_disclosures, |index, acceptance| {
@@ -186,7 +179,7 @@ pub(crate) fn process_sd_jwt_disclosures(
 }
 
 fn process_sd_jwt_disclosures_with(
-    payload: &LegacyJsonValue,
+    payload: &JsonValue,
     encoded_disclosures: &[String],
     accept: impl FnOnce(
         &BTreeMap<String, usize>,
@@ -309,10 +302,8 @@ fn decode_disclosure(encoded: &str) -> Result<DecodedDisclosure, IetfSdJwtVcErro
             (IetfSdJwtVcError::InvalidDisclosure).into(),
         ))
     })?);
-    use reallyme_ssi_proto::generated::legacy_json::{
-        __buffa::oneof::legacy_json_value::Kind, LegacyJsonValue,
-    };
-    let parsed: LegacyJsonValue = buffa::DecodeOptions::new()
+    use reallyme_ssi_proto::generated::json::{__buffa::oneof::json_value::Kind, JsonValue};
+    let parsed: JsonValue = buffa::DecodeOptions::new()
         .with_max_message_size(MAX_SD_JWT_DISCLOSURE_BYTES)
         .decode_json_from_slice(&bytes)
         .map_err(|_| IetfSdJwtVcError::InvalidDisclosure)?;
@@ -364,7 +355,7 @@ fn decode_disclosure(encoded: &str) -> Result<DecodedDisclosure, IetfSdJwtVcErro
     })
 }
 
-fn is_array_placeholder(object: &LegacyJsonObject) -> bool {
+fn is_array_placeholder(object: &JsonObject) -> bool {
     object.len() == 1 && object.contains_key(ARRAY_DIGEST_CLAIM_NAME)
 }
 
@@ -387,7 +378,7 @@ fn visit_validation_node(
 }
 
 fn collect_digests(
-    value: &LegacyJsonValue,
+    value: &JsonValue,
     position: ValuePosition,
     depth: usize,
     budget: &mut Budget,
@@ -402,7 +393,7 @@ fn collect_digests(
                     }
                     let digest = object
                         .get(ARRAY_DIGEST_CLAIM_NAME)
-                        .and_then(LegacyJsonValue::as_str)
+                        .and_then(JsonValue::as_str)
                         .ok_or(IetfSdJwtVcError::InvalidSdClaim)?;
                     return insert_unique_digest(out, digest);
                 }

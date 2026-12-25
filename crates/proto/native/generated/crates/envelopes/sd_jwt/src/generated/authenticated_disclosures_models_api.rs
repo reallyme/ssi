@@ -16,7 +16,7 @@ pub enum SdJwtDisclosurePathComponent<'a> {
 /// A directly digest-authenticated disclosure in the verified SD-JWT.
 pub struct AuthenticatedSdJwtDisclosure<'a> {
     path: &'a [StoredPathStep],
-    value: &'a LegacyJsonValue,
+    value: &'a JsonValue,
 }
 
 pub(crate) struct ResolvedSdJwtPayload {

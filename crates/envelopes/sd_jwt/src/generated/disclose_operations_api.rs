@@ -7,7 +7,7 @@
 pub fn create_object_property_disclosure(
     salt: &str,
     claim_name: &str,
-    claim_value: LegacyJsonValue,
+    claim_value: JsonValue,
 ) -> Result<Disclosure, SdJwtEnvelopeError> {
     create_object_property_disclosure_impl(salt, claim_name, claim_value)
 }
@@ -15,7 +15,7 @@ pub fn create_object_property_disclosure(
 /// Creates an RFC 9901 disclosure for an array element.
 pub fn create_array_element_disclosure(
     salt: &str,
-    claim_value: LegacyJsonValue,
+    claim_value: JsonValue,
 ) -> Result<Disclosure, SdJwtEnvelopeError> {
     create_array_element_disclosure_impl(salt, claim_value)
 }

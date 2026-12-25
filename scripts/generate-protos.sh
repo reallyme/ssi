@@ -21,8 +21,8 @@ done
 # the public SSI descriptor set and published Rust packages.
 (
   cd "${SSI_ROOT}/scripts/architecture/inspector"
-  buf lint proto
-  buf generate proto
+  buf lint "${SSI_ROOT}/crates/proto/tools/inspection"
+  buf generate "${SSI_ROOT}/crates/proto/tools/inspection"
   rustfmt --edition 2021 src/generated/mod.rs
 )
 
@@ -60,7 +60,7 @@ buf build "${BUF_WORKSPACE}" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/delivery/siop/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/status/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/oauth/legacy/v1" \
-  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/json/legacy/v1" \
+  --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/json/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/credential/v1/signed_credential_transport.proto" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/credential/legacy/v1" \
   --path "${BUF_WORKSPACE}/reallyme/ssi/crates/proto/proto/identity/credential/mdoc/legacy/v1" \
@@ -103,7 +103,7 @@ rustfmt --edition 2021 --config skip_children=true \
   crates/proto/src/generated/buffa/identity.delivery.siop.legacy.v1.mod.rs \
   crates/proto/src/generated/buffa/identity.status.legacy.v1.mod.rs \
   crates/proto/src/generated/buffa/identity.oauth.legacy.v1.mod.rs \
-  crates/proto/src/generated/buffa/identity.json.legacy.v1.mod.rs \
+  crates/proto/src/generated/buffa/identity.json.v1.mod.rs \
   crates/proto/src/generated/buffa/identity.trust.jades.legacy.v1.mod.rs \
   crates/proto/src/generated/buffa/identity.did.validation.legacy.v1.mod.rs \
   crates/proto/src/generated/buffa/identity.did.attestation.legacy.v1.mod.rs \

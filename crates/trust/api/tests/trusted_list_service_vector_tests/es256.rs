@@ -70,18 +70,18 @@ struct FixtureStatus<'a> {
 impl SdJwtCredentialStatusVerifier for FixtureStatus<'_> {
     fn verify_status(
         &self,
-        status: &reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue,
+        status: &reallyme_ssi_proto::generated::json::JsonValue,
         now_unix: u64,
     ) -> Result<(), SdJwtEnvelopeError> {
         let denied = || SdJwtEnvelopeError::CredentialStatusNotVerified;
         let reference = status.get("status_list").ok_or_else(denied)?;
         if reference
             .get("uri")
-            .and_then(reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::as_str)
+            .and_then(reallyme_ssi_proto::generated::json::JsonValue::as_str)
             != Some(STATUS_URI)
             || reference
                 .get("idx")
-                .and_then(reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::as_u64)
+                .and_then(reallyme_ssi_proto::generated::json::JsonValue::as_u64)
                 != Some(0)
         {
             return Err(denied());

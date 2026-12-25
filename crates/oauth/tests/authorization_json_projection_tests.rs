@@ -52,7 +52,7 @@ fn dpop_jwk_projection_preserves_numbers_order_and_json_admission() {
         "[]",
         "\"public string\"",
     ] {
-        let jwk: reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue =
+        let jwk: reallyme_ssi_proto::generated::json::JsonValue =
             serde_json::from_str(json).unwrap();
         let header = DpopHeader {
             typ: "dpop+jwt".to_owned(),

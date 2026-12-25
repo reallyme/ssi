@@ -14,7 +14,7 @@ pub trait CredentialPayloadSigner {
 /// Issues a credential through the package-owned signing boundary.
 pub fn issue_credential_with_payload_signer<R: SaltRng + ?Sized>(
     input: IssueInput,
-    claims: &BTreeMap<String, LegacyJsonValue>,
+    claims: &BTreeMap<String, JsonValue>,
     signer: &dyn CredentialPayloadSigner,
     rng: &mut R,
 ) -> Result<IssueResult, VcError> {

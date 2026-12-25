@@ -6,9 +6,9 @@
 /// Verified issuer payload, disclosed claims, and optional key binding.
 pub struct VerifiedIetfSdJwtVc {
     /// Authenticated issuer payload.
-    payload: LegacyJsonValue,
+    payload: JsonValue,
     /// Claims reconstructed from disclosures authenticated by the issuer payload.
-    disclosed_claims: BTreeMap<String, LegacyJsonValue>,
+    disclosed_claims: BTreeMap<String, JsonValue>,
     /// Encoded disclosures carried by this SD-JWT value.
     disclosures: Vec<SdJwtDisclosure>,
     /// Optional key-binding JWT.

@@ -7,7 +7,7 @@ use core::fmt;
 use reallyme_codec::base64url::base64url_to_bytes;
 use reallyme_jose::api::contract::JoseJwsTransportCharacterPolicy;
 use reallyme_jose::jwt::MAX_COMPACT_JWT_BYTES;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use reallyme_ssi_proto::upstream_failure::UpstreamFailure;
 use zeroize::{ZeroizeOnDrop, Zeroizing};
 
@@ -32,7 +32,7 @@ impl UnverifiedSdJwtCredentialSelectors {
         self.credential_type.as_str()
     }
 
-    fn status_impl(&self) -> Option<&LegacyJsonValue> {
+    fn status_impl(&self) -> Option<&JsonValue> {
         self.status.as_deref()
     }
 }
@@ -104,7 +104,7 @@ fn decode_object(encoded: &str) -> Result<JsonOwner, SdJwtEnvelopeError> {
     Ok(value)
 }
 
-fn selector(value: &LegacyJsonValue) -> Result<Zeroizing<String>, SdJwtEnvelopeError> {
+fn selector(value: &JsonValue) -> Result<Zeroizing<String>, SdJwtEnvelopeError> {
     value
         .as_str()
         .filter(|text| !text.trim().is_empty() && text.len() <= MAX_SD_JWT_EXPECTED_CLAIM_BYTES)

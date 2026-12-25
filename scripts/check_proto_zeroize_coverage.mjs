@@ -49,7 +49,7 @@ const REQUIRED_REDACTED_FIELDS_BY_PROTO = new Map([
     "algorithm", "x5c", "x5t_s256", "x5t_o", "sig_x5ts", "issued_at",
     "signature_time", "value", "values",
   ]],
-  ["identity/json/legacy/v1/value.proto", [
+  ["identity/json/v1/value.proto", [
     "string_value", "array_value", "object_value", "values", "members", "name", "value",
   ]],
   ["identity/credential/legacy/v1/sd_jwt.proto", [

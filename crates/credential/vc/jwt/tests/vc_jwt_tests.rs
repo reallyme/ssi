@@ -173,9 +173,10 @@ fn vc_jwt_carries_signed_envelope_and_verifies() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "email".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!("alice@example.com"),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!("alice@example.com"),
+        )
+        .unwrap(),
     );
 
     let issued = issue_credential(

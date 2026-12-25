@@ -23,7 +23,7 @@ use reallyme_openid_oauth::{
     MAX_ATTESTATION_TRUST_EVIDENCE_AGE_SECONDS, OAUTH_CLIENT_ATTESTATION_HEADER,
     OAUTH_CLIENT_ATTESTATION_POP_HEADER,
 };
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use reallyme_trust_core::{
     evaluate_trust_decision, CertificateStatusPolicy, ChainLinkPolicy, DirectTrustEntry,
     StatusRequirement, TrustConfig, TrustDecision, TrustEvaluationContext, TrustOutcome,
@@ -554,8 +554,8 @@ fn client_attestation_with_header_and_claims(
     claims: Value,
 ) -> Result<CompactJwt, OauthError> {
     sign_compact_jwt(
-        &LegacyJsonValue::from_json_value(&header),
-        &LegacyJsonValue::from_json_value(&claims),
+        &guarded_key(&header),
+        &guarded_key(&claims),
         &TestSigner,
     )
 }

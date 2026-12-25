@@ -124,7 +124,7 @@ fn assert_safe_claim_name(name: &str) -> Result<(), VcError> {
 }
 
 /// Produce RFC 8785 JSON Canonicalization Scheme bytes for one claim value.
-fn jcs_utf8_bytes(value: &LegacyJsonValue) -> Result<Vec<u8>, VcError> {
+fn jcs_utf8_bytes(value: &JsonValue) -> Result<Vec<u8>, VcError> {
     const MAX_CLAIM_DEPTH: u8 = 64;
     let limit =
         usize::try_from(MAX_COMMITMENT_VALUE_BYTES).map_err(|_| VcError::InvalidCredential)?;

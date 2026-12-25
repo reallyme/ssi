@@ -41,9 +41,9 @@ fn project_case(case: &Value) -> DIDDocument {
     let CborValue::Bytes(nonce) = &nonce else {
         panic!("fixture nonce must be a byte string");
     };
-    let core = reallyme_did_core::canonical::cbor_to_json_value(&core)
-        .unwrap()
-        .to_json_value();
+    let core =
+        serde_json::to_value(reallyme_did_core::canonical::cbor_to_json_value(&core).unwrap())
+            .unwrap();
     let keys = core["controllerKeys"]
         .as_array()
         .unwrap()

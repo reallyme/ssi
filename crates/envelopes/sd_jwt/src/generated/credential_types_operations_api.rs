@@ -11,6 +11,6 @@ pub fn validate_sd_jwt_vc_types(types: &SdJwtVcTypeClaims) -> Result<(), SdJwtEn
 
 /// Check the type claims in an SD-JWT VC payload without asserting authenticity.
 ///  Only the verified credential accessors may supply types for wallet matching.
-pub fn validate_sd_jwt_vc_type_claims(payload: &LegacyJsonValue) -> Result<(), SdJwtEnvelopeError> {
+pub fn validate_sd_jwt_vc_type_claims(payload: &JsonValue) -> Result<(), SdJwtEnvelopeError> {
     validate_sd_jwt_vc_type_claims_impl(payload)
 }

@@ -26,10 +26,10 @@ impl Default for SdJwtProcessingPolicy {
 include!("generated/section_02_operations_api.rs");
 
 fn process_sd_jwt_payload_impl(
-    mut payload: LegacyJsonValue,
+    mut payload: JsonValue,
     encoded_disclosures: &[String],
     policy: SdJwtProcessingPolicy,
-) -> Result<LegacyJsonValue, SdJwtEnvelopeError> {
+) -> Result<JsonValue, SdJwtEnvelopeError> {
     validate_claim_graph(&payload, SdJwtEnvelopeError::InvalidIssuerJwt)?;
     let result = resolve_sd_jwt_payload(&payload, encoded_disclosures, policy)
         .map(|mut resolved| resolved.payload.take());
@@ -38,7 +38,7 @@ fn process_sd_jwt_payload_impl(
 }
 
 pub(crate) fn resolve_sd_jwt_payload(
-    payload: &LegacyJsonValue,
+    payload: &JsonValue,
     encoded_disclosures: &[String],
     policy: SdJwtProcessingPolicy,
 ) -> Result<ResolvedSdJwtPayload, SdJwtEnvelopeError> {
@@ -49,7 +49,7 @@ type PendingDisclosures = Vec<Option<(GuardedDigest, DisclosureKind)>>;
 type AcceptedDisclosures = HashMap<GuardedDigest, DisclosureKind>;
 
 fn resolve_sd_jwt_payload_with(
-    payload: &LegacyJsonValue,
+    payload: &JsonValue,
     encoded_disclosures: &[String],
     policy: SdJwtProcessingPolicy,
     accept: impl FnOnce(
@@ -109,7 +109,7 @@ enum ValuePosition {
 }
 
 fn resolve_hash_algorithm(
-    root: &LegacyJsonObject,
+    root: &JsonObject,
 ) -> Result<SdJwtHashAlgorithm, SdJwtEnvelopeError> {
     match root.get(SD_ALG_CLAIM_NAME) {
         Some(value) => SdJwtHashAlgorithm::parse(
@@ -227,7 +227,7 @@ fn visit_validation_node(
 }
 
 fn validate_value(
-    value: &LegacyJsonValue,
+    value: &JsonValue,
     position: ValuePosition,
     depth: usize,
     policy: SdJwtProcessingPolicy,
@@ -257,7 +257,7 @@ fn validate_value(
 }
 
 fn validate_object(
-    object: &LegacyJsonObject,
+    object: &JsonObject,
     position: ValuePosition,
     depth: usize,
     policy: SdJwtProcessingPolicy,
@@ -323,9 +323,9 @@ enum ClaimSource {
 impl<'a> ResolveClaims<'a> {
     fn value(
         &mut self,
-        value: &'a LegacyJsonValue,
+        value: &'a JsonValue,
         depth: usize,
-    ) -> Result<LegacyJsonValue, SdJwtEnvelopeError> {
+    ) -> Result<JsonValue, SdJwtEnvelopeError> {
         count_node(depth, self.policy, &mut self.nodes)?;
         match (value.as_object(), value.as_array()) {
             (Some(object), _) => self.object(object, depth),
@@ -337,10 +337,10 @@ impl<'a> ResolveClaims<'a> {
     fn child(
         &mut self,
         step: SdJwtDisclosurePathComponent<'a>,
-        value: &'a LegacyJsonValue,
+        value: &'a JsonValue,
         source: ClaimSource,
         parent_depth: usize,
-    ) -> Result<LegacyJsonValue, SdJwtEnvelopeError> {
+    ) -> Result<JsonValue, SdJwtEnvelopeError> {
         self.path.push(step.into());
         let result = resolve_disclosed_child(parent_depth, |depth| self.value(value, depth));
         if result.is_ok() && matches!(source, ClaimSource::Disclosure) {
@@ -352,10 +352,10 @@ impl<'a> ResolveClaims<'a> {
 
     fn object(
         &mut self,
-        object: &'a LegacyJsonObject,
+        object: &'a JsonObject,
         depth: usize,
-    ) -> Result<LegacyJsonValue, SdJwtEnvelopeError> {
-        let mut owner = JsonOwner::new(LegacyJsonValue::from(LegacyJsonObject::default()));
+    ) -> Result<JsonValue, SdJwtEnvelopeError> {
+        let mut owner = JsonOwner::new(JsonValue::from(JsonObject::default()));
         let resolved = owner
             .as_object_mut()
             .ok_or(SdJwtEnvelopeError::PayloadNotObject)?;
@@ -401,16 +401,16 @@ impl<'a> ResolveClaims<'a> {
 
     fn array(
         &mut self,
-        array: &'a [LegacyJsonValue],
+        array: &'a [JsonValue],
         depth: usize,
-    ) -> Result<LegacyJsonValue, SdJwtEnvelopeError> {
+    ) -> Result<JsonValue, SdJwtEnvelopeError> {
         // Resolution never emits more elements than the validated source array.
         // Reserve before copying claims so populated storage never grows.
         let mut children = Vec::new();
         children
             .try_reserve_exact(array.len())
             .map_err(|_| SdJwtEnvelopeError::InputTooLarge)?;
-        let mut owner = JsonOwner::new(LegacyJsonValue::from(children));
+        let mut owner = JsonOwner::new(JsonValue::from(children));
         let resolved = owner
             .as_array_mut()
             .ok_or(SdJwtEnvelopeError::InvalidDigestPlaceholder)?;
@@ -432,8 +432,8 @@ impl<'a> ResolveClaims<'a> {
 
     fn array_item(
         &self,
-        item: &'a LegacyJsonValue,
-    ) -> Result<Option<(&'a LegacyJsonValue, ClaimSource)>, SdJwtEnvelopeError> {
+        item: &'a JsonValue,
+    ) -> Result<Option<(&'a JsonValue, ClaimSource)>, SdJwtEnvelopeError> {
         if let Some(object) = item.as_object() {
             if let Some(digest) = select_array_placeholder(
                 ValuePosition::ArrayElement,

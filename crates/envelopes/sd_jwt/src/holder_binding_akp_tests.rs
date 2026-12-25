@@ -10,13 +10,14 @@ use super::{validate_key_binding_confirmation, KeyBindingVerificationOptions};
 use crate::SdJwtEnvelopeError;
 
 #[test]
-fn requires_the_issuer_signed_akp_algorithm_and_key_material() {
-    check_binding::<1952>("ML-DSA-65", "ML-DSA-87");
-    check_binding::<2592>("ML-DSA-87", "ML-DSA-65");
-    check_binding::<32>("SLH-DSA-SHA2-128f", "SLH-DSA-SHAKE-128f");
+fn requires_the_issuer_signed_akp_algorithm_and_key_material() -> serde_json::Result<()> {
+    check_binding::<1952>("ML-DSA-65", "ML-DSA-87")?;
+    check_binding::<2592>("ML-DSA-87", "ML-DSA-65")?;
+    check_binding::<32>("SLH-DSA-SHA2-128f", "SLH-DSA-SHAKE-128f")?;
+    Ok(())
 }
 
-fn check_binding<const N: usize>(algorithm: &str, other_algorithm: &str) {
+fn check_binding<const N: usize>(algorithm: &str, other_algorithm: &str) -> serde_json::Result<()> {
     let public = [0x39; N];
     let other_public = [0x37; N];
     let key = |algorithm: &str, public: &[u8]| {
@@ -29,9 +30,9 @@ fn check_binding<const N: usize>(algorithm: &str, other_algorithm: &str) {
         })
     };
     let holder = key(algorithm, &public);
-    let claims = reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-        &json!({ "cnf": { "jwk": holder } }),
-    );
+    let claims = serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+        json!({ "cnf": { "jwk": holder } }),
+    )?;
     let verify = |jwk, public| {
         validate_key_binding_confirmation(
             &claims,
@@ -59,4 +60,5 @@ fn check_binding<const N: usize>(algorithm: &str, other_algorithm: &str) {
             Err(SdJwtEnvelopeError::InvalidKeyBindingJwt)
         ));
     }
+    Ok(())
 }

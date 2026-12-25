@@ -89,7 +89,7 @@ pub(super) fn configure(mut config: buffa_build::Config) -> buffa_build::Config 
     ] {
         config = config.field_attribute(
             format!("{OAUTH_PACKAGE}.{path}"),
-            "#[serde(deserialize_with = \"crate::legacy_json_value::deserialize_required\")]",
+            "#[serde(deserialize_with = \"crate::json_value::deserialize_required\")]",
         );
     }
     for field in [

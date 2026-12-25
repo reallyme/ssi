@@ -11,7 +11,7 @@ use reallyme_jose::jwt::{
 };
 use reallyme_ssi_proto::{
     generated::{
-        legacy_json::__buffa::oneof::legacy_json_value::Kind,
+        json::__buffa::oneof::json_value::Kind,
         legacy_token_status::{BitstringVcJwtCredential, BitstringVcJwtListCredential},
     },
     upstream_failure::UpstreamFailure,

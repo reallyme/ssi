@@ -26,6 +26,6 @@ pub struct DidEbsiDocumentLimits {
 
 /// Validated EBSI legal-entity DID document with deterministic cleanup.
 pub struct DidEbsiDocument {
-    pub(crate) value: LegacyJsonValue,
+    pub(crate) value: JsonValue,
     encoded: Vec<u8>,
 }

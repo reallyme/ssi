@@ -12,12 +12,12 @@ pub enum DisclosureKind {
         /// Object member name revealed by this disclosure.
         claim_name: String,
         /// JSON value revealed by this disclosure.
-        claim_value: LegacyJsonValue,
+        claim_value: JsonValue,
     },
     /// Disclosure of one array element.
     ArrayElement {
         /// JSON value revealed by this disclosure.
-        claim_value: LegacyJsonValue,
+        claim_value: JsonValue,
     },
 }
 

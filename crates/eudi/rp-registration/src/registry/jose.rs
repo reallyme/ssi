@@ -11,9 +11,7 @@ use super::{
 };
 use crate::json::{canonical_json, deserialize_strict, StrictValue};
 use crate::{RegistrationError, RegistrationErrorReason};
-use reallyme_ssi_proto::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind, LegacyJsonObject,
-};
+use reallyme_ssi_proto::generated::json::{__buffa::oneof::json_value::Kind, JsonObject};
 
 const MAX_JWKS_BYTES: usize = 131_072;
 const MAX_JWKS_KEYS: usize = 16;
@@ -169,7 +167,7 @@ pub(super) fn parse_protected_header(compact: &[u8]) -> Result<ProtectedHeader, 
     Ok(header)
 }
 
-fn key_text<'a>(object: &'a LegacyJsonObject, name: &str) -> Option<&'a str> {
+fn key_text<'a>(object: &'a JsonObject, name: &str) -> Option<&'a str> {
     let member = object
         .members
         .iter()
@@ -181,10 +179,10 @@ fn key_text<'a>(object: &'a LegacyJsonObject, name: &str) -> Option<&'a str> {
 }
 
 fn remove_member(
-    object: &mut LegacyJsonObject,
+    object: &mut JsonObject,
     name: &str,
 ) -> Result<Option<StrictValue>, RegistrationError> {
-    let mut retained = LegacyJsonObject::default();
+    let mut retained = JsonObject::default();
     retained
         .members
         .try_reserve_exact(object.members.len())

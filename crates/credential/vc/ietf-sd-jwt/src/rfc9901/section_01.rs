@@ -80,7 +80,7 @@ impl Drop for Rfc9901IssueInput {
 impl ZeroizeOnDrop for Rfc9901IssueInput {}
 
 impl Rfc9901IssueInput {
-    fn new_impl(issuer: impl Into<String>, user_claims: LegacyJsonValue) -> Self {
+    fn new_impl(issuer: impl Into<String>, user_claims: JsonValue) -> Self {
         Self {
             issuer: issuer.into(),
             subject: None,
@@ -318,7 +318,7 @@ fn issuer_declared_hash_algorithm(
     if payload_bytes.len() > MAX_SD_JWT_JSON_BYTES {
         return Err(IetfSdJwtVcError::InvalidCompactFormat);
     }
-    let guarded: LegacyJsonValue = buffa::DecodeOptions::new()
+    let guarded: JsonValue = buffa::DecodeOptions::new()
         .with_max_message_size(MAX_SD_JWT_JSON_BYTES)
         .decode_json_from_slice(&payload_bytes)
         .map_err(|_| IetfSdJwtVcError::InvalidInput)?;

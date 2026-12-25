@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use std::collections::BTreeMap;
 
 use crypto_core::Algorithm as CryptoAlg;
@@ -224,7 +224,7 @@ fn zeroize_registry(registry: &mut ClaimsRegistry) {
     }
 }
 
-pub(crate) fn zeroize_claims(claims: &mut BTreeMap<String, LegacyJsonValue>) {
+pub(crate) fn zeroize_claims(claims: &mut BTreeMap<String, JsonValue>) {
     let owned = core::mem::take(claims);
     for (mut key, mut value) in owned {
         key.zeroize();

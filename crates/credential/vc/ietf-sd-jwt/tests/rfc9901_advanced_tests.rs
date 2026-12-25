@@ -23,7 +23,7 @@ use identity_vc_ietf_sd_jwt::{
     IetfSdJwtTemporalPolicy, IetfSdJwtVcError, KbJwtBuildParams, KbJwtVerifyParams,
     Rfc9901IssueInput, SdJwtArtifact, SelectiveDisclosureStrategy,
 };
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use reallyme_ssi_proto::generated::proto::reallyme::identity_core::v1::IdentityCoreErrorReason as IdentityReason;
 use serde_json::{json, Value};
 
@@ -54,11 +54,11 @@ fn default_issuance_uses_fresh_cryptographic_salts() {
     let issuer_jwk = issuer_jwk_from_public_key(&issuer_pub);
     let first_input = Rfc9901IssueInput::new(
         "https://example.com/issuer",
-        LegacyJsonValue::from_json_value(&json!({"given_name": "Ada"})),
+        serde_json::from_value::<JsonValue>(json!({"given_name": "Ada"})).unwrap(),
     );
     let second_input = Rfc9901IssueInput::new(
         "https://example.com/issuer",
-        LegacyJsonValue::from_json_value(&json!({"given_name": "Ada"})),
+        serde_json::from_value::<JsonValue>(json!({"given_name": "Ada"})).unwrap(),
     );
 
     let first =
@@ -77,7 +77,7 @@ fn credential_verifiers_reject_missing_and_generic_issuer_types() {
     let issuer_jwk = issuer_jwk_from_public_key(&issuer_pub);
     let input = Rfc9901IssueInput::new(
         "https://example.com/issuer",
-        LegacyJsonValue::from_json_value(&json!({"given_name": "Ada"})),
+        serde_json::from_value::<JsonValue>(json!({"given_name": "Ada"})).unwrap(),
     );
     for issuer_type in [None, Some("JWT".to_owned())] {
         let mut issued = issue_rfc9901_sd_jwt(&input, &issuer_jwk, &issuer_priv).expect("issuance");
@@ -163,7 +163,7 @@ fn recursive_all_levels_and_json_serialization_parity() {
 
     let mut input = Rfc9901IssueInput::new(
         "https://example.com/issuer",
-        LegacyJsonValue::from_json_value(&claims),
+        serde_json::from_value::<JsonValue>(claims.clone()).unwrap(),
     );
     input.strategy = SelectiveDisclosureStrategy::AllLevels;
 
@@ -189,7 +189,7 @@ fn recursive_all_levels_and_json_serialization_parity() {
     .expect("verify");
     let payload = verified.payload().as_object().expect("payload obj");
     assert_eq!(
-        payload.get("iss").and_then(LegacyJsonValue::as_str),
+        payload.get("iss").and_then(JsonValue::as_str),
         Some("https://example.com/issuer")
     );
 }
@@ -267,19 +267,19 @@ fn top_level_vs_all_levels_vs_json_paths_strategy() {
 
     let mut top = Rfc9901IssueInput::new(
         "https://example.com/issuer",
-        LegacyJsonValue::from_json_value(&claims),
+        serde_json::from_value::<JsonValue>(claims.clone()).unwrap(),
     );
     top.strategy = SelectiveDisclosureStrategy::TopLevel;
 
     let mut all = Rfc9901IssueInput::new(
         "https://example.com/issuer",
-        LegacyJsonValue::from_json_value(&claims),
+        serde_json::from_value::<JsonValue>(claims.clone()).unwrap(),
     );
     all.strategy = SelectiveDisclosureStrategy::AllLevels;
 
     let mut custom = Rfc9901IssueInput::new(
         "https://example.com/issuer",
-        LegacyJsonValue::from_json_value(&claims),
+        serde_json::from_value::<JsonValue>(claims.clone()).unwrap(),
     );
     custom.strategy = SelectiveDisclosureStrategy::JsonPaths;
     custom.custom_json_paths = vec![
@@ -333,7 +333,7 @@ fn top_level_strategy_discloses_dotted_and_uri_claim_names() {
     });
     let mut input = Rfc9901IssueInput::new(
         "https://example.com/issuer",
-        LegacyJsonValue::from_json_value(&claims),
+        serde_json::from_value::<JsonValue>(claims.clone()).unwrap(),
     );
     input.strategy = SelectiveDisclosureStrategy::TopLevel;
 
@@ -351,16 +351,14 @@ fn top_level_strategy_discloses_dotted_and_uri_claim_names() {
     )
     .expect("verify");
     assert_eq!(
-        verified
-            .resolved_payload()
-            .to_json_value()
+        serde_json::to_value(verified.resolved_payload())
+            .unwrap()
             .get("email.verified"),
         claims.get("email.verified")
     );
     assert_eq!(
-        verified
-            .resolved_payload()
-            .to_json_value()
+        serde_json::to_value(verified.resolved_payload())
+            .unwrap()
             .get("https://example.com/claims/ssn"),
         claims.get("https://example.com/claims/ssn")
     );
@@ -372,7 +370,7 @@ fn json_paths_strategy_rejects_unmatched_path() {
     let issuer_jwk = issuer_jwk_from_public_key(&issuer_pub);
     let mut input = Rfc9901IssueInput::new(
         "https://example.com/issuer",
-        LegacyJsonValue::from_json_value(&json!({"given_name": "Ada"})),
+        serde_json::from_value::<JsonValue>(json!({"given_name": "Ada"})).unwrap(),
     );
     input.strategy = SelectiveDisclosureStrategy::JsonPaths;
     input.custom_json_paths = vec!["$.family_name".to_owned()];
@@ -396,7 +394,7 @@ fn decoy_digests_are_added_and_do_not_break_verification() {
 
     let mut input = Rfc9901IssueInput::new(
         "https://example.com/issuer",
-        LegacyJsonValue::from_json_value(&claims),
+        serde_json::from_value::<JsonValue>(claims.clone()).unwrap(),
     );
     input.strategy = SelectiveDisclosureStrategy::TopLevel;
     input.decoys = DecoyPolicy {
@@ -440,7 +438,7 @@ fn holder_presentation_api_and_kb_jwt_binding_work() {
 
     let mut input = Rfc9901IssueInput::new(
         "https://example.com/issuer",
-        LegacyJsonValue::from_json_value(&claims),
+        serde_json::from_value::<JsonValue>(claims.clone()).unwrap(),
     );
     input.strategy = SelectiveDisclosureStrategy::AllLevels;
     input.confirmation_jwk = Some(
@@ -637,7 +635,7 @@ fn holder_presentation_api_and_kb_jwt_binding_work() {
 
     let unbound_input = Rfc9901IssueInput::new(
         "https://example.com/issuer",
-        LegacyJsonValue::from_json_value(&json!({"given_name": "Alice"})),
+        serde_json::from_value::<JsonValue>(json!({"given_name": "Alice"})).unwrap(),
     );
     let mut unbound =
         issue_rfc9901_sd_jwt(&unbound_input, &issuer_jwk, &issuer_priv).expect("issue unbound");
@@ -697,7 +695,7 @@ fn negative_rejects_malformed_disclosures_and_mismatched_sd() {
 
     let mut input = Rfc9901IssueInput::new(
         "https://example.com/issuer",
-        LegacyJsonValue::from_json_value(&claims),
+        serde_json::from_value::<JsonValue>(claims.clone()).unwrap(),
     );
     input.strategy = SelectiveDisclosureStrategy::TopLevel;
 

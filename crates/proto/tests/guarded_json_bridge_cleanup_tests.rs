@@ -75,8 +75,7 @@ fn releases(operation: impl FnOnce()) -> usize {
 #[allow(clippy::unwrap_used)]
 fn borrowed_graph_bridge_clears_generated_outputs_and_errors() {
     use reallyme_ssi_proto::generated::{
-        legacy_json::LegacyJsonValue,
-        proto::identity::presentation::legacy::v1::LegacyMerkleBinding,
+        json::JsonValue, proto::identity::presentation::legacy::v1::LegacyMerkleBinding,
     };
     use serde::Deserialize;
     assert!(releases(|| drop(std::hint::black_box(MARKER.to_owned()))) > 0);
@@ -89,7 +88,7 @@ fn borrowed_graph_bridge_clears_generated_outputs_and_errors() {
     ] {
         assert_eq!(
             releases(|| {
-                let graph: LegacyJsonValue = serde_json::from_str(&input).unwrap();
+                let graph: JsonValue = serde_json::from_str(&input).unwrap();
                 let projected = LegacyMerkleBinding::deserialize(&graph);
                 assert_eq!(projected.is_ok(), accepted);
                 drop(projected);

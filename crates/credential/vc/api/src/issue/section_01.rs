@@ -8,7 +8,7 @@ use reallyme_credential::committed::issue::{
     issue_credential, issue_credential_with_signer, OsSaltRng, SaltRng,
 };
 use reallyme_credential_audit::screen_qeaa_metadata;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use std::collections::BTreeMap;
 
 use crypto_signer::Signer;
@@ -44,8 +44,8 @@ impl<'a> PublicEncoderConfigs<'a> {
     }
 }
 
-fn validate_claim_type(def_type: ClaimType, v: &LegacyJsonValue) -> Result<(), VcApiError> {
-    use reallyme_ssi_proto::generated::legacy_json::__buffa::oneof::legacy_json_value::Kind;
+fn validate_claim_type(def_type: ClaimType, v: &JsonValue) -> Result<(), VcApiError> {
+    use reallyme_ssi_proto::generated::json::__buffa::oneof::json_value::Kind;
     let kind = v.kind.as_ref();
     // JSON integer ranges overlap for nonnegative values through i64::MAX.
     let signed = match kind {
@@ -98,7 +98,7 @@ fn validate_claim_type(def_type: ClaimType, v: &LegacyJsonValue) -> Result<(), V
 fn validate_claims_against_registry(
     registry: &ClaimsRegistry,
     required_claim_ids: &[String],
-    claims: &BTreeMap<String, LegacyJsonValue>,
+    claims: &BTreeMap<String, JsonValue>,
 ) -> Result<(), VcApiError> {
     // required claims
     for req in required_claim_ids {

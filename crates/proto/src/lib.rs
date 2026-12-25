@@ -43,13 +43,13 @@ pub use commitment_json_value::CommitmentJsonValue;
 pub use guarded_json_string::{GuardedJsonLabel, GuardedJsonString};
 
 #[cfg(feature = "generated")]
-mod legacy_json_codec;
+mod json_codec;
 
 #[cfg(feature = "generated")]
-mod legacy_json_value;
+mod json_value;
 
 #[cfg(feature = "generated")]
-mod legacy_json_deserializer;
+mod json_deserializer;
 
 #[cfg(feature = "generated")]
 #[path = "generated/buffa/legacy_json_shapes.rs"]

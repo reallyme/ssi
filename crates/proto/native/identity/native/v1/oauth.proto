@@ -51,7 +51,7 @@ option (native_module) = {
   operation: {
     name: "jwk_thumbprint"
     documentation: "Computes the RFC 7638 JWK SHA-256 thumbprint (base64url, no padding) used as\n the DPoP `jkt` confirmation value."
-    argument: { name: "jwk" value: { borrowed: true name: "LegacyJsonValue" } }
+    argument: { name: "jwk" value: { borrowed: true name: "JsonValue" } }
     result: { name: "OauthResult" parameter: { name: "String" } }
   }
 };
@@ -196,7 +196,7 @@ option (native_module) = {
     documentation: "Client Instance Key extracted from a cryptographically verified attestation.\n\nThis type cannot be constructed by adapters. The complete authentication\nvalidator creates it from the `cnf.jwk` member of the exact Client\nAttestation JWT passed to the attestation verifier, then supplies it to PoP\nverification. This capability boundary prevents an adapter from\naccidentally selecting an unrelated ambient PoP key."
     capability: "PartialEq"
     member: { name: "client_id" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
-    member: { name: "public_jwk" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "LegacyJsonValue" } }
+    member: { name: "public_jwk" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "JsonValue" } }
     member: { name: "thumbprint" visibility: NATIVE_VISIBILITY_PRIVATE value: { name: "String" } }
     member: { name: "thumbprint_sha256" visibility: NATIVE_VISIBILITY_PRIVATE value: { slice: true length: 32 parameter: { name: "u8" } } }
   }
@@ -758,7 +758,7 @@ option (native_module) = {
     must_use: true
     receiver: true
     borrow_receiver: true
-    result: { borrowed: true name: "LegacyJsonValue" }
+    result: { borrowed: true name: "JsonValue" }
   }
   operation: {
     name: "thumbprint"
@@ -843,7 +843,7 @@ option (native_module) = {
     documentation: "Creates a DPoP header."
     owner: "DpopHeader"
     argument: { name: "alg" value: { name: "String" } }
-    argument: { name: "jwk" value: { name: "LegacyJsonValue" } }
+    argument: { name: "jwk" value: { name: "JsonValue" } }
     result: { name: "OauthResult" parameter: { name: "Self" } }
   }
   operation: {

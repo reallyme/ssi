@@ -11,7 +11,7 @@ use reallyme_crypto::jwk::Jwk;
 use reallyme_jose::jwt::{
     decode_verify_jwt_signature_only_with_header_validation, JwtHeaderValidationOptions,
 };
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::authenticated_disclosures::{
@@ -58,11 +58,11 @@ impl VerifiedSdJwtCredential {
         self.issuer_signed_jwt.as_str()
     }
 
-    const fn issuer_payload_impl(&self) -> &LegacyJsonValue {
+    const fn issuer_payload_impl(&self) -> &JsonValue {
         &self.issuer_payload
     }
 
-    const fn resolved_payload_impl(&self) -> &LegacyJsonValue {
+    const fn resolved_payload_impl(&self) -> &JsonValue {
         &self.resolved_payload
     }
 
@@ -204,8 +204,8 @@ fn validate_policy(
 }
 
 fn validate_credential_claims(
-    issuer_payload: &LegacyJsonValue,
-    resolved_payload: &LegacyJsonValue,
+    issuer_payload: &JsonValue,
+    resolved_payload: &JsonValue,
     policy: &BoundCredentialVerificationPolicy<'_>,
 ) -> Result<(), SdJwtEnvelopeError> {
     let issuer_object = issuer_payload
@@ -219,7 +219,7 @@ fn validate_credential_claims(
         None => policy.x5c_allow_missing_issuer_claim,
     };
     if !issuer_matches
-        || issuer_object.get("vct").and_then(LegacyJsonValue::as_str) != Some(policy.expected_vct)
+        || issuer_object.get("vct").and_then(JsonValue::as_str) != Some(policy.expected_vct)
     {
         return Err(SdJwtEnvelopeError::ReceiptClaimMismatch);
     }
@@ -279,9 +279,7 @@ fn validate_credential_claims(
     Ok(())
 }
 
-fn optional_numeric_date(
-    value: Option<&LegacyJsonValue>,
-) -> Result<Option<u64>, SdJwtEnvelopeError> {
+fn optional_numeric_date(value: Option<&JsonValue>) -> Result<Option<u64>, SdJwtEnvelopeError> {
     value
         .map(|value| {
             value
@@ -301,12 +299,12 @@ fn same_jwk_key_profile(left: &Jwk, right: &Jwk) -> bool {
 }
 
 fn validate_holder_binding(
-    payload: &LegacyJsonValue,
+    payload: &JsonValue,
     policy: &BoundCredentialVerificationPolicy<'_>,
 ) -> Result<ValidatedSdJwtHolderBinding, SdJwtEnvelopeError> {
     let confirmation = payload
         .get("cnf")
-        .and_then(LegacyJsonValue::as_object)
+        .and_then(JsonValue::as_object)
         .ok_or(SdJwtEnvelopeError::MissingReceiptHolderBinding)?;
     if confirmation.len() != 1 {
         return Err(SdJwtEnvelopeError::InvalidReceiptHolderBinding);

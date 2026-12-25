@@ -19,7 +19,7 @@ fn issue_sd_jwt_top_level_roundtrip_verifies() {
 
     let issued = issue_sd_jwt(
         SdJwtIssuanceInput {
-            claims: LegacyJsonValue::from_json_value(&claims),
+            claims: claim_fixture(claims.clone()),
             issuer_jwk: &issuer.jwk,
             issuer_private_key: &issuer.private,
             policy: SdJwtIssuancePolicy::default(),
@@ -31,18 +31,16 @@ fn issue_sd_jwt_top_level_roundtrip_verifies() {
     // `iss` is a registered SD-JWT VC claim and stays in the issuer payload.
     assert_eq!(issued.records.len(), 3);
     assert_eq!(
-        issued
-            .issuer_payload
-            .to_json_value()
+        serde_json::to_value(&issued
+            .issuer_payload).expect("serializable JSON fixture")
             .get("iss")
             .and_then(Value::as_str),
         Some("https://example.com/issuer")
     );
-    assert!(issued.issuer_payload.to_json_value().get("_sd").is_some());
+    assert!(serde_json::to_value(&issued.issuer_payload).expect("serializable JSON fixture").get("_sd").is_some());
     assert_eq!(
-        issued
-            .issuer_payload
-            .to_json_value()
+        serde_json::to_value(&issued
+            .issuer_payload).expect("serializable JSON fixture")
             .get("_sd_alg")
             .and_then(Value::as_str),
         Some("sha-256")
@@ -58,7 +56,7 @@ fn issue_sd_jwt_top_level_roundtrip_verifies() {
     .expect("issued SD-JWT must verify");
 
     assert_eq!(verified.issuer_payload(), &issued.issuer_payload);
-    assert_eq!(&verified.resolved_payload().to_json_value(), &claims);
+    assert_eq!(&serde_json::to_value(verified.resolved_payload()).expect("serializable JSON fixture"), &claims);
 }
 
 #[test]
@@ -86,7 +84,7 @@ fn issue_sd_jwt_all_levels_supports_array_elements_and_decoys() {
 
     let issued = issue_sd_jwt(
         SdJwtIssuanceInput {
-            claims: LegacyJsonValue::from_json_value(&claims),
+            claims: claim_fixture(claims.clone()),
             issuer_jwk: &issuer.jwk,
             issuer_private_key: &issuer.private,
             policy,
@@ -97,7 +95,7 @@ fn issue_sd_jwt_all_levels_supports_array_elements_and_decoys() {
 
     assert!(issued.records.len() >= 7);
     assert!(contains_decoy_digest(
-        &issued.issuer_payload.to_json_value()
+        &serde_json::to_value(&issued.issuer_payload).expect("serializable JSON fixture")
     ));
 
     let verified = verify_sd_jwt(
@@ -108,7 +106,7 @@ fn issue_sd_jwt_all_levels_supports_array_elements_and_decoys() {
     )
     .expect("nested issued SD-JWT must verify");
 
-    assert_eq!(&verified.resolved_payload().to_json_value(), &claims);
+    assert_eq!(&serde_json::to_value(verified.resolved_payload()).expect("serializable JSON fixture"), &claims);
 }
 
 #[test]
@@ -117,7 +115,7 @@ fn issue_sd_jwt_rejects_reserved_claim_names() {
     let mut salts = DeterministicSaltSource::new();
     let err = issue_sd_jwt(
         SdJwtIssuanceInput {
-            claims: LegacyJsonValue::from_json_value(&json!({
+            claims: claim_fixture(json!({
                 "iss": "https://example.com/issuer",
                 "vct": "https://example.com/credentials/example",
                 "_sd": [],
@@ -142,7 +140,7 @@ fn verify_sd_jwt_verifies_issuer_signature_and_resolves_payload() {
     let disclosure = create_object_property_disclosure(
         "MDEyMzQ1Njc4OWFiY2RlZg",
         "given_name",
-        LegacyJsonValue::from_json_value(&json!("Max")),
+        claim_fixture(json!("Max")),
     )
     .expect("disclosure");
     let digest =
@@ -172,9 +170,9 @@ fn verify_sd_jwt_verifies_issuer_signature_and_resolves_payload() {
     )
     .expect("verified SD-JWT");
 
-    assert_eq!(&verified.issuer_payload().to_json_value(), &issuer_payload);
+    assert_eq!(&serde_json::to_value(verified.issuer_payload()).expect("serializable JSON fixture"), &issuer_payload);
     assert_eq!(
-        verified.resolved_payload().to_json_value(),
+        serde_json::to_value(verified.resolved_payload()).expect("serializable JSON fixture"),
         json!({
             "iss": "https://example.com/issuer",
             "vct": "urn:example:test",

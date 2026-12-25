@@ -6,7 +6,7 @@
 
 use core::fmt;
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::bind_attested_client_key::validate_public_signature_jwk;
@@ -51,7 +51,7 @@ impl ZeroizeOnDrop for DpopHeader {}
 include!("generated/dpop_methods_api.rs");
 
 impl DpopHeader {
-    fn new_impl(alg: String, jwk: LegacyJsonValue) -> OauthResult<Self> {
+    fn new_impl(alg: String, jwk: JsonValue) -> OauthResult<Self> {
         let header = Self {
             typ: "dpop+jwt".to_owned(),
             alg,
@@ -73,7 +73,7 @@ impl DpopHeader {
 
 /// Enforces that a DPoP proof key is an asymmetric public JWK and that the
 /// `alg` is a registered asymmetric signature algorithm (RFC 9449 §4.2/§4.3).
-fn validate_dpop_public_jwk(alg: &str, jwk: &LegacyJsonValue) -> OauthResult<()> {
+fn validate_dpop_public_jwk(alg: &str, jwk: &JsonValue) -> OauthResult<()> {
     validate_asymmetric_jose_alg(alg).map_err(|_| OauthError::new(Reason::InvalidDpopProof))?;
     // RFC 9449 §4.2 requires an asymmetric public JWK and prohibits private
     // key material. Applying the same closed member and key-family rules as
@@ -313,7 +313,7 @@ include!("generated/dpop_operations_api.rs");
 // Only JOSE owns the canonical encoder. Borrow the required text directly
 // from the guarded message so no intermediate map holds private members.
 fn thumbprint_members(
-    jwk: &LegacyJsonValue,
+    jwk: &JsonValue,
 ) -> Result<
     reallyme_jose::jwk::JwkThumbprintMembers<'_>,
     reallyme_jose::jwk::JwkThumbprintErrorReason,
@@ -366,7 +366,7 @@ fn thumbprint_members(
     }
 }
 
-fn jwk_thumbprint_impl(jwk: &LegacyJsonValue) -> OauthResult<String> {
+fn jwk_thumbprint_impl(jwk: &JsonValue) -> OauthResult<String> {
     let digest = thumbprint_members(jwk)
         .and_then(|members| reallyme_jose::jwk::thumbprint_sha256(&members))
         .map_err(|error| {

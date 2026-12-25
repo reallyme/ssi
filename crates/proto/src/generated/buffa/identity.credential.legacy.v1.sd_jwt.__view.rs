@@ -1826,7 +1826,7 @@ pub struct LegacySdJwtDisclosureView<'a> {
     pub key: &'a str,
     /// Field 3: `value`
     pub value: ::buffa::MessageFieldView<
-        crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+        crate::generated::json::__buffa::view::JsonValueView<'a>,
     >,
 }
 impl<'a> ::core::fmt::Debug for LegacySdJwtDisclosureView<'a> {
@@ -1844,7 +1844,7 @@ impl<'a> ::buffa::sensitive::Zeroize for LegacySdJwtDisclosureView<'a> {
             T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
         >() {}
         __requires_view_wipe_owner::<
-            crate::generated::legacy_json::__buffa::view::LegacyJsonValueView<'a>,
+            crate::generated::json::__buffa::view::JsonValueView<'a>,
         >();
         ::buffa::sensitive::reset_copy(&mut self.salt_b64u);
         ::buffa::sensitive::reset_copy(&mut self.key);
@@ -1915,11 +1915,11 @@ impl<'a> ::buffa::MessageView<'a> for LegacySdJwtDisclosureView<'a> {
                     ::core::option::Option::None => {
                         ctx.register_element_memory(
                             ::core::mem::size_of::<
-                                crate::generated::legacy_json::__buffa::view::LegacyJsonValueView,
+                                crate::generated::json::__buffa::view::JsonValueView,
                             >(),
                         )?;
                         view.value = ::buffa::MessageFieldView::set(
-                            <crate::generated::legacy_json::__buffa::view::LegacyJsonValueView as ::buffa::MessageView>::decode_view_ctx(
+                            <crate::generated::json::__buffa::view::JsonValueView as ::buffa::MessageView>::decode_view_ctx(
                                 sub,
                                 __sub_ctx,
                             )?,
@@ -1966,8 +1966,8 @@ impl<'a> ::buffa::MessageView<'a> for LegacySdJwtDisclosureView<'a> {
         __owned.value = match self.value.as_option() {
             ::core::option::Option::Some(v) => {
                 ::buffa::MessageField::<
-                    crate::generated::legacy_json::LegacyJsonValue,
-                    ::buffa::Inline<crate::generated::legacy_json::LegacyJsonValue>,
+                    crate::generated::json::JsonValue,
+                    ::buffa::Inline<crate::generated::json::JsonValue>,
                 >::some(v.to_owned_from_source(__buffa_src)?)
             }
             ::core::option::Option::None => ::buffa::MessageField::none(),

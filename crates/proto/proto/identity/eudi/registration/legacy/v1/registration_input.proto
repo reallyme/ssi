@@ -7,7 +7,7 @@ syntax = "proto3";
 package identity.eudi.registration.legacy.v1;
 
 import "identity/eudi/registration/legacy/v1/metadata.proto";
-import "identity/json/legacy/v1/value.proto";
+import "identity/json/v1/value.proto";
 import "identity/json/legacy/v1/wire_options.proto";
 
 option java_multiple_files = true;
@@ -129,7 +129,7 @@ message RegistrationV15RawPolicy {
 }
 message RegistrationV15RawCredential {
   string format = 1 [debug_redact = true];
-  identity.json.legacy.v1.LegacyJsonObject meta = 2 [debug_redact = true];
+  identity.json.v1.JsonObject meta = 2 [debug_redact = true];
   repeated RegistrationV15RawClaim claims = 3 [debug_redact = true];
 }
 message RegistrationV15RawClaim {
@@ -289,11 +289,11 @@ message RegistrationV16RawPolicyV16 {
 }
 message RegistrationV16RawCredentialV16 {
   string format = 1 [debug_redact = true];
-  identity.json.legacy.v1.LegacyJsonObject meta = 2 [debug_redact = true];
+  identity.json.v1.JsonObject meta = 2 [debug_redact = true];
   repeated RegistrationV16RawClaimV16 claims = 3 [debug_redact = true];
 }
 message RegistrationV16RawClaimV16 {
-  repeated identity.json.legacy.v1.LegacyJsonValue path = 1 [debug_redact = true];
+  repeated identity.json.v1.JsonValue path = 1 [debug_redact = true];
 }
 message RegistrationV16RawIdentifierList {
   option (identity.json.legacy.v1.legacy_serde_transparent) = true;
@@ -325,7 +325,7 @@ message RegistrationV16RawLawList {
 }
 
 message RegistryKeysJwksDocument {
-  repeated identity.json.legacy.v1.LegacyJsonValue keys = 1 [debug_redact = true];
+  repeated identity.json.v1.JsonValue keys = 1 [debug_redact = true];
 }
 message RegistryKeysProtectedHeader {
   string alg = 1 [debug_redact = true];
@@ -395,24 +395,24 @@ message CertificateClaimsRawWrprc {
     json_name = "registry_uri",
     debug_redact = true
   ];
-  identity.json.legacy.v1.LegacyJsonValue srv_description = 8 [
+  identity.json.v1.JsonValue srv_description = 8 [
     json_name = "srv_description",
     debug_redact = true
   ];
-  identity.json.legacy.v1.LegacyJsonValue entitlements = 9 [debug_redact = true];
-  identity.json.legacy.v1.LegacyJsonValue privacy_policy = 10 [
+  identity.json.v1.JsonValue entitlements = 9 [debug_redact = true];
+  identity.json.v1.JsonValue privacy_policy = 10 [
     json_name = "privacy_policy",
     debug_redact = true
   ];
-  identity.json.legacy.v1.LegacyJsonValue info_uri = 11 [
+  identity.json.v1.JsonValue info_uri = 11 [
     json_name = "info_uri",
     debug_redact = true
   ];
-  identity.json.legacy.v1.LegacyJsonValue support_uri = 12 [
+  identity.json.v1.JsonValue support_uri = 12 [
     json_name = "support_uri",
     debug_redact = true
   ];
-  identity.json.legacy.v1.LegacyJsonValue supervisory_authority = 13 [
+  identity.json.v1.JsonValue supervisory_authority = 13 [
     json_name = "supervisory_authority",
     debug_redact = true
   ];
@@ -427,13 +427,13 @@ message CertificateClaimsRawWrprc {
   uint64 iat = 16 [debug_redact = true];
   uint64 exp = 17 [debug_redact = true];
   CertificateClaimsRawStatus status = 18 [debug_redact = true];
-  identity.json.legacy.v1.LegacyJsonValue purpose = 19 [debug_redact = true];
+  identity.json.v1.JsonValue purpose = 19 [debug_redact = true];
   optional string intended_use_id = 20 [
     json_name = "intended_use_id",
     debug_redact = true
   ];
   repeated CertificateClaimsRawWrprcCredential credentials = 21 [debug_redact = true];
-  optional identity.json.legacy.v1.LegacyJsonValue provides_attestations = 22 [
+  optional identity.json.v1.JsonValue provides_attestations = 22 [
     json_name = "provides_attestations",
     debug_redact = true
   ];
@@ -452,7 +452,7 @@ message CertificateClaimsRawStatusList {
 }
 message CertificateClaimsRawWrprcCredential {
   string format = 1 [debug_redact = true];
-  identity.json.legacy.v1.LegacyJsonObject meta = 2 [debug_redact = true];
+  identity.json.v1.JsonObject meta = 2 [debug_redact = true];
   repeated CertificateClaimsRawWrprcClaim claims = 3 [debug_redact = true];
 }
 message CertificateClaimsRawWrprcClaim {

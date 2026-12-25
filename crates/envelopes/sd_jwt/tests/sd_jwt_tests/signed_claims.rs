@@ -89,7 +89,7 @@ fn issuance_and_verification_reject_malformed_signed_aliases() {
         ));
         let result = issue_sd_jwt(
             SdJwtIssuanceInput {
-                claims: LegacyJsonValue::from_json_value(&claims),
+                claims: claim_fixture(claims.clone()),
                 issuer_jwk: &issuer.jwk,
                 issuer_private_key: &issuer.private,
                 policy: SdJwtIssuancePolicy::default(),

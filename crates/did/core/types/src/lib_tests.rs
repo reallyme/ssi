@@ -6,7 +6,7 @@ use super::{Controller, DIDDocument, DNSBinding, DomainVerification, Service};
 use zeroize::Zeroize;
 
 #[test]
-fn did_document_zeroize_clears_nested_identifying_material() {
+fn did_document_zeroize_clears_nested_identifying_material() -> serde_json::Result<()> {
     let mut document = DIDDocument::default();
     document.id = "did:me:sensitive".to_owned();
     document.controller = Controller::Multiple(vec!["did:me:controller".to_owned()]);
@@ -15,11 +15,9 @@ fn did_document_zeroize_clears_nested_identifying_material() {
         id: "#private-service".to_owned(),
         service_type: "PrivateService".to_owned(),
         service_endpoint:
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-                &serde_json::json!({
+            serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(serde_json::json!({
                     "privateKey": "private-value"
-                }),
-            ),
+                }))?,
     }];
     document.domain_verification = vec![DomainVerification {
         verification_type: "DnsTxtVerification".to_owned(),
@@ -39,4 +37,5 @@ fn did_document_zeroize_clears_nested_identifying_material() {
     assert!(document.core_cbor.is_empty());
     assert!(document.service.is_empty());
     assert!(document.domain_verification.is_empty());
+    Ok(())
 }

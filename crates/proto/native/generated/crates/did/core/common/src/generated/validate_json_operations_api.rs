@@ -12,11 +12,11 @@ pub fn validate_json(bytes: &[u8]) -> Result<(), JsonBoundaryError> {
 }
 
 /// Decode a bounded JSON document into a wiping protobuf tree. Reject duplicate decoded names before projecting any values.
-pub fn decode_guarded_json(bytes: &[u8]) -> Result<LegacyJsonValue, JsonBoundaryError> {
+pub fn decode_guarded_json(bytes: &[u8]) -> Result<JsonValue, JsonBoundaryError> {
     decode_guarded_json_impl(bytes)
 }
 
 /// Decode bounded, duplicate-free DID document JSON with sorted object members for structural comparison. Preserve array order.
-pub fn decode_ordered_document(bytes: &[u8]) -> Result<LegacyJsonValue, JsonBoundaryError> {
+pub fn decode_ordered_document(bytes: &[u8]) -> Result<JsonValue, JsonBoundaryError> {
     decode_ordered_document_impl(bytes)
 }

@@ -124,20 +124,21 @@ fn issuer_keys() -> (Vec<u8>, Vec<u8>, Jwk) {
     (pubkey, privkey.to_vec(), jwk)
 }
 
-fn sample_claims() -> BTreeMap<String, reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue>
-{
+fn sample_claims() -> BTreeMap<String, reallyme_ssi_proto::generated::json::JsonValue> {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!(42),
+        )
+        .unwrap(),
     );
     claims.insert(
         "family_name".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!("Doe"),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!("Doe"),
+        )
+        .unwrap(),
     );
     claims
 }
@@ -197,12 +198,13 @@ fn issuance_request_debug_is_privacy_safe_and_zeroization_is_recursive() {
     let mut request = sample_issue_request(vec![0x5A; 32], vec![0xA5; 32]);
     request.claims.insert(
         "contact".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!({
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!({
                 "email": "alice.private@example.test",
                 "address": ["sensitive-street"]
             }),
-        ),
+        )
+        .unwrap(),
     );
 
     let debug = format!("{request:?}");
@@ -350,7 +352,8 @@ fn issues_merkle_credential_and_encodes_standardized_formats() {
             == Some(IdentityReason::from(IetfSdJwtVcError::MissingKeyBinding)))
     );
     let binding = verify_me_profile_merkle_binding(
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&payload)
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(payload.clone())
+            .unwrap()
             .as_object()
             .unwrap(),
         ietf_sd_jwt_out
@@ -394,11 +397,11 @@ fn issues_merkle_credential_and_encodes_standardized_formats() {
     .unwrap();
     assert!(verified.payload().get("cnf").is_none());
     assert_eq!(
-        verified.disclosed_claims()["age"].to_json_value(),
+        serde_json::to_value(&verified.disclosed_claims()["age"]).unwrap(),
         serde_json::json!(42)
     );
     assert_eq!(
-        verified.disclosed_claims()["family_name"].to_json_value(),
+        serde_json::to_value(&verified.disclosed_claims()["family_name"]).unwrap(),
         serde_json::json!("Doe")
     );
 }

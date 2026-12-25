@@ -8,7 +8,7 @@ use codec_base64url::base64url_to_bytes;
 use crypto_core::Algorithm;
 use crypto_dispatch::generate_keypair;
 use envelopes_jwk::{ed25519_public_key_to_jwk, Jwk, JwkOptions};
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use serde_json::{json, Value};
 
 fn issuer() -> (Jwk, zeroize::Zeroizing<Vec<u8>>) {
@@ -78,7 +78,7 @@ fn rfc9901_zero_decoys_sort_root_nested_and_array_object_digests() {
     let (jwk, private) = issuer();
     let mut input = Rfc9901IssueInput::new(
         "https://issuer.example",
-        LegacyJsonValue::from_json_value(&claims()),
+        serde_json::from_value::<JsonValue>(claims()).expect("valid JSON fixture"),
     );
     input.strategy = SelectiveDisclosureStrategy::AllLevels;
     input.decoys = DecoyPolicy::none();

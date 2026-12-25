@@ -182,9 +182,10 @@ fn issue_fixture(
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!(42),
+        )
+        .unwrap(),
     );
     let issued = issue_credential(
         input,

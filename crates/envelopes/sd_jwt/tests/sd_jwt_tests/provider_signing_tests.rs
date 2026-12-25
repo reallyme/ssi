@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use super::claim_fixture;
 use core::cell::Cell;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
 
 use reallyme_crypto::{core::CryptoError, signer::DispatchSigner};
 use reallyme_jose::{jwt::JwtError, Signer};
@@ -81,7 +81,7 @@ fn provider_issuance_preserves_ed25519_framing_and_disclosures() {
     let policy = SdJwtIssuancePolicy::default();
     let from_bytes = issue_sd_jwt(
         SdJwtIssuanceInput {
-            claims: LegacyJsonValue::from_json_value(&claims),
+            claims: claim_fixture(claims.clone()),
             issuer_jwk: &issuer.jwk,
             issuer_private_key: &issuer.private,
             policy: policy.clone(),
@@ -91,7 +91,7 @@ fn provider_issuance_preserves_ed25519_framing_and_disclosures() {
     .expect("issuance using issuer key bytes");
     let signer = RecordingSigner::register(Algorithm::Ed25519, issuer.private);
     let from_provider = issue_sd_jwt_with_signer(
-        LegacyJsonValue::from_json_value(&claims),
+        claim_fixture(claims.clone()),
         &issuer.jwk,
         &signer,
         &policy,
@@ -114,7 +114,7 @@ fn provider_key_binding_preserves_bytes_and_verifies_the_presentation() {
         .insert("family_name".to_owned(), json!("Lovelace"));
     let issuer_signer = RecordingSigner::register(Algorithm::Ed25519, issuer.private);
     let issued = issue_sd_jwt_with_signer(
-        LegacyJsonValue::from_json_value(&claims),
+        claim_fixture(claims.clone()),
         &issuer.jwk,
         &issuer_signer,
         &SdJwtIssuancePolicy::default(),
@@ -215,7 +215,7 @@ fn key_binding_provider_rejects_an_invalid_context_and_a_different_key() {
     let issuer = gen_ed25519();
     let holder = gen_ed25519();
     let issued = issue_sd_jwt_with_signer(
-        LegacyJsonValue::from_json_value(&credential_claims(&holder)),
+        claim_fixture(credential_claims(&holder)),
         &issuer.jwk,
         &RecordingSigner::register(Algorithm::Ed25519, issuer.private),
         &SdJwtIssuancePolicy::default(),
@@ -252,7 +252,7 @@ fn provider_issued_credential_rejects_tampering_wrong_holder_and_expiry() {
     let claims = credential_claims(&holder);
     let signer = RecordingSigner::register(Algorithm::P256, issuer.private);
     let issued = issue_sd_jwt_with_signer(
-        LegacyJsonValue::from_json_value(&claims),
+        claim_fixture(claims.clone()),
         &issuer.jwk,
         &signer,
         &SdJwtIssuancePolicy::default(),
@@ -268,7 +268,9 @@ fn provider_issued_credential_rejects_tampering_wrong_holder_and_expiry() {
     assert_eq!(
         selectors
             .status()
-            .map(LegacyJsonValue::to_json_value)
+            .map(serde_json::to_value)
+            .transpose()
+            .expect("serializable JSON fixture")
             .as_ref(),
         claims.get("status")
     );
@@ -282,7 +284,10 @@ fn provider_issued_credential_rejects_tampering_wrong_holder_and_expiry() {
     policy.status_verifier = Some(&status_verifier);
     let verified = verify_sd_jwt_credential(&issued.compact, &issuer.jwk, &issuer.public, &policy)
         .expect("verify provider-issued credential");
-    assert_eq!(&verified.resolved_payload().to_json_value(), &claims);
+    assert_eq!(
+        &serde_json::to_value(verified.resolved_payload()).expect("serializable JSON fixture"),
+        &claims
+    );
     assert_eq!(verified.holder_binding().public_key(), &holder.public);
 
     let wrong_holder = gen_ed25519();
@@ -305,7 +310,7 @@ fn provider_issued_credential_rejects_tampering_wrong_holder_and_expiry() {
     let tampered_disclosure = reallyme_sd_jwt::create_object_property_disclosure(
         "AAAAAAAAAAAAAAAAAAAAAA",
         "given_name",
-        LegacyJsonValue::from_json_value(&json!("Mallory")),
+        claim_fixture(json!("Mallory")),
     )
     .expect("syntactically valid replacement disclosure");
     let tampered = serialize_sd_jwt_compact(
@@ -343,7 +348,7 @@ fn provider_issuance_rejects_a_signing_key_or_algorithm_mismatch() {
         ),
     ] {
         let error = issue_sd_jwt_with_signer(
-            LegacyJsonValue::from_json_value(&credential_claims(&holder)),
+            claim_fixture(credential_claims(&holder)),
             &issuer.jwk,
             &signer,
             &SdJwtIssuancePolicy::default(),
@@ -385,7 +390,7 @@ fn provider_failure_and_malformed_signature_return_typed_errors() {
         (Provider(None), JwtError::InvalidSignature),
     ] {
         let error = issue_sd_jwt_with_signer(
-            LegacyJsonValue::from_json_value(&credential_claims(&holder)),
+            claim_fixture(credential_claims(&holder)),
             &issuer.jwk,
             &provider,
             &SdJwtIssuancePolicy::default(),
@@ -406,7 +411,7 @@ fn oversized_disclosure_does_not_reach_the_provider() {
         "given_name": "x".repeat(MAX_SD_JWT_DISCLOSURE_BYTES),
     });
     let error = issue_sd_jwt_with_signer(
-        LegacyJsonValue::from_json_value(&claims),
+        claim_fixture(claims.clone()),
         &issuer.jwk,
         &signer,
         &SdJwtIssuancePolicy::default(),
@@ -480,17 +485,23 @@ fn configured_issuance_keeps_always_disclosed_claims_in_the_signed_payload() {
     .expect("configured issuance");
     assert_eq!(signer.calls.get(), 1);
     assert_eq!(
-        issued.issuer_payload.to_json_value().get("issuer_data"),
+        serde_json::to_value(&issued.issuer_payload)
+            .expect("serializable JSON fixture")
+            .get("issuer_data"),
         Some(&json!({"country":"GB"}))
     );
     assert_eq!(
-        issued.issuer_payload.to_json_value().get("vct"),
+        serde_json::to_value(&issued.issuer_payload)
+            .expect("serializable JSON fixture")
+            .get("vct"),
         Some(&json!("org.example.profile"))
     );
     assert!(issued.issuer_payload.get("name").is_none());
     assert!(issued.issuer_payload.get("local_reference").is_none());
     assert_eq!(
-        issued.issuer_payload.to_json_value().get("aka_vcts"),
+        serde_json::to_value(&issued.issuer_payload)
+            .expect("serializable JSON fixture")
+            .get("aka_vcts"),
         Some(&json!(["org.example.base"]))
     );
 
@@ -500,9 +511,8 @@ fn configured_issuance_keeps_always_disclosed_claims_in_the_signed_payload() {
     let verified = verify_sd_jwt(&presentation, &issuer.jwk, &issuer.public, &options)
         .expect("signed clear-text presentation");
     assert_eq!(
-        verified
-            .resolved_payload()
-            .to_json_value()
+        serde_json::to_value(verified.resolved_payload())
+            .expect("serializable JSON fixture")
             .get("issuer_data"),
         Some(&json!({"country":"GB"}))
     );
@@ -540,29 +550,28 @@ fn configured_issuance_preserves_exact_selective_paths_and_removes_never_disclos
     );
     assert!(issued.issuer_payload.get("local").is_none());
     assert_eq!(
-        issued
-            .issuer_payload
-            .to_json_value()
+        serde_json::to_value(&issued.issuer_payload)
+            .expect("serializable JSON fixture")
             .pointer("/details/address.line"),
         Some(&json!("verified"))
     );
-    assert!(issued
-        .issuer_payload
-        .to_json_value()
+    assert!(serde_json::to_value(&issued.issuer_payload)
+        .expect("serializable JSON fixture")
         .pointer("/details/address~1line")
         .is_none());
     let options = SdJwtVerificationOptions::new(RECEIPT_NOW);
     let verified = verify_sd_jwt(&issued.compact, &issuer.jwk, &issuer.public, &options)
         .expect("verify all offered disclosures");
     assert_eq!(
-        verified
-            .resolved_payload()
-            .to_json_value()
+        serde_json::to_value(verified.resolved_payload())
+            .expect("serializable JSON fixture")
             .pointer("/details/address~1line"),
         Some(&json!("street"))
     );
     assert_eq!(
-        verified.resolved_payload().to_json_value().get("history"),
+        serde_json::to_value(verified.resolved_payload())
+            .expect("serializable JSON fixture")
+            .get("history"),
         Some(&json!(["shareable-event"]))
     );
     assert!(verified.resolved_payload().get("local").is_none());

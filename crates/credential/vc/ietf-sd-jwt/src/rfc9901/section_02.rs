@@ -176,7 +176,7 @@ fn verify_rfc9901_sd_jwt_with(
     temporal_policy: &IetfSdJwtTemporalPolicy,
     kb_verify: Option<KbJwtVerifyParams<'_>>,
     process: impl FnOnce(
-        &LegacyJsonValue,
+        &JsonValue,
         &[String],
     ) -> Result<crate::process_disclosures::ProcessedSdJwt, IetfSdJwtVcError>,
 ) -> Result<VerifiedRfc9901, IetfSdJwtVcError> {
@@ -186,7 +186,7 @@ fn verify_rfc9901_sd_jwt_with(
         validate_kb_verify_params(kb)?;
     }
     validate_artifact(artifact, IetfSdJwtVcError::InvalidCompactFormat)?;
-    let guarded_payload: LegacyJsonValue = decode_verify_jwt_signature_only_with_header_validation(
+    let guarded_payload: JsonValue = decode_verify_jwt_signature_only_with_header_validation(
         &artifact.issuer_signed_jwt,
         issuer_jwk,
         issuer_public_key,
@@ -215,7 +215,7 @@ fn verify_rfc9901_sd_jwt_with(
     validate_credential_temporal_claims(&payload, &processed.resolved, temporal_policy)?;
 
     if let Some((kb_jwt, kb)) = binding {
-        let guarded_kb: LegacyJsonValue = decode_verify_jwt_signature_only_with_header_validation(
+        let guarded_kb: JsonValue = decode_verify_jwt_signature_only_with_header_validation(
             kb_jwt,
             kb.holder_jwk,
             kb.holder_public_key,
@@ -236,19 +236,19 @@ fn verify_rfc9901_sd_jwt_with(
         let expected_sd_hash = Zeroizing::new(hash_algorithm.digest_b64url(&compact_without_kb));
         let aud = kb_payload
             .get("aud")
-            .and_then(LegacyJsonValue::as_str)
+            .and_then(JsonValue::as_str)
             .ok_or(IetfSdJwtVcError::InvalidInput)?;
         let nonce = kb_payload
             .get("nonce")
-            .and_then(LegacyJsonValue::as_str)
+            .and_then(JsonValue::as_str)
             .ok_or(IetfSdJwtVcError::InvalidInput)?;
         let iat = kb_payload
             .get("iat")
-            .and_then(LegacyJsonValue::as_u64)
+            .and_then(JsonValue::as_u64)
             .ok_or(IetfSdJwtVcError::InvalidInput)?;
         let sd_hash = kb_payload
             .get("sd_hash")
-            .and_then(LegacyJsonValue::as_str)
+            .and_then(JsonValue::as_str)
             .ok_or(IetfSdJwtVcError::InvalidInput)?;
 
         validate_kb_jwt_time(
@@ -379,12 +379,12 @@ fn validate_kb_jwt_time(
 }
 
 fn validate_confirmation_key(
-    payload: &LegacyJsonObject,
+    payload: &JsonObject,
     kb: &KbJwtVerifyParams<'_>,
 ) -> Result<(), IetfSdJwtVcError> {
     let confirmation_jwk = payload
         .get("cnf")
-        .and_then(LegacyJsonValue::as_object)
+        .and_then(JsonValue::as_object)
         .and_then(|confirmation| confirmation.get("jwk"))
         .ok_or(IetfSdJwtVcError::MissingKeyBinding)?;
     let encoded =

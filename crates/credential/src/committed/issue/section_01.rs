@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use std::collections::BTreeMap;
 
 use crypto_core::Algorithm as CryptoAlg;
@@ -59,7 +59,7 @@ include!("generated/section_01_methods_api.rs");
 
 fn issue_credential_impl<R: SaltRng>(
     input: IssueInput,
-    claims: &BTreeMap<String, LegacyJsonValue>,
+    claims: &BTreeMap<String, JsonValue>,
     issuer_crypto_alg: CryptoAlg,
     issuer_private_key: &[u8],
     rng: &mut R,
@@ -71,7 +71,7 @@ fn issue_credential_impl<R: SaltRng>(
 
 fn issue_credential_with_signer_impl<R: SaltRng>(
     input: IssueInput,
-    claims: &BTreeMap<String, LegacyJsonValue>,
+    claims: &BTreeMap<String, JsonValue>,
     signer: &dyn Signer,
     rng: &mut R,
 ) -> Result<IssueResult, VcError> {
@@ -80,7 +80,7 @@ fn issue_credential_with_signer_impl<R: SaltRng>(
 
 fn issue_credential_with_payload_signer_impl<R: SaltRng + ?Sized>(
     input: IssueInput,
-    claims: &BTreeMap<String, LegacyJsonValue>,
+    claims: &BTreeMap<String, JsonValue>,
     signer: &dyn CredentialPayloadSigner,
     rng: &mut R,
 ) -> Result<IssueResult, VcError> {

@@ -15,8 +15,8 @@ use envelopes_jwt::jwt::{
 };
 use reallyme_crypto::{core::RngOutputKind, operations::random::fill_bytes as fill_secure_random};
 
-use reallyme_ssi_proto::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind as ClaimKind, LegacyJsonObject, LegacyJsonValue,
+use reallyme_ssi_proto::generated::json::{
+    __buffa::oneof::json_value::Kind as ClaimKind, JsonObject, JsonValue,
 };
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -110,8 +110,8 @@ impl IetfSdJwtIssueInput {
             confirmation_jwk: None,
             status_list: None,
             me_profile_merkle_binding: None,
-            public_claims: LegacyJsonObject::default(),
-            selective_claims: LegacyJsonObject::default(),
+            public_claims: JsonObject::default(),
+            selective_claims: JsonObject::default(),
             hash_algorithm: IetfSdJwtHashAlgorithm::Sha256,
             jwt_type: IetfSdJwtJwtType::DcSdJwt,
             salt_len: 16,
@@ -302,7 +302,7 @@ pub(crate) fn issue_ietf_sd_jwt_vc_with_signer_and_rng<R: SaltRng>(
 fn issue_with_claims<R: SaltRng>(
     input: &IetfSdJwtIssueInput,
     rng: &mut R,
-    sign: impl FnOnce(&LegacyJsonValue) -> Result<String, IetfSdJwtVcError>,
+    sign: impl FnOnce(&JsonValue) -> Result<String, IetfSdJwtVcError>,
 ) -> Result<IetfSdJwtIssueOutput, IetfSdJwtVcError> {
     let mut payload = build_common_payload(input)?;
     let mut disclosures = Zeroizing::new(Vec::<String>::new());

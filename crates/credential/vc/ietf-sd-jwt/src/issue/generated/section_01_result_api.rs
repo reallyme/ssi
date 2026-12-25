@@ -27,9 +27,9 @@ pub struct IetfSdJwtIssueInput {
     /// Optional Me Profile commitment carried in the `me_zk` extension.
     pub me_profile_merkle_binding: Option<MeProfileMerkleBinding>,
     /// Claims kept visible in the issuer payload.
-    pub public_claims: reallyme_ssi_proto::generated::legacy_json::LegacyJsonObject,
+    pub public_claims: reallyme_ssi_proto::generated::json::JsonObject,
     /// Claims converted into issuer-bound disclosures.
-    pub selective_claims: reallyme_ssi_proto::generated::legacy_json::LegacyJsonObject,
+    pub selective_claims: reallyme_ssi_proto::generated::json::JsonObject,
     /// Digest algorithm declared by `_sd_alg`.
     pub hash_algorithm: IetfSdJwtHashAlgorithm,
     /// Protected `typ` value written to the issuer JWT.

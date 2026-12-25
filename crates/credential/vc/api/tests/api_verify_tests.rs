@@ -86,19 +86,21 @@ fn ed25519_key(did_url: &str, bytes: Vec<u8>) -> PublicKeyRef {
     }
 }
 
-fn base_claims() -> BTreeMap<String, reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue> {
+fn base_claims() -> BTreeMap<String, reallyme_ssi_proto::generated::json::JsonValue> {
     let mut claims = BTreeMap::new();
     claims.insert(
         "age".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!(42),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!(42),
+        )
+        .unwrap(),
     );
     claims.insert(
         "name".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!("Alice"),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!("Alice"),
+        )
+        .unwrap(),
     );
     claims
 }

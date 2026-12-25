@@ -21,15 +21,15 @@ include!("generated/verify_key_binding_models_api.rs");
 include!("generated/verify_key_binding_methods_api.rs");
 
 impl VerifiedRfc9901 {
-    const fn payload_impl(&self) -> &LegacyJsonValue {
+    const fn payload_impl(&self) -> &JsonValue {
         &self.payload
     }
 
-    const fn resolved_payload_impl(&self) -> &LegacyJsonValue {
+    const fn resolved_payload_impl(&self) -> &JsonValue {
         &self.resolved_payload
     }
 
-    fn provided_disclosures_impl(&self) -> &[LegacyJsonValue] {
+    fn provided_disclosures_impl(&self) -> &[JsonValue] {
         &self.provided_disclosures
     }
 }

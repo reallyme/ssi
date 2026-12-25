@@ -4,7 +4,7 @@
 
 //! Verification-time validation of SD-JWT VC temporal claims.
 
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 
 use crate::error::IetfSdJwtVcError;
 
@@ -40,8 +40,8 @@ impl IetfSdJwtTemporalPolicy {
 /// read from the authenticated resolved payload. Absent claims are accepted;
 /// present claims must be non-negative integer NumericDate values.
 pub(crate) fn validate_credential_temporal_claims(
-    issuer_payload: &LegacyJsonValue,
-    resolved_payload: &LegacyJsonValue,
+    issuer_payload: &JsonValue,
+    resolved_payload: &JsonValue,
     policy: &IetfSdJwtTemporalPolicy,
 ) -> Result<(), IetfSdJwtVcError> {
     policy.validate()?;
@@ -76,7 +76,7 @@ pub(crate) fn validate_credential_temporal_claims(
     Ok(())
 }
 
-fn numeric_date(value: Option<&LegacyJsonValue>) -> Result<Option<u64>, IetfSdJwtVcError> {
+fn numeric_date(value: Option<&JsonValue>) -> Result<Option<u64>, IetfSdJwtVcError> {
     value
         .map(|value| value.as_u64().ok_or(IetfSdJwtVcError::InvalidTemporalClaim))
         .transpose()

@@ -21,7 +21,7 @@ include!("generated/client_instance_status_methods_api.rs");
 impl ClientInstanceStatus {
     pub(crate) fn parse(jwt: &CompactJwt) -> OauthResult<Option<Self>> {
         let (_, mut claims, signature): (
-            reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue,
+            reallyme_ssi_proto::generated::json::JsonValue,
             LegacyClientInstanceStatusClaims,
             _,
         ) = decode_compact_jwt(jwt)

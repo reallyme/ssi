@@ -36,7 +36,7 @@ fuzz_target!(|data: &[u8]| {
     }
     let Ok(payload) = buffa::DecodeOptions::new()
         .with_max_message_size(MAX_FUZZ_INPUT_BYTES)
-        .decode_json_from_slice::<reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue>(
+        .decode_json_from_slice::<reallyme_ssi_proto::generated::json::JsonValue>(
             payload_line.as_bytes(),
         )
     else {

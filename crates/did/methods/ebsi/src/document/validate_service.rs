@@ -6,14 +6,12 @@
 
 use std::collections::BTreeSet;
 
-use reallyme_ssi_proto::generated::legacy_json::{
-    legacy_json_value::Kind, LegacyJsonObject, LegacyJsonValue,
-};
+use reallyme_ssi_proto::generated::json::{json_value::Kind, JsonObject, JsonValue};
 use url::Url;
 
 use crate::{DidEbsiError, DidEbsiErrorReason};
 
-pub(super) fn validate_services(object: &LegacyJsonObject) -> Result<(), DidEbsiError> {
+pub(super) fn validate_services(object: &JsonObject) -> Result<(), DidEbsiError> {
     let Some(services) = object.get("service") else {
         return Ok(());
     };
@@ -35,7 +33,7 @@ pub(super) fn validate_services(object: &LegacyJsonObject) -> Result<(), DidEbsi
     Ok(())
 }
 
-fn validate_service_types(value: Option<&LegacyJsonValue>) -> Result<(), DidEbsiError> {
+fn validate_service_types(value: Option<&JsonValue>) -> Result<(), DidEbsiError> {
     match value.and_then(|v| v.kind.as_ref()) {
         Some(Kind::StringValue(value)) if !value.is_empty() => Ok(()),
         Some(Kind::ArrayValue(array)) if !array.values.is_empty() => {
@@ -56,7 +54,7 @@ fn validate_service_types(value: Option<&LegacyJsonValue>) -> Result<(), DidEbsi
     }
 }
 
-fn validate_service_endpoint(value: Option<&LegacyJsonValue>) -> Result<(), DidEbsiError> {
+fn validate_service_endpoint(value: Option<&JsonValue>) -> Result<(), DidEbsiError> {
     match value.and_then(|v| v.kind.as_ref()) {
         Some(Kind::StringValue(uri)) if Url::parse(uri).is_ok() => Ok(()),
         Some(Kind::ObjectValue(_)) => Ok(()),
@@ -81,10 +79,10 @@ fn validate_service_endpoint(value: Option<&LegacyJsonValue>) -> Result<(), DidE
     }
 }
 
-fn required_string<'a>(object: &'a LegacyJsonObject, name: &str) -> Result<&'a str, DidEbsiError> {
+fn required_string<'a>(object: &'a JsonObject, name: &str) -> Result<&'a str, DidEbsiError> {
     object
         .get(name)
-        .and_then(LegacyJsonValue::as_str)
+        .and_then(JsonValue::as_str)
         .filter(|value| !value.is_empty())
         .ok_or(DidEbsiError::new(DidEbsiErrorReason::InvalidDocument))
 }

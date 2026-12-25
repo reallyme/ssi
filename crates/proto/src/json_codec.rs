@@ -10,25 +10,70 @@ use reallyme_codec_proto::generated::proto::reallyme::codec::v1::{
     CodecJsonValue,
 };
 
-use crate::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind, LegacyJsonArray, LegacyJsonMember, LegacyJsonObject,
-    LegacyJsonValue,
+use crate::generated::json::{
+    __buffa::oneof::json_value::Kind, JsonArray, JsonMember, JsonObject, JsonValue,
 };
 
 const INVALID: Reason = Reason::CODEC_ERROR_REASON_CANONICAL_INVALID_JSON;
 const ALLOCATION: Reason = Reason::CODEC_ERROR_REASON_CANONICAL_JSON_ALLOCATION_FAILURE;
 // Mirror Codec's hard ceiling even if a caller constructs a result manually.
 const MAX_DEPTH: u8 = 64;
+const MAX_ENTRIES: usize = 65_536;
+const MAX_NODES: usize = 1_048_576;
+const MAX_TEXT_BYTES: usize = 16 * 1_048_576;
 
-impl TryFrom<&CodecJsonDecodeResult> for LegacyJsonValue {
-    type Error = Reason;
+// A decoded message may also arrive directly over protobuf. Apply Codec's
+// hard ceilings before reserving storage, even when no parser ran locally.
+struct Budget {
+    nodes: usize,
+    text: usize,
+}
 
-    fn try_from(decoded: &CodecJsonDecodeResult) -> Result<Self, Reason> {
-        project(decoded.value.as_option().ok_or(INVALID)?, MAX_DEPTH)
+impl Budget {
+    fn container(&self, entries: usize) -> Result<(), Reason> {
+        if entries > MAX_ENTRIES {
+            return Err(Reason::CODEC_ERROR_REASON_CANONICAL_JSON_ENTRY_LIMIT);
+        }
+        if entries > self.nodes {
+            return Err(Reason::CODEC_ERROR_REASON_CANONICAL_JSON_NODE_LIMIT);
+        }
+        Ok(())
+    }
+
+    fn charge_text(&mut self, text: &str) -> Result<(), Reason> {
+        self.text = self
+            .text
+            .checked_sub(text.len())
+            .ok_or(Reason::CODEC_ERROR_REASON_CANONICAL_JSON_TOTAL_STRING_LIMIT)?;
+        Ok(())
     }
 }
 
-fn project(value: &CodecJsonValue, remaining: u8) -> Result<LegacyJsonValue, Reason> {
+impl TryFrom<&CodecJsonDecodeResult> for JsonValue {
+    type Error = Reason;
+
+    fn try_from(decoded: &CodecJsonDecodeResult) -> Result<Self, Reason> {
+        let mut budget = Budget {
+            nodes: MAX_NODES,
+            text: MAX_TEXT_BYTES,
+        };
+        project(
+            decoded.value.as_option().ok_or(INVALID)?,
+            MAX_DEPTH,
+            &mut budget,
+        )
+    }
+}
+
+fn project(
+    value: &CodecJsonValue,
+    remaining: u8,
+    budget: &mut Budget,
+) -> Result<JsonValue, Reason> {
+    budget.nodes = budget
+        .nodes
+        .checked_sub(1)
+        .ok_or(Reason::CODEC_ERROR_REASON_CANONICAL_JSON_NODE_LIMIT)?;
     let descend = || {
         remaining
             .checked_sub(1)
@@ -37,36 +82,45 @@ fn project(value: &CodecJsonValue, remaining: u8) -> Result<LegacyJsonValue, Rea
     let kind = match value.kind.as_ref().ok_or(INVALID)? {
         Source::NullValue(_) => Kind::NullValue(true),
         Source::BoolValue(value) => Kind::BooleanValue(*value),
-        Source::StringValue(value) => Kind::StringValue(value.as_str().to_owned().into()),
-        Source::NumberText(text) => number(text.as_str())?,
+        Source::StringValue(value) => {
+            budget.charge_text(value.as_str())?;
+            Kind::StringValue(value.as_str().to_owned().into())
+        }
+        Source::NumberText(text) => {
+            budget.charge_text(text.as_str())?;
+            number(text.as_str())?
+        }
         Source::ArrayValue(array) => {
             let depth = descend()?;
-            let mut output = LegacyJsonArray::default();
+            budget.container(array.values.len())?;
+            let mut output = JsonArray::default();
             output
                 .values
                 .try_reserve_exact(array.values.len())
                 .map_err(|_| ALLOCATION)?;
             for child in &array.values {
-                output.values.push(project(child, depth)?);
+                output.values.push(project(child, depth, budget)?);
             }
             Kind::ArrayValue(Box::new(output))
         }
         Source::ObjectValue(object) => {
             let depth = descend()?;
+            budget.container(object.members.len())?;
             let mut names = std::collections::BTreeSet::new();
-            let mut output = LegacyJsonObject::default();
+            let mut output = JsonObject::default();
             output
                 .members
                 .try_reserve_exact(object.members.len())
                 .map_err(|_| ALLOCATION)?;
             for member in &object.members {
                 let name = member.name.as_str();
+                budget.charge_text(name)?;
                 if !names.insert(name) {
                     return Err(Reason::CODEC_ERROR_REASON_CANONICAL_JSON_DUPLICATE_PROPERTY);
                 }
-                let child = project(member.value.as_option().ok_or(INVALID)?, depth)?;
+                let child = project(member.value.as_option().ok_or(INVALID)?, depth, budget)?;
                 output.members.push(
-                    LegacyJsonMember::default()
+                    JsonMember::default()
                         .with_name(name.to_owned())
                         .with_value(child),
                 );
@@ -74,7 +128,7 @@ fn project(value: &CodecJsonValue, remaining: u8) -> Result<LegacyJsonValue, Rea
             Kind::ObjectValue(Box::new(output))
         }
     };
-    Ok(LegacyJsonValue::default().with_kind(kind))
+    Ok(JsonValue::default().with_kind(kind))
 }
 
 fn number(text: &str) -> Result<Kind, Reason> {
@@ -88,12 +142,17 @@ fn number(text: &str) -> Result<Kind, Reason> {
     }
     let mut scalar = buffa::DecodeOptions::new()
         .with_recursion_limit(1)
-        .decode_json_from_slice::<LegacyJsonValue>(text.as_bytes())
+        .decode_json_from_slice::<JsonValue>(text.as_bytes())
         .map_err(|_| INVALID)?;
     match scalar.kind.take() {
         Some(integer @ (Kind::UnsignedValue(_) | Kind::SignedValue(_))) => return Ok(integer),
         Some(Kind::RealValue(_)) => {}
         _ => return Err(INVALID),
+    }
+    // Some JSON decoders fall back to binary64 on integer overflow. Avoid
+    // admitting distinct integer identifiers as the same rounded value.
+    if text != "-0" && !text.contains(['.', 'e', 'E']) {
+        return Err(Reason::CODEC_ERROR_REASON_CANONICAL_JSON_NUMBER_OUT_OF_RANGE);
     }
     // Use the original decimal spelling for correct binary64 rounding.
     let value = text.parse::<f64>().map_err(|_| INVALID)?;

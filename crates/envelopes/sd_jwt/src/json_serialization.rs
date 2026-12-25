@@ -5,7 +5,7 @@
 use core::fmt;
 
 use reallyme_codec::jcs::canonicalize_json_text;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::JsonValue;
 use zeroize::Zeroizing;
 
 use crate::compact::{validate_disclosure, validate_disclosure_count};
@@ -115,7 +115,7 @@ fn parse_sd_jwt_json_serialization_impl(
 
     let payload = object
         .get(PAYLOAD_MEMBER)
-        .and_then(LegacyJsonValue::as_str)
+        .and_then(JsonValue::as_str)
         .ok_or(SdJwtEnvelopeError::InvalidJsonSerialization)?;
     let payload = Zeroizing::new(clean_compact_string(payload)?);
 
@@ -147,7 +147,7 @@ fn parse_sd_jwt_json_serialization_impl(
 
 fn parse_signature_entry(
     payload: &str,
-    signature_entry: &LegacyJsonValue,
+    signature_entry: &JsonValue,
     allow_sd_header: bool,
 ) -> Result<SdJwtJsonSerialization, SdJwtEnvelopeError> {
     let object = signature_entry
@@ -166,11 +166,11 @@ fn parse_signature_entry(
     }
     let protected = object
         .get(PROTECTED_MEMBER)
-        .and_then(LegacyJsonValue::as_str)
+        .and_then(JsonValue::as_str)
         .ok_or(SdJwtEnvelopeError::InvalidJsonSerialization)?;
     let signature = object
         .get(SIGNATURE_MEMBER)
-        .and_then(LegacyJsonValue::as_str)
+        .and_then(JsonValue::as_str)
         .ok_or(SdJwtEnvelopeError::InvalidJsonSerialization)?;
     let protected = Zeroizing::new(clean_compact_string(protected)?);
     let signature = Zeroizing::new(clean_compact_string(signature)?);
@@ -195,7 +195,7 @@ fn parse_signature_entry(
 }
 
 fn validate_unprotected_header(
-    header: Option<&LegacyJsonValue>,
+    header: Option<&JsonValue>,
     allow_sd_header: bool,
 ) -> Result<(), SdJwtEnvelopeError> {
     let Some(header) = header else {
@@ -224,7 +224,7 @@ fn validate_unprotected_header(
     Ok(())
 }
 
-fn parse_disclosures(header: Option<&LegacyJsonValue>) -> Result<Vec<String>, SdJwtEnvelopeError> {
+fn parse_disclosures(header: Option<&JsonValue>) -> Result<Vec<String>, SdJwtEnvelopeError> {
     let Some(header) = header else {
         return Ok(Vec::new());
     };
@@ -255,9 +255,7 @@ fn parse_disclosures(header: Option<&LegacyJsonValue>) -> Result<Vec<String>, Sd
     Ok(core::mem::take(&mut *parsed))
 }
 
-fn parse_key_binding_jwt(
-    header: Option<&LegacyJsonValue>,
-) -> Result<Option<String>, SdJwtEnvelopeError> {
+fn parse_key_binding_jwt(header: Option<&JsonValue>) -> Result<Option<String>, SdJwtEnvelopeError> {
     let Some(header) = header else {
         return Ok(None);
     };

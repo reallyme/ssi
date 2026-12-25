@@ -221,9 +221,8 @@ pub(crate) mod legacy_policy_operand {
 }
 
 mod graph {
-    use crate::generated::legacy_json::{
-        __buffa::oneof::legacy_json_value::Kind, LegacyJsonArray, LegacyJsonMember,
-        LegacyJsonObject, LegacyJsonValue,
+    use crate::generated::json::{
+        __buffa::oneof::json_value::Kind, JsonArray, JsonMember, JsonObject, JsonValue,
     };
     use crate::GuardedJsonString;
     use serde::{
@@ -231,74 +230,7 @@ mod graph {
         Deserialize, Deserializer, Serialize, Serializer,
     };
 
-    use serde_json::Value;
-    // Select the final borrowed entry before copying into a compatibility
-    // map. Untrusted input is checked for duplicates by the JSON visitor.
-    fn export_object(object: &LegacyJsonObject) -> Value {
-        let mut last: std::collections::BTreeMap<&str, &LegacyJsonValue> =
-            object.entries().map(|(k, v)| (k.as_str(), v)).collect();
-        object
-            .keys()
-            .filter_map(|key| {
-                last.remove(key.as_str())
-                    .map(|v| (key.as_str().to_owned(), v.to_json_value()))
-            })
-            .collect()
-    }
-    impl LegacyJsonValue {
-        /// Copy an existing JSON value into guarded protobuf storage.
-        #[must_use]
-        pub fn from_json_value(value: &Value) -> Self {
-            let kind = match value {
-                Value::Null => Kind::NullValue(true),
-                Value::Bool(x) => Kind::BooleanValue(*x),
-                Value::String(x) => Kind::StringValue(x.clone().into()),
-                Value::Array(items) => Kind::ArrayValue(Box::new(
-                    LegacyJsonArray::default()
-                        .with_values(items.iter().map(Self::from_json_value).collect::<Vec<_>>()),
-                )),
-                Value::Object(items) => Kind::ObjectValue(Box::new(
-                    LegacyJsonObject::default().with_members(
-                        items
-                            .iter()
-                            .map(|(key, item)| {
-                                LegacyJsonMember::default()
-                                    .with_name(key.clone())
-                                    .with_value(Self::from_json_value(item))
-                            })
-                            .collect::<Vec<_>>(),
-                    ),
-                )),
-
-                Value::Number(n) => n
-                    .as_u64()
-                    .map(Kind::UnsignedValue)
-                    .or_else(|| n.as_i64().map(Kind::SignedValue))
-                    .or_else(|| n.as_f64().map(Kind::RealValue))
-                    .unwrap_or(Kind::NullValue(true)),
-            };
-            Self::default().with_kind(kind)
-        }
-        /// Return an owned compatibility copy. Its caller must wipe identifying data.
-        #[must_use]
-        pub fn to_json_value(&self) -> Value {
-            match &self.kind {
-                None | Some(Kind::NullValue(_)) => Value::Null,
-                Some(Kind::BooleanValue(x)) => Value::Bool(*x),
-                Some(Kind::SignedValue(x)) => Value::Number((*x).into()),
-                Some(Kind::UnsignedValue(x)) => Value::Number((*x).into()),
-                Some(Kind::RealValue(x)) => {
-                    serde_json::Number::from_f64(*x).map_or(Value::Null, Value::Number)
-                }
-                Some(Kind::StringValue(x)) => Value::String(x.as_str().to_owned()),
-                Some(Kind::ArrayValue(x)) => {
-                    Value::Array(x.values.iter().map(Self::to_json_value).collect())
-                }
-                Some(Kind::ObjectValue(x)) => export_object(x),
-            }
-        }
-    }
-    impl LegacyJsonValue {
+    impl JsonValue {
         /// Return the selected boolean without coercing numbers or strings.
         pub fn as_bool(&self) -> Option<bool> {
             match self.kind.as_ref()? {
@@ -339,31 +271,31 @@ mod graph {
             }
         }
         /// Borrow the selected object without introducing absent members.
-        pub fn as_object_mut(&mut self) -> Option<&mut LegacyJsonObject> {
+        pub fn as_object_mut(&mut self) -> Option<&mut JsonObject> {
             match self.kind.as_mut()? {
                 Kind::ObjectValue(o) => Some(o),
                 _ => None,
             }
         }
     }
-    impl From<String> for LegacyJsonValue {
+    impl From<String> for JsonValue {
         fn from(text: String) -> Self {
             Self::default().with_kind(Kind::StringValue(text.into()))
         }
     }
-    impl From<Vec<LegacyJsonValue>> for LegacyJsonValue {
+    impl From<Vec<JsonValue>> for JsonValue {
         fn from(items: Vec<Self>) -> Self {
-            let mut out = LegacyJsonArray::default();
+            let mut out = JsonArray::default();
             out.values = items.into();
             Self::default().with_kind(Kind::ArrayValue(Box::new(out)))
         }
     }
-    impl From<LegacyJsonObject> for LegacyJsonValue {
-        fn from(object: LegacyJsonObject) -> Self {
+    impl From<JsonObject> for JsonValue {
+        fn from(object: JsonObject) -> Self {
             Self::default().with_kind(Kind::ObjectValue(Box::new(object)))
         }
     }
-    impl LegacyJsonObject {
+    impl JsonObject {
         /// Number of wire entries, including malformed entries pending validation.
         pub fn len(&self) -> usize {
             self.members.len()
@@ -381,35 +313,31 @@ mod graph {
             self.members.iter().map(|m| &m.name)
         }
         /// Iterate a validated object in received order.
-        pub fn entries(
-            &self,
-        ) -> impl ExactSizeIterator<Item = (&GuardedJsonString, &LegacyJsonValue)> {
+        pub fn entries(&self) -> impl ExactSizeIterator<Item = (&GuardedJsonString, &JsonValue)> {
             self.members.iter().map(|m| (&m.name, &*m.value))
         }
         /// Borrow the same member that an immutable lookup selects.
-        pub fn get_mut(&mut self, name: &str) -> Option<&mut LegacyJsonValue> {
-            self.members
-                .iter_mut()
-                .rev()
-                .find(|m| m.name.as_str() == name)?
-                .value
-                .as_option_mut()
+        pub fn get_mut(&mut self, name: &str) -> Option<&mut JsonValue> {
+            let index = self.unique_index(name)?;
+            self.members.get_mut(index)?.value.as_option_mut()
         }
-        /// Replace a member in place or append it, preserving the other names' order.
-        pub fn insert(&mut self, name: String, value: LegacyJsonValue) -> Option<LegacyJsonValue> {
+        /// Replace or append a member. An ambiguous name leaves the object unchanged.
+        pub fn insert(&mut self, name: String, value: JsonValue) -> Option<JsonValue> {
             let key = GuardedJsonString::from(name);
-            if let Some(m) = self.members.iter_mut().rev().find(|m| m.name == key) {
+            if self.contains_key(key.as_str()) {
+                let index = self.unique_index(key.as_str())?;
+                let m = self.members.get_mut(index)?;
                 let old = m.value.take();
                 m.value = buffa::MessageField::some(value);
                 return old;
             }
             self.members
-                .push(LegacyJsonMember::default().with_name(key).with_value(value));
+                .push(JsonMember::default().with_name(key).with_value(value));
             None
         }
         /// Remove a validated member and wipe the discarded name.
-        pub fn remove(&mut self, name: &str) -> Option<LegacyJsonValue> {
-            let index = self.members.iter().rposition(|m| m.name.as_str() == name)?;
+        pub fn remove(&mut self, name: &str) -> Option<JsonValue> {
+            let index = self.unique_index(name)?;
             let mut removed = None;
             let entries = core::mem::take(&mut self.members);
             for (i, mut m) in entries.into_iter().enumerate() {
@@ -422,9 +350,7 @@ mod graph {
             removed
         }
     }
-    fn members(
-        object: &LegacyJsonObject,
-    ) -> Option<impl ExactSizeIterator<Item = (&str, &LegacyJsonValue)>> {
+    fn members(object: &JsonObject) -> Option<impl ExactSizeIterator<Item = (&str, &JsonValue)>> {
         let mut seen = std::collections::BTreeSet::new();
         for member in &object.members {
             if !seen.insert(member.name.as_str()) || member.value.as_option().is_none() {
@@ -433,26 +359,32 @@ mod graph {
         }
         Some(object.members.iter().map(|m| (m.name.as_str(), &*m.value)))
     }
-    impl Serialize for LegacyJsonValue {
+    impl Serialize for JsonValue {
         fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
             match &self.kind {
-                None | Some(Kind::NullValue(_)) => s.serialize_unit(),
+                Some(Kind::NullValue(true)) => s.serialize_unit(),
+                None | Some(Kind::NullValue(false)) => {
+                    Err(serde::ser::Error::custom("invalid guarded JSON value"))
+                }
                 Some(Kind::BooleanValue(x)) => s.serialize_bool(*x),
                 Some(Kind::SignedValue(x)) => s.serialize_i64(*x),
                 Some(Kind::UnsignedValue(x)) => s.serialize_u64(*x),
+                Some(Kind::RealValue(x)) if !x.is_finite() => {
+                    Err(serde::ser::Error::custom("invalid guarded JSON value"))
+                }
                 Some(Kind::RealValue(x)) => s.serialize_f64(*x),
                 Some(Kind::StringValue(x)) => s.serialize_str(x.as_ref()),
                 Some(Kind::ArrayValue(x)) => s.collect_seq(x.values.iter()),
                 Some(Kind::ObjectValue(x)) => s.collect_map(
                     members(x)
-                        .ok_or_else(|| serde::ser::Error::custom("invalid guarded JSON object"))?,
+                        .ok_or_else(|| serde::ser::Error::custom("invalid guarded JSON value"))?,
                 ),
             }
         }
     }
     struct Json;
     impl<'de> Visitor<'de> for Json {
-        type Value = LegacyJsonValue;
+        type Value = JsonValue;
         fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
             f.write_str("a JSON value")
         }
@@ -463,70 +395,76 @@ mod graph {
             Self::Value::deserialize(d)
         }
         fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
-            Ok(LegacyJsonValue::default().with_kind(Kind::NullValue(true)))
+            Ok(JsonValue::default().with_kind(Kind::NullValue(true)))
         }
         fn visit_bool<E: de::Error>(self, x: bool) -> Result<Self::Value, E> {
-            Ok(LegacyJsonValue::default().with_kind(Kind::BooleanValue(x)))
+            Ok(JsonValue::default().with_kind(Kind::BooleanValue(x)))
         }
         fn visit_i64<E: de::Error>(self, x: i64) -> Result<Self::Value, E> {
-            Ok(LegacyJsonValue::default().with_kind(Kind::SignedValue(x)))
+            Ok(JsonValue::default().with_kind(Kind::SignedValue(x)))
         }
         fn visit_u64<E: de::Error>(self, x: u64) -> Result<Self::Value, E> {
-            Ok(LegacyJsonValue::default().with_kind(Kind::UnsignedValue(x)))
+            Ok(JsonValue::default().with_kind(Kind::UnsignedValue(x)))
         }
         fn visit_f64<E: de::Error>(self, x: f64) -> Result<Self::Value, E> {
             if !x.is_finite() {
-                return self.visit_unit();
+                return Err(E::custom("non-finite JSON number"));
             }
-            Ok(LegacyJsonValue::default().with_kind(Kind::RealValue(x)))
+            Ok(JsonValue::default().with_kind(Kind::RealValue(x)))
         }
         fn visit_str<E: de::Error>(self, x: &str) -> Result<Self::Value, E> {
-            Ok(LegacyJsonValue::default().with_kind(Kind::StringValue(x.into())))
+            Ok(JsonValue::default().with_kind(Kind::StringValue(x.into())))
         }
         fn visit_string<E: de::Error>(self, x: String) -> Result<Self::Value, E> {
-            Ok(LegacyJsonValue::default().with_kind(Kind::StringValue(x.into())))
+            Ok(JsonValue::default().with_kind(Kind::StringValue(x.into())))
         }
         fn visit_seq<A: de::SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
-            let mut out = LegacyJsonArray::default();
+            let mut out = JsonArray::default();
             while let Some(x) = seq.next_element()? {
                 out.values.push(x);
             }
-            Ok(LegacyJsonValue::default().with_kind(Kind::ArrayValue(Box::new(out))))
+            Ok(JsonValue::default().with_kind(Kind::ArrayValue(Box::new(out))))
         }
         fn visit_map<A: de::MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
-            let mut out = LegacyJsonObject::default();
+            let mut out = JsonObject::default();
             let mut seen = buffa::sensitive::Map::<GuardedJsonString, bool>::default();
             while let Some(key) = map.next_key::<GuardedJsonString>()? {
                 if seen.get(&key).is_some() {
                     return Err(de::Error::custom("duplicate JSON member"));
                 }
                 seen.insert(key.clone(), true);
-                let child = map.next_value::<LegacyJsonValue>()?;
+                let child = map.next_value::<JsonValue>()?;
                 out.members
-                    .push(LegacyJsonMember::default().with_name(key).with_value(child));
+                    .push(JsonMember::default().with_name(key).with_value(child));
             }
-            Ok(LegacyJsonValue::default().with_kind(Kind::ObjectValue(Box::new(out))))
+            Ok(JsonValue::default().with_kind(Kind::ObjectValue(Box::new(out))))
         }
     }
-    impl<'de> Deserialize<'de> for LegacyJsonValue {
+    impl<'de> Deserialize<'de> for JsonValue {
         fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
             d.deserialize_any(Json)
         }
     }
-    impl<'de> de::IntoDeserializer<'de, serde_json::Error> for &'de LegacyJsonValue {
+    impl<'de> de::IntoDeserializer<'de, serde_json::Error> for &'de JsonValue {
         type Deserializer = Self;
         fn into_deserializer(self) -> Self {
             self
         }
     }
-    impl<'de> Deserializer<'de> for &'de LegacyJsonValue {
+    impl<'de> Deserializer<'de> for &'de JsonValue {
         type Error = serde_json::Error;
         fn deserialize_any<V: Visitor<'de>>(self, v: V) -> Result<V::Value, Self::Error> {
             match &self.kind {
-                None | Some(Kind::NullValue(_)) => v.visit_unit(),
+                Some(Kind::NullValue(true)) => v.visit_unit(),
+                None | Some(Kind::NullValue(false)) => {
+                    Err(serde_json::Error::custom("invalid guarded JSON value"))
+                }
                 Some(Kind::BooleanValue(x)) => v.visit_bool(*x),
                 Some(Kind::SignedValue(x)) => v.visit_i64(*x),
                 Some(Kind::UnsignedValue(x)) => v.visit_u64(*x),
+                Some(Kind::RealValue(x)) if !x.is_finite() => {
+                    Err(serde_json::Error::custom("invalid guarded JSON value"))
+                }
                 Some(Kind::RealValue(x)) => v.visit_f64(*x),
                 Some(Kind::StringValue(x)) => v.visit_borrowed_str(x.as_ref()),
                 Some(Kind::ArrayValue(x)) => {
@@ -538,7 +476,7 @@ mod graph {
                 Some(Kind::ObjectValue(x)) => {
                     let mut map =
                         de::value::MapDeserializer::new(members(x).ok_or_else(|| {
-                            serde_json::Error::custom("invalid guarded JSON object")
+                            serde_json::Error::custom("invalid guarded JSON value")
                         })?);
                     let result = v.visit_map(&mut map)?;
                     map.end()?;
@@ -547,10 +485,12 @@ mod graph {
             }
         }
         fn deserialize_option<V: Visitor<'de>>(self, v: V) -> Result<V::Value, Self::Error> {
-            if matches!(&self.kind, None | Some(Kind::NullValue(_))) {
-                v.visit_none()
-            } else {
-                v.visit_some(self)
+            match &self.kind {
+                Some(Kind::NullValue(true)) => v.visit_none(),
+                None | Some(Kind::NullValue(false)) => {
+                    Err(serde_json::Error::custom("invalid guarded JSON value"))
+                }
+                _ => v.visit_some(self),
             }
         }
         fn deserialize_newtype_struct<V: Visitor<'de>>(
@@ -572,7 +512,7 @@ mod graph {
                 >::new(x.as_ref())),
                 Some(Kind::ObjectValue(x)) if x.members.len() == 1 => {
                     let entries = members(x)
-                        .ok_or_else(|| serde_json::Error::custom("invalid guarded JSON object"))?;
+                        .ok_or_else(|| serde_json::Error::custom("invalid guarded JSON value"))?;
                     de::value::MapAccessDeserializer::new(de::value::MapDeserializer::new(entries))
                         .deserialize_enum(name, variants, v)
                 }

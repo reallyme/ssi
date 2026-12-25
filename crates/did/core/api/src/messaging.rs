@@ -8,7 +8,7 @@ use reallyme_did_core::validate::validate_services;
 use reallyme_did_types::DIDDocument;
 use reallyme_did_types::Service;
 use reallyme_keys::KeySet;
-use reallyme_ssi_proto::generated::legacy_json::__buffa::oneof::legacy_json_value::Kind;
+use reallyme_ssi_proto::generated::json::__buffa::oneof::json_value::Kind;
 use reallyme_ssi_proto::generated::proto::meid::did::v1::MessagingServiceEndpoint;
 
 const MAX_MESSAGING_ENDPOINT_BYTES: usize = 1_048_576;

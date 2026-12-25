@@ -155,12 +155,12 @@ fn update_policy_to_cbor_impl(
     Ok(Map(entries))
 }
 
-use reallyme_ssi_proto::generated::legacy_json::__buffa::oneof::legacy_json_value::Kind as EndpointKind;
-use reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue;
+use reallyme_ssi_proto::generated::json::__buffa::oneof::json_value::Kind as EndpointKind;
+use reallyme_ssi_proto::generated::json::JsonValue;
 
 const MAX_ENDPOINT_NODES: usize = 16_384;
 
-fn normalize_json_value_impl(v: &LegacyJsonValue) -> Result<LegacyJsonValue, DidCoreError> {
+fn normalize_json_value_impl(v: &JsonValue) -> Result<JsonValue, DidCoreError> {
     if !v.is_well_formed(MAX_ENDPOINT_DEPTH, MAX_ENDPOINT_NODES) {
         return Err(DidCoreError::InvalidCanonicalState(
             CanonicalStateViolation::UnsupportedCborValue,
@@ -173,7 +173,7 @@ fn normalize_json_value_impl(v: &LegacyJsonValue) -> Result<LegacyJsonValue, Did
 
 // Object order and the two protobuf encodings of positive integers do not
 // distinguish JSON values. Preserve array order and floating-point types.
-fn sort_endpoint(value: &mut LegacyJsonValue) {
+fn sort_endpoint(value: &mut JsonValue) {
     match value.kind.as_mut() {
         Some(EndpointKind::SignedValue(n)) => {
             if let Ok(unsigned) = u64::try_from(*n) {
@@ -200,11 +200,11 @@ fn sort_endpoint(value: &mut LegacyJsonValue) {
     }
 }
 
-fn json_to_cbor_value_impl(value: &LegacyJsonValue) -> Result<CborValue, DidCoreError> {
+fn json_to_cbor_value_impl(value: &JsonValue) -> Result<CborValue, DidCoreError> {
     project_endpoint_cbor(&normalize_json_value(value)?)
 }
 
-fn project_endpoint_cbor(value: &LegacyJsonValue) -> Result<CborValue, DidCoreError> {
+fn project_endpoint_cbor(value: &JsonValue) -> Result<CborValue, DidCoreError> {
     let invalid =
         || DidCoreError::InvalidCanonicalState(CanonicalStateViolation::UnsupportedCborValue);
     let number =
@@ -245,7 +245,7 @@ fn project_endpoint_cbor(value: &LegacyJsonValue) -> Result<CborValue, DidCoreEr
     }
 }
 
-fn cbor_to_json_value_impl(value: &CborValue) -> Result<LegacyJsonValue, DidCoreError> {
+fn cbor_to_json_value_impl(value: &CborValue) -> Result<JsonValue, DidCoreError> {
     let mut projection = endpoint_projection(value, MAX_ENDPOINT_DEPTH)?;
     sort_endpoint(&mut projection);
     Ok(projection)
@@ -254,10 +254,9 @@ fn cbor_to_json_value_impl(value: &CborValue) -> Result<LegacyJsonValue, DidCore
 // Match the maximum JSON nesting accepted by the DID parser.
 const MAX_ENDPOINT_DEPTH: u8 = 32;
 
-fn endpoint_projection(value: &CborValue, remaining: u8) -> Result<LegacyJsonValue, DidCoreError> {
-    use reallyme_ssi_proto::generated::legacy_json::{
-        __buffa::oneof::legacy_json_value::Kind, LegacyJsonArray, LegacyJsonMember,
-        LegacyJsonObject,
+fn endpoint_projection(value: &CborValue, remaining: u8) -> Result<JsonValue, DidCoreError> {
+    use reallyme_ssi_proto::generated::json::{
+        __buffa::oneof::json_value::Kind, JsonArray, JsonMember, JsonObject,
     };
     let invalid =
         || DidCoreError::InvalidCanonicalState(CanonicalStateViolation::UnsupportedCborValue);
@@ -275,7 +274,7 @@ fn endpoint_projection(value: &CborValue, remaining: u8) -> Result<LegacyJsonVal
             for item in items {
                 values.push(endpoint_projection(item, child_depth)?);
             }
-            Kind::ArrayValue(Box::new(LegacyJsonArray::default().with_values(values)))
+            Kind::ArrayValue(Box::new(JsonArray::default().with_values(values)))
         }
         CborValue::Map(entries) => {
             let child_depth = remaining.checked_sub(1).ok_or_else(invalid)?;
@@ -290,15 +289,15 @@ fn endpoint_projection(value: &CborValue, remaining: u8) -> Result<LegacyJsonVal
                     return Err(invalid());
                 }
                 members.push(
-                    LegacyJsonMember::default()
+                    JsonMember::default()
                         .with_name(key.as_str())
                         .with_value(endpoint_projection(item, child_depth)?),
                 );
             }
-            Kind::ObjectValue(Box::new(LegacyJsonObject::default().with_members(members)))
+            Kind::ObjectValue(Box::new(JsonObject::default().with_members(members)))
         }
         // Projecting bytes as integers would collide with a genuine CBOR array.
         _ => return Err(invalid()),
     };
-    Ok(LegacyJsonValue::default().with_kind(kind))
+    Ok(JsonValue::default().with_kind(kind))
 }

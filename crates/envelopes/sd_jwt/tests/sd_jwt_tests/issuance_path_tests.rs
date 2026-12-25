@@ -15,7 +15,7 @@ fn top_level_strategy_discloses_dotted_and_uri_claim_names() {
 
     let issued = issue_sd_jwt(
         SdJwtIssuanceInput {
-            claims: LegacyJsonValue::from_json_value(&claims),
+            claims: claim_fixture(claims.clone()),
             issuer_jwk: &issuer.jwk,
             issuer_private_key: &issuer.private,
             policy: SdJwtIssuancePolicy::default(),
@@ -25,9 +25,8 @@ fn top_level_strategy_discloses_dotted_and_uri_claim_names() {
     .expect("valid SD-JWT issuance must succeed");
 
     assert!(issued.issuer_payload.get("email.verified").is_none());
-    assert!(issued
-        .issuer_payload
-        .to_json_value()
+    assert!(serde_json::to_value(&issued
+        .issuer_payload).expect("serializable JSON fixture")
         .get("https://example.com/claims/ssn")
         .is_none());
     let verified = verify_sd_jwt(
@@ -37,7 +36,7 @@ fn top_level_strategy_discloses_dotted_and_uri_claim_names() {
         &SdJwtVerificationOptions::new(VERIFY_NOW_UNIX),
     )
     .expect("issued SD-JWT must verify");
-    assert_eq!(&verified.resolved_payload().to_json_value(), &claims);
+    assert_eq!(&serde_json::to_value(verified.resolved_payload()).expect("serializable JSON fixture"), &claims);
 }
 
 #[test]
@@ -46,7 +45,7 @@ fn issuance_rejects_json_path_that_matches_no_claim() {
     let mut salts = DeterministicSaltSource::new();
     let error = issue_sd_jwt(
         SdJwtIssuanceInput {
-            claims: LegacyJsonValue::from_json_value(&json!({
+            claims: claim_fixture(json!({
                 "iss": "https://example.com/issuer",
                 "vct": "urn:example:test",
                 "given_name": "Ada",

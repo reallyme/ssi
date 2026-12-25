@@ -164,9 +164,9 @@ fn service_endpoint_json_is_preserved() {
         service: vec![Service {
             id: "#svc".into(),
             service_type: "LinkedDomains".into(),
-            service_endpoint: reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(&serde_json::json!({
+            service_endpoint: serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(serde_json::json!({
                 "origins": ["https://example.com"]
-            })),
+            })).unwrap(),
         }],
     };
 

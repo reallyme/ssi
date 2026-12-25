@@ -15,7 +15,7 @@ pub struct DpopProofRequest {
     /// Issued-at Unix timestamp.
     pub iat: i64,
     /// Public JWK.
-    pub public_jwk: LegacyJsonValue,
+    pub public_jwk: JsonValue,
     /// Optional access token for `ath`.
     pub access_token: Option<String>,
     /// Optional nonce.

@@ -19,10 +19,10 @@ impl<'a> Resolver<'a> {
 
     fn resolve(
         &mut self,
-        value: &LegacyJsonValue,
+        value: &JsonValue,
         position: ValuePosition,
         depth: usize,
-    ) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
+    ) -> Result<JsonValue, IetfSdJwtVcError> {
         self.budget.visit(depth)?;
         match (value.as_object(), value.as_array()) {
             (Some(object), _) => self.resolve_object(object, position, depth),
@@ -35,12 +35,12 @@ impl<'a> Resolver<'a> {
     // current object's digest lookup and insertion local to this step.
     fn resolve_object(
         &mut self,
-        object: &LegacyJsonObject,
+        object: &JsonObject,
         position: ValuePosition,
         depth: usize,
-    ) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
+    ) -> Result<JsonValue, IetfSdJwtVcError> {
         let child_depth = next_depth(depth)?;
-        let mut resolved = LegacyJsonObject::default();
+        let mut resolved = JsonObject::default();
         let mut names = BTreeSet::new();
         for (key, child) in object.entries() {
             if key == SD_CLAIM_NAME || key == SD_ALG_CLAIM_NAME {
@@ -49,7 +49,7 @@ impl<'a> Resolver<'a> {
             let child = self.resolve(child, ValuePosition::Nested, child_depth)?;
             names.insert(key.as_str());
             resolved.members.push(
-                LegacyJsonMember::default()
+                JsonMember::default()
                     .with_name(key.clone())
                     .with_value(child),
             );
@@ -69,7 +69,7 @@ impl<'a> Resolver<'a> {
                     })?;
                     names.insert(name.as_str());
                     resolved.members.push(
-                        LegacyJsonMember::default()
+                        JsonMember::default()
                             .with_name(name.clone())
                             .with_value(value),
                     );
@@ -80,16 +80,16 @@ impl<'a> Resolver<'a> {
                 None => {}
             }
         }
-        Ok(LegacyJsonValue::default().with_kind(JsonKind::ObjectValue(Box::new(resolved))))
+        Ok(JsonValue::default().with_kind(JsonKind::ObjectValue(Box::new(resolved))))
     }
 
     fn resolve_array(
         &mut self,
-        array: &[LegacyJsonValue],
+        array: &[JsonValue],
         depth: usize,
-    ) -> Result<LegacyJsonValue, IetfSdJwtVcError> {
+    ) -> Result<JsonValue, IetfSdJwtVcError> {
         let child_depth = next_depth(depth)?;
-        let mut resolved = LegacyJsonArray::default();
+        let mut resolved = JsonArray::default();
         for item in array {
             match select_array_value(item, |digest| self.lookup(digest))? {
                 ArrayValue::Visible(value) => {
@@ -109,7 +109,7 @@ impl<'a> Resolver<'a> {
                 ArrayValue::Hidden => {}
             }
         }
-        Ok(LegacyJsonValue::default().with_kind(JsonKind::ArrayValue(Box::new(resolved))))
+        Ok(JsonValue::default().with_kind(JsonKind::ArrayValue(Box::new(resolved))))
     }
 }
 
@@ -136,13 +136,13 @@ fn validate_disclosed_claim_name(
 }
 
 enum ArrayValue<'a> {
-    Visible(&'a LegacyJsonValue),
-    Disclosed(&'a LegacyJsonValue),
+    Visible(&'a JsonValue),
+    Disclosed(&'a JsonValue),
     Hidden,
 }
 
 fn select_array_value<'a>(
-    item: &'a LegacyJsonValue,
+    item: &'a JsonValue,
     lookup: impl FnOnce(&str) -> Option<&'a DisclosureContent>,
 ) -> Result<ArrayValue<'a>, IetfSdJwtVcError> {
     let digest = if let Some(object) = item
@@ -152,7 +152,7 @@ fn select_array_value<'a>(
         Some(
             object
                 .get(ARRAY_DIGEST_CLAIM_NAME)
-                .and_then(LegacyJsonValue::as_str)
+                .and_then(JsonValue::as_str)
                 .ok_or(IetfSdJwtVcError::InvalidSdClaim)?,
         )
     } else {
@@ -162,7 +162,7 @@ fn select_array_value<'a>(
 }
 
 fn select_array_slot<'a>(
-    item: &'a LegacyJsonValue,
+    item: &'a JsonValue,
     digest: Option<&str>,
     lookup: impl FnOnce(&str) -> Option<&'a DisclosureContent>,
 ) -> Result<ArrayValue<'a>, IetfSdJwtVcError> {

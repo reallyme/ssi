@@ -5,9 +5,7 @@
 //! Public JWK policy for legal-entity did:ebsi verification methods.
 
 use reallyme_did_method_jwk::{validate_public_jwk as validate_did_jwk, DidJwkErrorReason};
-use reallyme_ssi_proto::generated::legacy_json::{
-    __buffa::oneof::legacy_json_value::Kind, LegacyJsonValue,
-};
+use reallyme_ssi_proto::generated::json::{__buffa::oneof::json_value::Kind, JsonValue};
 
 use crate::{DidEbsiError, DidEbsiErrorReason};
 
@@ -18,7 +16,7 @@ pub(crate) struct EbsiJwkPurposes {
 }
 
 pub(crate) fn validate_public_jwk(
-    value: Option<&LegacyJsonValue>,
+    value: Option<&JsonValue>,
     method_id: &str,
 ) -> Result<EbsiJwkPurposes, DidEbsiError> {
     let value = value.ok_or(DidEbsiError::new(DidEbsiErrorReason::InvalidDocument))?;
@@ -26,14 +24,13 @@ pub(crate) fn validate_public_jwk(
         return Err(DidEbsiError::new(DidEbsiErrorReason::InvalidDocument));
     }
     let jwk = value;
-    let curve = jwk.get("crv").and_then(LegacyJsonValue::as_str);
-    let algorithm = jwk.get("alg").and_then(LegacyJsonValue::as_str);
+    let curve = jwk.get("crv").and_then(JsonValue::as_str);
+    let algorithm = jwk.get("alg").and_then(JsonValue::as_str);
     let profile_algorithm_is_valid = matches!(
         (curve, algorithm),
         (Some("P-256"), None | Some("ES256")) | (Some("secp256k1"), None | Some("ES256K"))
     );
-    if jwk.get("kty").and_then(LegacyJsonValue::as_str) != Some("EC") || !profile_algorithm_is_valid
-    {
+    if jwk.get("kty").and_then(JsonValue::as_str) != Some("EC") || !profile_algorithm_is_valid {
         return Err(DidEbsiError::new(DidEbsiErrorReason::UnsupportedAlgorithm));
     }
     if jwk
@@ -68,9 +65,9 @@ pub(crate) fn validate_public_jwk(
     })
 }
 
-fn valid_key_operations(value: Option<&LegacyJsonValue>) -> bool {
+fn valid_key_operations(value: Option<&JsonValue>) -> bool {
     let Some(value) = value else {
         return true;
     };
-    matches!(value.as_array(), Some(values) if values.len() == 1 && values.first().and_then(LegacyJsonValue::as_str) == Some("verify"))
+    matches!(value.as_array(), Some(values) if values.len() == 1 && values.first().and_then(JsonValue::as_str) == Some("verify"))
 }

@@ -119,9 +119,10 @@ fn signed_envelope_roundtrip_and_verifies() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "email".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!("alice@example.com"),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!("alice@example.com"),
+        )
+        .unwrap(),
     );
 
     let issued = issue_credential(
@@ -279,9 +280,10 @@ fn signed_envelope_encoder_rejects_non_signing_algorithm() {
     let mut claims = BTreeMap::new();
     claims.insert(
         "email".into(),
-        reallyme_ssi_proto::generated::legacy_json::LegacyJsonValue::from_json_value(
-            &serde_json::json!("alice@example.com"),
-        ),
+        serde_json::from_value::<reallyme_ssi_proto::generated::json::JsonValue>(
+            serde_json::json!("alice@example.com"),
+        )
+        .unwrap(),
     );
     let mut issued = issue_credential(
         base_input(),

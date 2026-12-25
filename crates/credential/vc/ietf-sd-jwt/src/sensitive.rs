@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use reallyme_ssi_proto::generated::legacy_json::{LegacyJsonObject, LegacyJsonValue};
+use reallyme_ssi_proto::generated::json::{JsonObject, JsonValue};
 use zeroize::Zeroize;
 
 pub(crate) const MAX_COMPACT_SD_JWT_BYTES: usize = 2 * 1024 * 1024;
@@ -56,13 +56,13 @@ pub(crate) fn compact_capacity(
     Ok(total)
 }
 
-pub(crate) fn json_value_within_limits(value: &LegacyJsonValue) -> bool {
+pub(crate) fn json_value_within_limits(value: &JsonValue) -> bool {
     let mut nodes = 0usize;
     value.is_well_formed(u8::MAX, MAX_SD_JWT_JSON_NODES)
         && validate_json_value(value, 0, &mut nodes)
 }
 
-fn validate_json_value(value: &LegacyJsonValue, depth: usize, nodes: &mut usize) -> bool {
+fn validate_json_value(value: &JsonValue, depth: usize, nodes: &mut usize) -> bool {
     if depth > MAX_SD_JWT_JSON_DEPTH {
         return false;
     }
@@ -97,15 +97,15 @@ fn validate_json_value(value: &LegacyJsonValue, depth: usize, nodes: &mut usize)
     }
 }
 
-pub(crate) fn zeroize_json_value(value: &mut LegacyJsonValue) {
+pub(crate) fn zeroize_json_value(value: &mut JsonValue) {
     value.zeroize();
 }
 
-pub(crate) fn zeroize_json_map(values: &mut LegacyJsonObject) {
+pub(crate) fn zeroize_json_map(values: &mut JsonObject) {
     values.zeroize();
 }
 
-pub(crate) fn zeroize_json_btree(values: &mut BTreeMap<String, LegacyJsonValue>) {
+pub(crate) fn zeroize_json_btree(values: &mut BTreeMap<String, JsonValue>) {
     for (mut key, mut value) in core::mem::take(values) {
         key.zeroize();
         zeroize_json_value(&mut value);

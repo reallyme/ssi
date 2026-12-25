@@ -23,7 +23,7 @@ use reallyme_crypto::{
 };
 use reallyme_jose::jwt::{encode_signed_jwt_with_header_options, JwtHeaderEncodeOptions};
 use reallyme_ssi_proto::generated::{
-    legacy_json::LegacyJsonValue,
+    json::JsonValue,
     legacy_token_status::{
         BitstringVcJwtCredential, BitstringVcJwtListCredential, BitstringVcJwtListSubject,
         BitstringVcJwtStatusEntry,
@@ -98,9 +98,10 @@ fn entry_credential() -> BitstringVcJwtCredential {
         .with_issuer(CREDENTIAL_ISSUER)
         .with_valid_from(FROM)
         .with_valid_until(UNTIL)
-        .with_credential_subject(LegacyJsonValue::from_json_value(
-            &json!({"id":"did:example:holder"}),
-        ))
+        .with_credential_subject(
+            serde_json::from_value::<JsonValue>(json!({"id":"did:example:holder"}))
+                .expect("valid JSON fixture"),
+        )
         .with_credential_status(
             BitstringVcJwtStatusEntry::default()
                 .with_entry_type("BitstringStatusListEntry")

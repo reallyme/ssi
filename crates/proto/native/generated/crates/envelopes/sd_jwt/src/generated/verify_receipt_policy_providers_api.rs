@@ -11,9 +11,5 @@
 /// cache appropriate to their deployment.
 pub trait SdJwtCredentialStatusVerifier: Sync {
     /// Verifies the authenticated status claim at `now_unix` and fails closed on an unknown status.
-    fn verify_status(
-        &self,
-        status: &LegacyJsonValue,
-        now_unix: u64,
-    ) -> Result<(), SdJwtEnvelopeError>;
+    fn verify_status(&self, status: &JsonValue, now_unix: u64) -> Result<(), SdJwtEnvelopeError>;
 }
