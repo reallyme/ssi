@@ -23,8 +23,20 @@ function fixture(t) {
   cpSync(source, vectors, { recursive: true });
   // Never pick up a developer's external vector directories.
   const run = () => spawnSync(process.execPath, [script], { cwd: root, env: {}, encoding: "utf8" });
-  return { vectors, run };
+  return { root, vectors, run };
 }
+
+test("importing the vector command cannot write evidence", (t) => {
+  const { root, vectors } = fixture(t);
+  const manifest = join(vectors, "manifest.json");
+  rmSync(manifest);
+  const result = spawnSync(process.execPath, [
+    "--input-type=module", "--eval", 'import "./scripts/generate_conformance_vectors.mjs";',
+  ], { cwd: root, env: {}, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "");
+  assert.throws(() => readFileSync(manifest), { code: "ENOENT" });
+});
 
 test("regeneration reproduces the entire inventory and every generated vector byte", (t) => {
   const { vectors, run } = fixture(t);

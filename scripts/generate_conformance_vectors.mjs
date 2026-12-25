@@ -579,155 +579,166 @@ const writeJson = (relativePath, value) => {
   writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
 };
 
-mkdirSync(vectorsDir, { recursive: true });
+function generateVectors() {
+  // Count the same observations that will be written, without reading external
+  // input trees twice or constructing another set of cryptographic test cases.
+  const compactCases = [...compactSdJwtCases(), ...reallymeSdJwtCases()];
+  const jsonCases = jsonSdJwtCases();
+  const jweCases = compactJweCases();
+  const thumbprintCases = jwkThumbprintCases();
+  const mdocCases = mdocIssuerSignedCases();
 
-// Count the same observations that will be written, without reading external
-// input trees twice or constructing another set of cryptographic test cases.
-const compactCases = [...compactSdJwtCases(), ...reallymeSdJwtCases()];
-const jsonCases = jsonSdJwtCases();
-const jweCases = compactJweCases();
-const thumbprintCases = jwkThumbprintCases();
-const mdocCases = mdocIssuerSignedCases();
-
-const suites = [
-  {
-    id: "jwe-compact",
-    source: "RFC7516",
-    path: "jwe-compact.json",
-    case_count: jweCases.length,
-  },
-  {
-    id: "jwk-thumbprint",
-    source: "RFC7638",
-    path: "jwk-thumbprint.json",
-    case_count: thumbprintCases.length,
-  },
-  {
-    id: "sd-jwt-compact",
-    source: "RFC9901",
-    path: "sd-jwt-compact.json",
-    case_count: compactCases.length,
-  },
-  {
-    id: "sd-jwt-json-serialization",
-    source: "RFC9901",
-    path: "sd-jwt-json-serialization.json",
-    case_count: jsonCases.length,
-  },
-  {
-    id: "mdoc-issuer-signed",
-    source: "ISO18013-5",
-    path: "mdoc-issuer-signed.json",
-    case_count: mdocCases.length,
-  },
-  existingVectorSuite({
-    id: "status-list",
-    source: "W3C-VC-DM-2.0 credential status and ReallyMe status-list model",
-    path: "status-list.json",
-  }),
-  existingVectorSuite({
-    id: "x509-trust-policy",
-    source: "RFC5280 projected certificate policy and EUDI trusted-list service policy",
-    path: "x509-trust-policy.json",
-  }),
-  existingVectorSuite({
-    id: "protocol-wire-formats",
-    source: "ReallyMe v0.3 protocol wire contracts",
-    path: "protocol-wire-formats.json",
-  }),
-  {
-    id: "resource-limits",
-    source: "CONTRACT",
-    path: "resource-limits.json",
-    case_count: 1,
-  },
-  existingVectorSuite({
-    id: "did-methods",
-    source: "DID method specifications and upstream resolver examples",
-    path: "did-methods.json",
-  }),
-  existingVectorSuite({
-    id: "claims-normalization",
-    source: "ReallyMe claim normalization model",
-    path: "claims/normalization.json",
-  }),
-  existingVectorSuite({
-    id: "claims-predefined-credentials",
-    source: "EU-2024-2977, ISO18013-5, ICAO9303, ELM-3, EU-2003-751",
-    path: "claims/predefined-credentials.json",
-  }),
-  existingVectorSuite({
-    id: "claims-catalog-sources",
-    source:
-      "EU-2024-2977, EU-2024-1183, EU-2025-1569, ISO18013-5, ICAO9303, ELM-3, EU-2003-751, EUDI-ARF, ReallyMe claim normalization model",
-    path: "claims/catalog-sources.json",
-  }),
-  existingVectorSuite({
-    id: "credential-canonical",
-    source: "ReallyMe credential canonical envelope model",
-    path: "credential/canonical.json",
-  }),
-];
-
-writeJson("sd-jwt-compact.json", {
-  schema: "reallyme.identity.conformance.vectors.v1",
-  suite: "sd-jwt-compact",
-  cases: compactCases,
-});
-
-writeJson("jwe-compact.json", {
-  schema: "reallyme.identity.conformance.vectors.v1",
-  suite: "jwe-compact",
-  cases: jweCases,
-});
-
-writeJson("jwk-thumbprint.json", {
-  schema: "reallyme.identity.conformance.vectors.v1",
-  suite: "jwk-thumbprint",
-  cases: thumbprintCases,
-});
-
-writeJson("sd-jwt-json-serialization.json", {
-  schema: "reallyme.identity.conformance.vectors.v1",
-  suite: "sd-jwt-json-serialization",
-  cases: jsonCases,
-});
-
-writeJson("mdoc-issuer-signed.json", {
-  schema: "reallyme.identity.conformance.vectors.v1",
-  suite: "mdoc-issuer-signed",
-  cases: mdocCases,
-});
-
-writeJson("resource-limits.json", {
-  schema: "reallyme.identity.conformance.vectors.v1",
-  suite: "resource-limits",
-  cases: [
+  const suites = [
     {
-      id: "identity-resource-limits-v1",
-      source: "CONTRACT",
-      format: "json",
-      expected_limits: {
-        compact_jwe_bytes: 65536,
-        compact_jws_bytes: 65536,
-        sd_jwt_disclosures: 256,
-        sd_jwt_disclosure_bytes: 4096,
-        mdoc_device_response_documents: 8,
-        mdoc_cbor_depth: 64,
-        mdoc_cbor_map_entries: 512,
-        mdoc_cbor_array_items: 512,
-        x509_chain_certificates: 10,
-        qeaa_cert_chain_total_der_bytes: 262144,
-        status_list_entries: 1000000,
-      },
+      id: "jwe-compact",
+      source: "RFC7516",
+      path: "jwe-compact.json",
+      case_count: jweCases.length,
     },
-  ],
-});
+    {
+      id: "jwk-thumbprint",
+      source: "RFC7638",
+      path: "jwk-thumbprint.json",
+      case_count: thumbprintCases.length,
+    },
+    {
+      id: "sd-jwt-compact",
+      source: "RFC9901",
+      path: "sd-jwt-compact.json",
+      case_count: compactCases.length,
+    },
+    {
+      id: "sd-jwt-json-serialization",
+      source: "RFC9901",
+      path: "sd-jwt-json-serialization.json",
+      case_count: jsonCases.length,
+    },
+    {
+      id: "mdoc-issuer-signed",
+      source: "ISO18013-5",
+      path: "mdoc-issuer-signed.json",
+      case_count: mdocCases.length,
+    },
+    existingVectorSuite({
+      id: "status-list",
+      source: "W3C-VC-DM-2.0 credential status and ReallyMe status-list model",
+      path: "status-list.json",
+    }),
+    existingVectorSuite({
+      id: "x509-trust-policy",
+      source: "RFC5280 projected certificate policy and EUDI trusted-list service policy",
+      path: "x509-trust-policy.json",
+    }),
+    existingVectorSuite({
+      id: "protocol-wire-formats",
+      source: "ReallyMe v0.3 protocol wire contracts",
+      path: "protocol-wire-formats.json",
+    }),
+    {
+      id: "resource-limits",
+      source: "CONTRACT",
+      path: "resource-limits.json",
+      case_count: 1,
+    },
+    existingVectorSuite({
+      id: "did-methods",
+      source: "DID method specifications and upstream resolver examples",
+      path: "did-methods.json",
+    }),
+    existingVectorSuite({
+      id: "claims-normalization",
+      source: "ReallyMe claim normalization model",
+      path: "claims/normalization.json",
+    }),
+    existingVectorSuite({
+      id: "claims-predefined-credentials",
+      source: "EU-2024-2977, ISO18013-5, ICAO9303, ELM-3, EU-2003-751",
+      path: "claims/predefined-credentials.json",
+    }),
+    existingVectorSuite({
+      id: "claims-catalog-sources",
+      source:
+        "EU-2024-2977, EU-2024-1183, EU-2025-1569, ISO18013-5, ICAO9303, ELM-3, EU-2003-751, EUDI-ARF, ReallyMe claim normalization model",
+      path: "claims/catalog-sources.json",
+    }),
+    existingVectorSuite({
+      id: "credential-canonical",
+      source: "ReallyMe credential canonical envelope model",
+      path: "credential/canonical.json",
+    }),
+  ];
 
-writeJson("manifest.json", {
-  schema: "reallyme.identity.conformance.vector_manifest.v1",
-  generated_by: "scripts/generate_conformance_vectors.mjs",
-  suites,
-});
+  writeJson("sd-jwt-compact.json", {
+    schema: "reallyme.identity.conformance.vectors.v1",
+    suite: "sd-jwt-compact",
+    cases: compactCases,
+  });
 
-console.log(`generated ${suites.length} conformance vector suites`);
+  writeJson("jwe-compact.json", {
+    schema: "reallyme.identity.conformance.vectors.v1",
+    suite: "jwe-compact",
+    cases: jweCases,
+  });
+
+  writeJson("jwk-thumbprint.json", {
+    schema: "reallyme.identity.conformance.vectors.v1",
+    suite: "jwk-thumbprint",
+    cases: thumbprintCases,
+  });
+
+  writeJson("sd-jwt-json-serialization.json", {
+    schema: "reallyme.identity.conformance.vectors.v1",
+    suite: "sd-jwt-json-serialization",
+    cases: jsonCases,
+  });
+
+  writeJson("mdoc-issuer-signed.json", {
+    schema: "reallyme.identity.conformance.vectors.v1",
+    suite: "mdoc-issuer-signed",
+    cases: mdocCases,
+  });
+
+  writeJson("resource-limits.json", {
+    schema: "reallyme.identity.conformance.vectors.v1",
+    suite: "resource-limits",
+    cases: [
+      {
+        id: "identity-resource-limits-v1",
+        source: "CONTRACT",
+        format: "json",
+        expected_limits: {
+          compact_jwe_bytes: 65536,
+          compact_jws_bytes: 65536,
+          sd_jwt_disclosures: 256,
+          sd_jwt_disclosure_bytes: 4096,
+          mdoc_device_response_documents: 8,
+          mdoc_cbor_depth: 64,
+          mdoc_cbor_map_entries: 512,
+          mdoc_cbor_array_items: 512,
+          x509_chain_certificates: 10,
+          qeaa_cert_chain_total_der_bytes: 262144,
+          status_list_entries: 1000000,
+        },
+      },
+    ],
+  });
+
+  writeJson("manifest.json", {
+    schema: "reallyme.identity.conformance.vector_manifest.v1",
+    generated_by: "scripts/generate_conformance_vectors.mjs",
+    suites,
+  });
+
+  console.log(`generated ${suites.length} conformance vector suites`);
+}
+
+// Importing a verification helper must never rewrite the evidence it checks.
+if (import.meta.main) {
+  try {
+    generateVectors();
+  } catch (error) {
+    const reason = error instanceof VectorInputError ? error.code : "generation-failed";
+    process.stderr.write(`VectorInputError: ${reason}\n`);
+    process.exitCode = 1;
+  }
+}
