@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+const CRATES_IO_SOURCE = "registry+https://github.com/rust-lang/crates.io-index";
 const FACADE_NAME = "reallyme-trust";
 const PEER_NAME = "reallyme-credential";
 const REQUIRED_FACADE_PEERS = Object.freeze([
@@ -87,35 +88,46 @@ export function publicReleaseVersions(metadata) {
   };
 }
 
-function dependencyIdentity(dependency) {
-  return JSON.stringify([
-    dependency.name,
-    dependency.rename ?? null,
-    dependency.kind ?? null,
-    dependency.target ?? null,
-  ]);
+function sameDependency(left, right) {
+  return left.name === right.name && left.rename === right.rename &&
+    left.kind === right.kind && left.target === right.target;
+}
+
+function sameFeatures(left, right) {
+  if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+  const enabled = new Set(left);
+  return left.length === enabled.size && right.every((name) => typeof name === "string" && enabled.delete(name));
 }
 
 export function archiveDependencyFailures(source, archive) {
-  const archiveDependencies = new Map(archive.dependencies.map((dep) => [dependencyIdentity(dep), dep]));
+  // Cargo can reorder direct dependencies and enabled features. Match each
+  // edge exactly once so a duplicate cannot overwrite a conflicting record.
+  const remaining = [...archive.dependencies];
   const failures = [];
   for (const dependency of source.dependencies) {
-    const identity = dependencyIdentity(dependency);
-    const packaged = archiveDependencies.get(identity);
-    archiveDependencies.delete(identity);
     const label = `${source.name} archive dependency ${dependency.rename ?? dependency.name}`;
-    if (packaged === undefined) {
+    const index = remaining.findIndex((entry) => sameDependency(entry, dependency));
+    if (index === -1) {
       failures.push(`${label} is missing`);
       continue;
     }
-    if (packaged.path != null || !packaged.source?.startsWith("registry+")) {
-      failures.push(`${label} must resolve from a registry`);
+    const [packaged] = remaining.splice(index, 1);
+    if (packaged.path != null || packaged.source !== CRATES_IO_SOURCE) {
+      failures.push(`${label} must resolve from crates.io`);
+    }
+    // A normalized manifest must not silently activate an optional provider,
+    // re-enable its defaults, or drop a required feature such as zeroize.
+    if (typeof packaged.optional !== "boolean" || packaged.optional !== dependency.optional ||
+        typeof packaged.uses_default_features !== "boolean" ||
+        packaged.uses_default_features !== dependency.uses_default_features ||
+        !sameFeatures(dependency.features, packaged.features)) {
+      failures.push(`${label} changed its feature selection`);
     }
     if (packaged.req !== dependency.req) {
       failures.push(`${label} changed its requirement from ${dependency.req} to ${packaged.req}`);
     }
   }
-  for (const dependency of archiveDependencies.values()) {
+  for (const dependency of remaining) {
     failures.push(`${source.name} archive introduced dependency ${dependency.rename ?? dependency.name}`);
   }
   return failures;

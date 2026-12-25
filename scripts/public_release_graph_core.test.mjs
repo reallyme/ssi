@@ -17,7 +17,9 @@ const releasedPeer = (name, dependencies = []) => ({
   publish: null,
   dependencies,
 });
+const selection = { features: [], optional: false, uses_default_features: true };
 const dependency = (name, req = "^0.4.1") => ({
+  ...selection,
   name,
   req,
   source: null,
@@ -156,8 +158,8 @@ test("rejects any public package outside the ReallyMe namespace", () => {
 test("archive inspection checks registry requirements by alias, target and kind", () => {
   const source = releasedPeer("reallyme-example", [
     { ...dependency("reallyme-peer"), rename: "workspace-peer" },
-    { name: "reallyme-crypto", rename: "crypto", req: "^0.5.3", source: registry },
-    { name: "reallyme-crypto", rename: "crypto", req: "^0.5.4", source: registry,
+    { ...selection, name: "reallyme-crypto", rename: "crypto", req: "^0.5.3", source: registry },
+    { ...selection, name: "reallyme-crypto", rename: "crypto", req: "^0.5.4", source: registry,
       kind: "dev", target: 'cfg(target_arch = "wasm32")' },
   ]);
   const archive = releasedPeer(source.name, source.dependencies.map((dep) => ({
@@ -177,8 +179,31 @@ test("archive inspection checks registry requirements by alias, target and kind"
 test("archive inspection rejects workspace paths in normalized crate dependencies", () => {
   const source = releasedPeer("reallyme-example", [dependency("reallyme-peer")]);
   assert.deepEqual(archiveDependencyFailures(source, source), [
-    "reallyme-example archive dependency reallyme-peer must resolve from a registry",
+    "reallyme-example archive dependency reallyme-peer must resolve from crates.io",
   ]);
+});
+
+test("normalized archives preserve registry, provider features and edge multiplicity", () => {
+  const peer = { ...dependency("reallyme-peer"), optional: true, uses_default_features: false,
+    features: ["json", "zeroize"] };
+  const packaged = { ...peer, path: null, source: registry, features: ["zeroize", "json"] };
+  const source = releasedPeer("reallyme-example", [peer]);
+  const inspect = (...edges) => archiveDependencyFailures(source, releasedPeer(source.name, edges));
+  assert.deepEqual(inspect(packaged), []);
+  for (const change of [
+    { optional: false }, { uses_default_features: true }, { features: ["json"] },
+    { features: ["json", "json"] }, { features: ["json", "zeroize", "std"] },
+    { features: undefined }, { optional: null }, { uses_default_features: undefined },
+  ]) {
+    assert.deepEqual(inspect({ ...packaged, ...change }),
+      ["reallyme-example archive dependency reallyme-peer changed its feature selection"]);
+  }
+  const substituted = { ...packaged, source: "registry+https://example.invalid/index" };
+  assert.deepEqual(inspect(substituted),
+    ["reallyme-example archive dependency reallyme-peer must resolve from crates.io"]);
+  for (const edges of [[substituted, packaged], [packaged, substituted], [packaged, packaged]]) {
+    assert.ok(inspect(...edges).includes("reallyme-example archive introduced dependency reallyme-peer"));
+  }
 });
 
 test("Cargo updates a transitive compatible patch through unchanged published manifests", (t) => {
