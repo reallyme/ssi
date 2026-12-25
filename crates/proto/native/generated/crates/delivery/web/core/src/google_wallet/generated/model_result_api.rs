@@ -20,52 +20,6 @@ pub struct GoogleWalletObject {
     pub text_modules: Vec<TextModule>,
 }
 
-/// Minimal Google Wallet object model (Generic-style).
-///
-/// This is intentionally small and stable.
-/// Extend with additional fields as more Google Wallet capabilities are supported.
-/// struct GoogleWalletObject {
-/// /// Google Wallet object identifier.
-/// pub id: String,
-/// /// Google Wallet class identifier.
-/// pub class_id: String,
-/// /// Wallet object lifecycle state.
-/// pub state: String,
-///
-/// /// Object header shown by wallet surfaces.
-/// pub header: Header,
-///
-/// /// Optional text modules attached to the object.
-/// pub text_modules: Vec<TextModule>,
-///
-///
-///l fmt::Debug for GoogleWalletObject {
-/// fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-///     formatter.write_str("GoogleWalletObject([REDACTED])")
-/// }
-///
-///
-///l Zeroize for GoogleWalletObject {
-/// fn zeroize(&mut self) {
-///     self.id.zeroize();
-///     self.class_id.zeroize();
-///     self.state.zeroize();
-///     self.header.zeroize();
-///     for module in &mut self.text_modules {
-///         module.zeroize();
-///     }
-///     self.text_modules.clear();
-/// }
-///
-///
-///l Drop for GoogleWalletObject {
-/// fn drop(&mut self) {
-///     self.zeroize();
-/// }
-///
-///
-///l ZeroizeOnDrop for GoogleWalletObject {}
-///
 /// Header text shown for a Google Wallet object.
 pub struct Header {
     /// Primary title.
@@ -74,81 +28,6 @@ pub struct Header {
     pub subtitle: Option<String>,
 }
 
-/// Minimal Google Wallet object model (Generic-style).
-///
-/// This is intentionally small and stable.
-/// Extend with additional fields as more Google Wallet capabilities are supported.
-/// struct GoogleWalletObject {
-/// /// Google Wallet object identifier.
-/// pub id: String,
-/// /// Google Wallet class identifier.
-/// pub class_id: String,
-/// /// Wallet object lifecycle state.
-/// pub state: String,
-///
-/// /// Object header shown by wallet surfaces.
-/// pub header: Header,
-///
-/// /// Optional text modules attached to the object.
-/// pub text_modules: Vec<TextModule>,
-///
-///
-///l fmt::Debug for GoogleWalletObject {
-/// fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-///     formatter.write_str("GoogleWalletObject([REDACTED])")
-/// }
-///
-///
-///l Zeroize for GoogleWalletObject {
-/// fn zeroize(&mut self) {
-///     self.id.zeroize();
-///     self.class_id.zeroize();
-///     self.state.zeroize();
-///     self.header.zeroize();
-///     for module in &mut self.text_modules {
-///         module.zeroize();
-///     }
-///     self.text_modules.clear();
-/// }
-///
-///
-///l Drop for GoogleWalletObject {
-/// fn drop(&mut self) {
-///     self.zeroize();
-/// }
-///
-///
-///l ZeroizeOnDrop for GoogleWalletObject {}
-///
-/// Header text shown for a Google Wallet object.
-/// struct Header {
-/// /// Primary title.
-/// pub title: String,
-/// /// Optional subtitle.
-/// pub subtitle: Option<String>,
-///
-///
-///l fmt::Debug for Header {
-/// fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-///     formatter.write_str("Header([REDACTED])")
-/// }
-///
-///
-///l Zeroize for Header {
-/// fn zeroize(&mut self) {
-///     self.title.zeroize();
-///     self.subtitle.zeroize();
-/// }
-///
-///
-///l Drop for Header {
-/// fn drop(&mut self) {
-///     self.zeroize();
-/// }
-///
-///
-///l ZeroizeOnDrop for Header {}
-///
 /// Text module attached to a Google Wallet object.
 pub struct TextModule {
     /// Module identifier.
