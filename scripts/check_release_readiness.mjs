@@ -1381,7 +1381,7 @@ for (const workflow of [
   ".github/workflows/crates-release.yml",
 ]) {
   assertContains(workflow, "repository: reallyme/release-readiness");
-  assertContains(workflow, "ref: 8217e3fe5a48a18d0653a5d341822d2d6b7ab772");
+  assertContains(workflow, "ref: 0361560d124578035b66b178c47af3375e6a36bd");
 }
 assertExists(".github/workflows/crates-package-preflight.yml");
 assertExists(".github/workflows/crates-release.yml");
