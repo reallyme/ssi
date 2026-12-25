@@ -21,15 +21,13 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-function checkInventory(updateInventory) {
+function checkInventory(updateInventory, { runner = false } = {}) {
   const fixtureRoot = mkdtempSync(join(tmpdir(), "ssi-conformance-"));
   try {
     mkdirSync(join(fixtureRoot, "scripts"));
     mkdirSync(join(fixtureRoot, "conformance"));
-    copyFileSync(
-      join(root, "scripts/check_conformance_coverage.mjs"),
-      join(fixtureRoot, "scripts/check_conformance_coverage.mjs"),
-    );
+    const script = runner ? "run_upstream_conformance_tests.mjs" : "check_conformance_coverage.mjs";
+    copyFileSync(join(root, "scripts", script), join(fixtureRoot, "scripts", script));
 
     // Keep real implementation and test evidence intact while isolating the
     // inventory under test. Validation must still resolve the full workspace.
@@ -37,12 +35,12 @@ function checkInventory(updateInventory) {
       symlinkSync(join(root, path), join(fixtureRoot, path));
     }
     for (const entry of readdirSync(join(root, "scripts"))) {
-      if (entry !== "check_conformance_coverage.mjs") {
+      if (entry !== script) {
         symlinkSync(join(root, "scripts", entry), join(fixtureRoot, "scripts", entry));
       }
     }
     for (const entry of readdirSync(join(root, "conformance"))) {
-      if (entry !== "concepts.json") {
+      if (entry !== "concepts.json" && entry !== "upstream") {
         symlinkSync(
           join(root, "conformance", entry),
           join(fixtureRoot, "conformance", entry),
@@ -51,9 +49,14 @@ function checkInventory(updateInventory) {
     }
 
     const inventory = JSON.parse(readFileSync(join(root, "conformance/concepts.json"), "utf8"));
-    updateInventory(inventory);
+    const upstream = JSON.parse(readFileSync(join(root, "conformance/upstream/tests.json"), "utf8"));
+    updateInventory(inventory, upstream);
+    mkdirSync(join(fixtureRoot, "conformance/upstream"));
+    copyFileSync(join(root, "conformance/upstream/sources.lock"), join(fixtureRoot, "conformance/upstream/sources.lock"));
+    writeFileSync(join(fixtureRoot, "conformance/upstream/tests.json"), JSON.stringify(upstream));
     writeFileSync(join(fixtureRoot, "conformance/concepts.json"), JSON.stringify(inventory));
-    return spawnSync(process.execPath, ["scripts/check_conformance_coverage.mjs"], {
+    const args = runner ? ["--verify-only", "--source", "unused=."] : [];
+    return spawnSync(process.execPath, [join("scripts", script), ...args], {
       cwd: fixtureRoot,
       encoding: "utf8",
       timeout: 30_000,
@@ -135,4 +138,23 @@ test("release blocker values must remain explicit booleans", () => {
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /field release_blocker must be boolean/u);
+});
+
+test("shared execution IDs compare command order independently of object key order", () => {
+  const duplicate = (upstream) => {
+    const source = structuredClone(upstream.sources.find((entry) => entry.execution));
+    source.execution = Object.fromEntries(Object.entries(source.execution).reverse());
+    source.test_names = [];
+    upstream.sources.push(source);
+    return source.execution;
+  };
+  const equivalent = checkInventory((_, upstream) => duplicate(upstream));
+  assert.equal(equivalent.status, 0, equivalent.stderr);
+  for (const runner of [false, true]) {
+    const conflict = checkInventory((_, upstream) => {
+      duplicate(upstream).command.push("--all-features");
+    }, { runner });
+    assert.equal(conflict.status, 1);
+    assert.match(conflict.stderr, /conflicting (?:upstream execution )?definitions/u);
+  }
 });

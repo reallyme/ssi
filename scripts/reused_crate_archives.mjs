@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { readReleaseEvidence } from "./read_release_evidence.mjs";
 
 const MAX_ARCHIVE_BYTES = 8 * 1024 * 1024;
 const MAX_MEMBER_BYTES = 8 * 1024 * 1024;
@@ -26,7 +27,7 @@ export class ReusedArchiveError extends Error {
 const fail = (code) => { throw new ReusedArchiveError(code); };
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const record = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-const exactKeys = (value, keys) => record(value) && Object.keys(value).sort().join("\n") === [...keys].sort().join("\n");
+const exactKeys = (value, keys) => record(value) && Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
 const safeMember = (value) => typeof value === "string" && value.length <= 512 &&
   /^[A-Za-z0-9_./-]+$/u.test(value) && value.split("/").every((part) => part.length !== 0 && part !== "." && part !== "..");
 
@@ -57,12 +58,24 @@ export function parseReusePolicy(value, version, packageNames) {
   return pins;
 }
 
+// Both producers have a fixed pretty-printed representation. Require the
+// original bytes so duplicate keys cannot mask a dirty tree or a policy pin.
+function reviewedMetadata(bytes, newline, code) {
+  if (!Buffer.isBuffer(bytes) || bytes.length > MAX_POLICY_BYTES) fail(code);
+  try {
+    const value = JSON.parse(bytes.toString("utf8"));
+    if (bytes.equals(Buffer.from(JSON.stringify(value, null, 2) + newline))) return value;
+  } catch {
+    // Neither parser errors nor metadata belong in release logs.
+  }
+  fail(code);
+}
+
 export function loadReusePolicy(version, packageNames) {
-  const status = fs.lstatSync(POLICY_URL);
-  if (!status.isFile() || status.isSymbolicLink() || status.size > MAX_POLICY_BYTES) fail("invalid-policy");
-  let value;
-  try { value = JSON.parse(fs.readFileSync(POLICY_URL, "utf8")); }
+  let bytes;
+  try { bytes = readReleaseEvidence(POLICY_URL, MAX_POLICY_BYTES); }
   catch { fail("invalid-policy"); }
+  const value = reviewedMetadata(bytes, "\n", "invalid-policy");
   return parseReusePolicy(value, version, packageNames);
 }
 
@@ -93,9 +106,7 @@ export function readArchiveMembers(archive, pin) {
 }
 
 function provenance(members, pin, expectedSha, allowDirty) {
-  let vcs;
-  try { vcs = JSON.parse(members.get(".cargo_vcs_info.json").toString("utf8")); }
-  catch { fail("invalid-source-provenance"); }
+  const vcs = reviewedMetadata(members.get(".cargo_vcs_info.json"), "", "invalid-source-provenance");
   if (!exactKeys(vcs, ["git", "path_in_vcs"]) || !record(vcs.git) ||
       !(exactKeys(vcs.git, ["sha1"]) || exactKeys(vcs.git, ["sha1", "dirty"])) || vcs.git.sha1 !== expectedSha ||
       vcs.path_in_vcs !== pin.path_in_vcs || (vcs.git.dirty !== undefined && vcs.git.dirty !== false && !(allowDirty && vcs.git.dirty === true))) fail("invalid-source-provenance");
@@ -133,9 +144,10 @@ export function prepareReusedArchive(pkg, pin, packageDirectory, run, allowDirty
     const result = run("curl", ["--fail-with-body", "--location", "--proto", "=https", "--tlsv1.2",
       "--retry", "5", "--retry-all-errors", "--max-filesize", String(MAX_ARCHIVE_BYTES), "--output", originalPath, url], { capture: true });
     if (result.status !== 0) fail("archive-download-failed");
-    const status = fs.lstatSync(originalPath);
-    if (!status.isFile() || status.isSymbolicLink() || status.size === 0 || status.size > MAX_ARCHIVE_BYTES) fail("archive-resource-limit");
-    const originalBytes = fs.readFileSync(originalPath);
+    let originalBytes;
+    try { originalBytes = readReleaseEvidence(originalPath, MAX_ARCHIVE_BYTES); }
+    catch { fail("archive-resource-limit"); }
+    if (!originalBytes) fail("archive-resource-limit");
     if (sha256(originalBytes) !== pin.sha256) fail("archive-checksum-mismatch");
     const original = readArchiveMembers(originalPath, pin);
     // Package individually: dependencies already in the registry must keep

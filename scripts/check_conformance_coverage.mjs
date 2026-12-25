@@ -6,6 +6,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const requirementsDir = resolve(root, "conformance/requirements");
@@ -134,11 +135,10 @@ for (const source of upstream.sources) {
       fail(`external source ${source.source} does not match Cargo.lock`);
     }
     const existing = upstreamExecutionIds.get(execution.id);
-    const serialized = JSON.stringify(execution);
-    if (existing !== undefined && existing !== serialized) {
+    if (existing !== undefined && !isDeepStrictEqual(existing, execution)) {
       fail(`external execution id ${execution.id} has conflicting definitions`);
     }
-    upstreamExecutionIds.set(execution.id, serialized);
+    upstreamExecutionIds.set(execution.id, execution);
   }
   if (source.test_names === undefined) {
     continue;

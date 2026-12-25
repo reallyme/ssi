@@ -7,6 +7,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { evidenceBytes } from "./release_evidence_contract.mjs";
 import { upstreamTestNames } from "./upstream_test_names.mjs";
 
@@ -106,6 +107,11 @@ for (const source of externalSources) {
   if (current === undefined) {
     executions.set(execution.id, { execution, sources: [source] });
   } else {
+    // A shared execution must prove the same tests for every source. Never
+    // silently let the first command override a later source's definition.
+    if (!isDeepStrictEqual(current.execution, execution)) {
+      fail("conflicting upstream execution definitions");
+    }
     current.sources.push(source);
   }
 }

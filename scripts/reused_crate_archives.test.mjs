@@ -9,7 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { parseReusePolicy, prepareReusedArchive, readArchiveMembers, ReusedArchiveError, verifyReusedMembers } from "./reused_crate_archives.mjs";
+import { loadReusePolicy, parseReusePolicy, prepareReusedArchive, readArchiveMembers, ReusedArchiveError, verifyReusedMembers } from "./reused_crate_archives.mjs";
 
 const originalSha = "1".repeat(40);
 const currentSha = "2".repeat(40);
@@ -20,7 +20,7 @@ function fixture() {
     name: "reallyme-test-fixture", version: "1.2.3", sha256: "a".repeat(64),
     source_commit: originalSha, path_in_vcs: "crates/fixture", allowed_changes: [],
   };
-  const vcs = (sha, dirty) => text(JSON.stringify({ git: { sha1: sha, ...(dirty === undefined ? {} : { dirty }) }, path_in_vcs: pin.path_in_vcs }));
+  const vcs = (sha, dirty) => text(JSON.stringify({ git: { sha1: sha, ...(dirty === undefined ? {} : { dirty }) }, path_in_vcs: pin.path_in_vcs }, null, 2));
   const original = new Map([
     [".cargo_vcs_info.json", vcs(originalSha)], ["Cargo.toml", text("version = '1.2.3'\n")],
     ["Cargo.lock", text("locked dependencies")], ["src/lib.rs", text("pub fn value() -> u8 { 1 }\n")],
@@ -83,6 +83,23 @@ test("added, missing, and stale approved members fail closed", () => {
   fails(() => verifyReusedMembers(f.original, missing, f.pin, currentSha), "archive-member-set-mismatch");
   f.pin.allowed_changes.push({ path: "src/missing.rs", before_sha256: "a".repeat(64), after_sha256: "b".repeat(64), reason: "test-helper-relocation" });
   fails(() => verifyReusedMembers(f.original, f.current, f.pin, currentSha), "approved-change-missing");
+});
+
+test("the checked-in archive policy has the reviewed encoding", () => {
+  assert.equal(loadReusePolicy("0.0.0", new Set()).size, 0);
+});
+
+test("duplicate dirty flags cannot hide a modified source tree", () => {
+  const f = fixture();
+  const clean = f.vcs(currentSha, false).toString();
+  for (const key of ['"dirty"', '"d\\u0069rty"']) {
+    const ambiguous = clean.replace('"dirty": false', key + ': true, "dirty": false');
+    assert.equal(JSON.parse(ambiguous).git.dirty, false);
+    f.current.set(".cargo_vcs_info.json", text(ambiguous));
+    fails(() => verifyReusedMembers(f.original, f.current, f.pin, currentSha), "invalid-source-provenance");
+  }
+  f.current.set(".cargo_vcs_info.json", Buffer.alloc(65_537));
+  fails(() => verifyReusedMembers(f.original, f.current, f.pin, currentSha), "invalid-source-provenance");
 });
 
 test("source SHA, repository path, and clean provenance remain mandatory", () => {
