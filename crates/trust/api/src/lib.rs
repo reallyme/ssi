@@ -2,22 +2,12 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![cfg_attr(
-    test,
-    allow(
-        clippy::unwrap_used,
-        clippy::expect_used,
-        clippy::panic,
-        clippy::print_stdout,
-        clippy::print_stderr
-    )
-)]
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
 //! Compatibility API for credential adapters and ReallyMe Identity.
 //!
-//! Orchestrates certificate path, revocation, trusted-list authorization, and
-//! timestamp evaluation. Public certificate trust decisions are owned by
-//! `reallyme-trust`.
+//! Coordinates certificate paths, revocation, trusted lists and timestamps.
+//! `reallyme-trust` owns public certificate trust decisions.
 
 /// TSL-based issuer authorization.
 pub mod authorize;
@@ -49,7 +39,6 @@ pub mod timestamp_request;
     ))
 ))]
 pub(crate) mod qualified_timestamp;
-
 #[cfg(all(
     feature = "native",
     not(any(
@@ -69,12 +58,11 @@ pub use qualified_timestamp::{
     QualifiedTimestampRenewalError, QualifiedTimestampRenewalTrust, QualifiedTimestampStatusError,
     QualifiedTimestampVerificationError, TimestampResponseError, TimestampResponseReason,
 };
+mod exports;
 /// Trusted List ingestion and verification helpers.
 pub mod tsl;
 /// X.509 parsing and metadata helpers.
 pub mod x509;
-
-mod exports;
 
 pub use exports::{
     authorize_issuer, default_signature_verifier, evaluate_trust_api,

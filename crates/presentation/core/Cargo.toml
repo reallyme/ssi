@@ -24,7 +24,7 @@ include = [
 
 [dependencies]
 buffa = { workspace = true }
-codec-base64url = { package = "reallyme-codec-base64url", version = "^0.5.1" }
+codec-base64url = { package = "reallyme-codec-base64url", version = "^0.5.2" }
 reallyme-ssi-proto = { workspace = true }
 thiserror = { workspace = true }
 zeroize.workspace = true

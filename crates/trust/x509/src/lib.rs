@@ -2,17 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Portable X.509 parsing and policy checks.
+//! Portable X.509 parsing, metadata extraction and policy checks in pure Rust.
 //!
-//! Overview: Pure-Rust X.509 parsing and inspection helpers suitable for portable targets.
-//!
-//! Scope:
-//! - Parsing and metadata extraction.
-//! - Deterministic, data-driven policy checks that do not require a platform crypto backend.
-//! - Bounded certificate-chain signature verification for supported algorithms.
-//!
-//! Non-goals:
-//! - Trusted-list fetching, path discovery, or final application trust decisions.
+//! Verifies bounded chains for supported algorithms without a platform backend.
+//! Callers own trusted-list fetching, path discovery and final trust decisions.
 
 /// RFC 2986 certificate request creation with proof of possession.
 #[cfg(any(feature = "native", feature = "wasm"))]

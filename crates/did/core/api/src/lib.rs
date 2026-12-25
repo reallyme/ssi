@@ -57,14 +57,13 @@ pub use commands::{
 };
 
 pub use create::{create_did, CreateConfig};
-pub use profile::{build_profile, DidProfile};
-
 pub use dereference::{
     dereference_did_url, select_did_url_resource, DereferencedResource, DidDereferenceError,
     DidDereferenceRequest, DidDereferenceResult, DidDereferenceSelection,
 };
 pub use parse::{parse_did, parse_did_value, DidParseError, DidParseRequest, DidParseResult};
 
+pub use profile::{build_profile, DidProfile};
 pub use resolve::{
     create_did_web_with_provider, deactivate_did_web_with_provider, resolve_did_ebsi_with_provider,
     resolve_did_web_with_provider, resolve_did_with_provider, resolve_did_with_provider_owned,
@@ -73,16 +72,6 @@ pub use resolve::{
     DidResolutionAssurance, DidResolutionErrorCode, DidResolutionFreshness, DidResolutionMetadata,
     DidResolutionResult, DidResolveRequest, DidWebProviderResolution, SensitiveDidResolutionResult,
     MAX_DID_RESOLUTION_CLOCK_SKEW_SECONDS,
-};
-
-pub use update::{
-    deactivate_did, deactivate_did_validated, set_key_relationships, update_did,
-    DeactivationResult, RelationshipAssignmentConfig, UpdateConfig,
-};
-
-pub use rotate::{
-    replace_compromised_keys, rotate_all_keys, rotate_keys, rotate_relationship_keys,
-    RekeyRelationship,
 };
 
 pub use domain::{
@@ -94,6 +83,14 @@ pub use messaging::{
     discover_messaging_pre_keys_from_chain, rotate_messaging_pre_keys, MessagingPreKeySnapshot,
 };
 pub use proto::{did_to_proto_brotli, proto_brotli_to_did};
+pub use rotate::{
+    replace_compromised_keys, rotate_all_keys, rotate_keys, rotate_relationship_keys,
+    RekeyRelationship,
+};
+pub use update::{
+    deactivate_did, deactivate_did_validated, set_key_relationships, update_did,
+    DeactivationResult, RelationshipAssignmentConfig, UpdateConfig,
+};
 pub use validate::{
     validate_did, validate_did_chain, validate_did_chain_from_trusted_head,
     validate_did_consistency, validate_did_transition, validate_did_with_domain_evidence,

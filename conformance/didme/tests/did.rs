@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(test)]
+
 //! Shared protobuf release fixtures verified by SSI.
 
 use buffa::Message;

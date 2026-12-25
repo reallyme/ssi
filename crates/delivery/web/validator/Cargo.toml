@@ -13,8 +13,8 @@ license = "MIT OR Apache-2.0"
 buffa = { workspace = true }
 envelopes-jwt = { workspace = true }
 zeroize = { workspace = true, features = ["derive"] }
-codec-base64url = { package = "reallyme-codec-base64url", version = "^0.5.1" }
-envelopes-jwk = { package = "reallyme-crypto-jwk", version = "^0.6.0", default-features = false, features = ["proto"] }
+codec-base64url = { package = "reallyme-codec-base64url", version = "^0.5.2" }
+envelopes-jwk = { package = "reallyme-crypto-jwk", version = "^0.6.1", default-features = false, features = ["proto"] }
 
 identity-core-primitives = { workspace = true }
 reallyme-ssi-proto = { workspace = true, features = ["generated"] }
@@ -49,8 +49,8 @@ identity-core-primitives = { workspace = true }
 reallyme-credential-audit = { workspace = true }
 identity-credential-status-core = { workspace = true }
 identity-credential-claims-core = { workspace = true }
-crypto-core = { package = "reallyme-crypto-core", version = "^0.6.0" }
-crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "^0.6.0" }
+crypto-core = { package = "reallyme-crypto-core", version = "^0.6.1" }
+crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "^0.6.1" }
 envelopes-jwt = { workspace = true }
 [lints]
 workspace = true

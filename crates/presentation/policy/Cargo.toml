@@ -47,7 +47,7 @@ zeroize = { workspace = true, features = ["derive"] }
 reallyme-credential-audit = { workspace = true }
 
 [dev-dependencies]
-codec-base64url = { package = "reallyme-codec-base64url", version = "^0.5.1" }
+codec-base64url = { package = "reallyme-codec-base64url", version = "^0.5.2" }
 
 [lints]
 workspace = true

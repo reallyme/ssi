@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(test)]
+
 //! Cross-implementation conformance from SSI's core verifier to Mandate status.
 
 use std::cell::Cell;

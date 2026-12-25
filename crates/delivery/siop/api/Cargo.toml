@@ -21,10 +21,10 @@ identity-presentation-delivery-siop-verifier = { version = "^0.10.0", path = "..
 
 [dev-dependencies]
 reallyme-ssi-proto = { workspace = true }
-codec-base64url = { package = "reallyme-codec-base64url", version = "^0.5.1" }
-crypto-core = { package = "reallyme-crypto-core", version = "^0.6.0" }
-crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "^0.6.0", features = ["native"] }
-envelopes-jwk = { package = "reallyme-crypto-jwk", version = "^0.6.0", default-features = false }
+codec-base64url = { package = "reallyme-codec-base64url", version = "^0.5.2" }
+crypto-core = { package = "reallyme-crypto-core", version = "^0.6.1" }
+crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "^0.6.1", features = ["native"] }
+envelopes-jwk = { package = "reallyme-crypto-jwk", version = "^0.6.1", default-features = false }
 envelopes-jwt = { workspace = true, features = ["native"] }
 [lints]
 workspace = true

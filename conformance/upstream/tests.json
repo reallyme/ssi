@@ -3,14 +3,14 @@
   "sources": [
     {
       "source": "RFC9052/RFC9053",
-      "path": "crates.io:reallyme-cose@0.6.0/tests/cose_suite",
+      "path": "crates.io:reallyme-cose@0.6.1/tests/cose_suite",
       "execution": {
-        "id": "reallyme-cose-0.6.0",
+        "id": "reallyme-cose-0.6.1",
         "repository": "https://github.com/reallyme/cose",
-        "source_commit": "96b61c9a4b622ea6f19fa82812490fa6db94a7e6",
+        "source_commit": "ae407335c690f5e3510f6014c08074d9b3bd5a17",
         "package": "reallyme-cose",
-        "version": "0.6.0",
-        "cargo_checksum": "ea28880ac5f86c74e52fdcb5c3f4f7da6535b581a764277d8b5eb5928729b124",
+        "version": "0.6.1",
+        "cargo_checksum": "74c9b361c39a754a90c6221e6260599e4c4e2e9fc44cdad9579974fe6a120853",
         "crate_path": "crates/cose",
         "test_binaries": [
           "cose"
@@ -85,14 +85,14 @@
     },
     {
       "source": "RFC7515/RFC7519/RFC8725",
-      "path": "crates.io:reallyme-jose@0.10.0/tests",
+      "path": "crates.io:reallyme-jose@0.10.1/tests",
       "execution": {
-        "id": "reallyme-jose-0.10.0",
+        "id": "reallyme-jose-0.10.1",
         "repository": "https://github.com/reallyme/jose",
-        "source_commit": "2163a2735cb186aa8b5de39651b80b0185eab70c",
+        "source_commit": "0efbdd619804d6938964386b4f98d9da63ee542a",
         "package": "reallyme-jose",
-        "version": "0.10.0",
-        "cargo_checksum": "c71c07705328f1e4f6387e614c889f2139df578e9ffd8be68b9c7bfe392533dc",
+        "version": "0.10.1",
+        "cargo_checksum": "8e22ba547f1dfb2e009899f3335ce957b515d9028bc53a9ad88a7dee7e090698",
         "crate_path": "crates/jose",
         "test_binaries": [
           "jws_eddsa_tests",
@@ -185,14 +185,14 @@
     },
     {
       "source": "RFC7516",
-      "path": "crates.io:reallyme-jose@0.10.0/tests/jwe_tests.rs",
+      "path": "crates.io:reallyme-jose@0.10.1/tests/jwe_tests.rs",
       "execution": {
-        "id": "reallyme-jose-jwe-0.10.0",
+        "id": "reallyme-jose-jwe-0.10.1",
         "repository": "https://github.com/reallyme/jose",
-        "source_commit": "2163a2735cb186aa8b5de39651b80b0185eab70c",
+        "source_commit": "0efbdd619804d6938964386b4f98d9da63ee542a",
         "package": "reallyme-jose",
-        "version": "0.10.0",
-        "cargo_checksum": "c71c07705328f1e4f6387e614c889f2139df578e9ffd8be68b9c7bfe392533dc",
+        "version": "0.10.1",
+        "cargo_checksum": "8e22ba547f1dfb2e009899f3335ce957b515d9028bc53a9ad88a7dee7e090698",
         "crate_path": "crates/jose",
         "test_binaries": [
           "jwe_tests"

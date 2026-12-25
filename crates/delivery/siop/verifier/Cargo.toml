@@ -20,15 +20,15 @@ identity-core-primitives = { workspace = true }
 identity-presentation-delivery-siop-core = { version = "^0.10.0", path = "../core" }
 reallyme-ssi-proto = { workspace = true }
 reallyme-jose = { workspace = true }
-envelopes-jwk = { package = "reallyme-crypto-jwk", version = "^0.6.0", default-features = false, features = ["proto"] }
-codec-base64url = { package = "reallyme-codec-base64url", version = "^0.5.1" }
+envelopes-jwk = { package = "reallyme-crypto-jwk", version = "^0.6.1", default-features = false, features = ["proto"] }
+codec-base64url = { package = "reallyme-codec-base64url", version = "^0.5.2" }
 reallyme-crypto = { workspace = true, features = ["constant-time", "sha2"] }
 thiserror = { workspace = true }
 buffa = { workspace = true }
 zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
-crypto-core = { package = "reallyme-crypto-core", version = "^0.6.0" }
-crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "^0.6.0", features = ["native"] }
+crypto-core = { package = "reallyme-crypto-core", version = "^0.6.1" }
+crypto-dispatch = { package = "reallyme-crypto-dispatch", version = "^0.6.1", features = ["native"] }
 [lints]
 workspace = true

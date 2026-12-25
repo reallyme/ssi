@@ -461,9 +461,7 @@ shared.assertRustSourcePolicy({
   productionHardLines: 500,
   testTargetLines: 800,
   testHardLines: 800,
-  // Declaration-only facades may exceed 100 lines when they preserve a flat,
-  // named public API; substantive facade logic is rejected independently.
-  moduleHardLines: 120,
+  moduleHardLines: 100,
   forbidWildcardImports: true,
   forbidInlineTests: true,
   forbidSubstantiveFacades: true,
@@ -1424,7 +1422,7 @@ for (const workflow of [
   ".github/workflows/crates-release.yml",
 ]) {
   assertContains(workflow, "repository: reallyme/release-readiness");
-  assertContains(workflow, "ref: dfe63aef4bb6dbb39911951fdbd9d3513ceffa22");
+  assertContains(workflow, "ref: e0192651b2658df4f85ebb6614835a2661b3dc27");
 }
 assertExists(".github/workflows/crates-package-preflight.yml");
 assertExists(".github/workflows/crates-release.yml");

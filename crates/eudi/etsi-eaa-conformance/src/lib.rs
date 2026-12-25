@@ -95,20 +95,6 @@ pub use standards::{
     PUBLIC_BODY_EAA_CATEGORY_URN, QEAA_CATEGORY_URN,
 };
 pub use validate::validate_attestation;
-pub use validate_wallet_assurance::{validate_wallet_assurance, WalletAssuranceError};
-pub use wallet_attestation::{
-    KeyAttestationIndexPolicy, KeyAttestationProof, PerIssuerIndexReuse, StatusPeriodSelection,
-    WalletAttestationAlgorithm, WalletAttestationProfile, WiaIndexBinding, WiaStatusIndexPolicy,
-};
-pub use wallet_core::{
-    evaluate_wallet_disclosure_policy, validate_relying_party_pseudonym,
-    validate_wallet_attestation_revocation, validate_wallet_cryptographic_capabilities,
-    validate_wallet_format_capabilities, validate_wallet_transaction_log,
-    RelyingPartyPseudonymBinding, TransactionFailureReason, TransactionOutcome,
-    WalletAttestationRevocationEvent, WalletAttestationRevocationReason,
-    WalletCryptographicCapabilities, WalletDisclosurePolicy, WalletOperation, WalletOperationGate,
-    WalletRelyingPartyLogData, WalletTransactionKind, WalletTransactionLogControls,
-    WalletTransactionLogEntry,
-};
 
+include!("wallet_exports.rs");
 include!("generated/lib_exports_api.rs");
