@@ -26,7 +26,6 @@ include = [
 [features]
 default = ["native"]
 native = [
-    "dep:buffa",
     "dep:identity-core-primitives",
     "dep:reallyme-cose",
     "dep:reallyme-crypto",
@@ -39,11 +38,9 @@ native = [
     "reallyme-jose/native",
 ]
 proto = [
-    "dep:buffa",
     "dep:buffa-types",
 ]
 wasm = [
-    "dep:buffa",
     "dep:identity-core-primitives",
     "dep:reallyme-cose",
     "dep:reallyme-crypto",
@@ -58,7 +55,8 @@ wasm = [
 
 [dependencies]
 identity-core-primitives = { workspace = true, optional = true }
-buffa = { workspace = true, optional = true }
+# Aggregation decoding is available independently of a signature provider.
+buffa = { workspace = true }
 buffa-types = { workspace = true, optional = true }
 flate2 = { workspace = true }
 iri-string = { version = "^0.7.16", default-features = false }

@@ -13,6 +13,11 @@
 pub mod canonical;
 /// Typed committed-credential processing errors.
 pub mod error;
+/// Commitment bounds shared by policy evaluation and cryptographic processing.
+/// Policy can reject oversized disclosures before a provider is selected.
+pub mod limits {
+    include!("issue/generated/section_01_symbols_api.rs");
+}
 /// Public committed-credential envelopes, proofs, and private subject material.
 pub mod model;
 
@@ -33,6 +38,7 @@ pub mod precomputed_commitment;
 pub mod verify;
 
 /// Deterministic signed-envelope CBOR encoding and decoding.
+/// Embedded keys require provider-backed validation even before verification.
 #[cfg(any(feature = "native", feature = "wasm"))]
 pub mod signed_envelope;
 

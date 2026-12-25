@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 
 use identity_credential_claims_core::MAX_CLAIM_PATH_BYTES;
-use reallyme_credential::committed::issue::{
+use reallyme_credential::committed::limits::{
     MAX_COMMITMENT_CLAIMS, MAX_COMMITMENT_SALT_BYTES, MAX_COMMITMENT_VALUE_BYTES,
     MIN_COMMITMENT_SALT_BYTES,
 };

@@ -18,7 +18,8 @@ use zeroize::Zeroizing;
 
 use super::{
     error::VcError,
-    issue::{CredentialPayloadSigner, MAX_COMMITMENT_CLAIMS},
+    issue::CredentialPayloadSigner,
+    limits::MAX_COMMITMENT_CLAIMS,
     model::{ClaimOpening, CredentialEnvelope, HolderBinding, SubjectPrivateBundle},
     verify::verify_credential,
 };

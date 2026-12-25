@@ -10,13 +10,15 @@ use reallyme_credential_claims::{
 };
 use reallyme_credential_status::StatusPurpose;
 use reallyme_crypto::sha2::digest as sha2_256_digest;
-use reallyme_trust_x509::{parse_cert_der, parse_subject_public_key_info_der};
+use reallyme_trust_x509::parse_cert_der;
+#[cfg(any(feature = "native", feature = "wasm"))]
+use reallyme_trust_x509::parse_subject_public_key_info_der;
 
 use super::bind_x509_issuer_key;
 use crate::{
     AssuranceLevel, CredentialEnvelope, CredentialError, CredentialInvalidReason, CredentialKind,
-    CredentialSignatureReason, CredentialStatus, CredentialSubject, CredentialSubjectIdentifier,
-    HolderBinding, IssuerIdentifier, X509SubjectReference,
+    CredentialStatus, CredentialSubject, CredentialSubjectIdentifier, HolderBinding,
+    IssuerIdentifier, X509SubjectReference,
 };
 
 // Keep the public certificate fixtures in this crate so its packaged tests are self-contained.
@@ -100,6 +102,7 @@ fn certificate_digest(certificate: &[u8]) -> IssuerIdentifier {
     IssuerIdentifier::X509Subject(X509SubjectReference::CertificateSha256(digest))
 }
 
+#[cfg(any(feature = "native", feature = "wasm"))]
 #[test]
 fn binds_the_leaf_certificate_key_for_every_x509_issuer_identifier() {
     let parsed = parse_cert_der(LEAF).expect("fixture certificate");
@@ -122,6 +125,7 @@ fn binds_the_leaf_certificate_key_for_every_x509_issuer_identifier() {
     }
 }
 
+#[cfg(any(feature = "native", feature = "wasm"))]
 #[test]
 fn rejects_a_key_that_is_not_referenced_by_certificate() {
     let mut key = issuer_key(LEAF, vec![LEAF.to_vec()]);
@@ -134,6 +138,7 @@ fn rejects_a_key_that_is_not_referenced_by_certificate() {
     ));
 }
 
+#[cfg(any(feature = "native", feature = "wasm"))]
 #[test]
 fn rejects_a_path_that_does_not_start_with_the_leaf() {
     assert!(matches!(
@@ -152,6 +157,7 @@ fn rejects_a_path_that_does_not_start_with_the_leaf() {
     }
 }
 
+#[cfg(any(feature = "native", feature = "wasm"))]
 #[test]
 fn rejects_a_certificate_for_a_different_issuer() {
     for reference in [
@@ -164,7 +170,7 @@ fn rejects_a_certificate_for_a_different_issuer() {
         assert!(matches!(
             bind_x509_issuer_key(&envelope(reference, issuer_key(LEAF, vec![LEAF.to_vec()]))),
             Err(CredentialError::Signature(
-                CredentialSignatureReason::VerificationMethodMismatch
+                crate::CredentialSignatureReason::VerificationMethodMismatch
             ))
         ));
     }
@@ -209,6 +215,7 @@ fn check(
         .expect("reported check")
 }
 
+#[cfg(any(feature = "native", feature = "wasm"))]
 #[test]
 fn an_untrusted_issuer_path_denies_the_credential() {
     let result = validate(
@@ -231,6 +238,7 @@ fn an_untrusted_issuer_path_denies_the_credential() {
     }
 }
 
+#[cfg(any(feature = "native", feature = "wasm"))]
 #[test]
 fn a_trusted_path_does_not_mask_an_invalid_signature() {
     let result = validate(
@@ -251,6 +259,7 @@ fn a_trusted_path_does_not_mask_an_invalid_signature() {
     assert_eq!(result.decision, crate::CredentialDecision::Deny);
 }
 
+#[cfg(any(feature = "native", feature = "wasm"))]
 #[test]
 fn x509_issuer_assurance_requires_both_the_bound_leaf_and_path_validation() {
     let identifier = certificate_digest(LEAF);
@@ -292,6 +301,7 @@ fn x509_issuer_assurance_requires_both_the_bound_leaf_and_path_validation() {
     assert_eq!(chain.code, crate::CredentialCheckCode::UntrustedIssuer);
 }
 
+#[cfg(any(feature = "native", feature = "wasm"))]
 #[test]
 fn an_unbound_issuer_key_fails_the_certificate_chain_even_when_trusted() {
     let result = validate(
@@ -307,6 +317,7 @@ fn an_unbound_issuer_key_fails_the_certificate_chain_even_when_trusted() {
     assert_eq!(result.decision, crate::CredentialDecision::Deny);
 }
 
+#[cfg(any(feature = "native", feature = "wasm"))]
 #[test]
 fn indeterminate_trust_never_allows() {
     let result = validate(
@@ -321,4 +332,27 @@ fn indeterminate_trust_never_allows() {
         crate::CredentialCheckOutcome::Indeterminate
     );
     assert_ne!(result.decision, crate::CredentialDecision::Allow);
+}
+
+// Without a provider the P-256 point cannot be validated. An external trust
+// decision must never substitute for that check, even for a matching leaf.
+#[cfg(not(any(feature = "native", feature = "wasm")))]
+#[test]
+fn trusted_path_cannot_bypass_unavailable_p256_validation() {
+    let credential = envelope(
+        certificate_digest(LEAF),
+        issuer_key(LEAF, vec![LEAF.to_vec()]),
+    );
+    assert!(matches!(
+        bind_x509_issuer_key(&credential),
+        Err(CredentialError::InvalidInput(
+            CredentialInvalidReason::InvalidIssuerSignature
+        ))
+    ));
+    let result = validate(credential, crate::X509IssuerTrust::Trusted);
+    assert!(!result.valid);
+    assert_eq!(result.decision, crate::CredentialDecision::Deny);
+    let reported = check(&result, crate::CredentialCheckName::CertificateChain);
+    assert_eq!(reported.outcome, crate::CredentialCheckOutcome::Fail);
+    assert_eq!(reported.code, crate::CredentialCheckCode::InvalidCredential);
 }

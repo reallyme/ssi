@@ -158,6 +158,7 @@ where
     Ok(output)
 }
 
+#[cfg(any(feature = "native", feature = "wasm"))]
 pub(crate) fn require_boolean(value: &StrictValue) -> Result<(), RegistrationError> {
     match value.kind.as_ref() {
         Some(Kind::BooleanValue(_)) => Ok(()),

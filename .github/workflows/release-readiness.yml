@@ -16,7 +16,8 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Allow a clean tool build and isolated compiler checks across feature profiles.
+    timeout-minutes: 60
     outputs:
       verified_sha: ${{ steps.verified.outputs.sha }}
     steps:
@@ -30,7 +31,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: b5409a42ea3919d567deb8ae7d362b10954238ca
+          ref: 18a896ab0af18cb08aaa55748a8a7657881c4f09
           path: .release-readiness
           persist-credentials: false
 
@@ -43,6 +44,7 @@ jobs:
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: 1.100.1
+          targets: wasm32-unknown-unknown
 
       - name: Install pinned analysis tools
         working-directory: .release-readiness

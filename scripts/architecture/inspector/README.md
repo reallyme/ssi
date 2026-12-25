@@ -5,7 +5,12 @@ checks. It belongs to a standalone Cargo workspace so parser dependencies and CI
 metadata models cannot enter the identity runtime or published package graph.
 Dependencies are pinned in its own manifest and lockfile.
 
-Run the regression suite through the Node entrypoint:
+The Node entrypoint needs Buf (CI pins 1.75.0). It builds the isolated
+`ssi.inspection.v1` descriptor from `crates/proto/tools/inspection` once per
+process. Both the submitted inventory and the returned facts must match that
+schema before policy evaluation. File counts and ordering are checked separately.
+
+Run the regression suite through the Node entrypoint.
 
 ```sh
 node --test scripts/architecture/tests/*.test.mjs

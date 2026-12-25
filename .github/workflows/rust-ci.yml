@@ -372,7 +372,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: b5409a42ea3919d567deb8ae7d362b10954238ca
+          ref: 18a896ab0af18cb08aaa55748a8a7657881c4f09
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
@@ -483,6 +483,14 @@ jobs:
         working-directory: reallyme/ssi
         run: cargo check --locked --workspace --no-default-features --features native
 
+      # Workspace feature unification can hide an accidental provider dependency.
+      - name: Test issuer checks, status and disclosure policy without providers
+        working-directory: reallyme/ssi
+        run: |
+          cargo test --locked --no-default-features --lib -p reallyme-credential
+          cargo test --locked --no-default-features --lib -p reallyme-credential-status
+          cargo test --locked --no-default-features --lib -p reallyme-vp-policy
+
       - name: Test the mdoc profile export without crypto features
         working-directory: reallyme/ssi
         run: cargo test --locked -p reallyme-mdoc --no-default-features --test passport_issuer_profile_tests
@@ -569,6 +577,13 @@ jobs:
         run: >-
           cargo test --locked -p reallyme-sd-jwt --test jose_algorithm_tests
           --no-default-features --features wasm --target wasm32-unknown-unknown
+
+      - name: Install Buf
+        uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
+        with:
+          version: 1.75.0
+          setup_only: true
+          pr_comment: false
 
       - name: Build architecture syntax inspector
         working-directory: reallyme/ssi

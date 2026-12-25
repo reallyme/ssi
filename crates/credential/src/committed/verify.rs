@@ -13,7 +13,7 @@ use crypto_dispatch::verify as dispatch_verify;
 use crate::committed::{
     canonical::canonical_credential_bytes,
     error::VcError,
-    issue::{
+    limits::{
         MAX_COMMITMENT_CLAIMS, MAX_COMMITMENT_SALT_BYTES, MAX_COMMITMENT_VALUE_BYTES,
         MIN_COMMITMENT_SALT_BYTES,
     },

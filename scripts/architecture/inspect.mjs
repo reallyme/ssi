@@ -6,6 +6,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { decodeFacts, encodeInventory, inspectionFailure } from "./inspection-contract.mjs";
 
 const MAX_ARCHITECTURE_SOURCE_BYTES = 262_144;
 
@@ -45,18 +46,16 @@ export function repositoryFiles(root) {
 export function inspectSyntax(root, rust, manifests) {
   const result = spawnSync("cargo", ["run", "--quiet", "--locked", "--manifest-path", resolve(root, "scripts/architecture/inspector/Cargo.toml")], {
     cwd: root,
-    input: JSON.stringify({ rust, manifests, rustCount: rust.length, manifestCount: manifests.length }),
+    input: encodeInventory(rust, manifests),
     maxBuffer: 128 * 1024 * 1024,
     timeout: 120_000,
   });
   if (result.error || result.status !== 0) {
-    throw new TypeError(`architecture syntax inspection failed: ${result.stderr.toString("utf8").trim()}`);
+    throw inspectionFailure(result.stderr);
   }
-  const facts = JSON.parse(result.stdout.toString("utf8"));
-  // ProtoJSON omits empty lists and implicit defaults. Require an exact
-  // one-to-one response before restoring the defaults used by policy checks.
+  const facts = decodeFacts(result.stdout);
+  // Schema validity alone cannot detect omitted, duplicated or reordered files.
   for (const [key, inputs] of [["rust", rust], ["manifests", manifests]]) {
-    if (!Object.hasOwn(facts, key)) facts[key] = [];
     const rows = facts[key];
     if (!Array.isArray(rows) || rows.length !== inputs.length ||
         rows.some((row, index) => row.path !== inputs[index].path)) {
@@ -64,37 +63,26 @@ export function inspectSyntax(root, rust, manifests) {
     }
   }
   for (const file of facts.rust) {
-    file.uses ??= [];
-    file.paths ??= [];
-    file.observations ??= [];
-    for (const entry of file.uses) entry.scope ??= "";
     for (const entry of file.paths) restoreLocation(entry);
     for (const entry of file.observations) {
       restoreLocation(entry);
-      if (typeof entry.rule !== "string" || !/^RULE_[A-Z_]+$/u.test(entry.rule) ||
-          entry.rule === "RULE_UNSPECIFIED") throw new TypeError("invalid inspection rule");
       entry.rule = entry.rule.slice("RULE_".length).toLowerCase().replaceAll("_", "-");
-      entry.tokens ??= "";
-      entry.detail ??= [];
     }
   }
   for (const manifest of facts.manifests) {
     manifest.name ??= null;
-    manifest.dependencies ??= [];
     // Adapter fingerprints include the original declaration field order.
     manifest.dependencies = manifest.dependencies.map((dependency) => ({
       definition: dependency.definition, alias: dependency.alias, package: dependency.package,
       kind: dependency.kind, target: dependency.target ?? null,
-      workspace: dependency.workspace ?? false, path: dependency.path ?? null,
+      workspace: dependency.workspace, path: dependency.path ?? null,
     }));
   }
   return facts;
 }
 
 function restoreLocation(entry) {
-  entry.symbol ??= "";
-  entry.test_only = entry.testOnly ?? false;
-  entry.line ??= 0;
+  entry.test_only = entry.testOnly;
 }
 
 export function isAuthoredRust(path) {

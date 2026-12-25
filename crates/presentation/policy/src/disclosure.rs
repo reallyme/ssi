@@ -11,7 +11,7 @@ use identity_presentation_vp_core::model::{
 use crate::error::VpPolicyError;
 use crate::evaluate::MAX_POLICY_DISCLOSURES;
 use identity_credential_claims_core::MAX_CLAIM_PATH_BYTES;
-use reallyme_credential::committed::issue::MAX_COMMITMENT_CLAIMS;
+use reallyme_credential::committed::limits::MAX_COMMITMENT_CLAIMS;
 
 pub(crate) fn validate_presentation_freshness(
     presentation: &Presentation,
