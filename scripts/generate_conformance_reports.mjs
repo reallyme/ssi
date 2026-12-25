@@ -14,7 +14,9 @@ import {
 } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseReleaseEvidence, readReleaseEvidence } from "./read_release_evidence.mjs";
+import { readReleaseEvidence } from "./read_release_evidence.mjs";
+import { evidenceBytes, parseReleaseEvidence } from "./release_evidence_contract.mjs";
+import { isDeepStrictEqual } from "node:util";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -141,7 +143,7 @@ for (const file of requirementFiles) {
 
 let upstreamExecutionResults;
 try {
-  upstreamExecutionResults = parseReleaseEvidence(readReleaseEvidence(upstreamResultsPath, 2 * 1024 * 1024));
+  upstreamExecutionResults = parseReleaseEvidence("UpstreamResults", readReleaseEvidence(upstreamResultsPath, 2 * 1024 * 1024));
 } catch {
   fail("upstream conformance result is not valid JSON");
 }
@@ -179,7 +181,7 @@ for (const result of upstreamExecutionResults.results) {
     result.package !== expected.package ||
     result.version !== expected.version ||
     result.cargo_checksum !== expected.cargo_checksum ||
-    JSON.stringify(result.command) !== JSON.stringify(expected.command) ||
+    !isDeepStrictEqual(result.command, expected.command) ||
     !Array.isArray(result.mapped_tests) ||
     result.mapped_tests.length !== expectedTests.get(expected.id).size
   ) {
@@ -525,7 +527,7 @@ mkdirSync(reportsDir, { recursive: true });
 const reports = [];
 for (const definition of reportDefinitions) {
   const report = buildReport(definition);
-  const contents = `${JSON.stringify(report, null, 2)}\n`;
+  const contents = evidenceBytes("ConformanceReport", report);
   const filename = `${definition.name}.json`;
   writeFileSync(
     resolve(reportsDir, filename),
@@ -563,7 +565,7 @@ const bundle = {
 };
 writeFileSync(
   resolve(reportsDir, "manifest.json"),
-  `${JSON.stringify(bundle, null, 2)}\n`,
+  evidenceBytes("ConformanceBundle", bundle),
 );
 
 console.log(`generated ${reports.length} conformance reports and one bundle manifest`);

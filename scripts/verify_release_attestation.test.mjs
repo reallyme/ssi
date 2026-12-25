@@ -263,6 +263,7 @@ test("the actual preflight writer binds the reviewed manifest and refuses to ove
   const write = (digest) => spawnSync(process.execPath, [writer], {
     cwd,
     env: {
+      PATH: process.env.PATH,
       GITHUB_REPOSITORY: expected.repository,
       GITHUB_RUN_ID: String(expected.runId),
       GITHUB_RUN_ATTEMPT: "1",

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -54,6 +55,8 @@ function runFixture({ mode = "publish", scenario = "success", requirement = "^0.
   const directory = mkdtempSync(join(tmpdir(), "ssi-publish-test-"));
   try {
     const callsPath = join(directory, "calls.json");
+    const outputPath = join(directory, "job-output");
+    writeFileSync(outputPath, "");
     const ledgerPath = join(directory, "publication-ledger.json");
     const reviewedArchiveDirectory = join(directory, "reviewed-crates");
     if (mode === "publish") {
@@ -91,7 +94,9 @@ Atomics.wait = (_array, _index, _value, delay) => {
   writeFileSync(${JSON.stringify(callsPath)}, JSON.stringify(calls));
   return "timed-out";
 };
-childProcess.spawnSync = (command, args) => {
+const spawn = childProcess.spawnSync;
+childProcess.spawnSync = (command, args, options) => {
+  if (command === "buf" && args[0] === "build") return spawn(command, args, options);
   calls.push([command, ...args]);
   writeFileSync(${JSON.stringify(callsPath)}, JSON.stringify(calls));
   const ok = { status: 0, stdout: "", stderr: "" };
@@ -257,6 +262,7 @@ syncBuiltinESMExports();
       timeout: 10_000,
       env: {
         ...process.env,
+        GITHUB_OUTPUT: outputPath,
         PUBLICATION_LEDGER_PATH: ledgerPath,
         RELEASE_SHA: "0123456789abcdef0123456789abcdef01234567",
         RELEASE_VERSION: version,
@@ -265,6 +271,13 @@ syncBuiltinESMExports();
     });
     assert.equal(result.error, undefined);
     const ledger = mode === "publish" ? JSON.parse(readFileSync(ledgerPath, "utf8")) : null;
+    const output = readFileSync(outputPath, "utf8");
+    if (ledger?.state === "completed") {
+      const digest = createHash("sha256").update(readFileSync(ledgerPath)).digest("hex");
+      assert.equal(output, `ledger_sha256=${digest}\n`);
+    } else {
+      assert.equal(output, "");
+    }
     return { ...result, calls: JSON.parse(readFileSync(callsPath, "utf8")), ledger };
   } finally {
     rmSync(directory, { recursive: true, force: true });

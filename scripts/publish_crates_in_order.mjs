@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { evidenceBytes } from "./release_evidence_contract.mjs";
 import { archiveDependencyFailures } from "./public_release_graph_core.mjs";
 import { loadReusePolicy, prepareReusedArchive, ReusedArchiveError } from "./reused_crate_archives.mjs";
 
@@ -733,7 +734,7 @@ function publishPackage(pkg) {
       process.exit(1);
     }
     verifyPublishedPackageMatches(pkg, checksum);
-    return "verified_existing";
+    return { state: "verified_existing", checksum };
   }
   // Rebuild and compare before invoking `cargo publish`: detecting a mismatch
   // after Cargo uploads would be an audit signal, not a release control.
@@ -751,14 +752,14 @@ function publishPackage(pkg) {
 
     if (result.status === 0) {
       verifyPublishedPackageMatches(pkg, reviewedChecksum);
-      return "published";
+      return { state: "published", checksum: reviewedChecksum };
     }
 
     const combined = `${result.stdout}\n${result.stderr}`;
     if (combined.includes("already uploaded") || combined.includes("already exists")) {
       verifyPublishedPackageMatches(pkg, reviewedChecksum);
       console.log(`${pkg.name} ${pkg.version} is already published; continuing.`);
-      return "verified_existing";
+      return { state: "verified_existing", checksum: reviewedChecksum };
     }
 
     const lowerCombined = combined.toLowerCase();
@@ -821,18 +822,15 @@ function writePublicationLedger() {
   const parent = path.dirname(publicationLedgerPath);
   fs.mkdirSync(parent, { recursive: true });
   const temporaryPath = `${publicationLedgerPath}.tmp`;
-  fs.writeFileSync(temporaryPath, `${JSON.stringify(publicationLedger, null, 2)}\n`, {
-    mode: 0o600,
-  });
+  const bytes = evidenceBytes("PublicationLedger", publicationLedger);
+  fs.writeFileSync(temporaryPath, bytes, { mode: 0o600, flag: "wx" });
   fs.renameSync(temporaryPath, publicationLedgerPath);
-}
-
-function archiveSha256(pkg) {
-  const archive = path.join(packageDirectory, `${pkg.name}-${pkg.version}.crate`);
-  if (!fs.existsSync(archive)) {
-    return null;
+  // Preserve partial recovery records, but only a complete publication may
+  // supply the digest used to authorize the final release attachment.
+  if (publicationLedger.state === "completed" && process.env.GITHUB_OUTPUT) {
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, `ledger_sha256=${digest}\n`);
   }
-  return createHash("sha256").update(fs.readFileSync(archive)).digest("hex");
 }
 
 function packageForPublishedComparison(pkg) {
@@ -949,16 +947,18 @@ for (const pkg of ordered) {
   }
 
   const ledgerEntry = publicationLedger.crates.find((entry) => entry.name === pkg.name);
-  if (ledgerEntry !== undefined) {
-    ledgerEntry.state = "attempting";
-    writePublicationLedger();
+  if (!ledgerEntry) {
+    console.error("publication ledger is missing a reviewed crate");
+    process.exit(1);
   }
-  const publishState = publishPackage(pkg);
-  if (ledgerEntry !== undefined) {
-    ledgerEntry.state = publishState;
-    ledgerEntry.archive_sha256 = archiveSha256(pkg);
-    writePublicationLedger();
-  }
+  ledgerEntry.state = "attempting";
+  writePublicationLedger();
+  const published = publishPackage(pkg);
+  ledgerEntry.state = published.state;
+  // Use the digest checked against both preflight and the registry. Cargo may
+  // rewrite its local archive while publishing or retrying the upload.
+  ledgerEntry.archive_sha256 = published.checksum;
+  writePublicationLedger();
 }
 
 if (mode === MODE_PUBLISH) {

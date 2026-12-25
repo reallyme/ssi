@@ -372,7 +372,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 899ac28e2cdcd1f2f250f3a0bb985392acac82f8
+          ref: 8217e3fe5a48a18d0653a5d341822d2d6b7ab772
           path: reallyme/ssi/.release-readiness
           persist-credentials: false
 
@@ -406,6 +406,13 @@ jobs:
           sh scripts/install-xmlsec-linux.sh "${RUNNER_TEMP}/xmlsec"
           echo "PKG_CONFIG_PATH=${RUNNER_TEMP}/xmlsec/lib/pkgconfig" >> "${GITHUB_ENV}"
           echo "LD_LIBRARY_PATH=${RUNNER_TEMP}/xmlsec/lib" >> "${GITHUB_ENV}"
+
+      - name: Install Buf
+        uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
+        with:
+          version: 1.75.0
+          setup_only: true
+          pr_comment: false
 
       - name: Check conformance requirement coverage
         working-directory: reallyme/ssi
@@ -577,13 +584,6 @@ jobs:
         run: >-
           cargo test --locked -p reallyme-sd-jwt --test jose_algorithm_tests
           --no-default-features --features wasm --target wasm32-unknown-unknown
-
-      - name: Install Buf
-        uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
-        with:
-          version: 1.75.0
-          setup_only: true
-          pr_comment: false
 
       - name: Build architecture syntax inspector
         working-directory: reallyme/ssi

@@ -7,6 +7,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { evidenceBytes } from "./release_evidence_contract.mjs";
 import { upstreamTestNames } from "./upstream_test_names.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -231,15 +232,11 @@ if (outputPath !== null) {
   mkdirSync(dirname(outputPath), { recursive: true });
   writeFileSync(
     outputPath,
-    `${JSON.stringify(
-      {
-        schema: "reallyme.identity.conformance.upstream-results.v1",
-        repository: { name: "reallyme/ssi", commit: repositoryCommit },
-        results,
-      },
-      null,
-      2,
-    )}\n`,
+    evidenceBytes("UpstreamResults", {
+      schema: "reallyme.identity.conformance.upstream-results.v1",
+      repository: { name: "reallyme/ssi", commit: repositoryCommit },
+      results,
+    }),
   );
 }
 

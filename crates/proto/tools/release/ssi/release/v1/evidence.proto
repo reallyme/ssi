@@ -1,0 +1,225 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package ssi.release.v1;
+
+// Private descriptors for existing release artifacts. Their signed JSON bytes
+// retain explicit false values, zeroes, empty lists and the original key order.
+// The numeric IDs are bounded by the safe integer range of the CI runtime.
+message CratesPreflight {
+  string schema = 1;
+  string repository = 2;
+  string workflow = 3;
+  uint64 run_id = 4 [json_name = "run_id"];
+  uint32 run_attempt = 5 [json_name = "run_attempt"];
+  uint64 rust_ci_run_id = 6 [json_name = "rust_ci_run_id"];
+  string release_sha = 7 [json_name = "release_sha"];
+  string version = 8;
+  string conformance_manifest_sha256 = 9 [json_name = "conformance_manifest_sha256"];
+}
+
+message PublicationLedger {
+  string schema = 1;
+  string repository = 2;
+  string source_commit = 3 [json_name = "source_commit"];
+  string release_version = 4 [json_name = "release_version"];
+  string state = 5;
+  repeated PublishedCrate crates = 6;
+}
+
+message PublishedCrate {
+  string name = 1;
+  string version = 2;
+  uint32 publish_order = 3 [json_name = "publish_order"];
+  string state = 4;
+  // Pending and attempting entries carry an explicit JSON null.
+  optional string archive_sha256 = 5 [json_name = "archive_sha256"];
+  string source_commit = 6 [json_name = "source_commit"];
+}
+
+message UpstreamResults {
+  string schema = 1;
+  SourceRepository repository = 2;
+  repeated ExecutionResult results = 3;
+}
+
+message SourceRepository {
+  string name = 1;
+  string commit = 2;
+}
+
+message ExecutionResult {
+  string id = 1;
+  string repository = 2;
+  string source_commit = 3 [json_name = "source_commit"];
+  string package = 4;
+  string version = 5;
+  string cargo_checksum = 6 [json_name = "cargo_checksum"];
+  repeated string command = 7;
+  string status = 8;
+  repeated MappedTest mapped_tests = 9 [json_name = "mapped_tests"];
+}
+
+message MappedTest {
+  string name = 1;
+  string source = 2;
+  string test_binary = 3 [json_name = "test_binary"];
+  repeated TestRequirement requirements = 4;
+}
+
+message TestRequirement {
+  string requirement = 1;
+  string polarity = 2;
+}
+
+message ConformanceBundle {
+  string schema = 1;
+  string classification = 2;
+  bool contains_runtime_data = 3 [json_name = "contains_runtime_data"];
+  string generated_at = 4 [json_name = "generated_at"];
+  Release release = 5;
+  BundleRepository repository = 6;
+  BundleDependencies dependencies = 7;
+  repeated ReportFile reports = 8;
+}
+
+message Release {
+  string version = 1;
+}
+
+message BundleRepository {
+  string name = 1;
+  string url = 2;
+  string commit = 3;
+  bool dirty = 4;
+}
+
+message BundleDependencies {
+  CryptoDependency crypto = 1 [json_name = "reallyme/crypto"];
+}
+
+message CryptoDependency {
+  string source = 1;
+  string package = 2;
+  string version = 3;
+  string cargo_lock_sha256 = 4 [json_name = "cargo_lock_sha256"];
+}
+
+message ReportFile {
+  string path = 1;
+  string sha256 = 2;
+}
+
+message ConformanceReport {
+  string schema = 1;
+  string generated_at = 2 [json_name = "generated_at"];
+  Release release = 3;
+  ReportRepository repository = 4;
+  ReportDependencies dependencies = 5;
+  repeated string specification_sources = 6 [json_name = "specification_sources"];
+  repeated string enabled_formats = 7 [json_name = "enabled_formats"];
+  repeated string enabled_algorithms = 8 [json_name = "enabled_algorithms"];
+  Requirements requirements = 9;
+  repeated Concept concepts = 10;
+  repeated string positive_tests = 11 [json_name = "positive_tests"];
+  repeated string negative_tests = 12 [json_name = "negative_tests"];
+  repeated UpstreamVector upstream_vectors = 13 [json_name = "upstream_vectors"];
+  repeated ExecutionResult upstream_execution_results = 14 [json_name = "upstream_execution_results"];
+  repeated VectorSuite conformance_vectors = 15 [json_name = "conformance_vectors"];
+  FuzzStatus fuzz_status = 16 [json_name = "fuzz_status"];
+  string mutation_status = 17 [json_name = "mutation_status"];
+  repeated Exclusion unsupported_features = 18 [json_name = "unsupported_features"];
+  Statements statements = 19;
+}
+
+message ReportRepository {
+  string name = 1;
+  string commit = 2;
+  bool dirty = 3;
+}
+
+message ReportDependencies {
+  CryptoDependency crypto = 1 [json_name = "reallyme/crypto"];
+  RegistryDependency jose = 2 [json_name = "reallyme-jose"];
+  RegistryDependency cose = 3 [json_name = "reallyme-cose"];
+}
+
+message RegistryDependency {
+  string source = 1;
+  string version = 2;
+}
+
+message Requirements {
+  repeated string files = 1;
+  uint32 applicable = 2;
+  uint32 exclusions = 3;
+  repeated string ids = 4;
+}
+
+message Concept {
+  string id = 1;
+  string mapping_status = 2 [json_name = "mapping_status"];
+  string publishing_role = 3 [json_name = "publishing_role"];
+  string publishing_package = 4 [json_name = "publishing_package"];
+  bool publish_ready = 5 [json_name = "publish_ready"];
+  bool release_blocker = 6 [json_name = "release_blocker"];
+}
+
+message UpstreamVector {
+  string source = 1;
+  string path = 2;
+  oneof origin {
+    Execution execution = 3;
+    string local_equivalent = 4 [json_name = "local_equivalent"];
+  }
+  string notes = 5;
+  // Only local equivalents may omit the list of mapped tests.
+  repeated string test_names = 6 [json_name = "test_names"];
+}
+
+message Execution {
+  string id = 1;
+  string repository = 2;
+  string source_commit = 3 [json_name = "source_commit"];
+  string package = 4;
+  string version = 5;
+  string cargo_checksum = 6 [json_name = "cargo_checksum"];
+  string crate_path = 7 [json_name = "crate_path"];
+  repeated string test_binaries = 8 [json_name = "test_binaries"];
+  repeated string command = 9;
+}
+
+message VectorSuite {
+  string id = 1;
+  string source = 2;
+  string path = 3;
+  uint32 case_count = 4 [json_name = "case_count"];
+}
+
+message FuzzStatus {
+  string status = 1;
+  repeated FuzzTarget targets = 2;
+}
+
+message FuzzTarget {
+  string id = 1;
+  string path = 2;
+  repeated string concepts = 3;
+}
+
+message Exclusion {
+  string id = 1;
+  string feature = 2;
+  string reason = 3;
+}
+
+message Statements {
+  string local_format_validation_tests = 1 [json_name = "local_format_validation_tests"];
+  string normative_requirement_tests = 2 [json_name = "normative_requirement_tests"];
+  string upstream_vectors = 3 [json_name = "upstream_vectors"];
+  string eudi_interop_fixtures = 4 [json_name = "eudi_interop_fixtures"];
+  string formal_certification = 5 [json_name = "formal_certification"];
+}

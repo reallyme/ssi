@@ -77,7 +77,11 @@ test("release archive verification requires the complete approved public set", (
   const count = /test "\$archive_count" -eq ([0-9]+)/u.exec(workflow);
   assert.ok(count);
   assert.equal(Number(count[1]), publicPackages.length);
-  assert.match(workflow, /for \(const crate of ledger\.crates\)/u);
+  assert.ok(workflow.includes("node scripts/verify_publication_ledger.mjs --summary"));
+  assert.ok(workflow.includes("node reallyme/ssi/scripts/verify_publication_ledger.mjs"));
+  const verifier = readFileSync(new URL("scripts/verify_publication_ledger.mjs", root), "utf8");
+  assert.match(verifier, /for \(const crate of ledger\.crates\)/u);
+  assert.equal(Number(/ledger\.crates\.length !== (\d+)/u.exec(verifier)?.[1]), publicPackages.length);
 });
 
 test("the current release packages the full approved set from source", () => {

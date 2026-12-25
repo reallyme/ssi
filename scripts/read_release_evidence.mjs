@@ -24,17 +24,3 @@ export function readReleaseEvidence(path, limit) {
     closeSync(fd);
   }
 }
-
-// Both SSI evidence writers emit two-space JSON and a final newline. Check
-// the original bytes before trusting any fields. A decoder that discarded
-// duplicate names or rounded an integer cannot reproduce that representation.
-export function parseReleaseEvidence(bytes) {
-  if (bytes === null) return null;
-  try {
-    const value = JSON.parse(bytes);
-    return bytes.equals(Buffer.from(`${JSON.stringify(value, null, 2)}\n`)) ? value : null;
-  } catch {
-    // Syntax errors can contain fragments of the input.
-    return null;
-  }
-}

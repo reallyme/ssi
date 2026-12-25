@@ -5,7 +5,8 @@
 import { createHash } from "node:crypto";
 import { lstatSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { parseReleaseEvidence, readReleaseEvidence } from "./read_release_evidence.mjs";
+import { readReleaseEvidence } from "./read_release_evidence.mjs";
+import { parseReleaseEvidence } from "./release_evidence_contract.mjs";
 
 const manifestName = "manifest.json";
 const maximumFileBytes = 8 * 1024 * 1024;
@@ -34,7 +35,7 @@ function inspectBundle(directory, commit, version) {
     record.release?.version === version;
 
   const manifestBytes = readMember(manifestName);
-  const manifest = parseReleaseEvidence(manifestBytes);
+  const manifest = parseReleaseEvidence("ConformanceBundle", manifestBytes);
   if (!identifiesSource(manifest) || manifest.schema !== "reallyme.ssi.conformance.bundle.v1" ||
       manifest.classification !== "public" || manifest.contains_runtime_data !== false ||
       !Array.isArray(manifest.reports) || manifest.reports.length !== members.size) return false;
@@ -43,7 +44,7 @@ function inspectBundle(directory, commit, version) {
     if (typeof entry?.path !== "string" || !members.delete(entry.path)) return false;
     const bytes = readMember(entry.path);
     if (!bytes || entry.sha256 !== createHash("sha256").update(bytes).digest("hex")) return false;
-    const report = parseReleaseEvidence(bytes);
+    const report = parseReleaseEvidence("ConformanceReport", bytes);
     if (!identifiesSource(report) || report.schema !== "reallyme.identity.conformance.report.v2") return false;
   }
   return members.size === 0 && createHash("sha256").update(manifestBytes).digest("hex");

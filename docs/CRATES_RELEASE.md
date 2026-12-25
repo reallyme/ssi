@@ -74,6 +74,14 @@ runner checks the digest independently and writes the generator plan to
 and coordinate any digest change with the runner before updating both SSI
 pins. The SDK interoperability job still requires the full checkout.
 
+The private [evidence schema](../crates/proto/tools/release/ssi/release/v1/evidence.proto)
+defines the upstream results, reports, bundle manifest, preflight receipt
+and publication ledger. Those commands need Buf 1.75.0 on PATH. They build
+the descriptor locally and preserve the existing JSON names, numeric run IDs,
+explicit defaults, key order and final newline. A schema change requires
+review of both writer and reader plus the independent byte comparisons.
+These tooling messages are excluded from the published Rust bindings.
+
 For offline compiler analysis, a trusted maintainer reviews the registry
 sources and checksums in each workspace lock. Configure the protected
 `RELEASE_READINESS_CI_CARGO_LOCKS` variable as a JSON object mapping
@@ -89,6 +97,11 @@ full source SHA. The summary also lists both values for manual dispatch of
 Publication verifies that both values match the workflow head and reviewed
 preflight. It verifies provenance for every reviewed archive, checks the approved
 package set and order again, and publishes each dependency before its consumers.
+Only a completed publication emits a ledger digest. The summary and final
+release both check that digest against the ledger and verify the crate count,
+names, publication order and completion states. Incomplete ledgers remain
+available as recovery evidence.
+
 The publisher includes optional, build, and versioned development dependencies
 when ordering packages. A failed upload stops publication before dependent packages proceed.
 The release summary lists every package from the publication ledger.

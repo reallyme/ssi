@@ -63,3 +63,13 @@ test("subprocess output cannot inject source or additional diagnostics", () => {
     "architecture inspection failed: invalid TOML at input index private-marker",
   ]) assert.equal(inspectionFailure(Buffer.from(stderr)).message, "architecture syntax inspection failed");
 });
+
+test("source inventory rejects hidden serialization hooks and accessors without calling them", () => {
+  let called = false;
+  const hook = () => { called = true; return ""; };
+  const source = { path: "lib.rs", source: "mod checked;" };
+  const hidden = Object.defineProperty({ ...source }, "toJSON", { value: hook });
+  const getter = Object.defineProperty({ ...source }, "source", { get: hook });
+  for (const value of [hidden, getter]) assert.throws(() => encodeInventory([value], []), invalid);
+  assert.equal(called, false);
+});

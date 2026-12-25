@@ -11,7 +11,8 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { parseReleaseEvidence, readReleaseEvidence } from "./read_release_evidence.mjs";
+import { readReleaseEvidence } from "./read_release_evidence.mjs";
+import { parseReleaseEvidence } from "./release_evidence_contract.mjs";
 
 const script = fileURLToPath(new URL("./verify_conformance_bundle.mjs", import.meta.url));
 
@@ -22,7 +23,22 @@ test("accepts only the exact manifest members for the reviewed source", (t) => {
   const version = "0.9.0";
   const identity = { release: { version }, repository: { name: "reallyme/ssi", commit, dirty: false } };
   const encode = (value) => `${JSON.stringify(value, null, 2)}\n`;
-  const report = encode({ ...identity, schema: "reallyme.identity.conformance.report.v2" });
+  const generated_at = "2026-01-01T00:00:00.000Z";
+  const crypto = { source: "crates.io", package: "reallyme-crypto", version, cargo_lock_sha256: "a".repeat(64) };
+  const registry = { source: "crates.io", version };
+  const report = encode({
+    ...identity, schema: "reallyme.identity.conformance.report.v2", generated_at,
+    dependencies: { "reallyme/crypto": crypto, "reallyme-jose": registry, "reallyme-cose": registry },
+    specification_sources: [], enabled_formats: [], enabled_algorithms: [],
+    requirements: { files: [], applicable: 0, exclusions: 0, ids: [] }, concepts: [],
+    positive_tests: [], negative_tests: [], upstream_vectors: [], upstream_execution_results: [],
+    conformance_vectors: [], fuzz_status: { status: "test", targets: [] }, mutation_status: "test",
+    unsupported_features: [], statements: {
+      local_format_validation_tests: "mapped", normative_requirement_tests: "partially-mapped",
+      upstream_vectors: "mapped-where-available", eudi_interop_fixtures: "not-certified",
+      formal_certification: "not-claimed",
+    },
+  });
   const write = (file, text) => writeFileSync(join(directory, file), text);
   const names = [
     "identity-core", "jose", "cose", "compression", "did-data-integrity", "keys",
@@ -36,6 +52,8 @@ test("accepts only the exact manifest members for the reviewed source", (t) => {
   const bundle = (members) => encode({
     ...identity,
     schema: "reallyme.ssi.conformance.bundle.v1",
+    repository: { ...identity.repository, url: "https://github.com/reallyme/ssi" },
+    dependencies: { "reallyme/crypto": crypto }, generated_at,
     classification: "public",
     contains_runtime_data: false,
     reports: members,
@@ -102,11 +120,16 @@ test("evidence reads reject replacement links, empty files and oversized records
 });
 
 test("upstream evidence cannot hide a failed execution in a duplicate status", () => {
-  const valid = { status: "passed" };
+  const valid = {
+    schema: "reallyme.identity.conformance.upstream-results.v1",
+    repository: { name: "reallyme/ssi", commit: "a".repeat(40) },
+    results: [{ id: "suite", repository: "source", source_commit: "b".repeat(40), package: "fixture",
+      version: "1.0.0", cargo_checksum: "c".repeat(64), command: [], status: "passed", mapped_tests: [] }],
+  };
   const bytes = Buffer.from(`${JSON.stringify(valid, null, 2)}\n`);
-  assert.deepEqual(parseReleaseEvidence(bytes), valid);
-  const duplicate = Buffer.from(String.raw`{"stat\u0075s":"failed","status":"passed"}`);
+  assert.deepEqual(parseReleaseEvidence("UpstreamResults", bytes), valid);
+  const duplicate = Buffer.from(bytes.toString().replace('"status":', String.raw`"stat\u0075s":"failed","status":`));
   assert.deepEqual(JSON.parse(duplicate), valid);
-  assert.equal(parseReleaseEvidence(duplicate), null);
-  assert.equal(parseReleaseEvidence(Buffer.from("[".repeat(20_000) + "]".repeat(20_000))), null);
+  assert.equal(parseReleaseEvidence("UpstreamResults", duplicate), null);
+  assert.equal(parseReleaseEvidence("UpstreamResults", Buffer.from("[".repeat(20_000) + "]".repeat(20_000))), null);
 });

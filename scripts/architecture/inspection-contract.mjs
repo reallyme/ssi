@@ -4,6 +4,7 @@
 
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { contractData } from "./contract-data.mjs";
 import { descriptorIndex } from "./proto.mjs";
 
 const schemaRoot = fileURLToPath(new URL("../../crates/proto/tools/inspection/", import.meta.url));
@@ -84,7 +85,10 @@ function validate(name, record, depth = 0) {
 }
 
 export function encodeInventory(rust, manifests) {
-  const input = { rust, manifests, rustCount: rust.length, manifestCount: manifests.length };
+  const input = contractData({ rust, manifests }, invalid);
+  if (!Array.isArray(input.rust) || !Array.isArray(input.manifests)) invalid();
+  input.rustCount = input.rust.length;
+  input.manifestCount = input.manifests.length;
   return JSON.stringify(validate(`${inventory}.Input`, input));
 }
 

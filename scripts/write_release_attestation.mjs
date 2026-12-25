@@ -3,6 +3,7 @@
 
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { evidenceBytes } from "./release_evidence_contract.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const FULL_SHA_PATTERN = /^[0-9a-f]{40}$/u;
@@ -42,7 +43,7 @@ export function attestationBytes({ repository, runId, rustCiRunId, releaseSha, r
     version: releaseVersion,
     conformance_manifest_sha256: manifestSha256,
   };
-  return Buffer.from(`${JSON.stringify(attestation, null, 2)}\n`);
+  return evidenceBytes("CratesPreflight", attestation);
 }
 
 if (import.meta.main) {
