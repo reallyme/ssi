@@ -144,12 +144,14 @@ export const permitsRecordedRunResume = (env) => {
   if (
     env.GITHUB_ACTIONS !== "true" ||
     env.GITHUB_EVENT_NAME !== "workflow_dispatch" ||
-    env.GITHUB_WORKFLOW_REF === undefined ||
-    !env.GITHUB_WORKFLOW_REF.includes("/.github/workflows/crates-release.yml@refs/heads/main")
+    env.GITHUB_WORKFLOW_REF !== "reallyme/ssi/.github/workflows/crates-release.yml@refs/heads/main"
   ) {
     return false;
   }
-  const attempt = Number.parseInt(env.GITHUB_RUN_ATTEMPT ?? "", 10);
+  // A prefix such as "2" in a malformed value is not evidence of a rerun.
+  const raw = env.GITHUB_RUN_ATTEMPT;
+  if (typeof raw !== "string" || !/^[1-9][0-9]*$/u.test(raw)) return false;
+  const attempt = Number(raw);
   return Number.isSafeInteger(attempt) && attempt >= 2;
 };
 

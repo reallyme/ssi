@@ -52,7 +52,15 @@ test("only a rerun of the exact main release workflow may resume a recorded SHA"
     GITHUB_RUN_ATTEMPT: "2",
   };
   assert.equal(permitsRecordedRunResume(valid), true);
-  assert.equal(permitsRecordedRunResume({ ...valid, GITHUB_RUN_ATTEMPT: "1" }), false);
+  for (const attempt of [undefined, 2, "1", "02", "2e1", "2.5", "2x", " 2", "9007199254740992"]) {
+    assert.equal(permitsRecordedRunResume({ ...valid, GITHUB_RUN_ATTEMPT: attempt }), false);
+  }
+  for (const ref of [
+    undefined, null, valid.GITHUB_WORKFLOW_REF + "-preview",
+    valid.GITHUB_WORKFLOW_REF.replace("reallyme/ssi", "another/ssi"),
+  ]) {
+    assert.equal(permitsRecordedRunResume({ ...valid, GITHUB_WORKFLOW_REF: ref }), false);
+  }
   assert.equal(permitsRecordedRunResume({ ...valid, GITHUB_EVENT_NAME: "push" }), false);
   assert.equal(
     permitsRecordedRunResume({
