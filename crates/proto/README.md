@@ -61,7 +61,12 @@ projection. Preserve the original signed bytes for signature verification.
 
 Protobuf callers can construct states that JSON cannot express. Validate
 caller-built values with `is_well_formed` and the protocol's resource limits
-before use. Missing oneofs, false null markers, non-finite values and duplicate
+before use. Even with larger caller limits, the check enforces 64 levels of
+nesting, 1,048,576 nodes, 65,536 entries per container and 16 MiB of UTF-8
+across all object names and string values. These checks apply to the decoded
+graph. Limit the encoded input separately before decoding.
+
+Missing oneofs, false null markers, non-finite values and duplicate
 members fail serialization. Name-based lookups return no value for ambiguous
 names. The Serde bridge borrows strings and members from guarded storage.
 

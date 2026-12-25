@@ -17,20 +17,37 @@ use crate::generated::json::{
 const INVALID: Reason = Reason::CODEC_ERROR_REASON_CANONICAL_INVALID_JSON;
 const ALLOCATION: Reason = Reason::CODEC_ERROR_REASON_CANONICAL_JSON_ALLOCATION_FAILURE;
 // Mirror Codec's hard ceiling even if a caller constructs a result manually.
-const MAX_DEPTH: u8 = 64;
+pub(super) const MAX_DEPTH: u8 = 64;
 const MAX_ENTRIES: usize = 65_536;
 const MAX_NODES: usize = 1_048_576;
 const MAX_TEXT_BYTES: usize = 16 * 1_048_576;
 
 // A decoded message may also arrive directly over protobuf. Apply Codec's
 // hard ceilings before reserving storage, even when no parser ran locally.
-struct Budget {
+pub(super) struct Budget {
     nodes: usize,
     text: usize,
 }
 
 impl Budget {
-    fn container(&self, entries: usize) -> Result<(), Reason> {
+    // The same graph can enter SSI via Codec or a caller-built protobuf.
+    // Protocol-specific limits may tighten the ceiling, never raise it.
+    pub(super) fn new(max_nodes: usize) -> Self {
+        Self {
+            nodes: max_nodes.min(MAX_NODES),
+            text: MAX_TEXT_BYTES,
+        }
+    }
+
+    pub(super) fn charge_node(&mut self) -> Result<(), Reason> {
+        self.nodes = self
+            .nodes
+            .checked_sub(1)
+            .ok_or(Reason::CODEC_ERROR_REASON_CANONICAL_JSON_NODE_LIMIT)?;
+        Ok(())
+    }
+
+    pub(super) fn container(&self, entries: usize) -> Result<(), Reason> {
         if entries > MAX_ENTRIES {
             return Err(Reason::CODEC_ERROR_REASON_CANONICAL_JSON_ENTRY_LIMIT);
         }
@@ -40,7 +57,7 @@ impl Budget {
         Ok(())
     }
 
-    fn charge_text(&mut self, text: &str) -> Result<(), Reason> {
+    pub(super) fn charge_text(&mut self, text: &str) -> Result<(), Reason> {
         self.text = self
             .text
             .checked_sub(text.len())
@@ -53,10 +70,7 @@ impl TryFrom<&CodecJsonDecodeResult> for JsonValue {
     type Error = Reason;
 
     fn try_from(decoded: &CodecJsonDecodeResult) -> Result<Self, Reason> {
-        let mut budget = Budget {
-            nodes: MAX_NODES,
-            text: MAX_TEXT_BYTES,
-        };
+        let mut budget = Budget::new(MAX_NODES);
         project(
             decoded.value.as_option().ok_or(INVALID)?,
             MAX_DEPTH,
@@ -70,10 +84,7 @@ fn project(
     remaining: u8,
     budget: &mut Budget,
 ) -> Result<JsonValue, Reason> {
-    budget.nodes = budget
-        .nodes
-        .checked_sub(1)
-        .ok_or(Reason::CODEC_ERROR_REASON_CANONICAL_JSON_NODE_LIMIT)?;
+    budget.charge_node()?;
     let descend = || {
         remaining
             .checked_sub(1)
