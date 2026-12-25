@@ -32,54 +32,41 @@ const rfc9901Dir = vectorSourceDir(
   "sd-jwt-rfc9901",
 );
 
-const readText = (path) => readFileSync(path, "utf8");
-const sanitizeJsonForParsing = (input) => {
-  let out = "";
-  let inString = false;
-  let escaped = false;
-
-  for (const character of input) {
-    if (inString) {
-      if (escaped) {
-        out += character;
-        escaped = false;
-        continue;
-      }
-      if (character === "\\") {
-        out += character;
-        escaped = true;
-        continue;
-      }
-      if (character === '"') {
-        out += character;
-        inString = false;
-        continue;
-      }
-      if (character === "\n" || character === "\r" || character === "\t") {
-        out += " ";
-        continue;
-      }
-      out += character;
-      continue;
-    }
-
-    out += character;
-    if (character === '"') {
-      inString = true;
-    }
+class VectorInputError extends Error {
+  constructor(code) {
+    super(code);
+    this.name = "VectorInputError";
+    this.code = code;
   }
+}
 
-  return out;
-};
-const readJson = (path) => {
-  const text = readText(path);
-  try {
-    return JSON.parse(text);
-  } catch {
-    return JSON.parse(sanitizeJsonForParsing(text));
-  }
-};
 const sha256Hex = (bytes) => createHash("sha256").update(bytes).digest("hex");
+// Two published IETF presentations wrap string literals across lines. Preserve
+// their existing projection only for the reviewed bytes. Never repair arbitrary
+// manifests, expected claims or replacement fixtures into apparently valid JSON.
+const wrappedPresentations = new Map([
+  ["json_serialization_flattened/sd_jwt_presentation.json", "fb2bff2ca6d673e09a518d88a69b4c9651ea0ffab3cdf383477a108fc1ac27f7"],
+  ["json_serialization_general/sd_jwt_presentation.json", "f0b3fb0106255c64c250df6ebf7ad45c031e239bbeac6b38d425aa4c728e8a20"],
+]);
+const decodeText = (bytes) => {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new VectorInputError("invalid-vector-encoding");
+  }
+};
+const readText = (path) => decodeText(readFileSync(path));
+const readJson = (path) => {
+  const bytes = readFileSync(path);
+  const text = decodeText(bytes);
+  const digest = wrappedPresentations.get(relative(ietfSdJwtDir, path));
+  const wrapped = digest !== undefined && sha256Hex(bytes) === digest;
+  try {
+    return JSON.parse(wrapped ? text.replaceAll("\n", " ") : text);
+  } catch {
+    throw new VectorInputError("invalid-vector-json");
+  }
+};
 const rel = (path) => relative(root, path);
 const base64url = (bytes) =>
   Buffer.from(bytes)
@@ -112,31 +99,49 @@ const fileDescriptor = (dir, name, mediaType) => {
   };
 };
 
-const existingVectorSuite = ({ id, source, path }) => {
-  const absolutePath = resolve(vectorsDir, path);
-  let caseCount = 0;
-  if (existsSync(absolutePath)) {
-    const suite = readJson(absolutePath);
-    if (Array.isArray(suite.cases)) {
-      caseCount = suite.cases.length;
-    } else if (Array.isArray(suite.profiles) && Array.isArray(suite.formats)) {
-      caseCount = suite.profiles.length * suite.formats.length;
-    } else if (Array.isArray(suite.profiles)) {
-      caseCount = suite.profiles.length;
-    } else if (Array.isArray(suite.suites)) {
-      caseCount = suite.suites.reduce((total, item) => {
-        const valid = Array.isArray(item.valid) ? item.valid.length : 0;
-        const invalid = Array.isArray(item.invalid) ? item.invalid.length : 0;
-        return total + valid + invalid;
-      }, 0);
+function countList(value) {
+  if (!Array.isArray(value)) throw new VectorInputError("missing-case-list");
+  return value.length;
+}
+
+function countCases(id, suite) {
+  switch (id) {
+    case "x509-trust-policy": {
+      const certificates = countList(suite.certificate_policy_cases);
+      const services = countList(suite.tsl_policy_cases);
+      if (!certificates || !services) throw new VectorInputError("missing-case-list");
+      return certificates + services;
     }
+    case "protocol-wire-formats": {
+      const cases = ["sd_jwt_key_binding", "did_me_data_integrity", "contact_cbor", "x509_trust_policy"];
+      for (const key of cases) {
+        const value = suite[key];
+        if (!value || typeof value !== "object" || Array.isArray(value) || !Object.keys(value).length) {
+          throw new VectorInputError("missing-wire-case");
+        }
+      }
+      if (Object.keys(suite).some((key) => key !== "schema" && key !== "source" && !cases.includes(key))) {
+        throw new VectorInputError("unknown-wire-case");
+      }
+      return cases.length;
+    }
+    case "claims-predefined-credentials":
+      return countList(suite.profiles) * countList(suite.formats);
+    case "claims-catalog-sources":
+      return countList(suite.profiles);
+    case "did-methods":
+      countList(suite.suites);
+      return suite.suites.reduce((total, item) =>
+        total + countList(item.valid) + countList(item.invalid), 0);
+    default:
+      return countList(suite.cases);
   }
-  return {
-    id,
-    source,
-    path,
-    case_count: caseCount,
-  };
+}
+
+const existingVectorSuite = ({ id, source, path }) => {
+  const count = countCases(id, readJson(resolve(vectorsDir, path)));
+  if (!Number.isSafeInteger(count) || count < 1) throw new VectorInputError("invalid-case-count");
+  return { id, source, path, case_count: count };
 };
 
 const compactSdJwtCases = () =>
@@ -187,11 +192,16 @@ const jsonSdJwtCases = () =>
 
 const reallymeSdJwtCases = () => {
   const manifestPath = resolve(rfc9901Dir, "manifest.json");
-  if (!existsSync(manifestPath)) {
-    return [];
-  }
+  if (!existsSync(manifestPath)) throw new VectorInputError("missing-vector-manifest");
   const manifest = readJson(manifestPath);
+  if (!Array.isArray(manifest?.vectors) || manifest.vectors.length === 0 ||
+      new Set(manifest.vectors).size !== manifest.vectors.length) {
+    throw new VectorInputError("invalid-vector-manifest");
+  }
   return manifest.vectors.map((jsonFile) => {
+    if (typeof jsonFile !== "string" || !/^[a-zA-Z0-9_-]+\.json$/u.test(jsonFile)) {
+      throw new VectorInputError("invalid-vector-filename");
+    }
     const name = jsonFile.replace(/\.json$/u, "");
     const compactFile = `${name}.compact.txt`;
     const jsonPath = resolve(rfc9901Dir, jsonFile);
@@ -571,36 +581,44 @@ const writeJson = (relativePath, value) => {
 
 mkdirSync(vectorsDir, { recursive: true });
 
+// Count the same observations that will be written, without reading external
+// input trees twice or constructing another set of cryptographic test cases.
+const compactCases = [...compactSdJwtCases(), ...reallymeSdJwtCases()];
+const jsonCases = jsonSdJwtCases();
+const jweCases = compactJweCases();
+const thumbprintCases = jwkThumbprintCases();
+const mdocCases = mdocIssuerSignedCases();
+
 const suites = [
   {
     id: "jwe-compact",
     source: "RFC7516",
     path: "jwe-compact.json",
-    case_count: compactJweCases().length,
+    case_count: jweCases.length,
   },
   {
     id: "jwk-thumbprint",
     source: "RFC7638",
     path: "jwk-thumbprint.json",
-    case_count: jwkThumbprintCases().length,
+    case_count: thumbprintCases.length,
   },
   {
     id: "sd-jwt-compact",
     source: "RFC9901",
     path: "sd-jwt-compact.json",
-    case_count: compactSdJwtCases().length + reallymeSdJwtCases().length,
+    case_count: compactCases.length,
   },
   {
     id: "sd-jwt-json-serialization",
     source: "RFC9901",
     path: "sd-jwt-json-serialization.json",
-    case_count: jsonSdJwtCases().length,
+    case_count: jsonCases.length,
   },
   {
     id: "mdoc-issuer-signed",
     source: "ISO18013-5",
     path: "mdoc-issuer-signed.json",
-    case_count: mdocIssuerSignedCases().length,
+    case_count: mdocCases.length,
   },
   existingVectorSuite({
     id: "status-list",
@@ -611,6 +629,11 @@ const suites = [
     id: "x509-trust-policy",
     source: "RFC5280 projected certificate policy and EUDI trusted-list service policy",
     path: "x509-trust-policy.json",
+  }),
+  existingVectorSuite({
+    id: "protocol-wire-formats",
+    source: "ReallyMe v0.3 protocol wire contracts",
+    path: "protocol-wire-formats.json",
   }),
   {
     id: "resource-limits",
@@ -649,31 +672,31 @@ const suites = [
 writeJson("sd-jwt-compact.json", {
   schema: "reallyme.identity.conformance.vectors.v1",
   suite: "sd-jwt-compact",
-  cases: [...compactSdJwtCases(), ...reallymeSdJwtCases()],
+  cases: compactCases,
 });
 
 writeJson("jwe-compact.json", {
   schema: "reallyme.identity.conformance.vectors.v1",
   suite: "jwe-compact",
-  cases: compactJweCases(),
+  cases: jweCases,
 });
 
 writeJson("jwk-thumbprint.json", {
   schema: "reallyme.identity.conformance.vectors.v1",
   suite: "jwk-thumbprint",
-  cases: jwkThumbprintCases(),
+  cases: thumbprintCases,
 });
 
 writeJson("sd-jwt-json-serialization.json", {
   schema: "reallyme.identity.conformance.vectors.v1",
   suite: "sd-jwt-json-serialization",
-  cases: jsonSdJwtCases(),
+  cases: jsonCases,
 });
 
 writeJson("mdoc-issuer-signed.json", {
   schema: "reallyme.identity.conformance.vectors.v1",
   suite: "mdoc-issuer-signed",
-  cases: mdocIssuerSignedCases(),
+  cases: mdocCases,
 });
 
 writeJson("resource-limits.json", {
